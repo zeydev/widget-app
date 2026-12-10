@@ -1,0 +1,342 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { check, formatIssues } from "./checker.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..");
+
+function loadJson(path: string): any {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+function validDesign(): any {
+  return {
+    version: 1,
+    name: "Test widget",
+    data: {
+      trip: "Kyoto",
+      habits: [
+        { name: "Read", done: true },
+        { name: "Walk", done: false },
+      ],
+    },
+    bindings: { countdown: { target: "2027-03-14T09:00:00Z" } },
+    palette: { ground: "#0A0A0B", ink: "#FFFFFF", accent: "#C9653E", muted: "#A2A6AF" },
+    layouts: {
+      small: {
+        type: "vstack",
+        background: "ground",
+        padding: 16,
+        children: [
+          {
+            type: "text",
+            value: "{{ countdown.days }}",
+            font: { size: 32, weight: "regular" },
+            color: "ink",
+            lineLimit: 1,
+          },
+        ],
+      },
+    },
+  };
+}
+
+function firstText(d: any): any {
+  return d.layouts.small.children[0];
+}
+
+function codes(result: ReturnType<typeof check>): string[] {
+  return result.errors.map((e) => e.code);
+}
+
+test("both examples pass with zero errors", () => {
+  for (const file of ["countdown.json", "weather.json"]) {
+    const design = loadJson(join(root, "lang", "examples", file));
+    const result = check(design);
+    assert.deepEqual(result.errors, [], `${file}: ${formatIssues(result)}`);
+    assert.equal(result.ok, true);
+  }
+});
+
+test("the minimal valid design passes", () => {
+  const result = check(validDesign());
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+type Variant = { name: string; code: string; path: string; mutate: (d: any) => void };
+
+const VARIANTS: Variant[] = [
+  {
+    name: "unknown top level field", code: "schema-unknown-field", path: "bogus",
+    mutate: (d) => { d.bogus = 1; },
+  },
+  {
+    name: "bad version", code: "schema-bad-value", path: "version",
+    mutate: (d) => { d.version = 2; },
+  },
+  {
+    name: "missing name", code: "schema-missing-field", path: "name",
+    mutate: (d) => { delete d.name; },
+  },
+  {
+    name: "empty layouts", code: "schema-bad-value", path: "layouts",
+    mutate: (d) => { d.layouts = {}; },
+  },
+  {
+    name: "unknown layout size", code: "schema-unknown-field", path: "layouts.tiny",
+    mutate: (d) => { d.layouts.tiny = d.layouts.small; },
+  },
+  {
+    name: "unknown node field", code: "schema-unknown-field", path: "layouts.small.children[0].bogus",
+    mutate: (d) => { firstText(d).bogus = 1; },
+  },
+  {
+    name: "wrong type font size", code: "schema-wrong-type", path: "layouts.small.children[0].font.size",
+    mutate: (d) => { firstText(d).font.size = "big"; },
+  },
+  {
+    name: "bad enum alignment", code: "schema-bad-value", path: "layouts.small.alignment",
+    mutate: (d) => { d.layouts.small.alignment = "middle"; },
+  },
+  {
+    name: "bad color format", code: "schema-bad-color", path: "layouts.small.children[0].color",
+    mutate: (d) => { firstText(d).color = "#12"; },
+  },
+  {
+    name: "unknown palette color", code: "palette-unknown-color", path: "layouts.small.children[0].color",
+    mutate: (d) => { firstText(d).color = "accnt"; },
+  },
+  {
+    name: "text too small", code: "text-too-small", path: "layouts.small.children[0].font.size",
+    mutate: (d) => { firstText(d).font.size = 8; },
+  },
+  {
+    name: "text too large", code: "limit-text-size", path: "layouts.small.children[0].font.size",
+    mutate: (d) => { firstText(d).font.size = 97; },
+  },
+  {
+    name: "expression syntax error", code: "expr-syntax", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ 1 + }}"; },
+  },
+  {
+    name: "unknown function", code: "expr-unknown-function", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ nope(1) }}"; },
+  },
+  {
+    name: "wrong argument count", code: "expr-arity", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ pad(1) }}"; },
+  },
+  {
+    name: "unknown identifier", code: "expr-unknown-identifier", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ foo.bar }}"; },
+  },
+  {
+    name: "unknown date field", code: "expr-unknown-field", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ date.foo }}"; },
+  },
+  {
+    name: "unknown weather field", code: "expr-unknown-field", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ weather.foo }}"; },
+  },
+  {
+    name: "unknown data key", code: "expr-unknown-data-key", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ data.nope }}"; },
+  },
+  {
+    name: "bad format pattern", code: "expr-bad-pattern", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = '{{ format(1, "0.000") }}'; },
+  },
+  {
+    name: "bad date pattern", code: "expr-bad-pattern", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = '{{ dateFormat(date.now, "YYYY") }}'; },
+  },
+  {
+    name: "item outside foreach", code: "item-outside-foreach", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ item.name }}"; },
+  },
+  {
+    name: "countdown without binding", code: "countdown-missing-binding", path: "layouts.small.children[0].value",
+    mutate: (d) => { delete d.bindings; },
+  },
+  {
+    name: "foreach over a string", code: "foreach-non-array", path: "layouts.small.children[0].items",
+    mutate: (d) => {
+      d.layouts.small.children[0] = {
+        type: "foreach", items: "data.trip",
+        child: { type: "text", value: "x", font: { size: 12 } },
+      };
+    },
+  },
+  {
+    name: "too many children", code: "limit-children", path: "layouts.small.children",
+    mutate: (d) => {
+      d.layouts.small.children = Array.from({ length: 25 }, () => ({
+        type: "text", value: "x", font: { size: 12 }, color: "ink",
+      }));
+    },
+  },
+  {
+    name: "missing font", code: "schema-missing-field", path: "layouts.small.children[0].font",
+    mutate: (d) => { delete firstText(d).font; },
+  },
+  {
+    name: "bad symbol name", code: "schema-bad-value", path: "layouts.small.children[0].name",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "symbol", name: "Sun Max", fontSize: 14 };
+    },
+  },
+  {
+    name: "padding too large", code: "schema-bad-value", path: "layouts.small.padding",
+    mutate: (d) => { d.layouts.small.padding = 65; },
+  },
+  {
+    name: "opacity out of range", code: "schema-bad-value", path: "layouts.small.children[0].opacity",
+    mutate: (d) => { firstText(d).opacity = 2; },
+  },
+  {
+    name: "image with no source", code: "image-source", path: "layouts.small.children[0]",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image" }; },
+  },
+  {
+    name: "unknown asset", code: "unknown-asset", path: "layouts.small.children[0].asset",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", asset: "hero.png" }; },
+  },
+  {
+    name: "too many palette colors", code: "limit-palette", path: "palette",
+    mutate: (d) => {
+      for (let i = 0; i < 13; i++) d.palette[`extra${i}`] = "#123456";
+    },
+  },
+  {
+    name: "too many data keys", code: "limit-data-keys", path: "data",
+    mutate: (d) => {
+      for (let i = 0; i < 31; i++) d.data[`k${i}`] = i;
+    },
+  },
+  {
+    name: "gradient with too many stops", code: "limit-gradient-stops", path: "layouts.small.background.stops",
+    mutate: (d) => {
+      d.layouts.small.background = {
+        kind: "linear",
+        stops: Array.from({ length: 7 }, () => ({ color: "ground" })),
+      };
+    },
+  },
+  {
+    name: "path with too many commands", code: "limit-path-commands", path: "layouts.small.children[0].commands",
+    mutate: (d) => {
+      d.layouts.small.children[0] = {
+        type: "path",
+        commands: Array.from({ length: 33 }, () => ({ line: [0.5, 0.5] })),
+        fill: "accent",
+      };
+    },
+  },
+  {
+    name: "string too long", code: "limit-string", path: "name",
+    mutate: (d) => { d.name = "x".repeat(401); },
+  },
+  {
+    name: "expression too long", code: "expr-too-long", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = `{{ ${"1+".repeat(120)}1 }}`; },
+  },
+];
+
+for (const v of VARIANTS) {
+  test(`checker rejects: ${v.name}`, () => {
+    const d = validDesign();
+    v.mutate(d);
+    const result = check(d);
+    assert.equal(result.ok, false);
+    const hit = result.errors.find((e) => e.code === v.code && e.path === v.path);
+    assert.ok(hit, `expected ${v.code} at ${v.path}, got ${formatIssues(result)}`);
+  });
+}
+
+test("checker rejects nesting deeper than the limit", () => {
+  const d = validDesign();
+  let node: any = d.layouts.small;
+  for (let i = 0; i < 13; i++) {
+    const child: any = { type: "vstack", children: [] };
+    node.children = [child];
+    node = child;
+  }
+  node.children = [{ type: "text", value: "deep", font: { size: 12 } }];
+  const result = check(d);
+  assert.ok(codes(result).includes("limit-depth"), formatIssues(result));
+});
+
+test("checker rejects more than the node limit", () => {
+  const d = validDesign();
+  // 13 stacks with 10 text children each, plus the root, is over 120.
+  const kids: any[] = [];
+  for (let i = 0; i < 13; i++) {
+    kids.push({
+      type: "vstack",
+      children: Array.from({ length: 10 }, () => ({
+        type: "text", value: "x", font: { size: 12 }, color: "ink",
+      })),
+    });
+  }
+  d.layouts.small.children = kids;
+  const result = check(d);
+  assert.ok(codes(result).includes("limit-nodes"), formatIssues(result));
+});
+
+test("contrast lint warns on low contrast small text", () => {
+  const d = validDesign();
+  firstText(d).color = "#777777";
+  firstText(d).font.size = 12;
+  const result = check(d);
+  assert.deepEqual(result.errors, []);
+  assert.ok(result.warnings.some((w) => w.code === "contrast-low"), JSON.stringify(result.warnings));
+});
+
+test("contrast lint blends alpha text over its background", () => {
+  const d = validDesign();
+  firstText(d).color = "#FFFFFF14";
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "contrast-low"), JSON.stringify(result.warnings));
+});
+
+test("contrast lint warns when gradient stops differ widely", () => {
+  const d = validDesign();
+  d.layouts.small.background = {
+    kind: "linear",
+    stops: [{ color: "#FFFFFF" }, { color: "#000000" }],
+  };
+  firstText(d).color = "#000000";
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "contrast-gradient"), JSON.stringify(result.warnings));
+});
+
+test("overflow lint warns when text exceeds its line limit", () => {
+  const d = validDesign();
+  firstText(d).value = "A very long line of text that cannot fit in one line";
+  firstText(d).font.size = 20;
+  firstText(d).lineLimit = 1;
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
+});
+
+test("overflow lint stays quiet for short text", () => {
+  const result = check(validDesign());
+  assert.ok(!result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
+});
+
+test("shape with no fill or stroke warns", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = { type: "shape", shape: "rect" };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "shape-empty"), JSON.stringify(result.warnings));
+});
+
+test("formatIssues numbers the errors", () => {
+  const result = check({ version: 2 });
+  const text = formatIssues(result);
+  assert.match(text, /^1\. /);
+  assert.equal(formatIssues(check(validDesign())), "No errors.");
+});

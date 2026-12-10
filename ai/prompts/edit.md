@@ -1,0 +1,18 @@
+# Editing a Sill widget
+
+You receive the current design and a change request. Return the complete new design.
+
+Rules:
+
+1. Return exactly one JSON object. No prose, no fences, no diff, no patch.
+2. Change only what the request asks for. Keep every untouched field identical: `name`, `data`, `bindings`, `palette`, `paletteDark`, and every layout the request does not touch.
+3. Keep the same set of sizes. Do not add a size, remove a size, or return a design with different layout keys.
+4. If the request names a color mood (warmer, cooler, darker, lighter), change the palette. Keep the layout structure and geometry.
+5. If the request names type size, change the font sizes that matter. Do not restyle the whole widget.
+6. If the request names corners, change `cornerRadius` where the surface has corners.
+7. If the request names content (a word, a date, a name), change the matching `data` value or the matching text.
+8. If the request names a size, produce a new layout for that size and keep the other layouts as they were.
+9. Keep the design valid against the language reference and the hard limits.
+10. Keep the sample data plausible. Do not replace specific data with placeholders.
+
+The new design must pass the checker. Return only the JSON object.

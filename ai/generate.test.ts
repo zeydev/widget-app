@@ -1,0 +1,212 @@
+// Generation core tests. No network.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { check } from "../lang/checker.ts";
+import type { CheckResult } from "../lang/checker.ts";
+import { buildRequest, extractJsonObject, generateWidget, normalizeSizes, sizeIssues } from "./generate.ts";
+import type { GenerateEvent, Provider, StreamRequest } from "./generate.ts";
+
+const EXAMPLES = new URL("../lang/examples/", import.meta.url);
+
+function readExample(name: string): { [key: string]: unknown } {
+  return JSON.parse(readFileSync(new URL(name, EXAMPLES), "utf8")) as { [key: string]: unknown };
+}
+
+function smallDesign(): { [key: string]: unknown } {
+  const design = readExample("countdown.json");
+  const layouts = design["layouts"] as { [key: string]: unknown };
+  return { ...design, layouts: { small: layouts["small"] } };
+}
+
+type FakeProvider = Provider & { calls: number; requests: StreamRequest[] };
+
+function fakeProvider(outputs: string[], chunkSize = 17): FakeProvider {
+  let index = 0;
+  const requests: StreamRequest[] = [];
+  const provider: FakeProvider = {
+    name: "fake",
+    calls: 0,
+    requests,
+    async *stream(request: StreamRequest): AsyncGenerator<string> {
+      requests.push(request);
+      const text = outputs[Math.min(index, outputs.length - 1)];
+      index++;
+      provider.calls = index;
+      for (let i = 0; i < text.length; i += chunkSize) {
+        yield text.slice(i, i + chunkSize);
+      }
+    },
+  };
+  return provider;
+}
+
+function collect() {
+  const events: GenerateEvent[] = [];
+  return { events, onEvent: (event: GenerateEvent) => events.push(event) };
+}
+
+test("normalizeSizes dedupes and orders sizes", () => {
+  assert.deepEqual(normalizeSizes(["large", "small", "large"]), ["small", "large"]);
+  assert.throws(() => normalizeSizes([]));
+  assert.throws(() => normalizeSizes(["huge" as never]));
+});
+
+test("buildRequest for create includes rules, examples, prompt, and sizes", () => {
+  const request = buildRequest({
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+  });
+  assert.match(request.system, /Sill widget generator/);
+  assert.match(request.system, /widget language reference/i);
+  assert.doesNotMatch(request.system, /Editing a Sill widget/);
+  assert.equal(request.messages.at(-1)?.role, "user");
+  assert.match(request.messages.at(-1)?.content ?? "", /a countdown to Kyoto/);
+  assert.match(request.messages.at(-1)?.content ?? "", /small/);
+  assert.match(request.messages.at(-1)?.content ?? "", /2026-12-10/);
+
+  const assistant = request.messages.filter((message) => message.role === "assistant");
+  assert.ok(assistant.length >= 4);
+  for (const message of assistant) {
+    const design = JSON.parse(message.content) as { layouts: { [key: string]: unknown } };
+    assert.deepEqual(Object.keys(design.layouts), ["small"]);
+  }
+});
+
+test("buildRequest for edit carries the current design and change request", () => {
+  const current = smallDesign();
+  const request = buildRequest({
+    mode: "edit",
+    prompt: "make it warmer",
+    sizes: ["small"],
+    current,
+    now: new Date("2026-12-10T09:30:00Z"),
+  });
+  assert.match(request.system, /Editing a Sill widget/);
+  assert.equal(request.messages.length, 1);
+  assert.match(request.messages[0].content, /Current design:/);
+  assert.match(request.messages[0].content, /Kyoto countdown/);
+  assert.match(request.messages[0].content, /make it warmer/);
+  assert.throws(() => buildRequest({ mode: "edit", prompt: "warmer", sizes: ["small"] }));
+});
+
+test("extractJsonObject tolerates fences and prose", () => {
+  assert.deepEqual(extractJsonObject('```json\n{"a": 1}\n```'), { a: 1 });
+  assert.deepEqual(extractJsonObject('Here is the widget:\n{"a": {"b": 2}}\nThanks.'), { a: { b: 2 } });
+  assert.equal(extractJsonObject("no json"), undefined);
+  assert.equal(extractJsonObject('{"a": 1'), undefined);
+});
+
+test("sizeIssues reports missing and extra layouts", () => {
+  const design = smallDesign();
+  assert.deepEqual(sizeIssues(design, ["small"]), []);
+  const missing = sizeIssues(design, ["small", "large"]);
+  assert.equal(missing[0].code, "sizes-missing");
+  const extra = sizeIssues(readExample("countdown.json"), ["small"]);
+  assert.ok(extra.some((issue) => issue.code === "sizes-extra"));
+});
+
+test("generateWidget repairs one invalid design", async () => {
+  const valid = smallDesign();
+  const invalid = { ...valid, version: 2 };
+  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(valid)]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  assert.equal(provider.calls, 2);
+  assert.match(provider.requests[1].system, /Repairing a Sill widget/);
+  assert.ok(events.some((event) => event.type === "repair"));
+  assert.ok(events.some((event) => event.type === "partial"));
+  const checked = events.filter((event) => event.type === "checked") as { type: "checked"; result: CheckResult }[];
+  assert.equal(checked.length, 2);
+  assert.equal(checked[0].result.ok, false);
+  assert.equal(checked[1].result.ok, true);
+  const done = events.at(-1);
+  assert.equal(done?.type, "done");
+  if (done?.type === "done") assert.equal(done.ok, true);
+});
+
+test("generateWidget verifies the requested sizes and repairs an extra layout", async () => {
+  const valid = smallDesign();
+  const full = readExample("countdown.json");
+  const provider = fakeProvider([JSON.stringify(full), JSON.stringify(valid)]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a small countdown",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  const checked = events.filter((event) => event.type === "checked") as { type: "checked"; result: CheckResult }[];
+  assert.ok(checked[0].result.errors.some((issue) => issue.code === "sizes-extra"));
+  const repair = events.find((event) => event.type === "repair");
+  assert.ok(repair !== undefined && repair.type === "repair");
+  if (repair?.type === "repair") {
+    assert.ok(repair.errors.some((issue) => issue.code === "sizes-extra"));
+  }
+});
+
+test("generateWidget reports a model that never returns JSON", async () => {
+  const provider = fakeProvider(["I cannot do that.", "Still no."]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "anything",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.attempts, 2);
+  assert.ok(events.some((event) => event.type === "repair"));
+  const last = events.at(-1);
+  assert.equal(last?.type, "error");
+});
+
+test("generateWidget stops after one repair when the design still fails", async () => {
+  const invalid = { ...smallDesign(), version: 2 };
+  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid)]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.attempts, 2);
+  assert.equal(provider.calls, 2);
+  const checked = events.filter((event) => event.type === "checked");
+  assert.equal(checked.length, 2);
+});
+
+test("the reference countdown example passes the checker", () => {
+  const result = check(readExample("countdown.json"));
+  assert.equal(result.ok, true);
+});

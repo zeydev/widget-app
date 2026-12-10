@@ -6,6 +6,7 @@ xcuserdata/
 *.xcuserstate
 supabase/.temp/
 supabase/.branches/
+supabase/functions/_shared/vendor/
 .env
 *.p8
 App/Info.generated.plist

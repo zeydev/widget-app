@@ -11,6 +11,8 @@ final class DesignTests: XCTestCase {
         return try FileManager.default
             .contentsOfDirectory(at: examples, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" }
+            // index.json lists the examples and is not itself a design.
+            .filter { $0.lastPathComponent != "index.json" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 

@@ -9,11 +9,41 @@ func corruptedError<K: CodingKey>(
     .dataCorrupted(DecodingError.Context(codingPath: container.codingPath, debugDescription: message))
 }
 
-func rejectUnknownKeys<K: CodingKey>(
-    _ container: KeyedDecodingContainer<K>, allowed: Set<String>, context: String
+/// A key that accepts any string, so unknown fields can be seen.
+/// A KeyedDecodingContainer keyed by a CodingKey enum only reports keys that
+/// match one of its cases, which would hide every unknown field.
+struct RawCodingKey: CodingKey {
+    var stringValue: String
+    var intValue: Int?
+
+    init(_ stringValue: String) {
+        self.stringValue = stringValue
+        self.intValue = nil
+    }
+
+    init?(stringValue: String) {
+        self.init(stringValue)
+    }
+
+    init?(intValue: Int) {
+        self.init(String(intValue))
+        self.intValue = intValue
+    }
+}
+
+func rejectUnknownKeys(
+    _ decoder: Decoder, allowed: Set<String>, context: String
 ) throws {
-    for key in container.allKeys where !allowed.contains(key.stringValue) {
-        throw corruptedError(container, "Unknown field '\(key.stringValue)' in \(context).")
+    let raw = try decoder.container(keyedBy: RawCodingKey.self)
+    let extras = raw.allKeys
+        .map(\.stringValue)
+        .filter { !allowed.contains($0) }
+        .sorted()
+    guard extras.isEmpty else {
+        throw DecodingError.dataCorrupted(DecodingError.Context(
+            codingPath: decoder.codingPath,
+            debugDescription: "Unknown field '\(extras[0])' in \(context)."
+        ))
     }
 }
 
@@ -204,7 +234,7 @@ public struct UnitPoint: Codable, Sendable, Equatable {
 extension UnitPoint {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(container, allowed: ["x", "y"], context: "unit point")
+        try rejectUnknownKeys(decoder, allowed: ["x", "y"], context: "unit point")
         x = try container.decode(Double.self, forKey: .x)
         y = try container.decode(Double.self, forKey: .y)
     }
@@ -225,7 +255,7 @@ public struct GradientStop: Codable, Sendable, Equatable {
 extension GradientStop {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(container, allowed: ["color", "at"], context: "gradient stop")
+        try rejectUnknownKeys(decoder, allowed: ["color", "at"], context: "gradient stop")
         color = try container.decode(String.self, forKey: .color)
         at = try container.decodeIfPresent(Double.self, forKey: .at)
     }
@@ -244,16 +274,14 @@ public enum GradientFill: Codable, Sendable, Equatable {
         let kind = try container.decode(String.self, forKey: .kind)
         switch kind {
         case "linear":
-            try rejectUnknownKeys(
-                container, allowed: ["kind", "stops", "angle"], context: "linear gradient"
+            try rejectUnknownKeys(decoder, allowed: ["kind", "stops", "angle"], context: "linear gradient"
             )
             self = .linear(
                 stops: try container.decode([GradientStop].self, forKey: .stops),
                 angle: try container.decodeIfPresent(Double.self, forKey: .angle)
             )
         case "radial":
-            try rejectUnknownKeys(
-                container, allowed: ["kind", "stops", "center", "radius"],
+            try rejectUnknownKeys(decoder, allowed: ["kind", "stops", "center", "radius"],
                 context: "radial gradient"
             )
             self = .radial(
@@ -340,8 +368,7 @@ public struct PaddingEdges: Codable, Sendable, Equatable {
 extension PaddingEdges {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(
-            container,
+        try rejectUnknownKeys(decoder,
             allowed: ["top", "leading", "bottom", "trailing", "horizontal", "vertical"],
             context: "padding"
         )
@@ -364,8 +391,7 @@ public enum PaddingValue: Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         if let container = try? decoder.container(keyedBy: CodingKeys.self) {
-            try rejectUnknownKeys(
-                container,
+            try rejectUnknownKeys(decoder,
                 allowed: ["top", "leading", "bottom", "trailing", "horizontal", "vertical"],
                 context: "padding"
             )
@@ -425,8 +451,7 @@ public struct FrameValue: Codable, Sendable, Equatable {
 extension FrameValue {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(
-            container,
+        try rejectUnknownKeys(decoder,
             allowed: ["width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "alignment"],
             context: "frame"
         )
@@ -455,7 +480,7 @@ public struct OffsetValue: Codable, Sendable, Equatable {
 extension OffsetValue {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(container, allowed: ["x", "y"], context: "offset")
+        try rejectUnknownKeys(decoder, allowed: ["x", "y"], context: "offset")
         x = try container.decodeIfPresent(Double.self, forKey: .x)
         y = try container.decodeIfPresent(Double.self, forKey: .y)
     }
@@ -480,8 +505,7 @@ public struct FontValue: Codable, Sendable, Equatable {
 extension FontValue {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(
-            container, allowed: ["size", "weight", "design"], context: "font"
+        try rejectUnknownKeys(decoder, allowed: ["size", "weight", "design"], context: "font"
         )
         size = try container.decode(Double.self, forKey: .size)
         weight = try container.decodeIfPresent(FontWeight.self, forKey: .weight)
@@ -567,7 +591,7 @@ public struct CountdownBinding: Codable, Sendable, Equatable {
 extension CountdownBinding {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(container, allowed: ["target"], context: "countdown binding")
+        try rejectUnknownKeys(decoder, allowed: ["target"], context: "countdown binding")
         target = try container.decode(String.self, forKey: .target)
     }
 }
@@ -585,7 +609,7 @@ public struct Bindings: Codable, Sendable, Equatable {
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(container, allowed: ["countdown"], context: "bindings")
+        try rejectUnknownKeys(decoder, allowed: ["countdown"], context: "bindings")
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
     }
 }
@@ -679,7 +703,7 @@ public struct Modifiers: Sendable, Equatable {
 extension Modifiers: Codable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(container, allowed: Self.allowedKeys, context: "modifiers")
+        try rejectUnknownKeys(decoder, allowed: Self.allowedKeys, context: "modifiers")
         padding = try container.decodeIfPresent(PaddingValue.self, forKey: .padding)
         frame = try container.decodeIfPresent(FrameValue.self, forKey: .frame)
         offset = try container.decodeIfPresent(OffsetValue.self, forKey: .offset)
@@ -979,8 +1003,7 @@ extension Node: Codable {
         }
         switch type {
         case "vstack":
-            try rejectUnknownKeys(
-                container, allowed: allowed(["spacing", "alignment", "children"]), context: "vstack node"
+            try rejectUnknownKeys(decoder, allowed: allowed(["spacing", "alignment", "children"]), context: "vstack node"
             )
             self = .vstack(VStackFields(
                 spacing: try container.decodeIfPresent(Double.self, forKey: .spacing),
@@ -988,8 +1011,7 @@ extension Node: Codable {
                 children: try container.decode([Node].self, forKey: .children)
             ), try Modifiers.decode(from: container))
         case "hstack":
-            try rejectUnknownKeys(
-                container, allowed: allowed(["spacing", "alignment", "children"]), context: "hstack node"
+            try rejectUnknownKeys(decoder, allowed: allowed(["spacing", "alignment", "children"]), context: "hstack node"
             )
             self = .hstack(HStackFields(
                 spacing: try container.decodeIfPresent(Double.self, forKey: .spacing),
@@ -997,24 +1019,21 @@ extension Node: Codable {
                 children: try container.decode([Node].self, forKey: .children)
             ), try Modifiers.decode(from: container))
         case "zstack":
-            try rejectUnknownKeys(
-                container, allowed: allowed(["alignment", "children"]), context: "zstack node"
+            try rejectUnknownKeys(decoder, allowed: allowed(["alignment", "children"]), context: "zstack node"
             )
             self = .zstack(ZStackFields(
                 alignment: try container.decodeIfPresent(WidgetAlignment.self, forKey: .alignment),
                 children: try container.decode([Node].self, forKey: .children)
             ), try Modifiers.decode(from: container))
         case "foreach":
-            try rejectUnknownKeys(
-                container, allowed: allowed(["items", "child"]), context: "foreach node"
+            try rejectUnknownKeys(decoder, allowed: allowed(["items", "child"]), context: "foreach node"
             )
             self = .foreach(ForeachFields(
                 items: try container.decode(String.self, forKey: .items),
                 child: try container.decode(Node.self, forKey: .child)
             ), try Modifiers.decode(from: container))
         case "text":
-            try rejectUnknownKeys(
-                container,
+            try rejectUnknownKeys(decoder,
                 allowed: allowed([
                     "value", "font", "color", "tracking", "lineLimit", "align",
                     "uppercase", "minimumScaleFactor", "monospacedDigits",
@@ -1033,8 +1052,7 @@ extension Node: Codable {
                 monospacedDigits: try container.decodeIfPresent(Bool.self, forKey: .monospacedDigits)
             ), try Modifiers.decode(from: container))
         case "image":
-            try rejectUnknownKeys(
-                container, allowed: allowed(["asset", "ref", "contentMode"]), context: "image node"
+            try rejectUnknownKeys(decoder, allowed: allowed(["asset", "ref", "contentMode"]), context: "image node"
             )
             let fields = ImageFields(
                 asset: try container.decodeIfPresent(String.self, forKey: .asset),
@@ -1048,8 +1066,7 @@ extension Node: Codable {
             }
             self = .image(fields, try Modifiers.decode(from: container))
         case "symbol":
-            try rejectUnknownKeys(
-                container, allowed: allowed(["name", "color", "fontSize"]), context: "symbol node"
+            try rejectUnknownKeys(decoder, allowed: allowed(["name", "color", "fontSize"]), context: "symbol node"
             )
             self = .symbol(SymbolFields(
                 name: try container.decode(String.self, forKey: .name),
@@ -1057,8 +1074,7 @@ extension Node: Codable {
                 fontSize: try container.decodeIfPresent(Double.self, forKey: .fontSize)
             ), try Modifiers.decode(from: container))
         case "shape":
-            try rejectUnknownKeys(
-                container,
+            try rejectUnknownKeys(decoder,
                 allowed: allowed(["shape", "fill", "stroke", "strokeWidth", "radius"]),
                 context: "shape node"
             )
@@ -1070,8 +1086,7 @@ extension Node: Codable {
                 radius: try container.decodeIfPresent(Double.self, forKey: .radius)
             ), try Modifiers.decode(from: container))
         case "path":
-            try rejectUnknownKeys(
-                container,
+            try rejectUnknownKeys(decoder,
                 allowed: allowed(["commands", "fill", "stroke", "strokeWidth"]),
                 context: "path node"
             )
@@ -1082,22 +1097,19 @@ extension Node: Codable {
                 strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth)
             ), try Modifiers.decode(from: container))
         case "gradient":
-            try rejectUnknownKeys(
-                container, allowed: allowed(["gradient"]), context: "gradient node"
+            try rejectUnknownKeys(decoder, allowed: allowed(["gradient"]), context: "gradient node"
             )
             self = .gradient(GradientNodeFields(
                 gradient: try container.decode(GradientFill.self, forKey: .gradient)
             ), try Modifiers.decode(from: container))
         case "spacer":
-            try rejectUnknownKeys(
-                container, allowed: allowed(["minLength"]), context: "spacer node"
+            try rejectUnknownKeys(decoder, allowed: allowed(["minLength"]), context: "spacer node"
             )
             self = .spacer(SpacerFields(
                 minLength: try container.decodeIfPresent(Double.self, forKey: .minLength)
             ), try Modifiers.decode(from: container))
         case "ring":
-            try rejectUnknownKeys(
-                container,
+            try rejectUnknownKeys(decoder,
                 allowed: allowed(["progress", "lineWidth", "color", "track"]),
                 context: "ring node"
             )
@@ -1108,8 +1120,7 @@ extension Node: Codable {
                 track: try container.decodeIfPresent(String.self, forKey: .track)
             ), try Modifiers.decode(from: container))
         case "bars":
-            try rejectUnknownKeys(
-                container,
+            try rejectUnknownKeys(decoder,
                 allowed: allowed(["values", "color", "highlightIndex", "gap", "radius"]),
                 context: "bars node"
             )
@@ -1121,8 +1132,7 @@ extension Node: Codable {
                 radius: try container.decodeIfPresent(Double.self, forKey: .radius)
             ), try Modifiers.decode(from: container))
         case "divider":
-            try rejectUnknownKeys(
-                container, allowed: allowed(["color"]), context: "divider node"
+            try rejectUnknownKeys(decoder, allowed: allowed(["color"]), context: "divider node"
             )
             self = .divider(DividerFields(
                 color: try container.decodeIfPresent(String.self, forKey: .color)
@@ -1257,7 +1267,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(container, allowed: Self.allowedKeys, context: "widget design")
+        try rejectUnknownKeys(decoder, allowed: Self.allowedKeys, context: "widget design")
         version = try container.decode(Int.self, forKey: .version)
         guard version == 1 else {
             throw corruptedError(

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Sill reference library: widget apps</title>
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1440px; height: 1100px; overflow: hidden; }
+  body { background: var(--paper); color: var(--ink); font-family: var(--sill-sans); -webkit-font-smoothing: antialiased; }
+  .board { width: 1440px; height: 1100px; padding: 0 72px; display: flex; flex-direction: column; }
+  header { height: 72px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--hairline); flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--sill-display); font-size: 20px; font-weight: 600; letter-spacing: -0.04em; }
+  .meta { font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 60px; padding: 34px 0 26px; border-bottom: 1px solid var(--hairline); flex-shrink: 0; }
+  h1 { font-family: var(--sill-display); font-size: 62px; font-weight: 500; line-height: 0.98; letter-spacing: -0.05em; }
+  .title-row p { width: 440px; font-size: 14.5px; line-height: 1.55; color: var(--graphite); }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; padding: 24px 0 14px; flex-shrink: 0; }
+  .label { font-family: "Geist Mono", monospace; font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .section-head span:last-child { font-size: 12px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .card { border: 1px solid var(--hairline); border-radius: 14px; overflow: hidden; background: var(--paper); }
+  .shot { display: block; width: 100%; height: 252px; object-fit: cover; object-position: top center; background: var(--mist); border-bottom: 1px solid var(--hairline); }
+  .body { padding: 13px 15px 15px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .name { font-family: var(--sill-display); font-size: 19px; font-weight: 600; letter-spacing: -0.03em; }
+  .group { font-family: "Geist Mono", monospace; font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .line { margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--graphite); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--hairline); }
+  .pair b { display: block; margin-bottom: 3px; font-family: "Geist Mono", monospace; font-size: 7.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .pair span { display: block; font-size: 11.5px; line-height: 1.4; }
+  .pair .take span { color: var(--ink); }
+  .pair .leave span { color: var(--muted); }
+  footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 20px; border-top: 1px solid var(--hairline); font-family: "Geist Mono", monospace; font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  a { color: inherit; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="board">
+  <header>
+    <div class="brand"><doop-use component="Sill mark"></doop-use>sill</div>
+    <div class="meta">Reference library / Widget apps / 02</div>
+  </header>
+
+  <div class="title-row">
+    <h1>Reference library</h1>
+    <p>The real pages this work learns from, with the live screenshot and the one thing to take and leave. Captured 4 December 2026. Every site is linked on the next board.</p>
+  </div>
+
+  <div class="section-head">
+    <div class="label">01 / Widget apps</div>
+    <span>Six live pages, screenshots from the source, not redrawn</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <img class="shot" src="https://doop.design/a/AMAMYaxdbB.jpg" alt="WidgetAI landing page: near black ground, serif headline, and a field of colored widget tiles" />
+      <div class="body">
+        <div class="row"><span class="name">WidgetAI</span><a class="group" href="https://getwidgetai.com" target="_blank" rel="noreferrer">getwidgetai.com</a></div>
+        <p class="line">Build any widget. Just by asking.</p>
+        <div class="pair">
+          <div class="take"><b>Take</b><span>Product in motion. Plain, short headline.</span></div>
+          <div class="leave"><b>Leave</b><span>Indigo glow on near black. Tile marquee.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <img class="shot" src="https://doop.design/a/wqcERZ4XNr.png" alt="Glance landing page: white ground, left headline, and a stack of blue widget tiles" />
+      <div class="body">
+        <div class="row"><span class="name">Glance</span><a class="group" href="https://glance.cool" target="_blank" rel="noreferrer">glance.cool</a></div>
+        <p class="line">Create iPhone widgets without building an app.</p>
+        <div class="pair">
+          <div class="take"><b>Take</b><span>System clarity. Mono labels. Honest playground.</span></div>
+          <div class="leave"><b>Leave</b><span>Developer density. Purple and blue stack.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <img class="shot" src="https://doop.design/a/sfxzVBsyXy.jpg" alt="Facet App Store page: lavender wash, bold headline, and a tall stack of mixed size widgets" />
+      <div class="body">
+        <div class="row"><span class="name">Facet</span><span class="group">App Store page</span></div>
+        <p class="line">Describe it. Get a widget.</p>
+        <div class="pair">
+          <div class="take"><b>Take</b><span>Widgets as a deck, with real content.</span></div>
+          <div class="leave"><b>Leave</b><span>Lavender gradient. Generic bold sans.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <img class="shot" src="https://doop.design/a/pz1ecMpj9R.jpg" alt="Fangle landing page: cream ground, oversized headline with a coral highlight, and a tilted phone with floating widgets" />
+      <div class="body">
+        <div class="row"><span class="name">Fangle</span><a class="group" href="https://fangle.app" target="_blank" rel="noreferrer">fangle.app</a></div>
+        <p class="line">Say a line. Light a tile.</p>
+        <div class="pair">
+          <div class="take"><b>Take</b><span>One hot color. A headline with rhythm.</span></div>
+          <div class="leave"><b>Leave</b><span>Cream and coral. Tilted phone. Stickers.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <img class="shot" src="https://doop.design/a/e3oaqQ5-s6.jpg" alt="Ourlit App Store page: blush ground, serif headline with an italic accent, and a phone with floating cards" />
+      <div class="body">
+        <div class="row"><span class="name">Ourlit</span><span class="group">App Store page</span></div>
+        <p class="line">Make your home screen more you.</p>
+        <div class="pair">
+          <div class="take"><b>Take</b><span>Emotional specificity. One moment named.</span></div>
+          <div class="leave"><b>Leave</b><span>Blush wash. Fake rating. Floating cards.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <img class="shot" src="https://doop.design/a/WSLwcG9HiO.webp" alt="Widgee landing page: sage white ground, serif headline, and a phone chat with a widget" />
+      <div class="body">
+        <div class="row"><span class="name">Widgee</span><a class="group" href="https://widgee.cc" target="_blank" rel="noreferrer">widgee.cc</a></div>
+        <p class="line">Your idea. Your widget.</p>
+        <div class="pair">
+          <div class="take"><b>Take</b><span>Warm, lower-case voice. Chat plus result.</span></div>
+          <div class="leave"><b>Leave</b><span>Soft green wash. Gentle float on everything.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Captured from the live pages, 4 Dec 2026</span>
+    <span>Sill / Reference library / 02</span>
+  </footer>
+</div>
+</body>
+</html>

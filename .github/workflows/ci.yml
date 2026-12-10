@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    name: ${{ matrix.pkg }}
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: [DesignKit, AccountKit, DataKit, BillingKit, TelemetryKit, NotifyKit, UXKit, SharedStore, AppConfigKit, ShellKit]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and test
+        working-directory: Packages/${{ matrix.pkg }}
+        run: |
+          set -o pipefail
+          SIM=$(python3 - <<'PY'
+          import json, subprocess, sys, time
+          # CoreSimulator can stall on a cold runner, and one hung call used to
+          # fail the whole package job. Retry before giving up.
+          out = None
+          for attempt in range(1, 4):
+              try:
+                  out = subprocess.run(
+                      ["xcrun", "simctl", "list", "devices", "available", "-j"],
+                      capture_output=True, text=True, timeout=60, check=True
+                  ).stdout
+                  break
+              except Exception as error:
+                  print(f"simctl attempt {attempt} failed: {error}", file=sys.stderr)
+                  if attempt == 3:
+                      sys.exit(1)
+                  time.sleep(10)
+          devices = json.loads(out)["devices"]
+          print(next(
+              device["udid"]
+              for runtime, items in devices.items() if "iOS" in runtime
+              for device in items if device["name"].startswith("iPhone")
+          ))
+          PY
+          )
+          SCHEME=${{ matrix.pkg }}
+          if xcodebuild -list 2>/dev/null | grep -q "${{ matrix.pkg }}-Package"; then SCHEME="${{ matrix.pkg }}-Package"; fi
+          if [ -d Tests ]; then ACTION=test; else ACTION=build; fi
+          echo "xcodebuild $ACTION -scheme $SCHEME on $SIM"
+          xcodebuild $ACTION -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 120 -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|concurrency)|Test Suite|Executed|passed|failed|\*\* (BUILD|TEST)" || true
+          grep -q "\*\* \(BUILD\|TEST\) SUCCEEDED \*\*" build.log
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log-${{ matrix.pkg }}
+          path: Packages/${{ matrix.pkg }}/build.log
+          if-no-files-found: ignore
+
+  app:
+    name: App
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          cp App/Config.example.xcconfig App/Config.xcconfig
+          xcodegen
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build -project AppTemplate.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath build CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
+      - name: Check the widget is embedded
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          test -d "$APP"
+          ls "$APP/PlugIns"
+          test -d "$APP/PlugIns/WidgetExtension.appex"
+          plutil -extract NSExtension.NSExtensionPointIdentifier raw \
+            "$APP/PlugIns/WidgetExtension.appex/Info.plist" | grep -q '^com.apple.widgetkit-extension$'
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log-app
+          path: build.log
+          if-no-files-found: ignore
+
+  backend:
+    name: Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          # Pinned: `latest` makes the action call the GitHub API on every run and
+          # fails the job when that call is rate limited.
+          version: v3.5.0
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check edge functions
+        run: for f in supabase/functions/*/index.ts; do deno check "$f"; done
+      - name: pgTAP
+        run: |
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,inbucket
+          supabase test db

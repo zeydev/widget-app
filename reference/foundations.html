@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sill design system: foundations</title>
+  <link rel="stylesheet" data-doop-webfonts href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Geist:wght@100..900&display=swap" />
+  <style>
+    * { margin: 0; box-sizing: border-box; }
+    html, body { width: 1440px; height: 1000px; overflow: hidden; }
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sill-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .board { position: relative; width: 1440px; height: 1000px; padding: 0 72px; }
+    header {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--sill-display);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+    }
+    .meta {
+      font-family: "Geist Mono", "SFMono-Regular", monospace;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .title-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 60px;
+      padding: 38px 0 30px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    h1 {
+      font-family: var(--sill-display);
+      font-size: 64px;
+      font-weight: 500;
+      line-height: 0.98;
+      letter-spacing: -0.05em;
+    }
+    .title-row p {
+      width: 420px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--graphite);
+    }
+    .main {
+      display: grid;
+      grid-template-columns: 620px 330px minmax(0, 1fr);
+      gap: 42px;
+      padding-top: 30px;
+    }
+    .label {
+      margin-bottom: 16px;
+      font-family: "Geist Mono", "SFMono-Regular", monospace;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .sample {
+      font-family: var(--sill-display);
+      font-size: 52px;
+      font-weight: 500;
+      line-height: 0.99;
+      letter-spacing: -0.055em;
+    }
+    .sample .dot { color: var(--cobalt); }
+    .scale { margin-top: 22px; border-top: 1px solid var(--hairline); }
+    .scale-row {
+      display: grid;
+      grid-template-columns: 88px 148px minmax(0, 1fr);
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 11px;
+      align-items: baseline;
+    }
+    .scale-row b { font-weight: 600; letter-spacing: -0.01em; }
+    .scale-row span {
+      font-family: "Geist Mono", "SFMono-Regular", monospace;
+      font-size: 9.5px;
+      color: var(--graphite);
+    }
+    .scale-row i {
+      font-style: normal;
+      text-align: right;
+      color: var(--muted);
+      font-size: 10.5px;
+    }
+    .note {
+      margin-top: 13px;
+      max-width: 530px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--graphite);
+    }
+    .note b { font-weight: 600; color: var(--ink); }
+    .swatches {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px 16px;
+    }
+    .sw { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .sw i {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+    .sw span { display: block; font-size: 10px; line-height: 1.2; color: var(--ink); }
+    .sw small {
+      display: block;
+      font-family: "Geist Mono", "SFMono-Regular", monospace;
+      font-size: 7.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .grid-demo {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 4px;
+      height: 86px;
+    }
+    .grid-demo span { background: var(--mist); border-radius: 3px; }
+    .grid-facts {
+      margin-top: 12px;
+      font-size: 11px;
+      line-height: 1.7;
+      color: var(--graphite);
+    }
+    .grid-facts b { color: var(--ink); font-weight: 500; }
+    .bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 42px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--hairline);
+    }
+    .components .row {
+      display: flex;
+      align-items: flex-end;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .comp { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .comp.wide { width: 218px; }
+    .comp .cap {
+      font-family: "Geist Mono", "SFMono-Regular", monospace;
+      font-size: 8px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .motion p {
+      max-width: 330px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--graphite);
+    }
+    .motion p b { color: var(--ink); font-weight: 600; }
+    footer {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 11px;
+      border-top: 1px solid var(--hairline);
+      font-family: "Geist Mono", "SFMono-Regular", monospace;
+      font-size: 8.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="board">
+    <header>
+      <div class="brand"><doop-use component="Sill mark"></doop-use>sill</div>
+      <div class="meta">Design system / Foundations / 01</div>
+    </header>
+
+    <div class="title-row">
+      <h1>Foundations</h1>
+      <p>The rules behind the waitlist and the widget studio. The tokens and components live on this canvas, not in a separate file.</p>
+    </div>
+
+    <div class="main">
+      <section>
+        <div class="label">01 / Type</div>
+        <div class="sample">Every widget starts<br />as a sentence<span class="dot">.</span></div>
+        <div class="scale">
+          <div class="scale-row"><b>Display</b><span>80 / 0.98 / -4.5%</span><i>Hero only</i></div>
+          <div class="scale-row"><b>H2</b><span>52 / 1.05 / -3.5%</span><i>Section heads</i></div>
+          <div class="scale-row"><b>H3</b><span>20–24 / 1.2 / -2%</span><i>Rows, cards</i></div>
+          <div class="scale-row"><b>Body</b><span>19.5 / 1.55 / -0.5%</span><i>Subcopy</i></div>
+          <div class="scale-row"><b>UI</b><span>15 / 1.4 / 0</span><i>Inputs, buttons</i></div>
+          <div class="scale-row"><b>Label</b><span>11 / 1.2 / +14%</span><i>Eyebrows</i></div>
+          <div class="scale-row"><b>Mono</b><span>10 / 1.2 / +16%</span><i>Meta, numbers</i></div>
+          <div class="scale-row"><b>Fine</b><span>13 / 1.45 / 0</span><i>Form notes</i></div>
+        </div>
+        <p class="note"><b>Measured:</b> the white hero display started at 93.6px with a 17px subcopy. It is now 80px with a 19.5px body and 13px fine print. The display still carries the page. The gap between display and body is 24 percent, inside the Moonjar and Linear range.</p>
+      </section>
+
+      <section>
+        <div class="label">02 / Color</div>
+        <div class="swatches">
+          <div class="sw"><i style="background:var(--paper)"></i><span>Paper<small>#FFFFFF</small></span></div>
+          <div class="sw"><i style="background:var(--ink)"></i><span>Ink<small>#0A0A0B</small></span></div>
+          <div class="sw"><i style="background:var(--graphite)"></i><span>Graphite<small>#4B4E55</small></span></div>
+          <div class="sw"><i style="background:var(--muted)"></i><span>Muted<small>#6C7079</small></span></div>
+          <div class="sw"><i style="background:var(--hairline)"></i><span>Hairline<small>#E7E7EA</small></span></div>
+          <div class="sw"><i style="background:var(--mist)"></i><span>Mist<small>#F4F5F7</small></span></div>
+          <div class="sw"><i style="background:var(--cobalt)"></i><span>Cobalt<small>#2447F9</small></span></div>
+          <div class="sw"><i style="background:var(--ice)"></i><span>Ice<small>#EDF0FF</small></span></div>
+          <div class="sw"><i style="background:var(--widget-blue)"></i><span>Widget blue<small>#DCE9F7</small></span></div>
+          <div class="sw"><i style="background:var(--widget-green)"></i><span>Widget green<small>#E9EFE0</small></span></div>
+          <div class="sw"><i style="background:var(--widget-clay)"></i><span>Widget clay<small>#E8C3B5</small></span></div>
+          <div class="sw"><i style="background:var(--night)"></i><span>Night<small>#0A0A0B</small></span></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="label">03 / Grid</div>
+        <div class="grid-demo" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="grid-facts">
+          <b>1328</b> max width<br />
+          <b>56</b> outer gutter<br />
+          <b>24</b> column gutter<br />
+          <b>96</b> section rhythm<br />
+          <b>12</b> columns
+        </div>
+      </section>
+    </div>
+
+    <div class="bottom">
+      <section class="components">
+        <div class="label">04 / Components</div>
+        <div class="row">
+          <div class="comp"><span class="cap">Mark / ink</span><doop-use component="Sill mark"></doop-use></div>
+          <div class="comp"><span class="cap">Mark / paper</span><doop-use component="Sill mark" tone="paper"></doop-use></div>
+          <div class="comp wide"><span class="cap">Waitlist email</span><doop-use component="Waitlist email"></doop-use></div>
+          <div class="comp"><span class="cap">Button / primary</span><doop-use component="Waitlist button"></doop-use></div>
+          <div class="comp"><span class="cap">Button / accent</span><doop-use component="Waitlist button" tone="accent"></doop-use></div>
+        </div>
+      </section>
+
+      <section class="motion">
+        <div class="label">05 / Motion</div>
+        <p><b>150–320ms</b> for UI. <b>600ms</b> for section reveals. One scripted build, then the user owns the studio. Reduced motion removes the build, not the content.</p>
+      </section>
+    </div>
+
+    <footer>
+      <span>Paper design system, moved to Doop</span>
+      <span>Sill / 04 Dec 2026</span>
+    </footer>
+  </div>
+</body>
+</html>

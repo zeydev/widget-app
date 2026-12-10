@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI prompt-to-widget competition, December 2026</title>
+<style>
+  :root{
+    --ink:#161616;
+    --muted:#6b6b66;
+    --line:#ddd9cf;
+    --paper:#f7f5ef;
+    --card:#fffdf8;
+    --green:#2f6b4f;
+    --amber:#a66a12;
+    --red:#a33a2a;
+    --gray:#8a8a84;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:56px 28px 80px}
+  header{border-bottom:2px solid var(--ink);padding-bottom:28px;margin-bottom:36px}
+  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:50px;line-height:1.06;margin:0 0 16px;letter-spacing:-.02em}
+  .dek{font-size:18px;color:#3d3d39;max-width:760px;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:22px;font-size:13px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:32px 0 44px}
+  .stat{background:var(--card);border:1px solid var(--line);padding:18px 18px 16px}
+  .stat b{display:block;font-family:Georgia,serif;font-weight:400;font-size:32px;line-height:1.1;margin-bottom:6px}
+  .stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  h2{font-family:Georgia,serif;font-weight:400;font-size:29px;margin:48px 0 8px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 20px;max-width:820px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:13.5px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:#f1eee5;font-weight:600}
+  tr:last-child td{border-bottom:none}
+  td.num{white-space:nowrap}
+  .rank{font-family:Georgia,serif;font-size:16px;color:var(--muted)}
+  .badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border:1px solid}
+  .high{color:var(--red);border-color:#d8b0a7;background:#fbeeea}
+  .med{color:var(--amber);border-color:#e1cba5;background:#fbf4e6}
+  .low{color:#5d5d58;border-color:#d6d2c8;background:#f3f1ea}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+  .card{background:var(--card);border:1px solid var(--line);padding:20px 20px 18px;position:relative}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:4px}
+  .card h3{font-size:18px;margin:0;line-height:1.2}
+  .card .dev{font-size:12px;color:var(--muted);margin:3px 0 12px}
+  .card p{margin:0 0 10px;font-size:13.5px}
+  .card .label{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
+  .card ul{margin:8px 0 0;padding-left:18px;font-size:13px}
+  .card li{margin-bottom:4px}
+  .small{font-size:12px;color:var(--muted)}
+  .note{background:#f1eee5;border-left:3px solid var(--ink);padding:16px 18px;margin:26px 0;font-size:13.5px}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:18px}
+  .split h3{font-size:15px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em}
+  .split p{margin:0 0 12px;font-size:14px}
+  footer{margin-top:54px;padding-top:22px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .honor{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .honor div{background:var(--card);border:1px solid var(--line);padding:14px 15px;font-size:13px}
+  .honor b{display:block;font-size:14px;margin-bottom:3px}
+  @media (max-width:860px){
+    h1{font-size:36px}
+    .stats{grid-template-columns:1fr 1fr}
+    .cards,.split{grid-template-columns:1fr}
+    .honor{grid-template-columns:1fr}
+    table{font-size:12.5px}
+    th,td{padding:9px 8px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Competitive breakdown · iOS · December 4, 2026</div>
+  <h1>AI prompt-to-widget apps</h1>
+  <p class="dek">The exact pattern is a chat beside a live widget preview, where the AI generates and iterates on the widget. At least fourteen apps are live. None has broken 5,000 downloads or $5,000 in monthly revenue.</p>
+  <div class="meta">
+    <span>Sources: Sensor Tower, AppSprint, Similarweb, Apple App Store</span>
+    <span>Estimates, not audited figures</span>
+    <span>US store unless noted</span>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat"><b>14+</b><span>Live apps</span></div>
+  <div class="stat"><b>0</b><span>Above 5k downloads/mo</span></div>
+  <div class="stat"><b>0</b><span>Above $5k revenue/mo</span></div>
+  <div class="stat"><b>5</b><span>Most ratings in the category</span></div>
+</div>
+
+<h2>Top 10 competition</h2>
+<p class="sub">Ranked by threat to a new prompt-to-widget entrant. Threat combines product fit, traction signals and differentiation, not downloads alone. Every app is in the smallest Sensor Tower bucket.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>App</th>
+      <th>Threat</th>
+      <th>Downloads / mo</th>
+      <th>Revenue / mo</th>
+      <th>Ratings</th>
+      <th>Price</th>
+      <th>Wedge</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td class="rank">1</td><td><strong>WidgetAI</strong><br><span class="small">Quassum MB</span></td><td><span class="badge high">High</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>2 (3.5)</td><td>Free + Pro from $1.99/mo</td><td>Full chat builder, 78 templates, HTTP APIs</td></tr>
+    <tr><td class="rank">2</td><td><strong>Glance</strong><br><span class="small">Tal Kravarusic</span></td><td><span class="badge high">High</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>5 (5.0)</td><td>Free + Pro $6 / Power $11</td><td>MCP agent, creator marketplace, extra large</td></tr>
+    <tr><td class="rank">3</td><td><strong>Facet</strong><br><span class="small">Darpun Sachdev</span></td><td><span class="badge high">High</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>2 (5.0)</td><td>Free + Pro $6.99/mo</td><td>100+ app connections, painted backgrounds</td></tr>
+    <tr><td class="rank">4</td><td><strong>Widgee</strong><br><span class="small">Independent</span></td><td><span class="badge med">Medium</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>3 (5.0)</td><td>Free + IAP</td><td>No account, fast chat, 3 ratings in 9 days</td></tr>
+    <tr><td class="rank">5</td><td><strong>Tilekit</strong><br><span class="small">Soyeon Noh</span></td><td><span class="badge med">Medium</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>0</td><td>Free + Pro $9.99/mo</td><td>iOS 26, on-device data, Siri, interactive</td></tr>
+    <tr><td class="rank">6</td><td><strong>Widget Ninja</strong><br><span class="small">Guram Kajaia</span></td><td><span class="badge med">Medium</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>2 (5.0)</td><td>Free + IAP</td><td>Gallery, editor and AI in one app</td></tr>
+    <tr><td class="rank">7</td><td><strong>Widgen</strong><br><span class="small">Opiray, formerly Widgety</span></td><td><span class="badge low">Low</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>0</td><td>Free + Pro $3.99/mo</td><td>On-device AI plus full layer editor</td></tr>
+    <tr><td class="rank">8</td><td><strong>Fangle</strong><br><span class="small">Independent</span></td><td><span class="badge low">Low</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>0</td><td>Free + IAP</td><td>Illustrated scene widgets, Watch and Mac</td></tr>
+    <tr><td class="rank">9</td><td><strong>twidge</strong><br><span class="small">Vaibhav Jain</span></td><td><span class="badge low">Low</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>0</td><td>Free + IAP</td><td>1,000+ integrations, sharing</td></tr>
+    <tr><td class="rank">10</td><td><strong>MiniForge</strong><br><span class="small">Independent</span></td><td><span class="badge low">Low</span></td><td class="num">&lt; 5k</td><td class="num">&lt; $5k</td><td>1 (5.0)</td><td>Free + your AI costs</td><td>Bring your own AI service</td></tr>
+  </tbody>
+</table>
+
+<h2>The three real threats</h2>
+<p class="sub">Each one owns a different reason to exist. None is winning on scale yet.</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="top"><h3>WidgetAI</h3><span class="badge high">High</span></div>
+    <div class="dev">Quassum MB · June 28, 2026</div>
+    <span class="label">Traction</span>
+    <p>&lt; 5k downloads, &lt; $5k revenue, 2 ratings at 3.5, 4.1K site visits. The developer claims 3,000+ users.</p>
+    <span class="label">Why it wins</span>
+    <p>The most complete version of the pattern. Chat is the product, the preview updates above it, and it accepts a screenshot to fix what is wrong. 78 templates, live data, and custom HTTP APIs.</p>
+    <span class="label">Weakness</span>
+    <p>Two ratings at 3.5 is the worst rating quality in the top group. Small and medium widgets only. Server-side AI means no offline editing.</p>
+  </div>
+
+  <div class="card">
+    <div class="top"><h3>Glance</h3><span class="badge high">High</span></div>
+    <div class="dev">Tal Kravarusic · March 6, 2026</div>
+    <span class="label">Traction</span>
+    <p>&lt; 5k downloads, &lt; $5k revenue, 5 ratings at 5.0, 2.3K site visits. The most ratings in the category.</p>
+    <span class="label">Why it wins</span>
+    <p>The only app with an MCP server, so ChatGPT or Claude can build and edit widgets. Creator marketplace, extra-large widgets, and custom RSS/API connections.</p>
+    <span class="label">Weakness</span>
+    <p>More setup than the others. Account required. The MCP angle only matters to people who already use an AI assistant for everything.</p>
+  </div>
+
+  <div class="card">
+    <div class="top"><h3>Facet</h3><span class="badge high">High</span></div>
+    <div class="dev">Darpun Sachdev · August 3, 2026</div>
+    <span class="label">Traction</span>
+    <p>&lt; 5k downloads, &lt; $5k revenue, 2 ratings at 5.0, no measurable site traffic.</p>
+    <span class="label">Why it wins</span>
+    <p>The deepest data integrations: Gmail, Notion, GitHub, Plaid, RSS, weather, health. The AI also paints a background that matches the widget, which makes the output look less like a template.</p>
+    <span class="label">Weakness</span>
+    <p>No measurable site traffic after 122 days. Connected accounts create setup and reliability risk. Small and medium widgets are the default.</p>
+  </div>
+
+  <div class="card">
+    <div class="top"><h3>Widgee</h3><span class="badge med">Medium</span></div>
+    <div class="dev">Independent · November 24, 2026</div>
+    <span class="label">Traction</span>
+    <p>&lt; 5k downloads, &lt; $5k revenue, 3 ratings at 5.0 in 9 days. The fastest early rating velocity in the category.</p>
+    <span class="label">Why it wins</span>
+    <p>Lowest friction. No account, chat plus preview, and the app handles the code. The 10-ratings-per-month pace is real, even if the sample is tiny.</p>
+    <span class="label">Weakness</span>
+    <p>Brand new and thin on data sources. No measurable site traffic. It has not shown it can retain users after the first widget.</p>
+  </div>
+</div>
+
+<h2>The rest of the field</h2>
+<p class="sub">Good products, weak distribution, or both.</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="top"><h3>Tilekit</h3><span class="badge med">Medium</span></div>
+    <div class="dev">Soyeon Noh · May 30, 2026</div>
+    <p>iOS 26 only. On-device calendar, reminders, health and photos. Interactive widgets and Siri phrases. Free tier is 3 widgets and 5 generations; Pro is $9.99/mo or $79.99/yr.</p>
+    <p><strong>Problem:</strong> 0 ratings in 187 days. The block-based output is less impressive than a freeform chat builder, and the iOS 26 requirement cuts the audience.</p>
+  </div>
+
+  <div class="card">
+    <div class="top"><h3>Widget Ninja</h3><span class="badge med">Medium</span></div>
+    <div class="dev">Guram Kajaia · November 10, 2026</div>
+    <p>Gallery, blank canvas, or describe a widget to AI. Full layer editor. Calendar, weather, countdowns, steps and sleep data.</p>
+    <p><strong>Problem:</strong> 2 ratings in 23 days is an okay start, but the product is editor-first. The chat is a shortcut, not the interface.</p>
+  </div>
+
+  <div class="card">
+    <div class="top"><h3>Widgen</h3><span class="badge low">Low</span></div>
+    <div class="dev">Opiray · June 17, 2026</div>
+    <p>On-device AI plus a full layer editor. 50+ templates, 45+ elements, 55+ live tokens. Free, with Pro at $3.99/mo or $19.99/yr.</p>
+    <p><strong>Problem:</strong> 0 ratings in 169 days. It was renamed from Widgety, which suggests the first positioning did not stick.</p>
+  </div>
+
+  <div class="card">
+    <div class="top"><h3>Fangle</h3><span class="badge low">Low</span></div>
+    <div class="dev">Independent · November 25, 2026</div>
+    <p>A sentence becomes an illustrated scene widget. Layout, color and artwork are generated together. Runs on iPhone, iPad, Apple Watch and Mac.</p>
+    <p><strong>Problem:</strong> 8 days old with 0 ratings. It is a design product, not a data dashboard, so it competes for a different job.</p>
+  </div>
+
+  <div class="card">
+    <div class="top"><h3>twidge</h3><span class="badge low">Low</span></div>
+    <div class="dev">Vaibhav Jain · November 24, 2026</div>
+    <p>AI turns an idea into a widget and connects 1,000+ apps and services. Sharing is built in, so widgets can be sent to friends or a team.</p>
+    <p><strong>Problem:</strong> 9 days old with 0 ratings. The integration story is crowded and the app has no visible audience yet.</p>
+  </div>
+
+  <div class="card">
+    <div class="top"><h3>MiniForge</h3><span class="badge low">Low</span></div>
+    <div class="dev">Independent · November 18, 2026</div>
+    <p>Describe a widget or an interactive page. You connect your own AI service, so the app has no AI cost and no built-in model.</p>
+    <p><strong>Problem:</strong> 1 rating in 15 days. The setup is too much for a mainstream user. It is a tool for people who already have an AI key.</p>
+  </div>
+</div>
+
+<h2>Honorable mentions</h2>
+<div class="honor">
+  <div><b>Widgify, formerly Widgetica</b>Launched December 2. One sentence, builds in all sizes. Too new to judge.</div>
+  <div><b>EvoWidget AI</b>Animated widgets from a prompt or a photo. A different job, not a data layout builder.</div>
+  <div><b>WidgetAI, Faris Alsaadi</b>A separate app with the same name. 0 ratings in 23 days. Low threat, but it muddies search.</div>
+  <div><b>Ourlit, Ogun Can Kaya</b>Found after the first pass. One sentence becomes a suggested widget type, layout, colors and copy. 0 ratings, under 5k downloads. A watchlist app, not a top 10 threat yet.</div>
+</div>
+
+<h2>What the breakdown says</h2>
+<div class="split">
+  <div>
+    <h3>The gap</h3>
+    <p>Every app can generate a layout. Almost none can connect the data a specific person cares about without a fragile account setup. That is the real product.</p>
+    <p>The category also has no leader. The top three are separated by positioning, not scale. A new entrant with a sharp job to do can still take the lead.</p>
+  </div>
+  <div>
+    <h3>The real competitor</h3>
+    <p>It is not another AI widget app. It is Widgetsmith, Color Widgets and Locket, which have 500,000+ ratings and years of habit. They win because a preset takes two minutes.</p>
+    <p>The prompt-to-widget app has to be faster than browsing a gallery, or the user goes back to the preset. None of these apps has proved that yet.</p>
+  </div>
+</div>
+
+<div class="note">
+  <strong>How to read the numbers.</strong> Downloads and revenue are modeled estimates. Sensor Tower and AppSprint both return the smallest bucket, under 5k downloads and under $5k revenue per month, for all 13 apps. AppSprint shows Widgetsmith at 1.0M downloads and $200k per month, so the floor is real, not a tool limitation. Ratings are from the US App Store on December 4, 2026.
+</div>
+
+<footer>
+  Competitive breakdown prepared December 4, 2026. Sources: Sensor Tower app profiles, AppSprint revenue checker, Similarweb, Apple App Store API. Figures are estimates and can differ from developer-reported results.
+</footer>
+
+</div>
+</body>
+</html>

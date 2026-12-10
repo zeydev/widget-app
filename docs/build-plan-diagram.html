@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sill build plan</title><style>
+body{margin:0;font-family:var(--font-sans,system-ui);color:var(--foreground,#111)}
+.lane{border-radius:var(--radius,10px);padding:16px;margin-bottom:12px;border:1px solid var(--border,#ddd)}
+.lane.a{background:var(--card,#fafafa)}
+.lane.gate{border:2px solid var(--warning,#d97706);background:var(--warning-surface,#fff7ed)}
+.lane.b{background:var(--card,#fafafa);border-style:dashed}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.head h2{margin:0;font-size:20px}
+.pill{font-size:13px;font-weight:600;padding:3px 8px;border-radius:999px}
+.sure{border:1px solid var(--success,#16a34a);color:var(--success,#16a34a)}
+.maybe{border:1px solid var(--border,#ccc);color:var(--muted-foreground,#555)}
+.wait{border:1px solid var(--warning,#d97706);color:var(--warning,#b45309)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.card{background:var(--background,#fff);border:1px solid var(--border,#ddd);border-radius:calc(var(--radius,10px) - 2px);padding:10px 12px;font-size:13px;line-height:1.45}
+.card b{display:block;font-size:13px;margin-bottom:3px}
+.card .n{color:var(--primary,#1c64d9);font-weight:700;margin-right:4px}
+.par{font-size:13px;color:var(--muted-foreground,#666);margin:8px 0 0}
+.down{text-align:center;font-size:13px;color:var(--muted-foreground,#666);margin:-4px 0 8px}
+.pre{font-size:13px;color:var(--muted-foreground,#666);margin:0 0 12px}
+</style></head><body>
+
+<p class="pre">Decide first: AI model provider and repo name. Nothing else blocks Track A.</p>
+
+<div class="lane a">
+  <div class="head"><h2>Track A: build now</h2><span class="pill sure">Built in every version</span></div>
+  <div class="row">
+    <div class="card"><b><span class="n">A1</span>Widget language</b>Building blocks, modifiers, expressions, data placeholders, size layouts, limits</div>
+    <div class="card"><b><span class="n">A2</span>Checker and web renderer</b>Validate and see widgets on Windows. 15 to 20 example widgets</div>
+    <div class="card"><b><span class="n">A3</span>AI service</b>Edge function, system prompt, repair loop, streaming, 50-prompt eval</div>
+    <div class="card"><b><span class="n">A4</span>Native foundation</b>WidgetCore renderer, storage and delete, host widget with design picker</div>
+    <div class="card"><b><span class="n">A5</span>TestFlight from CI</b>Run on an iPhone with no Mac</div>
+  </div>
+  <p class="par">Order: A1, then A2, then A3, A4 and A5 side by side. A3 done when 90% of eval prompts render and you like the output.</p>
+</div>
+<div class="down">then</div>
+
+<div class="lane gate">
+  <div class="head"><h2>Gate: Doop mockups</h2><span class="pill wait">You decide here</span></div>
+  <div class="row">
+    <div class="card"><b>Screens</b>Size picker, create chat, preview, edit, Add to Home guide, library, delete, paywall</div>
+    <div class="card"><b>Decisions</b>Sizes, code tab, layout, pricing, accounts, data sources, Lock Screen, AI images, name</div>
+  </div>
+  <p class="par">Mockups use real widgets from A2, so you judge real AI output, not placeholders.</p>
+</div>
+<div class="down">then</div>
+
+<div class="lane b">
+  <div class="head"><h2>Track B: build after the gate</h2><span class="pill maybe">Shaped by your decisions</span></div>
+  <div class="row">
+    <div class="card"><b><span class="n">B1</span>Screens</b>Approved Doop screens in SwiftUI</div>
+    <div class="card"><b><span class="n">B2</span>Payments and accounts</b>Paywall, credits, optional sign-in and sync</div>
+    <div class="card"><b><span class="n">B3</span>Extra features</b>Weather, calendar, Lock Screen, taps, AI images</div>
+    <div class="card"><b><span class="n">B4</span>Device QA</b>Preview matches Home Screen, memory, refresh, purchases</div>
+    <div class="card"><b><span class="n">B5</span>Launch</b>Privacy, App Review notes, ASO, live waitlist</div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,357 @@
+[
+  {
+    "id": "small-wedding-countdown",
+    "prompt": "days until my best friend's wedding in June",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A large day count for the wedding, the event named, and a date cue."
+  },
+  {
+    "id": "small-exam-countdown",
+    "prompt": "a calm countdown to my chemistry final",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Days left for the chemistry final with a calm, low pressure palette."
+  },
+  {
+    "id": "small-train-clock",
+    "prompt": "a clock for the 7:42 train to Cambridge",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "The time is the hero and the 7:42 Cambridge train is named."
+  },
+  {
+    "id": "small-sunrise-time",
+    "prompt": "when the sun rises tomorrow",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A sunrise time, a city, and a warm morning cue."
+  },
+  {
+    "id": "small-water",
+    "prompt": "eight cups of water, ticked off",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Eight visible cups or marks with progress toward the goal."
+  },
+  {
+    "id": "small-pushups",
+    "prompt": "my pushup goal of 40 a day",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A large 40, a progress ring or bar, and a pushup label."
+  },
+  {
+    "id": "small-reading-streak",
+    "prompt": "how many days I have read in a row",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A streak number with a book or flame cue and a day label."
+  },
+  {
+    "id": "small-gratitude",
+    "prompt": "three things I am grateful for today",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A short, readable list of three items with a gratitude label."
+  },
+  {
+    "id": "small-quote-auden",
+    "prompt": "a line from Auden I want to see every morning",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One legible quote in a serif or literary style with an attribution."
+  },
+  {
+    "id": "small-lyrics-sea",
+    "prompt": "a lyric about the sea that I can read at a glance",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A short lyric line with a sea mood and no clutter."
+  },
+  {
+    "id": "small-focus",
+    "prompt": "a 25 minute focus timer that feels quiet",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "25:00 as the hero, one quiet progress cue, and a focus label."
+  },
+  {
+    "id": "small-moon-phase",
+    "prompt": "what the moon looks like tonight",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A moon shape or symbol with a phase name or date."
+  },
+  {
+    "id": "small-weather-oslo",
+    "prompt": "weather in Oslo right now, just the temperature",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "The temperature is the hero, Oslo is named, and a condition cue shows."
+  },
+  {
+    "id": "small-uv",
+    "prompt": "today's UV index where I am",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A UV number with a risk word and a sun cue."
+  },
+  {
+    "id": "small-flight-seoul",
+    "prompt": "days until my flight to Seoul",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A day countdown with Seoul and an airplane cue."
+  },
+  {
+    "id": "small-mood",
+    "prompt": "a tiny mood check in with three faces",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Three mood faces or states with short labels, not a form."
+  },
+  {
+    "id": "small-word-of-day",
+    "prompt": "a word of the day for a writer",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One featured word with a part of speech or short definition."
+  },
+  {
+    "id": "small-winter-date",
+    "prompt": "a minimal date card for the first day of winter",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "The date and weekday read clearly with a winter label or cue."
+  },
+  {
+    "id": "small-oslo-edit-warmer",
+    "prompt": "make it warmer but keep the temperature",
+    "sizes": ["small"],
+    "mode": "edit",
+    "base": "lang/examples/weather.json",
+    "intent": "A warmer palette while the temperature stays visible and correct."
+  },
+  {
+    "id": "small-steps-edit-pushups",
+    "prompt": "change the label to pushups and make the number bigger",
+    "sizes": ["small"],
+    "mode": "edit",
+    "base": "lang/examples/steps.json",
+    "intent": "The label reads pushups and the number is larger than before."
+  },
+  {
+    "id": "medium-week-priorities",
+    "prompt": "a calm week planner with three priorities",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three priority lines for the week with a clear week label."
+  },
+  {
+    "id": "medium-commute",
+    "prompt": "my commute: 22 minutes by bike, 35 by train",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Bike and train times shown side by side with distinct cues."
+  },
+  {
+    "id": "medium-lisbon-forecast",
+    "prompt": "Lisbon weather with the next few hours",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Current temperature plus a short hourly forecast strip."
+  },
+  {
+    "id": "medium-habit-check",
+    "prompt": "four habits: water, walk, read, sleep",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "All four habits named with a done or not done state."
+  },
+  {
+    "id": "medium-budget-week",
+    "prompt": "what I have spent this week against my budget",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Spent and budget amounts with a bar or ring comparison."
+  },
+  {
+    "id": "medium-study-plan",
+    "prompt": "my study plan for finals week, three subjects",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three subjects with times or days and a finals label."
+  },
+  {
+    "id": "medium-now-playing-sleeve",
+    "prompt": "now playing, but make it feel like a small record sleeve",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "A track and artist with a graphic cover and a record sleeve mood."
+  },
+  {
+    "id": "medium-tide",
+    "prompt": "today's tide times for surfing",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "High and low tide times with a coastal mood and surf cue."
+  },
+  {
+    "id": "medium-air-quality",
+    "prompt": "air quality and pollen for a run",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "An air quality number and a pollen level with a run cue."
+  },
+  {
+    "id": "medium-packing",
+    "prompt": "a packing list for a weekend in the mountains",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "A short packing list with a mountain or trail cue."
+  },
+  {
+    "id": "medium-recipe",
+    "prompt": "tonight's recipe: lemon pasta for two",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "The recipe name, servings, and a short ingredient or time line."
+  },
+  {
+    "id": "medium-focus-hours",
+    "prompt": "how many focus hours I logged this week",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "A weekly focus total with small day bars or a trend."
+  },
+  {
+    "id": "medium-sleep",
+    "prompt": "last night's sleep, 7 hours 20 minutes",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Seven hours twenty is the hero with bedtime, wake time, or a night cue."
+  },
+  {
+    "id": "medium-habits-edit-stretch",
+    "prompt": "add a sixth habit called stretch",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "lang/examples/habits.json",
+    "intent": "Six habits with stretch included and the list still fits."
+  },
+  {
+    "id": "medium-weather-edit-highlow",
+    "prompt": "show the high and low more clearly",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "lang/examples/weather.json",
+    "intent": "The high and low are easy to read and clearly labelled."
+  },
+  {
+    "id": "large-month-calendar",
+    "prompt": "a minimal month calendar for December with today marked",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "A December calendar with a clear grid or week rows and today marked."
+  },
+  {
+    "id": "large-winter-reading",
+    "prompt": "five books I want to read this winter",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five book titles in a readable list with a winter reading mood."
+  },
+  {
+    "id": "large-training-week",
+    "prompt": "my training week: run, lift, rest, run, lift",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with the right activity labels and a rest day."
+  },
+  {
+    "id": "large-kyoto-itinerary",
+    "prompt": "a three day itinerary for Kyoto",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Three days with real places or activities for each day."
+  },
+  {
+    "id": "large-budget-breakdown",
+    "prompt": "where my money went this month, four categories",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Four spending categories with amounts and bars or proportions."
+  },
+  {
+    "id": "large-habit-grid",
+    "prompt": "a habit grid for the last two weeks",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "A grid of days and habit marks that reads as two weeks."
+  },
+  {
+    "id": "large-weather-week",
+    "prompt": "a week of weather in Reykjavik",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Seven forecast rows or columns with Reykjavik named."
+  },
+  {
+    "id": "large-biology-syllabus",
+    "prompt": "my biology syllabus: cells, genetics, ecology",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Three units with topics and a sense of progress or order."
+  },
+  {
+    "id": "large-train-playlist",
+    "prompt": "a playlist for a long train ride, eight songs",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Eight tracks or a queue with a travel mood and a play cue."
+  },
+  {
+    "id": "large-week-edit-planner",
+    "prompt": "make it feel like a paper planner",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "lang/examples/week.json",
+    "intent": "A paper planner palette and texture with the week structure kept."
+  },
+  {
+    "id": "all-cozy-winter",
+    "prompt": "something cozy for winter",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "A warm seasonal composition that works at all three sizes."
+  },
+  {
+    "id": "all-library",
+    "prompt": "make my home screen feel like a library",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "A bookish palette and type with a quiet library mood at all sizes."
+  },
+  {
+    "id": "all-rainy-clock",
+    "prompt": "a rainy day scene that also tells me the time",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Rain imagery plus a readable clock, composed differently per size."
+  },
+  {
+    "id": "all-patagonia-countdown",
+    "prompt": "countdown to my trip to Patagonia",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "A day countdown with Patagonia named and a distinct layout per size."
+  },
+  {
+    "id": "all-daily-dashboard",
+    "prompt": "a daily dashboard: date, weather, and one priority",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Date, weather, and one priority all visible, with each size composed differently."
+  }
+]

@@ -296,6 +296,13 @@ def run_preflight(env):
             status, payload = api_get(
                 token, "/v1/bundleIds", {"filter[identifier]": bundle_id}
             )
+            if status in (401, 403):
+                print(
+                    f"App Store Connect rejected the API key (HTTP {status}). Check ASC_KEY_ID, "
+                    "ASC_ISSUER_ID, and ASC_KEY_P8_BASE64, and that the key is not revoked.",
+                    file=sys.stderr,
+                )
+                return 2
             if status != 200:
                 print(f"Bundle ID lookup for {bundle_id} returned HTTP {status}.", file=sys.stderr)
                 continue

@@ -1,13 +1,268 @@
 [
   {
+    "file": "examples/birthday-countdown.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "symbol-unknown",
+        "path": "layouts.small.children[0].children[0].name"
+      },
+      {
+        "code": "symbol-unknown",
+        "path": "layouts.medium.children[0].children[0].children[0].name"
+      },
+      {
+        "code": "symbol-unknown",
+        "path": "layouts.large.children[0].children[0].name"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[0].children[1]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[0].children[0].children[1]"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.large.children[0].children[1]"
+      }
+    ]
+  },
+  {
     "file": "examples/countdown.json",
     "errors": [],
     "warnings": []
   },
   {
+    "file": "examples/date-tile.json",
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "examples/day-progress.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[2].children[1]"
+      }
+    ]
+  },
+  {
+    "file": "examples/focus.json",
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "examples/habits.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
+      }
+    ]
+  },
+  {
+    "file": "examples/index.json",
+    "errors": [
+      {
+        "code": "schema-wrong-type",
+        "path": "$"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "examples/light.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "text-overflow",
+        "path": "layouts.small.children[1]"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
+      }
+    ]
+  },
+  {
+    "file": "examples/moon.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[2].children[1]"
+      }
+    ]
+  },
+  {
+    "file": "examples/note.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[2].child.children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[0].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[0].children[3]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[2].children[0].child.children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.large.children[0].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.large.children[3].child.children[0]"
+      }
+    ]
+  },
+  {
+    "file": "examples/now-playing.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "symbol-unknown",
+        "path": "layouts.medium.children[0].overlay.name"
+      },
+      {
+        "code": "symbol-unknown",
+        "path": "layouts.large.children[1].overlay.name"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.small.children[1]"
+      }
+    ]
+  },
+  {
+    "file": "examples/quote.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "symbol-unknown",
+        "path": "layouts.medium.children[0].name"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[3]"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.small.children[1]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[3].children[1]"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[1].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.large.children[5].children[2]"
+      }
+    ]
+  },
+  {
+    "file": "examples/reading-goal.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[2]"
+      }
+    ]
+  },
+  {
+    "file": "examples/steps.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
+      }
+    ]
+  },
+  {
+    "file": "examples/sunset-scene.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "contrast-gradient",
+        "path": "layouts.small.background"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.small.children[2]"
+      },
+      {
+        "code": "contrast-gradient",
+        "path": "layouts.medium.background"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
+      },
+      {
+        "code": "contrast-gradient",
+        "path": "layouts.large.background"
+      }
+    ]
+  },
+  {
+    "file": "examples/water-tracker.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
+      }
+    ]
+  },
+  {
     "file": "examples/weather.json",
     "errors": [],
     "warnings": []
+  },
+  {
+    "file": "examples/week.json",
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "examples/world-clock.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/01-unknown-top-field.json",

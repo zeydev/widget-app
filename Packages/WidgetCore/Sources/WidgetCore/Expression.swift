@@ -595,20 +595,26 @@ struct Evaluator {
 
     func valuesEqual(_ a: EvalValue, _ b: EvalValue) -> Bool {
         switch (a, b) {
-        case (.null, .null): true
-        case let (.bool(x), .bool(y)): x == y
-        case let (.number(x), .number(y)): x == y
-        case let (.string(x), .string(y)): x == y
-        case let (.date(x), .date(y)): x == y
+        case (.null, .null):
+            return true
+        case let (.bool(x), .bool(y)):
+            return x == y
+        case let (.number(x), .number(y)):
+            return x == y
+        case let (.string(x), .string(y)):
+            return x == y
+        case let (.date(x), .date(y)):
+            return x == y
         case let (.array(x), .array(y)):
-            x.count == y.count && zip(x, y).allSatisfy { valuesEqual($0, $1) }
+            return x.count == y.count && zip(x, y).allSatisfy { valuesEqual($0, $1) }
         case let (.object(x), .object(y)):
             guard x.count == y.count else { return false }
             return x.allSatisfy { key, value in
                 guard let other = y[key] else { return false }
                 return valuesEqual(value, other)
             }
-        default: false
+        default:
+            return false
         }
     }
 

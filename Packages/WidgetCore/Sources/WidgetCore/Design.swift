@@ -6,7 +6,7 @@ import Foundation
 func corruptedError<K: CodingKey>(
     _ container: KeyedDecodingContainer<K>, _ message: String
 ) -> DecodingError {
-    .dataCorruptedError(in: container, debugDescription: message)
+    .dataCorrupted(DecodingError.Context(codingPath: container.codingPath, debugDescription: message))
 }
 
 func rejectUnknownKeys<K: CodingKey>(

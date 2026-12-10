@@ -70,6 +70,8 @@ struct DebugScreen: View {
         do {
             saved = try library.savedWidgets()
             problem = nil
+            // Heal a missing App Group after an update or a fresh install.
+            library.publish()
         } catch {
             problem = "Could not read the library: \(error.localizedDescription)"
         }

@@ -1,0 +1,419 @@
+{
+  "version": 1,
+  "name": "Moon tonight",
+  "data": {
+    "phase": "Waxing crescent",
+    "illum": 34,
+    "rise": "8:42 PM",
+    "set": "11:18 PM",
+    "fullIn": 11
+  },
+  "palette": {
+    "ground": "#0B1120",
+    "ink": "#E9F0FF",
+    "accent": "#8FB6FF",
+    "muted": "#93A7C7",
+    "moon": "#EDE6D3",
+    "crater": "#C9C4B2",
+    "line": "#2C405F",
+    "track": "#2C405F"
+  },
+  "paletteDark": {
+    "ground": "#070B16",
+    "ink": "#E9F0FF",
+    "accent": "#8FB6FF",
+    "muted": "#8DA3C4",
+    "moon": "#EDE6D3",
+    "crater": "#C9C4B2",
+    "line": "#22334E",
+    "track": "#22334E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Moon tonight",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 80,
+            "height": 66
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "frame": {
+                "width": 62,
+                "height": 62
+              },
+              "fill": "moon"
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "frame": {
+                "width": 54,
+                "height": 54
+              },
+              "fill": "ground",
+              "offset": {
+                "x": 20,
+                "y": -6
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.phase }}",
+          "font": {
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "ink"
+        },
+        {
+          "type": "text",
+          "value": "{{ data.illum }}% lit · rises {{ data.rise }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 92,
+            "height": 92
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "frame": {
+                "width": 92,
+                "height": 92
+              },
+              "fill": "moon"
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "frame": {
+                "width": 14.72,
+                "height": 14.72
+              },
+              "fill": "crater",
+              "offset": {
+                "x": -14.72,
+                "y": -9.200000000000001
+              },
+              "opacity": 0.55
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "frame": {
+                "width": 10.12,
+                "height": 10.12
+              },
+              "fill": "crater",
+              "offset": {
+                "x": 16.56,
+                "y": 11.04
+              },
+              "opacity": 0.5
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "frame": {
+                "width": 8.28,
+                "height": 8.28
+              },
+              "fill": "crater",
+              "offset": {
+                "x": 4.6000000000000005,
+                "y": -22.08
+              },
+              "opacity": 0.45
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Moon tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.phase }}",
+              "font": {
+                "size": 24,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Rises {{ data.rise }} · Sets {{ data.set }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "ring",
+          "progress": "data.illum / 100",
+          "lineWidth": 6,
+          "color": "moon",
+          "track": "track",
+          "frame": {
+            "width": 58,
+            "height": 58
+          },
+          "overlay": {
+            "type": "text",
+            "value": "{{ data.illum }}%",
+            "font": {
+              "size": 11,
+              "weight": "semibold"
+            },
+            "color": "ink",
+            "align": "center"
+          }
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Moon tonight",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.illum }}% lit",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 146
+          },
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 132,
+                "height": 132
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "frame": {
+                    "width": 132,
+                    "height": 132
+                  },
+                  "fill": "moon"
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "frame": {
+                    "width": 21.12,
+                    "height": 21.12
+                  },
+                  "fill": "crater",
+                  "offset": {
+                    "x": -21.12,
+                    "y": -13.200000000000001
+                  },
+                  "opacity": 0.55
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "frame": {
+                    "width": 14.52,
+                    "height": 14.52
+                  },
+                  "fill": "crater",
+                  "offset": {
+                    "x": 23.759999999999998,
+                    "y": 15.84
+                  },
+                  "opacity": 0.5
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "frame": {
+                    "width": 11.879999999999999,
+                    "height": 11.879999999999999
+                  },
+                  "fill": "crater",
+                  "offset": {
+                    "x": 6.6000000000000005,
+                    "y": -31.68
+                  },
+                  "opacity": 0.45
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.phase }}",
+          "font": {
+            "size": 26,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Rises {{ data.rise }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sets {{ data.set }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Full moon in {{ data.fullIn }} {{ plural(data.fullIn, \"day\", \"days\") }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,984 @@
+// HTML renderer for the Sill widget language.
+//
+// This is the development twin of the SwiftUI renderer. It draws one widget
+// frame as a self contained HTML fragment. It uses no DOM APIs, so Node, Deno,
+// and the browser can all run it.
+//
+// Layout follows SwiftUI rather than generic web layout:
+// - A stack shrinks to its content unless a frame or a flexible child makes it
+//   fill the space it was proposed.
+// - A spacer expands along the parent's main axis and keeps a minimum length.
+// - maxWidth or maxHeight "infinity" makes a frame fill its proposal.
+// - The modifier order in docs/widget-language.md is applied literally, each
+//   modifier as a wrapper element around the previous result.
+//
+// The renderer never throws. A node that fails or has an unknown type becomes a
+// small red outline so the studio and the gallery keep rendering.
+
+import { evaluate, interpolate, isTruthy } from "./expr.ts";
+import type { Ctx } from "./expr.ts";
+import { MAX_LIST_ITEMS } from "./limits.ts";
+import { symbolSvg } from "./symbols.ts";
+import type { WidgetSize } from "./types.ts";
+
+const DEFAULT_FONT =
+  '-apple-system, "SF Pro Text", "SF Pro Display", Inter, system-ui, sans-serif';
+const ROUNDED_FONT =
+  'ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, system-ui, sans-serif';
+const SERIF_FONT =
+  '"New York", ui-serif, Georgia, "Times New Roman", serif';
+const MONO_FONT =
+  'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace';
+
+export const CANVAS: Record<WidgetSize, { w: number; h: number }> = {
+  small: { w: 170, h: 170 },
+  medium: { w: 364, h: 170 },
+  large: { w: 364, h: 382 },
+};
+
+export type RenderOptions = {
+  ctx?: Ctx;
+  dark?: boolean;
+  scale?: number;
+  imageResolver?: (ref: string) => string | null;
+};
+
+type Palette = Record<string, string>;
+type Node = { type?: unknown; [key: string]: unknown };
+type Axis = "row" | "column" | "none";
+type Align = "leading" | "center" | "trailing" | "top" | "bottom" |
+  "topLeading" | "topTrailing" | "bottomLeading" | "bottomTrailing";
+type Style = Record<string, string | number | undefined>;
+type Box = { style: Style; html: string };
+
+type RenderState = {
+  ctx: Ctx;
+  dark: boolean;
+  palette: Palette;
+  paletteDark: Palette;
+  imageResolver?: (ref: string) => string | null;
+  uid: number;
+};
+
+// Seeds SVG paint ids so many widgets can share one page without id clashes.
+let renderSequence = 0;
+
+// ---------- small helpers ----------
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+function isNum(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
+function numOr(v: unknown, fallback: number): number {
+  return isNum(v) ? v : fallback;
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function cssName(key: string): string {
+  if (key.startsWith("Webkit")) {
+    return "-webkit-" + key.slice(6).replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
+  }
+  return key.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
+}
+
+function styleAttr(style: Style): string {
+  let out = "";
+  for (const key of Object.keys(style)) {
+    const value = style[key];
+    if (value === undefined || value === null || value === "") continue;
+    out += `${cssName(key)}:${value};`;
+  }
+  return escapeHtml(out);
+}
+
+function div(box: Box): string {
+  return `<div style="${styleAttr(box.style)}">${box.html}</div>`;
+}
+
+function wrap(box: Box, style: Style): Box {
+  return { style, html: div(box) };
+}
+
+function childList(node: Node): Node[] {
+  const children = node["children"];
+  return Array.isArray(children) ? (children as Node[]) : [];
+}
+
+// ---------- colour ----------
+
+const HEX_RE = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
+
+function resolveColor(state: RenderState, value: unknown, depth = 0): string {
+  if (typeof value !== "string") return "#000000";
+  if (HEX_RE.test(value)) return value;
+  if (depth > 8) return "#000000";
+  const light = state.palette[value];
+  const dark = state.paletteDark[value];
+  const next = state.dark ? (dark ?? light) : (light ?? dark);
+  if (typeof next !== "string") return "#000000";
+  return resolveColor(state, next, depth + 1);
+}
+
+function stopCss(state: RenderState, stop: unknown): string {
+  if (!isObj(stop)) return "transparent";
+  const color = resolveColor(state, stop["color"]);
+  const at = stop["at"];
+  return isNum(at) ? `${color} ${clamp(at, 0, 1) * 100}%` : color;
+}
+
+function gradientCss(state: RenderState, gradient: Record<string, unknown>): string {
+  const stopsRaw = Array.isArray(gradient["stops"]) ? (gradient["stops"] as unknown[]) : [];
+  const stops = stopsRaw.map((s) => stopCss(state, s)).join(", ");
+  if (gradient["kind"] === "radial") {
+    const center = isObj(gradient["center"]) ? gradient["center"] : {};
+    const cx = clamp(numOr(center["x"], 0.5), 0, 1) * 100;
+    const cy = clamp(numOr(center["y"], 0.5), 0, 1) * 100;
+    const radius = clamp(numOr(gradient["radius"], 0.5), 0, 4) * 100;
+    return `radial-gradient(ellipse ${radius}% ${radius}% at ${cx}% ${cy}%, ${stops})`;
+  }
+  // Angle convention: 0 points right (leading to trailing), 90 points down,
+  // growing clockwise, matching the common SwiftUI angle helper. CSS measures
+  // from the top, so the CSS angle is Swift angle + 90.
+  const cssAngle = 90 + numOr(gradient["angle"], 0);
+  return `linear-gradient(${cssAngle}deg, ${stops})`;
+}
+
+function fillStyle(state: RenderState, fill: unknown): Style {
+  if (typeof fill === "string") return { backgroundColor: resolveColor(state, fill) };
+  if (isObj(fill)) {
+    return {
+      backgroundImage: gradientCss(state, fill),
+      backgroundRepeat: "no-repeat",
+      backgroundSize: "100% 100%",
+    };
+  }
+  return {};
+}
+
+// ---------- geometry ----------
+
+function paddingOf(node: Node): { t: number; r: number; b: number; l: number } {
+  const p = node["padding"];
+  if (isNum(p)) {
+    const v = clamp(p, 0, 64);
+    return { t: v, r: v, b: v, l: v };
+  }
+  if (!isObj(p)) return { t: 0, r: 0, b: 0, l: 0 };
+  const horizontal = numOr(p["horizontal"], 0);
+  const vertical = numOr(p["vertical"], 0);
+  return {
+    t: numOr(p["top"], vertical),
+    r: numOr(p["trailing"], horizontal),
+    b: numOr(p["bottom"], vertical),
+    l: numOr(p["leading"], horizontal),
+  };
+}
+
+function frameOf(node: Node): Record<string, unknown> | null {
+  const f = node["frame"];
+  return isObj(f) ? f : null;
+}
+
+function hasFixedWidth(node: Node): boolean {
+  const f = frameOf(node);
+  return isNum(f?.["width"]);
+}
+
+function hasFixedHeight(node: Node): boolean {
+  const f = frameOf(node);
+  return isNum(f?.["height"]);
+}
+
+function fillsWidth(node: Node, depth = 0): boolean {
+  if (depth > 14 || !isObj(node)) return false;
+  if (hasFixedWidth(node)) return false;
+  const type = node["type"];
+  if (type === "vstack" || type === "zstack") {
+    return childList(node).some((c) => fillsWidth(c, depth + 1));
+  }
+  if (type === "hstack") {
+    return childList(node).some((c) => c["type"] === "spacer" || fillsWidth(c, depth + 1));
+  }
+  if (type === "foreach") {
+    const child = node["child"];
+    return isObj(child) ? fillsWidth(child as Node, depth + 1) : false;
+  }
+  return type === "shape" || type === "gradient" || type === "path" ||
+    type === "bars" || type === "image" || type === "ring";
+}
+
+function fillsHeight(node: Node, depth = 0): boolean {
+  if (depth > 14 || !isObj(node)) return false;
+  if (hasFixedHeight(node)) return false;
+  const type = node["type"];
+  if (type === "vstack" || type === "zstack") {
+    return childList(node).some((c) => c["type"] === "spacer" || fillsHeight(c, depth + 1));
+  }
+  if (type === "hstack") {
+    return childList(node).some((c) => fillsHeight(c, depth + 1));
+  }
+  if (type === "foreach") {
+    const child = node["child"];
+    return isObj(child) ? fillsHeight(child as Node, depth + 1) : false;
+  }
+  return type === "shape" || type === "gradient" || type === "path" ||
+    type === "bars" || type === "image" || type === "ring";
+}
+
+// A node is flexible for its parent when its frame fills, or when its own
+// content makes it take the proposed size.
+function flexW(node: Node): boolean {
+  if (hasFixedWidth(node)) return false;
+  const f = frameOf(node);
+  if (f?.["maxWidth"] === "infinity") return true;
+  return fillsWidth(node);
+}
+
+function flexH(node: Node): boolean {
+  if (hasFixedHeight(node)) return false;
+  const f = frameOf(node);
+  if (f?.["maxHeight"] === "infinity") return true;
+  return fillsHeight(node);
+}
+
+function contentWidth(node: Node, availW: number | null): number | null {
+  let w = availW;
+  const f = frameOf(node);
+  if (isNum(f?.["width"])) w = f["width"] as number;
+  else if (isNum(f?.["maxWidth"])) w = w === null ? (f["maxWidth"] as number) : Math.min(w, f["maxWidth"] as number);
+  if (isNum(f?.["minWidth"])) w = Math.max(w ?? 0, f["minWidth"] as number);
+  const pad = paddingOf(node);
+  return w === null ? null : Math.max(0, w - pad.l - pad.r);
+}
+
+function alignmentParts(alignment: unknown): { h: string; v: string } {
+  switch (alignment as Align | undefined) {
+    case "leading":
+    case "topLeading":
+    case "bottomLeading":
+      return { h: "flex-start", v: alignment === "topLeading" ? "flex-start" : alignment === "bottomLeading" ? "flex-end" : "center" };
+    case "trailing":
+    case "topTrailing":
+    case "bottomTrailing":
+      return { h: "flex-end", v: alignment === "topTrailing" ? "flex-start" : alignment === "bottomTrailing" ? "flex-end" : "center" };
+    case "top":
+      return { h: "center", v: "flex-start" };
+    case "bottom":
+      return { h: "center", v: "flex-end" };
+    default:
+      return { h: "center", v: "center" };
+  }
+}
+
+function justifyFrom(value: unknown): string {
+  return value === "leading" ? "flex-start" : value === "trailing" ? "flex-end" : "center";
+}
+
+function alignFrom(value: unknown): string {
+  return value === "top" ? "flex-start" : value === "bottom" ? "flex-end" : "center";
+}
+
+// ---------- text estimate ----------
+
+function advanceFactor(font: Record<string, unknown>): number {
+  if (font["design"] === "monospaced") return 0.62;
+  const weight = font["weight"];
+  if (weight === "semibold" || weight === "bold" || weight === "heavy" || weight === "black") return 0.6;
+  return 0.55;
+}
+
+function estimatedLineCount(
+  text: string,
+  size: number,
+  factor: number,
+  tracking: number,
+  availW: number,
+): number {
+  if (text.length === 0) return 1;
+  const charW = size * factor + tracking * size;
+  if (availW <= 0) return Number.POSITIVE_INFINITY;
+  let lines = 0;
+  for (const segment of text.split("\n")) {
+    const words = segment.split(/\s+/).filter((w) => w.length > 0);
+    if (words.length === 0) {
+      lines += 1;
+      continue;
+    }
+    let current = 0;
+    let segLines = 1;
+    for (const word of words) {
+      const wordW = [...word].length * charW;
+      if (wordW > availW) {
+        if (current > 0) {
+          segLines++;
+          current = 0;
+        }
+        const extra = Math.ceil(wordW / availW) - 1;
+        segLines += extra;
+        current = wordW - extra * availW;
+      } else if (current === 0) {
+        current = wordW;
+      } else if (current + charW + wordW <= availW) {
+        current += charW + wordW;
+      } else {
+        segLines++;
+        current = wordW;
+      }
+    }
+    lines += segLines;
+  }
+  return lines;
+}
+
+// ---------- base nodes ----------
+
+function baseStack(node: Node, axis: "row" | "column", ctx: Ctx, state: RenderState, availW: number | null): Box {
+  const spacing = numOr(node["spacing"], 8);
+  const align = axis === "column"
+    ? justifyFrom(node["alignment"])
+    : alignFrom(node["alignment"]);
+  const innerW = contentWidth(node, availW);
+  const style: Style = {
+    display: "flex",
+    flexDirection: axis,
+    gap: `${Math.max(0, spacing)}px`,
+    justifyContent: "flex-start",
+    alignItems: align,
+    minWidth: 0,
+    minHeight: 0,
+    maxWidth: "100%",
+  };
+  if (fillsWidth(node)) style["width"] = "100%";
+  if (fillsHeight(node)) style["height"] = "100%";
+  const html = renderChildren(node, axis, innerW, ctx, state);
+  return { style, html };
+}
+
+function baseZStack(node: Node, ctx: Ctx, state: RenderState, availW: number | null): Box {
+  const align = alignmentParts(node["alignment"]);
+  const innerW = contentWidth(node, availW);
+  const boxes = expandChildren(node, "none", innerW, state, ctx);
+  const html = boxes.map((b) => {
+    b.style["gridArea"] = "1 / 1";
+    return div(b);
+  }).join("");
+  return {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr",
+      gridTemplateRows: "1fr",
+      justifyItems: align.h,
+      alignItems: align.v,
+      minWidth: 0,
+      minHeight: 0,
+      maxWidth: "100%",
+      ...(fillsWidth(node) ? { width: "100%" } : {}),
+      ...(fillsHeight(node) ? { height: "100%" } : {}),
+    },
+    html,
+  };
+}
+
+function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | null): Box {
+  const raw = typeof node["value"] === "string" ? node["value"] : "";
+  let text = interpolate(raw, ctx);
+  if (node["uppercase"] === true) text = text.toUpperCase();
+
+  const font = isObj(node["font"]) ? node["font"] as Record<string, unknown> : {};
+  let size = clamp(numOr(font["size"], 13), 1, 200);
+  const design = typeof font["design"] === "string" ? font["design"] : "default";
+  const weightName = typeof font["weight"] === "string" ? font["weight"] : "regular";
+  const weight = weightNumber(weightName);
+  const tracking = isNum(node["tracking"]) ? node["tracking"] as number : 0;
+  const lineLimit = isNum(node["lineLimit"]) ? Math.max(1, Math.round(node["lineLimit"] as number)) : null;
+  const minScale = isNum(node["minimumScaleFactor"])
+    ? clamp(node["minimumScaleFactor"] as number, 0.1, 1)
+    : null;
+
+  // minimumScaleFactor uses the checker's average advance estimate. If the
+  // estimated text needs more lines than the limit, scale the font down until
+  // it fits the estimate or reaches the floor. Without a lineLimit or a known
+  // width the renderer leaves the font alone, which is the documented skip.
+  const textAvail = contentWidth(node, availW);
+  if (lineLimit !== null && minScale !== null && textAvail !== null && textAvail > 0) {
+    const factor = advanceFactor(font);
+    const lines = estimatedLineCount(text, size, factor, tracking, textAvail);
+    if (lines > lineLimit) {
+      const charW = size * factor + tracking * size;
+      const totalW = [...text.replace(/\n/g, " ")].length * charW;
+      const scale = clamp(textAvail / totalW, minScale, 1);
+      size = size * scale;
+    }
+  }
+
+  const style: Style = {
+    fontFamily: design === "rounded" ? ROUNDED_FONT : design === "serif" ? SERIF_FONT : design === "monospaced" ? MONO_FONT : DEFAULT_FONT,
+    fontSize: `${Number(size.toFixed(2))}px`,
+    fontWeight: weight,
+    lineHeight: 1.2,
+    letterSpacing: `${tracking}em`,
+    color: resolveColor(state, node["color"]),
+    textAlign: node["align"] === "center" ? "center" : node["align"] === "trailing" ? "right" : "left",
+    minWidth: 0,
+    maxWidth: "100%",
+    overflowWrap: "anywhere",
+  };
+  if (node["monospacedDigits"] === true) style["fontVariantNumeric"] = "tabular-nums";
+  if (lineLimit === 1) {
+    style["whiteSpace"] = "nowrap";
+    style["overflow"] = "hidden";
+    style["textOverflow"] = "ellipsis";
+  } else if (lineLimit !== null) {
+    style["display"] = "-webkit-box";
+    style["WebkitBoxOrient"] = "vertical";
+    style["WebkitLineClamp"] = String(lineLimit);
+    style["overflow"] = "hidden";
+    style["whiteSpace"] = "pre-wrap";
+  } else {
+    style["whiteSpace"] = "pre-wrap";
+  }
+  return { style, html: escapeHtml(text) };
+}
+
+function weightNumber(name: string): number {
+  switch (name) {
+    case "ultraLight": return 100;
+    case "thin": return 200;
+    case "light": return 300;
+    case "medium": return 500;
+    case "semibold": return 600;
+    case "bold": return 700;
+    case "heavy": return 800;
+    case "black": return 900;
+    default: return 400;
+  }
+}
+
+function baseSymbol(node: Node, state: RenderState): Box {
+  const size = clamp(numOr(node["fontSize"], 16), 1, 200);
+  const color = resolveColor(state, node["color"]);
+  const inner = symbolSvg(node["name"]);
+  const html = inner === null
+    ? `<div style="width:${(size * 0.78).toFixed(2)}px;height:${(size * 0.78).toFixed(2)}px;border-radius:24%;background:currentColor;opacity:.4"></div>`
+    : `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${inner}</svg>`;
+  return {
+    style: {
+      width: `${size}px`,
+      height: `${size}px`,
+      color,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+    },
+    html,
+  };
+}
+
+function baseShape(node: Node, state: RenderState): Box {
+  const shape = node["shape"];
+  const radius = clamp(numOr(node["radius"], 0), 0, 60);
+  const style: Style = { width: "100%", height: "100%" };
+  const fill = node["fill"];
+  if (typeof fill === "string") style["backgroundColor"] = resolveColor(state, fill);
+  else if (isObj(fill)) Object.assign(style, fillStyle(state, fill));
+  if (node["stroke"] !== undefined) {
+    style["border"] = `${Math.max(0, numOr(node["strokeWidth"], 1))}px solid ${resolveColor(state, node["stroke"])}`;
+  }
+  if (shape === "circle") style["borderRadius"] = "50%";
+  else if (shape === "capsule") style["borderRadius"] = "9999px";
+  else if (shape === "roundedRect") style["borderRadius"] = `${radius}px`;
+  return { style, html: "" };
+}
+
+function pathData(commands: unknown): string {
+  if (!Array.isArray(commands)) return "";
+  let d = "";
+  for (const cmd of commands) {
+    if (!isObj(cmd)) continue;
+    if (cmd["close"] === true) {
+      d += "Z";
+      continue;
+    }
+    const move = cmd["move"];
+    const line = cmd["line"];
+    const quad = cmd["quad"];
+    const curve = cmd["curve"];
+    const nums = (v: unknown): number[] =>
+      Array.isArray(v) ? v.filter(isNum).map((n) => clamp(n as number, -4, 4)) : [];
+    if (Array.isArray(move) && move.length >= 2) {
+      const p = nums(move);
+      if (p.length === 2) d += `M${p[0]} ${p[1]}`;
+    } else if (Array.isArray(line) && line.length >= 2) {
+      const p = nums(line);
+      if (p.length === 2) d += `L${p[0]} ${p[1]}`;
+    } else if (Array.isArray(quad) && quad.length >= 4) {
+      const p = nums(quad);
+      if (p.length === 4) d += `Q${p[0]} ${p[1]} ${p[2]} ${p[3]}`;
+    } else if (Array.isArray(curve) && curve.length >= 6) {
+      const p = nums(curve);
+      if (p.length === 6) d += `C${p[0]} ${p[1]} ${p[2]} ${p[3]} ${p[4]} ${p[5]}`;
+    }
+  }
+  return d;
+}
+
+function svgFill(state: RenderState, fill: unknown, id: string): string {
+  if (typeof fill === "string") return resolveColor(state, fill);
+  if (!isObj(fill)) return "none";
+  const stops = Array.isArray(fill["stops"]) ? (fill["stops"] as unknown[]) : [];
+  const stopHtml = stops.map((s) => {
+    const color = resolveColor(state, isObj(s) ? s["color"] : null);
+    const at = isObj(s) && isNum(s["at"]) ? clamp(s["at"] as number, 0, 1) : null;
+    return `<stop offset="${at === null ? "0" : at}" stop-color="${color}"/>`;
+  }).join("");
+  if (fill["kind"] === "radial") {
+    const center = isObj(fill["center"]) ? fill["center"] : {};
+    const cx = clamp(numOr(center["x"], 0.5), 0, 1);
+    const cy = clamp(numOr(center["y"], 0.5), 0, 1);
+    const r = clamp(numOr(fill["radius"], 0.5), 0.001, 4);
+    return `<defs><radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stopHtml}</radialGradient></defs>url(#${id})`;
+  }
+  const cssAngle = (90 + numOr(fill["angle"], 0)) * Math.PI / 180;
+  const dx = Math.sin(cssAngle);
+  const dy = -Math.cos(cssAngle);
+  const span = Math.abs(dx) + Math.abs(dy);
+  const x1 = clamp(0.5 - dx * span / 2, -1, 2);
+  const y1 = clamp(0.5 - dy * span / 2, -1, 2);
+  const x2 = clamp(0.5 + dx * span / 2, -1, 2);
+  const y2 = clamp(0.5 + dy * span / 2, -1, 2);
+  return `<defs><linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stopHtml}</linearGradient></defs>url(#${id})`;
+}
+
+function basePath(node: Node, state: RenderState): Box {
+  const d = pathData(node["commands"]);
+  let defs = "";
+  let fill = "none";
+  if (node["fill"] !== undefined) {
+    const id = `sill-paint-${state.uid++}`;
+    const value = svgFill(state, node["fill"], id);
+    if (value.startsWith("<defs>")) {
+      const end = value.indexOf("</defs>") + 7;
+      defs = value.slice(0, end);
+      fill = value.slice(end);
+    } else {
+      fill = value;
+    }
+  }
+  const stroke = node["stroke"] !== undefined ? resolveColor(state, node["stroke"]) : null;
+  const strokeWidth = Math.max(0, numOr(node["strokeWidth"], 1));
+  const strokeAttr = stroke === null
+    ? ""
+    : ` stroke="${stroke}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" stroke-linejoin="round"`;
+  const svg = `<svg viewBox="0 0 1 1" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${defs}<path d="${d}" fill="${fill}"${strokeAttr}/></svg>`;
+  return { style: { width: "100%", height: "100%" }, html: svg };
+}
+
+function baseGradient(node: Node, state: RenderState): Box {
+  const gradient = node["gradient"];
+  const style: Style = { width: "100%", height: "100%" };
+  if (isObj(gradient)) Object.assign(style, fillStyle(state, gradient));
+  return { style, html: "" };
+}
+
+function baseRing(node: Node, ctx: Ctx, state: RenderState): Box {
+  const f = frameOf(node);
+  const w = Math.max(1, numOr(f?.["width"], 100));
+  const h = Math.max(1, numOr(f?.["height"], w));
+  const lineWidth = clamp(numOr(node["lineWidth"], 4), 0.5, Math.min(w, h) / 2);
+  const color = resolveColor(state, node["color"]);
+  const track = node["track"] !== undefined ? resolveColor(state, node["track"]) : null;
+  const progressValue = evaluate(typeof node["progress"] === "string" ? node["progress"] : "", ctx);
+  const progress = isNum(progressValue) ? clamp(progressValue, 0, 1) : 0;
+  const cx = w / 2;
+  const cy = h / 2;
+  const radius = Math.max(0, (Math.min(w, h) - lineWidth) / 2);
+  const circumference = 2 * Math.PI * radius;
+  const trackEl = track === null
+    ? ""
+    : `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${track}" stroke-width="${lineWidth}"/>`;
+  const arc = `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${color}" stroke-width="${lineWidth}" stroke-linecap="round" stroke-dasharray="${circumference} ${circumference}" stroke-dashoffset="${circumference * (1 - progress)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+  return {
+    style: { width: "100%", height: "100%" },
+    html: `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" aria-hidden="true">${trackEl}${arc}</svg>`,
+  };
+}
+
+function baseBars(node: Node, ctx: Ctx, state: RenderState): Box | null {
+  const raw = evaluate(typeof node["values"] === "string" ? node["values"] : "", ctx);
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const values = raw.map((v) => (isNum(v) ? Math.max(0, v) : 0));
+  const max = Math.max(0, ...values);
+  const gap = Math.max(0, numOr(node["gap"], 4));
+  const radius = clamp(numOr(node["radius"], 2), 0, 60);
+  const color = resolveColor(state, node["color"]);
+  let highlight: number | null = isNum(node["highlightIndex"]) ? Math.round(node["highlightIndex"] as number) : null;
+  if (highlight === null && typeof node["highlightIndex"] === "string") {
+    const value = evaluate(node["highlightIndex"] as string, ctx);
+    if (isNum(value)) highlight = Math.round(value);
+  }
+  const bars = values.map((value, index) => {
+    const height = max > 0 ? (value / max) * 100 : 0;
+    const opacity = highlight !== null && index !== highlight ? 0.35 : 1;
+    return `<div style="flex:1 1 0;min-width:0;height:${Number(height.toFixed(2))}%;background-color:${color};border-radius:${radius}px;opacity:${opacity}"></div>`;
+  }).join("");
+  return {
+    style: { display: "flex", flexDirection: "row", alignItems: "flex-end", gap: `${gap}px`, width: "100%", height: "100%", minWidth: 0, minHeight: 0 },
+    html: bars,
+  };
+}
+
+function baseDivider(node: Node, state: RenderState, axis: Axis): Box {
+  const color = node["color"] !== undefined ? resolveColor(state, node["color"]) : "rgba(127,127,127,0.3)";
+  if (axis === "row") {
+    return { style: { width: "1px", alignSelf: "stretch", backgroundColor: color, flexShrink: 0 }, html: "" };
+  }
+  return { style: { height: "1px", alignSelf: "stretch", backgroundColor: color, flexShrink: 0 }, html: "" };
+}
+
+function baseImage(node: Node, state: RenderState): Box {
+  const fit = node["contentMode"] !== "fill" ? "contain" : "cover";
+  let url: string | null = null;
+  if (typeof node["ref"] === "string" && state.imageResolver) {
+    try {
+      url = state.imageResolver(node["ref"] as string);
+    } catch {
+      url = null;
+    }
+  }
+  if (typeof url === "string" && url.length > 0) {
+    return {
+      style: { width: "100%", height: "100%", overflow: "hidden" },
+      html: `<img src="${escapeHtml(url)}" alt="" style="width:100%;height:100%;object-fit:${fit};display:block"/>`,
+    };
+  }
+  const icon = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m6 17 4.5-5 3.2 3.4 2.7-2.7 3.6 4.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.6" cy="9" r="1.5"/></svg>`;
+  return {
+    style: {
+      width: "100%",
+      height: "100%",
+      minHeight: "12px",
+      backgroundColor: "#E7E7EA",
+      color: "#A2A6AF",
+      borderRadius: "8px",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    html: icon,
+  };
+}
+
+function baseSpacer(node: Node, axis: Axis): Box {
+  const min = Math.max(0, numOr(node["minLength"], 0));
+  const style: Style = { flex: "1 1 0", alignSelf: "stretch" };
+  if (axis === "row") style["minWidth"] = `${min}px`;
+  else style["minHeight"] = `${min}px`;
+  return { style, html: "" };
+}
+
+function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | null, axis: Axis): Box | null {
+  switch (node["type"]) {
+    case "vstack": return baseStack(node, "column", ctx, state, availW);
+    case "hstack": return baseStack(node, "row", ctx, state, availW);
+    case "zstack": return baseZStack(node, ctx, state, availW);
+    case "text": return baseText(node, ctx, state, availW);
+    case "symbol": return baseSymbol(node, state);
+    case "shape": return baseShape(node, state);
+    case "path": return basePath(node, state);
+    case "gradient": return baseGradient(node, state);
+    case "ring": return baseRing(node, ctx, state);
+    case "bars": return baseBars(node, ctx, state);
+    case "divider": return baseDivider(node, state, axis);
+    case "image": return baseImage(node, state);
+    case "spacer": return baseSpacer(node, axis);
+    default: return null;
+  }
+}
+
+// ---------- modifiers ----------
+
+function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, availW: number | null, skipBackground: boolean): Box {
+  let out = box;
+
+  const padding = paddingOf(node);
+  if (padding.t > 0 || padding.r > 0 || padding.b > 0 || padding.l > 0) {
+    out = wrap(out, {
+      padding: `${padding.t}px ${padding.r}px ${padding.b}px ${padding.l}px`,
+    });
+  }
+
+  const frame = frameOf(node);
+  if (frame !== null) {
+    const child = { style: { ...out.style }, html: out.html };
+    if (fillsWidth(node) || (frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) child.style["width"] = "100%";
+    if (fillsHeight(node)) child.style["height"] = "100%";
+    const style: Style = {
+      display: "flex",
+      justifyContent: alignmentParts(frame["alignment"]).h,
+      alignItems: alignmentParts(frame["alignment"]).v,
+    };
+    if (isNum(frame["width"])) style["width"] = `${frame["width"]}px`;
+    else if (frame["maxWidth"] === "infinity") style["width"] = "100%";
+    if (isNum(frame["maxWidth"])) style["maxWidth"] = `${frame["maxWidth"]}px`;
+    if (isNum(frame["minWidth"])) style["minWidth"] = `${frame["minWidth"]}px`;
+    if (isNum(frame["height"])) style["height"] = `${frame["height"]}px`;
+    else if (frame["maxHeight"] === "infinity") style["height"] = "100%";
+    if (isNum(frame["maxHeight"])) style["maxHeight"] = `${frame["maxHeight"]}px`;
+    if (isNum(frame["minHeight"])) style["minHeight"] = `${frame["minHeight"]}px`;
+    out = { style, html: div(child) };
+  }
+
+  const offset = node["offset"];
+  if (isObj(offset) && (numOr(offset["x"], 0) !== 0 || numOr(offset["y"], 0) !== 0)) {
+    out = wrap(out, {
+      position: "relative",
+      left: `${numOr(offset["x"], 0)}px`,
+      top: `${numOr(offset["y"], 0)}px`,
+    });
+  }
+
+  if (isNum(node["rotation"]) && node["rotation"] !== 0) {
+    out = wrap(out, { transform: `rotate(${node["rotation"]}deg)` });
+  }
+
+  if (isNum(node["opacity"]) && node["opacity"] !== 1) {
+    out = wrap(out, { opacity: clamp(node["opacity"] as number, 0, 1) });
+  }
+
+  if (isNum(node["blur"]) && node["blur"] > 0) {
+    out = wrap(out, { filter: `blur(${Math.min(24, node["blur"] as number)}px)` });
+  }
+
+  if (!skipBackground && node["background"] !== undefined) {
+    out = wrap(out, fillStyle(state, node["background"]));
+  }
+
+  if (node["overlay"] !== undefined && isObj(node["overlay"])) {
+    const innerW = contentWidth(node, availW);
+    const overlayBoxes = renderNode(state, node["overlay"] as Node, ctx, "none", innerW, false);
+    if (overlayBoxes.length > 0) {
+      const content = div(out);
+      const overlay = overlayBoxes.map(div).join("");
+      out = {
+        style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "center" },
+        html: `${content}<div style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none">${overlay}</div>`,
+      };
+    }
+  }
+
+  const radius = clamp(numOr(node["cornerRadius"], 0), 0, 60);
+  const clip = node["clip"] === true;
+  if (radius > 0 || clip) {
+    const style: Style = {};
+    if (radius > 0) style["borderRadius"] = `${radius}px`;
+    if (radius > 0 || clip) style["overflow"] = "hidden";
+    out = wrap(out, style);
+  }
+
+  return out;
+}
+
+function applyParentProps(box: Box, node: Node, parentAxis: Axis): Box {
+  const style = box.style;
+  const f = frameOf(node);
+  const type = node["type"];
+
+  if (type === "spacer") {
+    style["flex"] = "1 1 0";
+    const min = Math.max(0, numOr(node["minLength"], 0));
+    if (parentAxis === "row") style["minWidth"] = `${min}px`;
+    else style["minHeight"] = `${min}px`;
+  }
+
+  if (type === "divider" && parentAxis !== "none") {
+    style["alignSelf"] = "stretch";
+  }
+
+  if (parentAxis === "row") {
+    if (f?.["maxWidth"] === "infinity" || flexW(node)) {
+      style["flexGrow"] = 1;
+      style["flexShrink"] = 1;
+      style["flexBasis"] = "auto";
+      style["minWidth"] = 0;
+    }
+    if (hasFixedWidth(node) || type === "symbol") style["flexShrink"] = 0;
+    if (f?.["maxHeight"] === "infinity" || flexH(node)) style["alignSelf"] = "stretch";
+    if (hasFixedHeight(node) || type === "symbol") style["flexShrink"] = 0;
+  } else if (parentAxis === "column") {
+    if (f?.["maxHeight"] === "infinity" || flexH(node)) {
+      style["flexGrow"] = 1;
+      style["flexShrink"] = 1;
+      style["flexBasis"] = "auto";
+      style["minHeight"] = 0;
+    }
+    if (hasFixedHeight(node) || type === "symbol") style["flexShrink"] = 0;
+    if (f?.["maxWidth"] === "infinity" || flexW(node)) style["alignSelf"] = "stretch";
+  } else {
+    if (f?.["maxWidth"] === "infinity" || flexW(node)) style["width"] = "100%";
+    if (f?.["maxHeight"] === "infinity" || flexH(node)) style["height"] = "100%";
+  }
+
+  return box;
+}
+
+// ---------- tree ----------
+
+function renderChildren(node: Node, axis: "row" | "column", availW: number | null, ctx: Ctx, state: RenderState): string {
+  return expandChildren(node, axis, availW, state, ctx).map(div).join("");
+}
+
+function expandChildren(node: Node, toAxis: "row" | "column" | "none", availW: number | null, state: RenderState, ctx?: Ctx): Box[] {
+  const context = ctx ?? state.ctx;
+  const boxes: Box[] = [];
+  for (const child of childList(node)) {
+    if (child["type"] === "foreach") {
+      boxes.push(...renderForeach(state, child, context, toAxis, availW));
+    } else {
+      boxes.push(...renderNode(state, child, context, toAxis, availW, false));
+    }
+  }
+  return boxes;
+}
+
+function renderForeach(state: RenderState, node: Node, ctx: Ctx, parentAxis: Axis, availW: number | null): Box[] {
+  const raw = evaluate(typeof node["items"] === "string" ? node["items"] : "", ctx);
+  if (!Array.isArray(raw)) return [];
+  const items = raw.slice(0, MAX_LIST_ITEMS);
+  const out: Box[] = [];
+  items.forEach((item, index) => {
+    const childCtx: Ctx = { ...ctx, item, index };
+    const child = node["child"];
+    if (!isObj(child)) return;
+    for (const rendered of renderNode(state, child as Node, childCtx, parentAxis, availW, false)) {
+      let box = rendered;
+      // Common modifiers on the foreach apply to each repeated child.
+      box = applyModifiers(state, node, box, ctx, availW, false);
+      box = applyParentProps(box, node, parentAxis);
+      out.push(box);
+    }
+  });
+  return out;
+}
+
+function renderNode(state: RenderState, node: Node, ctx: Ctx, parentAxis: Axis, availW: number | null, skipBackground: boolean): Box[] {
+  try {
+    if (!isObj(node) || typeof node["type"] !== "string") return [errorBox()];
+    if (typeof node["if"] === "string") {
+      const condition = evaluate(node["if"] as string, ctx);
+      if (!isTruthy(condition)) return [];
+    }
+    if (node["type"] === "foreach") {
+      return renderForeach(state, node, ctx, parentAxis, availW);
+    }
+    const base = renderBase(node, ctx, state, availW, parentAxis);
+    if (base === null) return [];
+    let box = applyModifiers(state, node, base, ctx, availW, skipBackground);
+    box = applyParentProps(box, node, parentAxis);
+    return [box];
+  } catch {
+    return [errorBox()];
+  }
+}
+
+function errorBox(): Box {
+  return {
+    style: {
+      width: "100%",
+      height: "100%",
+      minWidth: "8px",
+      minHeight: "8px",
+      border: "1px solid #FF3B30",
+      borderRadius: "3px",
+      boxSizing: "border-box",
+    },
+    html: "",
+  };
+}
+
+// ---------- public API ----------
+
+export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOptions = {}): string {
+  const canvas = CANVAS[size] ?? CANVAS.small;
+  const scale = isNum(opts.scale) && (opts.scale as number) > 0 ? (opts.scale as number) : 1;
+  const dark = opts.dark === true;
+
+  const d = isObj(design) ? design : {};
+  const palette = isObj(d["palette"]) ? d["palette"] as Palette : {};
+  const paletteDark = isObj(d["paletteDark"]) ? d["paletteDark"] as Palette : {};
+  const state: RenderState = {
+    ctx: opts.ctx ?? {},
+    dark,
+    palette,
+    paletteDark,
+    imageResolver: opts.imageResolver,
+    uid: (renderSequence++ % 100000) * 64,
+  };
+
+  const layouts = isObj(d["layouts"]) ? d["layouts"] : {};
+  const root = isObj(layouts[size]) ? layouts[size] as Node : null;
+
+  let content = "";
+  let rootFill: Style = {};
+  try {
+    if (root !== null) {
+      if (root["background"] !== undefined) rootFill = fillStyle(state, root["background"]);
+      const boxes = renderNode(state, root, state.ctx, "none", canvas.w, true);
+      content = boxes.map(div).join("");
+    } else {
+      content = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#8A8A8E;font-family:${escapeHtml(DEFAULT_FONT)};font-size:12px;font-weight:500;background-color:#ECECEF">No ${escapeHtml(size)} layout</div>`;
+    }
+  } catch {
+    content = div(errorBox());
+  }
+
+  const outerStyle: Style = {
+    position: "relative",
+    width: `${canvas.w * scale}px`,
+    height: `${canvas.h * scale}px`,
+    borderRadius: `${22 * scale}px`,
+    overflow: "hidden",
+    boxSizing: "border-box",
+    fontFamily: DEFAULT_FONT,
+    lineHeight: 1.2,
+    color: "#000000",
+    ...rootFill,
+  };
+  const innerStyle: Style = {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: `${canvas.w}px`,
+    height: `${canvas.h}px`,
+    overflow: "hidden",
+  };
+  if (scale !== 1) {
+    innerStyle["transform"] = `scale(${scale})`;
+    innerStyle["transformOrigin"] = "0 0";
+  }
+  return `<div class="sill-widget" style="${styleAttr(outerStyle)}"><div style="${styleAttr(innerStyle)}">${content}</div></div>`;
+}
+
+export function widgetCss(): string {
+  return [
+    ".sill-widget,.sill-widget *{box-sizing:border-box}",
+    ".sill-widget{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}",
+    ".sill-widget svg{display:block;overflow:visible}",
+  ].join("\n");
+}

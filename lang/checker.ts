@@ -15,6 +15,7 @@
 import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, staticCheckDetailed } from "./expr.ts";
 import type { Scope } from "./expr.ts";
+import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
   MAX_DEPTH, MAX_GRADIENT_STOPS, MAX_LIST_ITEMS, MAX_NODES,
@@ -31,12 +32,7 @@ export const KNOWN_ASSETS: string[] = [];
 
 // Symbols the web fallback map knows. Unknown names still warn only,
 // because the Swift renderer may find the real SF Symbol.
-export const KNOWN_SYMBOLS = [
-  "airplane", "sun.max.fill", "cloud.sun.fill", "checkmark.circle.fill",
-  "circle", "mappin.and.ellipse", "cloud.rain.fill", "snowflake",
-  "wind", "thermometer.sun.fill", "moon.fill", "star.fill", "heart.fill",
-  "bolt.fill", "drop.fill", "umbrella.fill", "leaf.fill", "flame.fill",
-];
+export const KNOWN_SYMBOLS = KNOWN_SYMBOL_NAMES;
 
 const SIZES = ["small", "medium", "large"] as const;
 const CANVAS: { [k: string]: { w: number; h: number } } = {

@@ -252,7 +252,12 @@
                       "weight": "regular"
                     },
                     "color": "muted",
-                    "monospacedDigits": true
+                    "monospacedDigits": true,
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 40,
+                      "alignment": "trailing"
+                    }
                   }
                 ]
               }
@@ -263,7 +268,7 @@
     },
     "large": {
       "type": "vstack",
-      "spacing": 10,
+      "spacing": 8,
       "alignment": "leading",
       "background": "ground",
       "padding": 20,
@@ -327,7 +332,7 @@
             "spacing": 10,
             "alignment": "center",
             "padding": {
-              "vertical": 5
+              "vertical": 3
             },
             "children": [
               {

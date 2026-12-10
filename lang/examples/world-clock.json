@@ -126,7 +126,7 @@
               "type": "text",
               "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
               "font": {
-                "size": 38,
+                "size": 36,
                 "weight": "regular"
               },
               "color": "ink",

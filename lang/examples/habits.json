@@ -153,7 +153,7 @@
               "type": "text",
               "value": "{{ count(data.habits, \"done\") }} of {{ len(data.habits) }}",
               "font": {
-                "size": 40,
+                "size": 36,
                 "weight": "regular"
               },
               "color": "ink",
@@ -180,7 +180,7 @@
           "spacing": 6,
           "alignment": "leading",
           "frame": {
-            "width": 180
+            "width": 170
           },
           "children": [
             {

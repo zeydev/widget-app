@@ -201,17 +201,10 @@
           ]
         },
         {
-          "type": "zstack",
-          "frame": { "maxWidth": "infinity", "alignment": "leading" },
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "bottom",
           "children": [
-            {
-              "type": "text",
-              "value": "{{ countdown.totalHours }}",
-              "font": { "size": 80, "weight": "ultraLight" },
-              "color": "ink",
-              "monospacedDigits": true,
-              "opacity": 0.18
-            },
             {
               "type": "vstack",
               "spacing": 2,
@@ -229,6 +222,27 @@
                   "type": "text",
                   "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
                   "font": { "size": 16, "weight": "regular" },
+                  "color": "muted"
+                }
+              ]
+            },
+            { "type": "spacer", "minLength": 8 },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "trailing",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.totalHours }}",
+                  "font": { "size": 44, "weight": "ultraLight" },
+                  "color": "muted",
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "text",
+                  "value": "hours total",
+                  "font": { "size": 12, "weight": "regular" },
                   "color": "muted"
                 }
               ]

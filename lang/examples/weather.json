@@ -10,14 +10,18 @@
     "ink": "#0A0A0B",
     "accent": "#2447F9",
     "muted": "#4B4E55",
-    "card": "#FFFFFF"
+    "card": "#FFFFFF",
+    "glow": "#FFFFFF",
+    "line": "#FFFFFF"
   },
   "paletteDark": {
     "ground": "#0B1120",
     "ink": "#FFFFFF",
     "accent": "#8FA2FF",
     "muted": "#A2A6AF",
-    "card": "#17171A"
+    "card": "#17171A",
+    "glow": "#23345A",
+    "line": "#3A3A44"
   },
   "layouts": {
     "small": {
@@ -159,10 +163,10 @@
       "alignment": "topLeading",
       "background": {
         "kind": "linear",
-        "angle": 160,
+        "angle": 70,
         "stops": [
           { "color": "ground", "at": 0 },
-          { "color": "#EDF0FF", "at": 1 }
+          { "color": "card", "at": 1 }
         ]
       },
       "padding": 20,
@@ -175,18 +179,19 @@
             "center": { "x": 0.85, "y": 0.08 },
             "radius": 0.7,
             "stops": [
-              { "color": "#FFFFFF", "at": 0 },
+              { "color": "glow", "at": 0 },
               { "color": "ground", "at": 1 }
             ]
           },
-          "opacity": 0.55,
+          "opacity": 0.4,
           "cornerRadius": 20,
           "clip": true
         },
         {
           "type": "vstack",
-          "spacing": 10,
+          "spacing": 8,
           "alignment": "leading",
+          "frame": { "maxWidth": "infinity", "maxHeight": "infinity", "alignment": "leading" },
           "children": [
             {
               "type": "hstack",
@@ -254,77 +259,66 @@
                       "color": "muted"
                     }
                   ]
+                },
+                { "type": "spacer", "minLength": 8 },
+                {
+                  "type": "ring",
+                  "progress": "min(1, max(0, (weather.temp - weather.low) / max(1, weather.high - weather.low)))",
+                  "lineWidth": 6,
+                  "color": "accent",
+                  "track": "ground",
+                  "frame": { "width": 72, "height": 72 },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ format((weather.temp - weather.low) / max(1, weather.high - weather.low) * 100, \"0\") }}%",
+                    "font": { "size": 11, "weight": "semibold" },
+                    "color": "ink",
+                    "align": "center"
+                  }
                 }
               ]
             },
+            { "type": "divider", "color": "line" },
             {
-              "type": "ring",
-              "progress": "min(1, max(0, (weather.temp - weather.low) / max(1, weather.high - weather.low)))",
-              "lineWidth": 6,
-              "color": "accent",
-              "track": "#FFFFFF",
-              "frame": { "width": 72, "height": 72 },
-              "overlay": {
-                "type": "text",
-                "value": "{{ format((weather.temp - weather.low) / max(1, weather.high - weather.low) * 100, \"0\") }}%",
-                "font": { "size": 11, "weight": "semibold" },
-                "color": "ink",
-                "align": "center"
-              }
-            },
-            { "type": "divider", "color": "#FFFFFF" },
-            {
-              "type": "foreach",
-              "items": "weather.hourly",
-              "child": {
-                "type": "hstack",
-                "spacing": 10,
-                "alignment": "center",
-                "padding": { "vertical": 4 },
-                "children": [
-                  {
-                    "type": "text",
-                    "value": "{{ item.hour }}",
-                    "font": { "size": 13, "weight": "regular" },
-                    "color": "muted",
-                    "frame": { "width": 52, "alignment": "leading" }
-                  },
-                  {
-                    "type": "symbol",
-                    "name": "cloud.sun.fill",
-                    "color": "accent",
-                    "fontSize": 16
-                  },
-                  {
-                    "type": "text",
-                    "value": "{{ item.temp }}°",
-                    "font": { "size": 13, "weight": "medium" },
-                    "color": "ink",
-                    "monospacedDigits": true
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "weather.hourly",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "center",
+                    "padding": { "vertical": 4 },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.hour }}",
+                        "font": { "size": 13, "weight": "regular" },
+                        "color": "muted",
+                        "frame": { "width": 52, "alignment": "leading" }
+                      },
+                      {
+                        "type": "symbol",
+                        "name": "cloud.sun.fill",
+                        "color": "accent",
+                        "fontSize": 16
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.temp }}°",
+                        "font": { "size": 13, "weight": "medium" },
+                        "color": "ink",
+                        "monospacedDigits": true
+                      }
+                    ]
                   }
-                ]
-              }
+                }
+              ]
             },
-            {
-              "type": "path",
-              "commands": [
-                { "move": [0.05, 0.7] },
-                { "line": [0.35, 0.3] },
-                { "quad": [0.65, 0.1, 0.95, 0.45] },
-                { "close": true }
-              ],
-              "fill": "accent",
-              "opacity": 0.25,
-              "frame": { "height": 36, "maxWidth": "infinity" }
-            },
-            {
-              "type": "shape",
-              "shape": "roundedRect",
-              "radius": 10,
-              "fill": "card",
-              "frame": { "height": 6, "maxWidth": "infinity" },
-              "if": "weather.temp > 15"
-            },
+            { "type": "spacer", "minLength": 4 },
             {
               "type": "text",
               "value": "{{ date.weekdayName }}, {{ date.monthName }} {{ date.day }}",

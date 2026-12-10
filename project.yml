@@ -88,6 +88,8 @@ targets:
       # Wires Store.storekit into the App scheme's run action, so a fresh
       # `xcodegen` keeps local purchase testing selected.
       storeKitConfiguration: Store.storekit
+      testTargets:
+        - SillUITests
 
   WidgetExtension:
     type: app-extension
@@ -112,4 +114,17 @@ targets:
     dependencies:
       - package: SharedStore
       - package: WidgetCore
+
+  SillUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SillUITests
+    dependencies:
+      - target: App
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zeydev.sill.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: App
 

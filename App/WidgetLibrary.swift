@@ -1,0 +1,191 @@
+import DataKit
+import Foundation
+import SharedStore
+import SwiftUI
+import UIKit
+import WidgetCore
+
+/// A saved widget. Local only until accounts are decided after the gate, so it
+/// is a plain `SyncRecord` that no `SyncEngine` currently pushes.
+struct SavedWidget: SyncRecord, Equatable {
+    static let kind = "savedWidgets"
+
+    let id: String
+    var name: String
+    /// The current design, as the JSON the model wrote.
+    var designJSON: String
+    var updatedAt: Date
+}
+
+/// One point in a widget's undo history. `update` and `revert` append here.
+struct WidgetVersion: SyncRecord, Equatable {
+    static let kind = "widgetVersions"
+
+    let id: String
+    var widgetId: String
+    var designJSON: String
+    var createdAt: Date
+    var note: String
+}
+
+/// The app's widget storage: local rows through DataKit, then a publish of the
+/// current designs into the App Group for the widget extension.
+///
+/// Every change publishes. The widget has no other way to see an edit, and the
+/// publish is cheap for the handful of widgets the debug screen holds.
+@MainActor
+final class WidgetLibrary {
+    let store: LocalStore
+    let appGroup: String?
+
+    private var designStore: DesignStore? {
+        DesignStore(appGroup: appGroup)
+    }
+
+    init(store: LocalStore, appGroup: String?) {
+        self.store = store
+        self.appGroup = appGroup
+    }
+
+    var publishesToAppGroup: Bool {
+        designStore != nil
+    }
+
+    // MARK: Reads
+
+    func savedWidgets() throws -> [SavedWidget] {
+        try store.fetchAll(SavedWidget.self).sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    func widget(id: String) throws -> SavedWidget? {
+        try store.fetchAll(SavedWidget.self).first { $0.id == id }
+    }
+
+    /// Newest first, so the debug screen can offer the previous one directly.
+    func versions(id: String) -> [WidgetVersion] {
+        let all = (try? store.fetchAll(WidgetVersion.self)) ?? []
+        return all.filter { $0.widgetId == id }.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    // MARK: Writes
+
+    @discardableResult
+    func save(design: String, name: String) throws -> SavedWidget {
+        let now = Date.now
+        let widget = SavedWidget(
+            id: UUID().uuidString.lowercased(),
+            name: name,
+            designJSON: design,
+            updatedAt: now
+        )
+        try store.save(widget)
+        try store.save(WidgetVersion(
+            id: UUID().uuidString.lowercased(),
+            widgetId: widget.id,
+            designJSON: design,
+            createdAt: now,
+            note: "Saved"
+        ))
+        publish()
+        return widget
+    }
+
+    /// The edit path. The previous design stays in the version list, so undo does
+    /// not need a copy of the widget.
+    func update(id: String, design: String, note: String) throws {
+        guard var widget = try self.widget(id: id) else { return }
+        let now = Date.now
+        widget.designJSON = design
+        widget.updatedAt = now
+        try store.save(widget)
+        try store.save(WidgetVersion(
+            id: UUID().uuidString.lowercased(),
+            widgetId: id,
+            designJSON: design,
+            createdAt: now,
+            note: note
+        ))
+        publish()
+    }
+
+    /// Applies an older design as a new change. The history stays append-only,
+    /// so a revert can itself be reverted.
+    func revert(id: String, to versionID: String) throws {
+        guard let version = versions(id: id).first(where: { $0.id == versionID }) else { return }
+        try update(id: id, design: version.designJSON, note: "Reverted to \(version.note)")
+    }
+
+    /// Removes the widget and every version, then drops its App Group files. The
+    /// tombstone lets a placed widget draw the removed placeholder instead of an
+    /// empty picker.
+    func deletePermanently(id: String) throws {
+        let name = (try? widget(id: id)?.name) ?? ""
+        for version in versions(id: id) {
+            try store.delete(WidgetVersion.self, id: version.id)
+        }
+        try store.delete(SavedWidget.self, id: id)
+        if let designStore {
+            var removed = designStore.readRemoved().filter { $0.id != id }
+            removed.insert(PublishedDesignTombstone(id: id, name: name), at: 0)
+            try? designStore.writeRemoved(Array(removed.prefix(100)))
+        }
+        publish()
+    }
+
+    // MARK: App Group publish
+
+    /// Writes one design file per saved widget, the index, and its previews,
+    /// removes files for designs that are gone, then reloads timelines.
+    func publish() {
+        guard let designStore else { return }
+        let widgets = (try? store.fetchAll(SavedWidget.self)) ?? []
+        var summaries: [PublishedDesignSummary] = []
+        var keptIDs: Set<String> = []
+
+        for widget in widgets {
+            let data = Data(widget.designJSON.utf8)
+            guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
+                // A record that no longer decodes must not reach the widget.
+                continue
+            }
+            try? designStore.writeDesign(id: widget.id, json: data)
+            keptIDs.insert(widget.id)
+            let sizes = WidgetSize.allCases
+                .filter { design.layout(for: $0) != nil }
+                .map(\.rawValue)
+            summaries.append(PublishedDesignSummary(
+                id: widget.id,
+                name: widget.name,
+                sizes: sizes,
+                updatedAt: widget.updatedAt
+            ))
+            renderPreviews(design: design, id: widget.id, into: designStore)
+        }
+
+        let index = PublishedDesignIndex(
+            designs: summaries.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        )
+        try? designStore.writeIndex(index)
+        designStore.removeOrphans(keeping: keptIDs)
+        WidgetBridge.reload()
+    }
+
+    /// Renders the gallery and placeholder image for each size the design has.
+    /// These are never the live widget view; the live view is `WidgetView`.
+    private func renderPreviews(design: WidgetDesign, id: String, into designStore: DesignStore) {
+        for size in WidgetSize.allCases where design.layout(for: size) != nil {
+            let view = WidgetView(
+                design: design,
+                size: size,
+                now: .now,
+                timeZone: .current,
+                colorScheme: .light
+            )
+            .frame(width: size.referenceWidth, height: size.referenceHeight)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            guard let png = renderer.uiImage?.pngData() else { continue }
+            try? designStore.writePreview(id: id, size: size.rawValue, png: png)
+        }
+    }
+}

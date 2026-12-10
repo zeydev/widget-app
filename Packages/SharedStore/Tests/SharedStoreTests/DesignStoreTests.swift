@@ -1,0 +1,178 @@
+import Foundation
+import XCTest
+@testable import SharedStore
+
+final class DesignStoreTests: XCTestCase {
+    private var directory: URL!
+    private var store: DesignStore!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appending(path: "design-store-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        store = DesignStore(directory: directory)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func designJSON(name: String) -> Data {
+        Data("""
+        {"version":1,"name":"\(name)","layouts":{"small":{"type":"spacer"}}}
+        """.utf8)
+    }
+
+    func testWriteAndReadDesign() throws {
+        let json = designJSON(name: "Today")
+        try store.writeDesign(id: "abc", json: json)
+
+        XCTAssertEqual(store.readDesign(id: "abc"), json)
+        XCTAssertNil(store.readDesign(id: "missing"))
+    }
+
+    func testDeleteRemovesTheDesign() throws {
+        try store.writeDesign(id: "abc", json: designJSON(name: "Today"))
+
+        store.removeDesign(id: "abc")
+
+        XCTAssertNil(store.readDesign(id: "abc"), "a removed design must read as nil")
+    }
+
+    func testIndexRoundTrip() throws {
+        let index = PublishedDesignIndex(designs: [
+            PublishedDesignSummary(
+                id: "abc", name: "Today", sizes: ["small", "medium"],
+                updatedAt: Date(timeIntervalSince1970: 1_700_000_000)
+            ),
+            PublishedDesignSummary(
+                id: "def", name: "Week", sizes: ["large"],
+                updatedAt: Date(timeIntervalSince1970: 1_700_003_600)
+            ),
+        ])
+
+        try store.writeIndex(index)
+
+        XCTAssertEqual(store.readIndex(), index)
+        XCTAssertEqual(store.readIndex()?.summary(id: "def")?.sizes, ["large"])
+    }
+
+    func testMissingIndexReadsAsNil() {
+        XCTAssertNil(store.readIndex())
+    }
+
+    func testPreviewsRoundTrip() throws {
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+
+        try store.writePreview(id: "abc", size: "small", png: png)
+
+        XCTAssertEqual(store.readPreview(id: "abc", size: "small"), png)
+        XCTAssertNil(store.readPreview(id: "abc", size: "large"))
+    }
+
+    func testRemoveDesignAlsoRemovesPreviews() throws {
+        try store.writeDesign(id: "abc", json: designJSON(name: "Today"))
+        try store.writePreview(id: "abc", size: "small", png: Data([1]))
+
+        store.removeDesign(id: "abc")
+
+        XCTAssertNil(store.readPreview(id: "abc", size: "small"))
+    }
+
+    func testOrphansAreRemovedAndKeptDesignsSurvive() throws {
+        try store.writeDesign(id: "keep", json: designJSON(name: "Keep"))
+        try store.writeDesign(id: "drop", json: designJSON(name: "Drop"))
+        try store.writePreview(id: "drop", size: "small", png: Data([1]))
+
+        store.removeOrphans(keeping: ["keep"])
+
+        XCTAssertNotNil(store.readDesign(id: "keep"))
+        XCTAssertNil(store.readDesign(id: "drop"))
+        XCTAssertNil(store.readPreview(id: "drop", size: "small"))
+    }
+
+    func testTombstonesRoundTrip() throws {
+        let removed = [PublishedDesignTombstone(id: "abc", name: "Today")]
+
+        try store.writeRemoved(removed)
+
+        XCTAssertEqual(store.readRemoved(), removed)
+        XCTAssertEqual(DesignStore(directory: directory).readRemoved(), removed)
+    }
+
+    func testMissingAppGroupIsNil() {
+        XCTAssertNil(DesignStore(appGroup: nil))
+        XCTAssertNil(DesignStore(appGroup: ""))
+    }
+
+    func testFileNamesStayInsideTheDesignsFolder() throws {
+        try store.writeDesign(id: "../../escape", json: designJSON(name: "Escape"))
+
+        let files = try FileManager.default.contentsOfDirectory(
+            at: store.designsDirectory, includingPropertiesForKeys: nil
+        )
+        XCTAssertEqual(files.filter { $0.pathExtension == "json" }.count, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: "escape.json").path))
+    }
+}
+
+final class DesignTimelineTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+
+    private func json(_ text: String) -> Data {
+        Data(text.utf8)
+    }
+
+    func testDateMinuteDesignUsesMinuteEntries() {
+        let data = json(#"{"version":1,"name":"Clock","layouts":{"small":{"type":"text","value":"{{ date.minute }}"}}}"#)
+
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .perMinute)
+        let entries = DesignTimeline.entries(designJSON: data, now: now)
+        XCTAssertEqual(entries.count, DesignTimeline.minuteEntryCount + 1)
+        XCTAssertEqual(entries[1].date.timeIntervalSince(now), 60)
+    }
+
+    func testCountdownUnderAnHourUsesMinuteEntries() {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        let target = formatter.string(from: now.addingTimeInterval(30 * 60))
+        let data = json("""
+        {"version":1,"name":"Go","bindings":{"countdown":{"target":"\(target)"}},
+         "layouts":{"small":{"type":"spacer"}}}
+        """)
+
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .perMinute)
+    }
+
+    func testCountdownPastAnHourUsesHourlyEntries() {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        let target = formatter.string(from: now.addingTimeInterval(4 * 3_600))
+        let data = json("""
+        {"version":1,"name":"Go","bindings":{"countdown":{"target":"\(target)"}},
+         "layouts":{"small":{"type":"spacer"}}}
+        """)
+
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .hourly)
+        let entries = DesignTimeline.entries(designJSON: data, now: now)
+        XCTAssertEqual(entries.count, DesignTimeline.hourEntryCount)
+        XCTAssertEqual(entries[2].date.timeIntervalSince(now), 2 * 3_600)
+    }
+
+    func testPlainDesignUsesHourlyEntries() {
+        let data = json(#"{"version":1,"name":"Plain","layouts":{"small":{"type":"spacer"}}}"#)
+
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .hourly)
+    }
+
+    func testCorruptDesignStillPlansSomething() {
+        let entries = DesignTimeline.entries(designJSON: Data("nope".utf8), now: now)
+
+        XCTAssertFalse(entries.isEmpty)
+        XCTAssertEqual(entries.first?.date, now)
+    }
+}

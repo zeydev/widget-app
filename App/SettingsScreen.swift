@@ -291,8 +291,12 @@ struct SettingsScreen: View {
             Toggle("Share usage analytics", isOn: $analyticsConsent)
                 .onChange(of: analyticsConsent) { _, granted in Telemetry.setConsent(granted) }
             ExportButton("Export my data") {
-                let items = try store.fetchAll(Item.self)
-                return try DataExport.writeCSV(header: ["id", "title"], rows: items.map { [$0.id, $0.title] }, name: "items")
+                let widgets = try store.fetchAll(SavedWidget.self)
+                return try DataExport.writeCSV(
+                    header: ["id", "name", "updated_at"],
+                    rows: widgets.map { [$0.id, $0.name, "\($0.updatedAt.timeIntervalSince1970)"] },
+                    name: "widgets"
+                )
             }
             if let appStoreURL {
                 ShareLink(item: appStoreURL, message: Text("Try this app.")) {

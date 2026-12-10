@@ -1,50 +1,64 @@
 # Widget extension
 
-A home screen widget that shows the last snapshot the app published. Small, medium and lock screen rectangular families.
+Three Home Screen widgets, one per family: `SillSmallWidget`, `SillMediumWidget` and `SillLargeWidget`. Each draws one saved Sill design that the user picks in Edit Widget. The live view is the same `WidgetView` the app previews; the widget never runs its own renderer.
 
 Files:
 
-- `TemplateWidgetBundle.swift` is the extension entry point. Add a widget by adding it to the bundle.
-- `StatusWidget.swift` has the timeline provider, the entries and the three family layouts.
-- `StatusWidgetIntent.swift` has the App Intents configuration: `StatusWidgetIntent` and its `WidgetLayout` parameter.
+- `TemplateWidgetBundle.swift` is the extension entry point. It registers all three widgets.
+- `SillWidgets.swift` holds the timeline entry, the provider, the three widgets and the view.
+- `DesignEntity.swift` holds the App Entity, the size-filtered EntityQuery, and the three configuration intents.
 - `WidgetExtension.entitlements` declares the App Group.
-- `PrivacyInfo.xcprivacy` is the widget's manifest. It reads a file and collects nothing, so it declares nothing.
+- `PrivacyInfo.xcprivacy` declares nothing: the extension reads App Group files and collects nothing.
 
-`project.yml` wires the `WidgetExtension` target, generates `Widget/Info.generated.plist`, embeds the extension in the app, and links `SharedStore`. Run `xcodegen` after changing this folder.
+`project.yml` wires the `WidgetExtension` target, generates `Widget/Info.generated.plist`, embeds the extension in the app, and links only `SharedStore` and `WidgetCore`.
 
 ## How data arrives
 
-The app calls `WidgetBridge.publish(...)`, which writes `widget-snapshot.json` into the App Group and reloads timelines. The provider reads that file and picks a refresh date with `TimelinePlan`. A widget cannot fetch on its own, so the app is responsible for every update.
+The app publishes into the App Group, then calls `WidgetBridge.reload()`:
+
+- `designs/<id>.json` is the current design JSON.
+- `designs/index.json` lists `{id, name, sizes, updatedAt}`.
+- `designs/removed.json` keeps tombstones of deleted designs.
+- `previews/<id>-<size>.png` is the app's `ImageRenderer` snapshot at scale 2.
+
+The provider reads the index, loads the chosen design, builds one `WidgetContext` per entry with `WidgetContext.make`, and draws `WidgetView`. A widget cannot fetch on its own, so the app is responsible for every update.
 
 ## Configuration
 
-The widget uses `AppIntentConfiguration`, so users can edit it from the widget gallery or by long-pressing a placed widget and choosing Edit Widget.
+Each family uses `AppIntentConfiguration` with its own `WidgetConfigurationIntent`:
 
-- `StatusWidgetIntent` is the `WidgetConfigurationIntent`. It has one `@Parameter` named `Layout`, which is a `WidgetLayout` app enum.
-- `WidgetLayout.compact` draws the title, subtitle and time only, with no rows.
-- `WidgetLayout.detailed` is the default. It keeps the existing layout: up to three rows in the medium family and the first row in the accessory family.
-- The small family has no rows in either layout, because it never had any.
-- The choice is stored per placed widget, so two Status widgets on one screen can use different layouts.
-- The provider reads `configuration.layout` into `StatusEntry.layout`, and the view reads it from there. The data path is unchanged: the snapshot still comes from the App Group file.
+- `SelectSmallDesignIntent`, `SelectMediumDesignIntent`, `SelectLargeDesignIntent`.
+- Each has one `@Parameter` named Design, of type `DesignEntity`, with a `DesignQuery` bound to that family's size.
+- `DesignQuery.suggestedEntities()` reads the App Group index and offers only designs that have a layout for that size. `entities(for:)` also resolves tombstones, so a placed widget can tell a deleted design from an unchosen one.
+- One intent per family exists because App Intents resolves an entity parameter through the query attached to that parameter. A shared intent cannot vary its query by widget family.
+- The choice is stored per placed widget.
 
-To add a setting, add a second `@Parameter` to `StatusWidgetIntent`, then read `configuration` in `StatusProvider.snapshot(for:in:)` and `StatusProvider.timeline(for:in:)`. `placeholder(in:)` receives no configuration, so it always draws the defaults.
+## Refresh model
 
-## Setup
+`DesignTimeline` in `SharedStore` follows `docs/widget-language.md`:
 
-1. Enable the App Group `group.com.zeydev.sill` on the app's App ID and the widget's App ID in the developer portal. `tools/rename.py` rewrites the id when you rename the template.
-2. Keep the group identical in three places: `App/App.entitlements`, `Widget/WidgetExtension.entitlements`, and the `AppGroupID` value in `project.yml` (which lands in both Info.plist files).
-3. Set your team for both targets, then run the app once so the widget has a snapshot.
+- A design that uses `date.minute`, or a countdown under one hour away, gets one entry per minute for the next hour.
+- Otherwise it gets one entry per hour for six hours.
+- WidgetKit asks for a new timeline when the last entry passes.
+- No choice, a deleted design, or an unreadable file returns one entry and asks for a re-check in 15 minutes.
 
-## Changing it
+## States
 
-- Replace the content of `WidgetSnapshot` in the `SharedStore` package with the fields the widget should draw.
-- Change the layouts in `StatusWidget.swift` and the families in `supportedFamilies`.
-- Add or rename layout options in `WidgetLayout` in `StatusWidgetIntent.swift`. Update `StatusWidgetView.visibleRows` too, because it only treats `.detailed` as showing rows.
-- Keep the widget `kind` stable. Renaming it orphans widgets users already placed.
-- If you switch `SharedStore` to `UserDefaults(suiteName:)`, add the app group UserDefaults reason `1C8F.1` to the widget's privacy manifest.
+- No design chosen: "Choose a design in Edit Widget".
+- Chosen design was deleted: "This widget was removed". The index tombstone keeps the entity resolvable so the provider can tell these apart.
+- Design file missing or corrupt: the choice state, so the widget shows something instead of crashing.
+- Gallery and placeholder: the app's preview PNG for the first design that fits the family. This is the only place the PNG is used.
+
+`.containerBackground(for: .widget)` is required on iOS 17. It stays clear when a design is drawn, because the design's root background fills the widget; placeholder states get the system background. Each configuration calls `contentMarginsDisabled()` so a design can paint edge to edge.
+
+## Deferred
+
+Per-node rasterization of heavy art is deferred to device memory testing in phase B4. A4 renders whole designs with `WidgetView` and caches a single PNG per size for the gallery. If B4 shows a heavy example exceeding the widget memory budget, the fix is to rasterize static art layers once and cache them, not to change the language.
 
 ## Device only
 
-The gallery, the accent and vibrant rendering modes, and whether `.containerBackground` looks right in dark mode need a device or a simulator with the widget installed. The build in CI only proves it compiles.
+The gallery, the Edit Widget sheet, vibrant rendering, and `.containerBackground` in dark mode need a simulator or a device. CI proves the extension compiles, is embedded, and carries the right extension point. It does not prove WidgetKit picks up the intent or shows the Design parameter.
 
-The configuration intent needs the same treatment. The widget gallery, the edit sheet, the default layout it shows, and the parameter summary all render only on a device or simulator. Xcode previews and a CI build do not prove the intent is picked up or that the editor shows the Layout parameter.
+## Keep the kinds stable
+
+`SillSmallWidget`, `SillMediumWidget` and `SillLargeWidget` are the user's Home Screen identity. Renaming a kind orphans every placed widget. Add a new widget instead, or keep the old kind and change only its content.

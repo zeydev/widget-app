@@ -32,7 +32,9 @@ public enum WidgetBridge {
         reload()
     }
 
-    private static func reload() {
+    /// Ask WidgetKit to re-read the App Group after the app changed its design
+    /// files. Rate limited by the system, so call it after a real change only.
+    public static func reload() {
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif

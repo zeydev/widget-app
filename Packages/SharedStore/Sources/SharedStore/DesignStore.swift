@@ -1,0 +1,227 @@
+import Foundation
+
+// The design files the app publishes for the widget extension. One file per
+// design holds the current design JSON, and `index.json` lists what exists so
+// the Edit Widget picker can offer names without decoding every design.
+//
+// The widget never reads the app database. This store is the whole bridge.
+
+/// One row in `designs/index.json`.
+public struct PublishedDesignSummary: Codable, Equatable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    /// Layout keys the design has right now: `small`, `medium`, `large`.
+    public var sizes: [String]
+    public var updatedAt: Date
+
+    public init(id: String, name: String, sizes: [String], updatedAt: Date) {
+        self.id = id
+        self.name = name
+        self.sizes = sizes
+        self.updatedAt = updatedAt
+    }
+}
+
+/// The contents of `designs/index.json`.
+public struct PublishedDesignIndex: Codable, Equatable, Sendable {
+    public var designs: [PublishedDesignSummary]
+
+    public init(designs: [PublishedDesignSummary] = []) {
+        self.designs = designs
+    }
+
+    public static let empty = PublishedDesignIndex()
+
+    public func summary(id: String) -> PublishedDesignSummary? {
+        designs.first { $0.id == id }
+    }
+}
+
+/// A design the user deleted. Kept so a placed widget can resolve the choice it
+/// still holds and draw the "removed" placeholder instead of an empty picker.
+public struct PublishedDesignTombstone: Codable, Equatable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// File store for designs and their gallery previews inside the App Group.
+///
+/// Writes are atomic so the widget never reads a half-written design. A read
+/// failure is data, not an error: the widget draws its placeholder.
+public struct DesignStore: Sendable {
+    public static let designsFolder = "designs"
+    public static let previewsFolder = "previews"
+    public static let indexFileName = "index.json"
+    public static let removedFileName = "removed.json"
+
+    public let directory: URL
+
+    /// Tests and previews pass a temporary directory.
+    public init(directory: URL) {
+        self.directory = directory
+    }
+
+    /// Nil when the App Group is not configured. That is a setup mistake, not a
+    /// runtime one, so callers surface it in debug.
+    public init?(appGroup: String?) {
+        guard let appGroup, !appGroup.isEmpty,
+              let container = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: appGroup
+              )
+        else { return nil }
+        self.init(directory: container)
+    }
+
+    public var designsDirectory: URL {
+        directory.appending(path: Self.designsFolder)
+    }
+
+    public var previewsDirectory: URL {
+        directory.appending(path: Self.previewsFolder)
+    }
+
+    public var indexURL: URL {
+        designsDirectory.appending(path: Self.indexFileName)
+    }
+
+    public var removedURL: URL {
+        designsDirectory.appending(path: Self.removedFileName)
+    }
+
+    public func designURL(id: String) -> URL {
+        designsDirectory.appending(path: "\(Self.component(id)).json")
+    }
+
+    public func previewURL(id: String, size: String) -> URL {
+        previewsDirectory.appending(path: "\(Self.component(id))-\(Self.component(size)).png")
+    }
+
+    // MARK: Reads
+
+    /// Nil for a missing or corrupt file. The widget draws its placeholder.
+    public func readDesign(id: String) -> Data? {
+        try? Data(contentsOf: designURL(id: id))
+    }
+
+    public func readIndex() -> PublishedDesignIndex? {
+        guard let data = try? Data(contentsOf: indexURL) else { return nil }
+        return try? Self.makeDecoder().decode(PublishedDesignIndex.self, from: data)
+    }
+
+    public func readRemoved() -> [PublishedDesignTombstone] {
+        guard let data = try? Data(contentsOf: removedURL) else { return [] }
+        return (try? Self.makeDecoder().decode([PublishedDesignTombstone].self, from: data)) ?? []
+    }
+
+    /// The gallery image the app rendered at save time. Nil when the app never
+    /// saved this design or the render failed.
+    public func readPreview(id: String, size: String) -> Data? {
+        try? Data(contentsOf: previewURL(id: id, size: size))
+    }
+
+    // MARK: Writes
+
+    public func writeDesign(id: String, json: Data) throws {
+        try write(json, to: designURL(id: id))
+    }
+
+    public func writeIndex(_ index: PublishedDesignIndex) throws {
+        try write(Self.makeEncoder().encode(index), to: indexURL)
+    }
+
+    public func writeRemoved(_ tombstones: [PublishedDesignTombstone]) throws {
+        try write(Self.makeEncoder().encode(tombstones), to: removedURL)
+    }
+
+    public func writePreview(id: String, size: String, png: Data) throws {
+        try write(png, to: previewURL(id: id, size: size))
+    }
+
+    public func removeDesign(id: String) {
+        try? FileManager.default.removeItem(at: designURL(id: id))
+        removePreviews(id: id)
+    }
+
+    public func removePreviews(id: String) {
+        let target = Self.component(id)
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: previewsDirectory, includingPropertiesForKeys: nil
+        )) ?? []
+        for file in files where file.pathExtension == "png" {
+            let stem = file.deletingPathExtension().lastPathComponent
+            guard let dash = stem.lastIndex(of: "-") else { continue }
+            if String(stem[..<dash]) == target {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
+
+    /// Deletes design and preview files whose ids are no longer published.
+    /// Correcting drift here is cheaper than teaching the widget to ignore it.
+    public func removeOrphans(keeping ids: Set<String>) {
+        let designFiles = (try? FileManager.default.contentsOfDirectory(
+            at: designsDirectory, includingPropertiesForKeys: nil
+        )) ?? []
+        for file in designFiles where file.pathExtension == "json" {
+            let name = file.deletingPathExtension().lastPathComponent
+            if name == Self.indexFileName || name == Self.removedFileName { continue }
+            if !ids.contains(name) {
+                try? FileManager.default.removeItem(at: file)
+                removePreviews(id: name)
+            }
+        }
+        let previewFiles = (try? FileManager.default.contentsOfDirectory(
+            at: previewsDirectory, includingPropertiesForKeys: nil
+        )) ?? []
+        for file in previewFiles where file.pathExtension == "png" {
+            let name = file.deletingPathExtension().lastPathComponent
+            guard let dash = name.lastIndex(of: "-") else { continue }
+            let id = String(name[..<dash])
+            if !ids.contains(id) {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
+
+    // MARK: Internals
+
+    private func write(_ data: Data, to url: URL) throws {
+        do {
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+            )
+            try data.write(
+                to: url,
+                options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+            )
+        } catch {
+            throw SharedStoreError.writeFailed
+        }
+    }
+
+    /// Ids come from the app, but a file name is still a boundary. Keep one bad
+    /// string from reaching outside the App Group.
+    static func component(_ value: String) -> String {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
+        let scalars = value.unicodeScalars.map { allowed.contains($0) ? Character($0) : "_" }
+        return String(scalars)
+    }
+
+    static func makeEncoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }
+
+    static func makeDecoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+}

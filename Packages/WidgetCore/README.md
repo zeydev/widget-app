@@ -34,7 +34,7 @@ In the widget extension, the timeline provider decodes the stored design, builds
 
 ## Tests
 
-`WidgetCoreTests` decodes every file in `lang/examples/` (copied into `Tests/WidgetCoreTests/Fixtures/examples/` by `node scripts/sync-swift-fixtures.mjs` from the repo root), round-trips them, checks unknown field and unknown node type rejection, runs expression cases from the spec, checks context fields for a fixed date of 2026-12-10 09:30 UTC with a countdown target two days out, and renders every example at every size through `ImageRenderer`.
+`WidgetCoreTests` decodes every design in `lang/examples/` (`index.json` lists the examples and is skipped; the files are copied into `Tests/WidgetCoreTests/Fixtures/examples/` by `node scripts/sync-swift-fixtures.mjs` from the repo root), round-trips them, checks unknown field and unknown node type rejection, runs expression cases from the spec, checks context fields for a fixed date of 2026-12-10 09:30 UTC with a countdown target two days out, and renders every example at every size through `ImageRenderer`.
 
 ## Parity status
 

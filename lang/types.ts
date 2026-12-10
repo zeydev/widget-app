@@ -1,6 +1,6 @@
 // TypeScript types for the Sill widget language.
 //
-// These types match widget/schema.json exactly. One type per node kind.
+// These types match lang/schema.json exactly. One type per node kind.
 // Node kinds form a discriminated union on the `type` field.
 // Expression fields are strings. The walker never stores a parsed tree.
 

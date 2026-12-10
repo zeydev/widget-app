@@ -11,9 +11,9 @@ function loadJson(path: string): any {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-const schema = loadJson(join(root, "widget", "schema.json"));
-const countdown = loadJson(join(root, "widget", "examples", "countdown.json"));
-const weather = loadJson(join(root, "widget", "examples", "weather.json"));
+const schema = loadJson(join(root, "lang", "schema.json"));
+const countdown = loadJson(join(root, "lang", "examples", "countdown.json"));
+const weather = loadJson(join(root, "lang", "examples", "weather.json"));
 const examples = [countdown, weather];
 
 function collectNodeTypes(node: any, out: Set<string>): void {
@@ -140,7 +140,7 @@ test("limits file exports the documented constants", async () => {
 });
 
 test("types file mentions every node kind", () => {
-  const src = readFileSync(join(root, "widget", "types.ts"), "utf8");
+  const src = readFileSync(join(root, "lang", "types.ts"), "utf8");
   for (const t of ["vstack", "hstack", "zstack", "foreach", "text", "image", "symbol", "shape", "path", "gradient", "spacer", "ring", "bars", "divider"]) {
     assert.ok(src.includes(`"${t}"`), `types.ts should mention ${t}`);
   }

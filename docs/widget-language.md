@@ -1,6 +1,6 @@
 # Widget language
 
-Status: phase A1. This document fixes the one format the AI writes, the app draws, and the widget shows. The machine readable form is `widget/schema.json`. The TypeScript types in `widget/types.ts` match the schema. The limits in `widget/limits.ts` match the numbers in this document.
+Status: phase A1. This document fixes the one format the AI writes, the app draws, and the widget shows. The machine readable form is `lang/schema.json`. The TypeScript types in `lang/types.ts` match the schema. The limits in `lang/limits.ts` match the numbers in this document.
 
 ## Why not code
 
@@ -28,7 +28,7 @@ A design is one JSON object.
 |---|---|---|---|
 | `version` | Yes | `1` | The only valid value in this version. Unknown values are rejected. |
 | `name` | Yes | string | Human name. At most `MAX_STRING` characters. |
-| `data` | No | object | The design own constants. Read as `data.*`. Keys and arrays are capped. See limits. |
+| `data` | No | object | The design's own constants. Read as `data.*`. Keys and arrays are capped. See limits. |
 | `bindings` | No | object | Inputs the app fills per widget. The only key now is `countdown.target`. |
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
@@ -287,7 +287,7 @@ Weather ships after the Doop gate. The language reserves the namespace now so de
 
 ### Design data
 
-`data.*` reads the design own `data` object. `data.habits[0].name` and `item.name` inside a `foreach` use the same member rules. Design data is constant until the design is edited.
+`data.*` reads the design's own `data` object. `data.habits[0].name` and `item.name` inside a `foreach` use the same member rules. Design data is constant until the design is edited.
 
 ### Refresh model
 
@@ -302,7 +302,7 @@ The timeline plans at most `TIMELINE_DAYS` days ahead. Each entry evaluates the 
 
 ## Limits
 
-All limits live in `widget/limits.ts`. The checker in A2 enforces them. The Swift checker in A4 enforces the same values.
+All limits live in `lang/limits.ts`. The checker in A2 enforces them. The Swift checker in A4 enforces the same values.
 
 | Limit | Value | Why |
 |---|---|---|
@@ -365,7 +365,7 @@ A small countdown layout, field by field.
   "children": [
     {
       "type": "text",
-      "value": "{{ upper(data.trip) }}",
+      "value": "{{ data.trip }}",
       "font": { "size": 11, "weight": "semibold" },
       "color": "accent",
       "tracking": 0.13,
@@ -389,7 +389,7 @@ A small countdown layout, field by field.
 }
 ```
 
-The root `vstack` fills the tile and paints `ground` behind everything. `padding` insets the column. The first text uppercases the trip name twice over on purpose in tests, and the checker accepts it because `uppercase` and `upper` do the same job. The hero number uses `monospacedDigits` so it does not jitter each minute. The last line picks a singular or plural word with `plural`. Full designs for all three sizes live in `widget/examples/countdown.json` and `widget/examples/weather.json`.
+The root `vstack` fills the tile and paints `ground` behind everything. `padding` insets the column. The first text is the header, uppercased by `uppercase` with tracking from the layout rules. The hero number uses `monospacedDigits` so it does not jitter each minute. The last line picks a singular or plural word with `plural`. Full designs for all three sizes live in `lang/examples/countdown.json` and `lang/examples/weather.json`.
 
 ## Swift mapping
 
@@ -427,9 +427,9 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | File | Role |
 |---|---|
 | `docs/widget-language.md` | This spec. |
-| `widget/schema.json` | JSON Schema draft 2020-12 for a design document. |
-| `widget/types.ts` | TypeScript types that match the schema. |
-| `widget/limits.ts` | Every limit as a named constant. |
-| `widget/examples/countdown.json` | Small, medium, and large countdown design. |
-| `widget/examples/weather.json` | Small, medium, and large weather design. |
-| `widget/schema.test.ts` | Structural tests for the schema and the examples. |
+| `lang/schema.json` | JSON Schema draft 2020-12 for a design document. |
+| `lang/types.ts` | TypeScript types that match the schema. |
+| `lang/limits.ts` | Every limit as a named constant. |
+| `lang/examples/countdown.json` | Small, medium, and large countdown design. |
+| `lang/examples/weather.json` | Small, medium, and large weather design. |
+| `lang/schema.test.ts` | Structural tests for the schema and the examples. |

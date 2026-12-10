@@ -1,0 +1,89 @@
+// Model provider selection for the generation edge functions.
+//
+// The production provider is not decided yet. This file ships one
+// implementation, `fake`, which returns a small valid design in a few chunks.
+// It exists for tests and local smoke runs. A provider only yields text
+// chunks. The handler owns validation, credits, streaming, parsing, checking,
+// and the repair loop.
+
+import type { Provider, Size } from "../../../ai/generate.ts";
+
+type Env = (name: string) => string | undefined;
+
+export const FAKE_PROVIDER_NAME = "fake";
+
+function panel(): { [key: string]: unknown } {
+  return {
+    type: "vstack",
+    spacing: 6,
+    alignment: "leading",
+    background: "ground",
+    padding: 16,
+    frame: { maxWidth: "infinity", maxHeight: "infinity", alignment: "leading" },
+    children: [
+      {
+        type: "text",
+        value: "Fake widget",
+        font: { size: 15, weight: "semibold" },
+        color: "ink",
+      },
+    ],
+  };
+}
+
+/** A small design that passes the checker for every requested size. */
+export function fakeDesign(sizes: Size[]): { [key: string]: unknown } {
+  const layouts: { [key: string]: unknown } = {};
+  for (const size of sizes) layouts[size] = panel();
+  return {
+    version: 1,
+    name: "Fake widget",
+    palette: { ground: "#0A0A0B", ink: "#FFFFFF" },
+    layouts,
+  };
+}
+
+export function createFakeProvider(sizes: Size[]): Provider {
+  const text = JSON.stringify(fakeDesign(sizes), null, 2);
+  return {
+    name: FAKE_PROVIDER_NAME,
+    async *stream(request) {
+      const chunkSize = Math.max(1, Math.ceil(text.length / 4));
+      for (let offset = 0; offset < text.length; offset += chunkSize) {
+        if (request.signal?.aborted) return;
+        yield text.slice(offset, offset + chunkSize);
+      }
+    },
+  };
+}
+
+/**
+ * Returns the provider named by SILL_PROVIDER, or null when none is
+ * configured. `sizes` lets the fake provider return exactly the requested
+ * layouts.
+ */
+export function selectProvider(
+  env: Env,
+  sizes: Size[] = ["small", "medium", "large"],
+): Provider | null {
+  const name = env("SILL_PROVIDER");
+  if (name === FAKE_PROVIDER_NAME) return createFakeProvider(sizes);
+
+  // -------------------------------------------------------------------------
+  // Add a hosted API provider here later.
+  //
+  //   if (name === "<provider>") {
+  //     const apiKey = env("SILL_PROVIDER_API_KEY");
+  //     if (!apiKey) return null;
+  //     return createProvider({ apiKey });
+  //   }
+  //
+  // The secret is read from the edge function environment only, as
+  // SILL_PROVIDER_API_KEY or the provider-specific name chosen with the
+  // provider. It is never read from the client. Put the implementation in
+  // ai/providers/ and keep it free of Node-only APIs. See
+  // ai/providers/README.md for the Provider contract.
+  // -------------------------------------------------------------------------
+
+  return null;
+}

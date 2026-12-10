@@ -41,6 +41,8 @@ jobs:
         run: for f in supabase/functions/*/index.ts; do deno check "$f"; done
       - name: Type-check the generation core
         run: deno check ai/generate.ts
+      - name: Test edge function handlers
+        run: deno test --allow-env supabase/functions/
       - name: pgTAP
         run: |
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,inbucket

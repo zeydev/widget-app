@@ -1,6 +1,6 @@
 # Supabase backend
 
-App-agnostic backend for the template: auth profiles, one example LWW sync table, RevenueCat entitlements, analytics mapping, feedback, and three edge functions.
+App-agnostic backend for the template: auth profiles, one example LWW sync table, RevenueCat entitlements, analytics mapping, feedback, generation credits, and the edge functions.
 
 ## Migrations
 
@@ -11,8 +11,9 @@ App-agnostic backend for the template: auth profiles, one example LWW sync table
 | `20270101000200_entitlements.sql` | `user_entitlements` (service role writes only, owner reads), `revenuecat_snapshot_order_seq`, RPCs `reserve_revenuecat_snapshot_order()` and `record_revenuecat_entitlement_snapshot(...)`, and the `security_invoker` view `user_entitlements_active` where `expires_at` decides `is_active`. |
 | `20270101000300_analytics_feedback_deletion.sql` | `posthog_identity_mappings` (client upsert own, service role reads), `feedback` (insert own, nonblank body), `account_deletion_operations` (idempotency for `delete-account`, service role only). |
 | `20270101000400_revoke_anon.sql` | Revokes every table, sequence and function grant from `anon`, now and by default for future objects. |
+| `20270102000000_generation_credits.sql` | `generation_usage` (service role only), `generation_credits` (owner reads, service role writes), RPCs `consume_generation_credit`, `refund_generation_credit` and `grant_generation_credits`. New users start at 0 credits. |
 
-Test: `supabase test db` runs `tests/upsert_items_lww.test.sql` (newer wins, older loses, clamp, cross-account refused, tombstone, isolation).
+Test: `supabase test db` runs `tests/upsert_items_lww.test.sql` (newer wins, older loses, clamp, cross-account refused, tombstone, isolation) and `tests/generation_credits.test.sql` (RLS, consume, rate limit, refund, function grants).
 
 ## Functions
 
@@ -21,6 +22,10 @@ Test: `supabase test db` runs `tests/upsert_items_lww.test.sql` (newer wins, old
 | `delete-account` | POST with the user's JWT, body `{"operationId","appleAuthorizationCode"?}`. Purges the PostHog person if configured, revokes the Apple token (best effort, never blocks), deletes the auth user, then removes storage objects under `<userId>/` in the configured buckets (best effort). Returns `deleted`, `not_deleted` or `unknown`. Same `operationId` returns the same outcome. | `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`, `POSTHOG_HOST` (optional, default `https://us.posthog.com`), `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_CLIENT_ID`, `DELETION_BUCKETS` (optional, comma-separated) |
 | `revenuecat-webhook` | Checks the `Authorization` header, reserves a snapshot order, reads current subscriber state from RevenueCat, writes `user_entitlements` only if newer. Ignores sandbox and non-UUID app user ids. | `REVENUECAT_WEBHOOK_SECRET`, `REVENUECAT_SECRET_API_KEY` |
 | `purge-unverified-accounts` | Deletes email-only accounts not confirmed after N days. Header `x-cron-secret`. Body `{"dryRun":true}` only counts. Prunes old deletion-log rows on each run. | `CRON_SECRET`, `PURGE_AFTER_DAYS` (optional, default 7), `DELETION_LOG_RETENTION_DAYS` (optional, default 30) |
+| `generate-widget` | POST with the user's JWT and `{"prompt","sizes"}`. Consumes one credit, streams SSE events, and returns a checked design. | `SILL_PROVIDER` (only `fake` now), future `SILL_PROVIDER_API_KEY` |
+| `edit-widget` | Same as `generate-widget` with `current`, which must pass the checker first. | `SILL_PROVIDER` (only `fake` now), future `SILL_PROVIDER_API_KEY` |
+
+See `supabase/functions/README.md` for the generation request shape, SSE events, credit rules and the bundler fallback.
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected by the platform. `verify_jwt` per function is set in `config.toml`.
 
@@ -32,9 +37,12 @@ supabase db push
 supabase functions deploy delete-account
 supabase functions deploy revenuecat-webhook
 supabase functions deploy purge-unverified-accounts
+supabase functions deploy generate-widget
+supabase functions deploy edit-widget
 supabase secrets set REVENUECAT_WEBHOOK_SECRET=... REVENUECAT_SECRET_API_KEY=... CRON_SECRET=...
 supabase secrets set POSTHOG_PERSONAL_API_KEY=... POSTHOG_PROJECT_ID=...
 supabase secrets set APPLE_TEAM_ID=... APPLE_KEY_ID=... APPLE_CLIENT_ID=... APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"
+supabase secrets set SILL_PROVIDER=fake
 ```
 
 In RevenueCat, set the webhook URL to `https://<ref>.supabase.co/functions/v1/revenuecat-webhook` and the Authorization header to the same value as `REVENUECAT_WEBHOOK_SECRET`.

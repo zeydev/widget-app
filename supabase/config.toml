@@ -33,6 +33,14 @@ secret = ""
 # The gateway verifies the caller's JWT before the handler runs.
 verify_jwt = true
 
+[functions.generate-widget]
+# The gateway verifies the caller's JWT before the handler runs.
+verify_jwt = true
+
+[functions.edit-widget]
+# The gateway verifies the caller's JWT before the handler runs.
+verify_jwt = true
+
 [functions.revenuecat-webhook]
 # RevenueCat has no Supabase JWT. The handler checks REVENUECAT_WEBHOOK_SECRET.
 verify_jwt = false

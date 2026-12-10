@@ -755,10 +755,10 @@ struct Evaluator {
         let left = Array(x.utf16)
         let right = Array(y.utf16)
         switch op {
-        case "<": return left < right
-        case "<=": return left <= right
-        case ">": return left > right
-        case ">=": return left >= right
+        case "<": return left.lexicographicallyPrecedes(right)
+        case "<=": return left == right || left.lexicographicallyPrecedes(right)
+        case ">": return right.lexicographicallyPrecedes(left)
+        case ">=": return left == right || right.lexicographicallyPrecedes(left)
         default: return false
         }
     }

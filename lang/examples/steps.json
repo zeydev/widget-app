@@ -20,7 +20,7 @@
       "Thu",
       "Fri",
       "Sat",
-      "Today"
+      "Now"
     ]
   },
   "palette": {
@@ -86,7 +86,7 @@
         {
           "type": "bars",
           "values": "data.week",
-          "color": "track",
+          "color": "accent",
           "highlightIndex": 6,
           "gap": 4,
           "radius": 3,
@@ -131,7 +131,7 @@
               "type": "text",
               "value": "{{ format(data.steps, \"#,##0\") }}",
               "font": {
-                "size": 44,
+                "size": 38,
                 "weight": "regular"
               },
               "color": "ink",
@@ -164,7 +164,7 @@
             {
               "type": "bars",
               "values": "data.week",
-              "color": "track",
+              "color": "accent",
               "highlightIndex": 6,
               "gap": 4,
               "radius": 3,
@@ -303,7 +303,7 @@
         {
           "type": "bars",
           "values": "data.week",
-          "color": "track",
+          "color": "accent",
           "highlightIndex": 6,
           "gap": 5,
           "radius": 4,

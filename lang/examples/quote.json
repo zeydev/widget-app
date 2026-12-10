@@ -10,7 +10,7 @@
     "ground": "#2447F9",
     "ink": "#FFFFFF",
     "accent": "#FFFFFF",
-    "muted": "#C7D2FF",
+    "muted": "#E3E9FF",
     "line": "#5B7CFF",
     "track": "#5B7CFF"
   },
@@ -18,7 +18,7 @@
     "ground": "#16267A",
     "ink": "#FFFFFF",
     "accent": "#FFFFFF",
-    "muted": "#A9B8F5",
+    "muted": "#C6D1FF",
     "line": "#2E44A8",
     "track": "#2E44A8"
   },
@@ -50,7 +50,7 @@
           "type": "text",
           "value": "{{ data.line }}",
           "font": {
-            "size": 20,
+            "size": 18,
             "weight": "medium",
             "design": "serif"
           },
@@ -74,7 +74,7 @@
     },
     "medium": {
       "type": "hstack",
-      "spacing": 20,
+      "spacing": 16,
       "alignment": "center",
       "background": "ground",
       "padding": {
@@ -90,55 +90,33 @@
           "type": "symbol",
           "name": "text.quote",
           "color": "ink",
-          "fontSize": 34
+          "fontSize": 30
         },
         {
           "type": "vstack",
-          "spacing": 4,
+          "spacing": 6,
           "alignment": "leading",
           "children": [
             {
               "type": "text",
               "value": "{{ data.line }}",
               "font": {
-                "size": 23,
+                "size": 20,
                 "weight": "medium",
                 "design": "serif"
               },
               "color": "ink",
-              "lineLimit": 3,
-              "frame": {
-                "width": 210
-              }
-            }
-          ]
-        },
-        {
-          "type": "spacer",
-          "minLength": 8
-        },
-        {
-          "type": "vstack",
-          "spacing": 2,
-          "alignment": "leading",
-          "children": [
-            {
-              "type": "text",
-              "value": "{{ data.author }}",
-              "font": {
-                "size": 13,
-                "weight": "semibold"
-              },
-              "color": "ink"
+              "lineLimit": 3
             },
             {
               "type": "text",
-              "value": "{{ data.source }}",
+              "value": "{{ data.author }} · {{ data.source }}",
               "font": {
                 "size": 12,
                 "weight": "regular"
               },
-              "color": "muted"
+              "color": "muted",
+              "lineLimit": 1
             }
           ]
         }

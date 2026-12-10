@@ -88,7 +88,7 @@
         {
           "type": "bars",
           "values": "data.week",
-          "color": "track",
+          "color": "accent",
           "highlightIndex": 4,
           "gap": 4,
           "radius": 3,
@@ -131,9 +131,9 @@
             },
             {
               "type": "text",
-              "value": "{{ data.read }} of {{ data.goal }}",
+              "value": "{{ data.read }}",
               "font": {
-                "size": 32,
+                "size": 44,
                 "weight": "regular"
               },
               "color": "ink",
@@ -142,14 +142,12 @@
             },
             {
               "type": "text",
-              "value": "{{ data.book }}",
+              "value": "of {{ data.goal }} pages",
               "font": {
-                "size": 13,
-                "weight": "medium",
-                "design": "serif"
+                "size": 12,
+                "weight": "regular"
               },
-              "color": "ink",
-              "lineLimit": 1
+              "color": "muted"
             },
             {
               "type": "text",
@@ -171,13 +169,13 @@
           "spacing": 5,
           "alignment": "leading",
           "frame": {
-            "width": 170
+            "width": 150
           },
           "children": [
             {
               "type": "bars",
               "values": "data.week",
-              "color": "track",
+              "color": "accent",
               "highlightIndex": 6,
               "gap": 4,
               "radius": 3,
@@ -312,7 +310,7 @@
         {
           "type": "bars",
           "values": "data.week",
-          "color": "track",
+          "color": "accent",
           "highlightIndex": 6,
           "gap": 5,
           "radius": 4,

@@ -72,7 +72,7 @@ Each layout is a separate root node. A design for several sizes must hold a sepa
 - Using `foreach` over a value that is not an array in `data`.
 - Writing a number as a string, or a boolean as a string.
 
-Known SF Symbols: airplane, sun.max.fill, cloud.sun.fill, cloud.rain.fill, moon.fill, star.fill, heart.fill, checkmark.circle.fill, circle, mappin.and.ellipse, snowflake, wind, thermometer.sun.fill, bolt.fill, drop.fill, umbrella.fill, leaf.fill, flame.fill.
+Known SF Symbols: {{KNOWN_SYMBOLS}}.
 
 ## Sizes requested
 

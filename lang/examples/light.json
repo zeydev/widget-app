@@ -37,7 +37,7 @@
       "alignment": "leading",
       "background": {
         "kind": "linear",
-        "angle": 180,
+        "angle": 90,
         "stops": [
           {
             "color": "ground2",
@@ -91,7 +91,7 @@
           "type": "text",
           "value": "{{ data.time }}",
           "font": {
-            "size": 42,
+            "size": 34,
             "weight": "regular"
           },
           "color": "ink",
@@ -162,7 +162,7 @@
       "alignment": "center",
       "background": {
         "kind": "linear",
-        "angle": 180,
+        "angle": 90,
         "stops": [
           {
             "color": "ground2",
@@ -203,7 +203,7 @@
               "type": "text",
               "value": "{{ data.time }}",
               "font": {
-                "size": 44,
+                "size": 36,
                 "weight": "regular"
               },
               "color": "ink",
@@ -299,7 +299,7 @@
       "alignment": "leading",
       "background": {
         "kind": "linear",
-        "angle": 180,
+        "angle": 90,
         "stops": [
           {
             "color": "ground2",

@@ -261,6 +261,10 @@ The TypeScript engine in `lang/expr.ts` fixes the points the grammar above leave
 - `daysUntil` counts whole calendar days in the context time zone from the context date to the given ISO date. It is negative for past dates.
 - Countdown components come from the remaining seconds truncated toward zero. `days`, `hours`, `minutes`, and `totalHours` therefore share the sign of the remaining time, with `hours` in 0 to 23 while the target is still ahead. `isPast` is true once the remaining time is zero or less.
 - The sample weather hourly list starts at the next whole hour in the context time zone and carries temps 21, 22, 23, 22, 20, 18 for the default sample.
+- Linear gradient angles follow the common SwiftUI angle helper: 0 degrees runs from leading to trailing, 90 degrees runs from top to bottom, and the angle grows clockwise. The web renderer adds 90 degrees to get the CSS `linear-gradient` angle. A radial gradient `radius` is a unit fraction of the painted box on each axis.
+- A `bars` node with `highlightIndex` paints that bar in `color` at full opacity. Every other bar paints in `color` at 35 percent opacity, so the highlighted value reads as the one that matters.
+- `minimumScaleFactor` is best effort in the web renderer. It shrinks the font using the checker's average advance estimate only when the node has a `lineLimit` and a known frame width. Otherwise the font size is left unchanged.
+- Ring progress starts at 12 o'clock and runs clockwise, with rounded caps. The track, when present, sits behind the progress arc.
 
 Checker lint defaults that the spec leaves open:
 

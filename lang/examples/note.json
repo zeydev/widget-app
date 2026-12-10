@@ -16,7 +16,7 @@
   "palette": {
     "ground": "#FBFBF7",
     "ink": "#1B1B18",
-    "accent": "#C9653E",
+    "accent": "#A94D2B",
     "muted": "#6C7079",
     "line": "#E3DFD2",
     "card": "#FFFFFF",
@@ -25,7 +25,7 @@
   "paletteDark": {
     "ground": "#1D1D1A",
     "ink": "#F5F2E8",
-    "accent": "#E07A52",
+    "accent": "#E8906C",
     "muted": "#A8A49A",
     "line": "#34342E",
     "card": "#262622",
@@ -34,7 +34,7 @@
   "layouts": {
     "small": {
       "type": "vstack",
-      "spacing": 5,
+      "spacing": 4,
       "alignment": "leading",
       "background": "ground",
       "padding": 16,
@@ -59,7 +59,7 @@
           "type": "text",
           "value": "{{ data.title }}",
           "font": {
-            "size": 20,
+            "size": 18,
             "weight": "semibold"
           },
           "color": "ink",

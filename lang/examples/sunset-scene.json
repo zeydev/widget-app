@@ -37,7 +37,7 @@
       "alignment": "leading",
       "background": {
         "kind": "linear",
-        "angle": 180,
+        "angle": 90,
         "stops": [
           {
             "color": "ground",
@@ -113,7 +113,7 @@
             "size": 12,
             "weight": "regular"
           },
-          "color": "muted"
+          "color": "hill"
         },
         {
           "type": "path",
@@ -170,7 +170,7 @@
       "alignment": "center",
       "background": {
         "kind": "linear",
-        "angle": 180,
+        "angle": 90,
         "stops": [
           {
             "color": "ground",
@@ -215,7 +215,7 @@
               "type": "text",
               "value": "{{ data.time }}",
               "font": {
-                "size": 42,
+                "size": 38,
                 "weight": "regular"
               },
               "color": "ink",
@@ -229,7 +229,7 @@
                 "size": 12,
                 "weight": "regular"
               },
-              "color": "muted"
+              "color": "hill"
             }
           ]
         },
@@ -311,7 +311,7 @@
       "alignment": "leading",
       "background": {
         "kind": "linear",
-        "angle": 180,
+        "angle": 90,
         "stops": [
           {
             "color": "ground",
@@ -438,7 +438,7 @@
             "size": 34,
             "weight": "regular"
           },
-          "color": "ink",
+          "color": "hill",
           "monospacedDigits": true
         },
         {
@@ -448,7 +448,7 @@
             "size": 13,
             "weight": "regular"
           },
-          "color": "muted"
+          "color": "hill"
         }
       ]
     }

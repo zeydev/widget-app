@@ -5,6 +5,8 @@
   "scripts": {
     "test": "node --test \"lang/**/*.test.ts\" \"ai/**/*.test.ts\"",
     "build-prompts": "node scripts/build-prompts.ts",
-    "generate": "node scripts/generate.ts"
+    "generate": "node scripts/generate.ts",
+    "gallery": "node scripts/gallery.ts",
+    "screenshots": "node scripts/screenshot.ts"
   }
 }

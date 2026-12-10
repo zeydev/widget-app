@@ -8,6 +8,7 @@
 // ai/prompts.test.ts fails when the generated file is stale.
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { KNOWN_SYMBOL_NAMES } from "../lang/symbols.ts";
 import { fileURLToPath } from "node:url";
 
 const PROMPTS_DIR = new URL("../ai/prompts/", import.meta.url);
@@ -31,7 +32,8 @@ export function readExamples(): PromptExample[] {
 }
 
 export function buildPromptGen(): string {
-  const system = readText("system.md");
+  // ponytail: the symbol list comes from the renderer map so the model only uses symbols we can draw.
+  const system = readText("system.md").replace("{{KNOWN_SYMBOLS}}", KNOWN_SYMBOL_NAMES.join(", "));
   const language = readText("language.md");
   const edit = readText("edit.md");
   const repair = readText("repair.md");

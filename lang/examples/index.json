@@ -1,0 +1,256 @@
+[
+  {
+    "file": "countdown.json",
+    "title": "Kyoto countdown",
+    "prompt": "a countdown to Kyoto, nothing else",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "countdown",
+      "travel",
+      "dark"
+    ]
+  },
+  {
+    "file": "weather.json",
+    "title": "Lisbon weather",
+    "prompt": "a quiet weather tile for Lisbon",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "weather",
+      "place"
+    ]
+  },
+  {
+    "file": "habits.json",
+    "title": "Five quiet things",
+    "prompt": "five quiet habits, one tile",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "habits",
+      "routine"
+    ]
+  },
+  {
+    "file": "quote.json",
+    "title": "One line",
+    "prompt": "one line I want to read every day",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "quote",
+      "reading"
+    ]
+  },
+  {
+    "file": "week.json",
+    "title": "This week",
+    "prompt": "my week, only the essentials",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "calendar",
+      "schedule"
+    ]
+  },
+  {
+    "file": "light.json",
+    "title": "Lisbon light",
+    "prompt": "the light in Lisbon, at 7pm",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "light",
+      "scene",
+      "lisbon"
+    ]
+  },
+  {
+    "file": "moon.json",
+    "title": "Moon tonight",
+    "prompt": "the moon, without the app",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "moon",
+      "night"
+    ]
+  },
+  {
+    "file": "focus.json",
+    "title": "Focus timer",
+    "prompt": "a focus timer that leaves me alone",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "focus",
+      "timer"
+    ]
+  },
+  {
+    "file": "now-playing.json",
+    "title": "Now playing",
+    "prompt": "what is playing, and nothing more",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "music",
+      "now-playing"
+    ]
+  },
+  {
+    "file": "steps.json",
+    "title": "Today's steps",
+    "prompt": "how far I walked today",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "steps",
+      "health"
+    ]
+  },
+  {
+    "file": "note.json",
+    "title": "Saturday groceries",
+    "prompt": "a note tile for Saturday groceries",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "note",
+      "list"
+    ]
+  },
+  {
+    "file": "world-clock.json",
+    "title": "Lisbon and Kyoto",
+    "prompt": "the time in Lisbon and Kyoto",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "clock",
+      "timezones"
+    ]
+  },
+  {
+    "file": "day-progress.json",
+    "title": "Today so far",
+    "prompt": "how much of today is left",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "time",
+      "progress"
+    ]
+  },
+  {
+    "file": "birthday-countdown.json",
+    "title": "Ana's birthday",
+    "prompt": "days until Ana's birthday",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "birthday",
+      "countdown"
+    ]
+  },
+  {
+    "file": "water-tracker.json",
+    "title": "Water at the desk",
+    "prompt": "water tracker for the desk",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "water",
+      "health"
+    ]
+  },
+  {
+    "file": "date-tile.json",
+    "title": "Today",
+    "prompt": "just the date, like Apple",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "date",
+      "calendar"
+    ]
+  },
+  {
+    "file": "reading-goal.json",
+    "title": "Reading this week",
+    "prompt": "my reading goal this week",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "reading",
+      "goal"
+    ]
+  },
+  {
+    "file": "sunset-scene.json",
+    "title": "Alentejo sunset",
+    "prompt": "sunset in Alentejo, no numbers",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "sunset",
+      "scene"
+    ]
+  }
+]

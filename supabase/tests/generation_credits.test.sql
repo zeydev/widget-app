@@ -48,9 +48,10 @@ select is(ok, true, 'second consume succeeds')
   from public.consume_generation_credit('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
 select is(balance, 0, 'second consume stops at zero')
   from public.generation_credits where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
-select is(ok, false, 'third consume is refused'),
-       is(reason, 'out_of_credits', 'reason is out_of_credits')
-  from public.consume_generation_credit('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+create temp table third_call as
+  select * from public.consume_generation_credit('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+select is((select ok from third_call), false, 'third consume is refused');
+select is((select reason from third_call), 'out_of_credits', 'reason is out_of_credits');
 
 select public.refund_generation_credit('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
 select is(balance, 1, 'refund adds one back')
@@ -70,10 +71,11 @@ select is(
 select is(balance, 10, 'ten allowed calls decrement the balance')
   from public.generation_credits where user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 
-select is(ok, false, 'eleventh call in a minute is rate limited'),
-       is(reason, 'rate_limited', 'rate limit reason is returned'),
-       ok(retry_after_seconds > 0, 'retry_after_seconds is positive')
-  from public.consume_generation_credit('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+create temp table eleventh_call as
+  select * from public.consume_generation_credit('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+select is((select ok from eleventh_call), false, 'eleventh call in a minute is rate limited');
+select is((select reason from eleventh_call), 'rate_limited', 'rate limit reason is returned');
+select ok((select retry_after_seconds from eleventh_call) > 0, 'retry_after_seconds is positive');
 
 -- Only the service role can run the functions.
 select is(

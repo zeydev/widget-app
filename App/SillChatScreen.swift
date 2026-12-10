@@ -1,0 +1,616 @@
+import DesignKit
+import SwiftUI
+import WidgetCore
+
+/// B1 create and chat-first edit screen. Layout and local UI state only: the
+/// parent owns the session, generation, sample designs, persistence, and how
+/// this screen is presented. A fresh chat is opened full-screen, so the root
+/// is a `NavigationStack` and the screen works standalone there. Editing an
+/// existing widget is pushed through navigation by the parent. The leading
+/// round button closes either way through `@Environment(\.dismiss)`.
+///
+/// The session is the source of truth for the conversation. This view calls
+/// `send()`, `retry()`, `editFailedPrompt()`, and `stop()` from closures and
+/// handles focusing the composer and scrolling the transcript itself.
+/// Starter actions fill the composer instead of sending, so the user can
+/// change the wording first.
+///
+/// Accessibility identifiers: `widget-prompt`, `send-prompt`, `open-preview`,
+/// `generation-loading`, `generation-error`, `retry-generation`, and
+/// `save-chat-widget`. The full preview screen keeps `save-widget`.
+struct SillChatScreen: View {
+    @Bindable var session: SillChatSession
+    let onPreview: () -> Void
+    let onSave: () -> Void
+
+    @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var composerFocused: Bool
+
+    private static let bottomAnchorID = "sill-chat-bottom"
+
+    /// Shown on an empty create chat, from the approved mockup.
+    private static let createStarters = [
+        "A sunrise forecast for Mount Tam",
+        "Tide at Bolinas",
+        "My steps",
+    ]
+
+    /// Shown after a first build, as follow-up edits.
+    private static let editStarters = [
+        "Make it simpler",
+        "Add more detail",
+        "Make the text larger",
+    ]
+
+    private var titleText: String {
+        if !session.title.isEmpty { return session.title }
+        return session.isEditing ? "Edit widget" : "New widget"
+    }
+
+    private var sizeLabelText: String {
+        session.sizeLabel.isEmpty ? session.size.title : session.sizeLabel
+    }
+
+    /// Theme has no fill token, so bubble, chip, and field fills derive from
+    /// the text color. That adapts in light and dark mode on any theme.
+    private var fillColor: Color {
+        theme.text.opacity(0.08)
+    }
+
+    private var trimmedPrompt: String {
+        session.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var canSend: Bool {
+        !trimmedPrompt.isEmpty && !session.isGenerating
+    }
+
+    private var placeholderText: String {
+        if session.isEditing || session.design != nil || session.isGenerating {
+            return "Describe a change"
+        }
+        return "Describe a widget"
+    }
+
+    private var isEmptyState: Bool {
+        session.turns.isEmpty
+            && session.design == nil
+            && !session.isGenerating
+            && session.errorMessage == nil
+    }
+
+    private var suggestions: [String] {
+        if session.isEditing || session.isGenerating || session.errorMessage != nil {
+            return []
+        }
+        if session.design != nil { return Self.editStarters }
+        if session.turns.isEmpty { return Self.createStarters }
+        return []
+    }
+
+    private var buildingStatusText: String {
+        session.design == nil ? "Building your widget" : "Updating your widget"
+    }
+
+    var body: some View {
+        NavigationStack {
+            chatContent
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationBarBackButtonHidden(true)
+                .toolbar { toolbarItems }
+                .toolbarBackground(theme.background, for: .navigationBar)
+                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+        }
+    }
+
+    // MARK: Toolbar
+
+    @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            SillRoundButton(
+                symbol: session.isEditing ? "chevron.left" : "xmark",
+                label: session.isEditing ? "Back" : "Close"
+            ) {
+                dismiss()
+            }
+        }
+
+        ToolbarItem(placement: .principal) {
+            VStack(spacing: 0) {
+                Text(titleText)
+                    .font(theme.body(size: 17).weight(.semibold))
+                    .foregroundStyle(theme.text)
+                    .lineLimit(1)
+                Text(sizeLabelText)
+                    .font(theme.body(size: 12))
+                    .foregroundStyle(theme.textMuted)
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+        }
+
+        if session.canSave {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { onSave() } label: {
+                    Text("Save")
+                        .font(theme.body(size: 17).weight(.semibold))
+                        .foregroundStyle(theme.background)
+                        .padding(.horizontal, 18)
+                        .frame(height: 44)
+                        .background(theme.accent, in: Capsule())
+                }
+                .accessibilityLabel("Save widget")
+                .accessibilityIdentifier("save-chat-widget")
+            }
+        }
+    }
+
+    // MARK: Transcript
+
+    private var chatContent: some View {
+        GeometryReader { proxy in
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    transcript(proxyHeight: proxy.size.height)
+                }
+                .scrollIndicators(.hidden)
+                .background(theme.background.ignoresSafeArea())
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    composerArea
+                }
+                .onAppear {
+                    guard !session.turns.isEmpty else { return }
+                    scrollProxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+                }
+                .onChange(of: session.turns.count) { _, _ in
+                    scrollToBottom(scrollProxy)
+                }
+                .onChange(of: session.isGenerating) { _, _ in
+                    scrollToBottom(scrollProxy)
+                }
+                .onChange(of: session.errorMessage) { _, _ in
+                    scrollToBottom(scrollProxy)
+                }
+                .onChange(of: session.design) { _, _ in
+                    scrollToBottom(scrollProxy)
+                }
+            }
+        }
+    }
+
+    private func transcript(proxyHeight: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if session.isEditing, let design = session.design {
+                pinnedDesignCard(design)
+            }
+
+            if isEmptyState {
+                emptyHero
+                    .padding(.top, proxyHeight * 0.24)
+            }
+
+            ForEach(session.turns) { turn in
+                turnView(turn)
+            }
+
+            if !session.isEditing {
+                if let design = session.design {
+                    buildCard(design: design)
+                } else if session.isGenerating {
+                    buildingCard
+                }
+            }
+
+            if session.errorMessage != nil {
+                errorCard
+            }
+
+            if session.isGenerating {
+                loadingRow
+            }
+
+            Color.clear
+                .frame(height: 1)
+                .id(Self.bottomAnchorID)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minHeight: isEmptyState ? proxyHeight : 0, alignment: .top)
+    }
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        withAnimation(Motion.inOut(Motion.Duration.standard, reduceMotion: reduceMotion)) {
+            proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+        }
+    }
+
+    // MARK: Empty state
+
+    private var emptyHero: some View {
+        VStack(spacing: 16) {
+            SillChatMarkView()
+            Text("Tell me what you want on your Home Screen. A sentence is enough.")
+                .font(theme.body(size: 20).weight(.semibold))
+                .foregroundStyle(theme.text)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 320)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16)
+    }
+
+    // MARK: Turns
+
+    private func turnView(_ turn: SillChatTurn) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 0) {
+                Spacer(minLength: 56)
+                Text(turn.prompt)
+                    .font(theme.body(size: 17))
+                    .foregroundStyle(theme.text)
+                    .padding(.horizontal, 15)
+                    .padding(.vertical, 10)
+                    .background(fillColor, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+
+            if let reply = turn.reply {
+                Text(reply)
+                    .font(theme.body(size: 17))
+                    .foregroundStyle(theme.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .id(turn.id)
+    }
+
+    // MARK: Build cards
+
+    private func designName(_ design: WidgetDesign) -> String {
+        design.name.isEmpty ? titleText : design.name
+    }
+
+    @ViewBuilder private func buildCard(design: WidgetDesign) -> some View {
+        if session.isGenerating {
+            buildCardContent(design: design, building: true)
+        } else {
+            Button { onPreview() } label: {
+                buildCardContent(design: design, building: false)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Open preview, \(designName(design))")
+            .accessibilityIdentifier("open-preview")
+        }
+    }
+
+    private func buildCardContent(design: WidgetDesign, building: Bool) -> some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Text(designName(design))
+                    .font(theme.body(size: 15).weight(.semibold))
+                    .foregroundStyle(theme.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if building {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(theme.textMuted)
+                    Text("Building")
+                        .font(theme.body(size: 13))
+                        .foregroundStyle(theme.textMuted)
+                } else {
+                    Text(sizeLabelText)
+                        .font(theme.body(size: 13))
+                        .foregroundStyle(theme.textMuted)
+                }
+            }
+            .padding(.horizontal, 4)
+
+            SillWidgetTile(design: design, size: session.size)
+                .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
+                .opacity(building ? 0.55 : 1)
+
+            if !building {
+                HStack(spacing: 6) {
+                    Text("Open preview")
+                        .font(theme.body(size: 15).weight(.medium))
+                        .foregroundStyle(theme.accent)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(theme.accent)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 4)
+            }
+        }
+        .padding(12)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(theme.rule, lineWidth: 1)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    /// First build, before any design exists. The header and outline match
+    /// the build card so the result lands in the same place.
+    private var buildingCard: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Text(titleText)
+                    .font(theme.body(size: 15).weight(.semibold))
+                    .foregroundStyle(theme.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(theme.textMuted)
+                Text("Building")
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+            .padding(.horizontal, 4)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(fillColor)
+                ProgressView()
+                    .tint(theme.accent)
+            }
+            .frame(height: session.size == .large ? 240 : 170)
+        }
+        .padding(12)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(theme.rule, lineWidth: 1)
+        }
+    }
+
+    /// Live design at the top of an edit chat. It keeps showing the current
+    /// design while a later edit generates. Preview sits in its footer.
+    private func pinnedDesignCard(_ design: WidgetDesign) -> some View {
+        Button { onPreview() } label: {
+            VStack(spacing: 0) {
+                SillWidgetTile(design: design, size: session.size)
+                    .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
+
+                HStack(spacing: 6) {
+                    Text(designName(design))
+                        .font(theme.body(size: 13))
+                        .foregroundStyle(theme.textMuted)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text("Preview")
+                        .font(theme.body(size: 13).weight(.medium))
+                        .foregroundStyle(theme.accent)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(theme.accent)
+                        .accessibilityHidden(true)
+                }
+                .padding(.top, 10)
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .stroke(theme.rule, lineWidth: 1)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview \(designName(design))")
+        .accessibilityIdentifier("open-preview")
+    }
+
+    // MARK: Loading and error
+
+    private var loadingRow: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+                .tint(theme.accent)
+            Text("\(buildingStatusText)…")
+                .font(theme.body(size: 15))
+                .foregroundStyle(theme.textMuted)
+            Spacer(minLength: 8)
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(buildingStatusText)
+        .accessibilityIdentifier("generation-loading")
+    }
+
+    private var errorCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Sill could not finish this widget")
+                        .font(theme.body(size: 17).weight(.semibold))
+                        .foregroundStyle(theme.text)
+                    if let message = session.errorMessage {
+                        Text(message)
+                            .font(theme.body(size: 15))
+                            .foregroundStyle(theme.textMuted)
+                    }
+                }
+            }
+
+            HStack(spacing: 8) {
+                Button { session.retry() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 14, weight: .semibold))
+                            .accessibilityHidden(true)
+                        Text("Try again")
+                    }
+                    .font(theme.body(size: 15).weight(.semibold))
+                    .foregroundStyle(theme.background)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .background(theme.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Try again")
+                .accessibilityIdentifier("retry-generation")
+
+                Button { beginEditingFailedPrompt() } label: {
+                    Text("Edit sentence")
+                        .font(theme.body(size: 15).weight(.medium))
+                        .foregroundStyle(theme.text)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                        .background(fillColor, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Edit sentence")
+            }
+            .padding(.leading, 32)
+        }
+        .padding(16)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("generation-error")
+    }
+
+    private func beginEditingFailedPrompt() {
+        session.editFailedPrompt()
+        composerFocused = true
+    }
+
+    // MARK: Composer
+
+    private var composerArea: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !suggestions.isEmpty {
+                suggestionsRow
+                    .transition(.opacity)
+            }
+            composerRow
+                .padding(.horizontal, 16)
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(theme.background)
+        .animation(
+            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
+            value: suggestions.isEmpty
+        )
+    }
+
+    private var suggestionsRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(suggestions, id: \.self) { suggestion in
+                    Button {
+                        session.prompt = suggestion
+                        composerFocused = true
+                    } label: {
+                        Text(suggestion)
+                            .font(theme.body(size: 15))
+                            .foregroundStyle(theme.text)
+                            .padding(.horizontal, 14)
+                            .frame(height: 44)
+                            .background(fillColor, in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Fills the message box. Nothing is sent yet.")
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var composerRow: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            TextField(placeholderText, text: $session.prompt, axis: .vertical)
+                .focused($composerFocused)
+                .font(theme.body(size: 17))
+                .foregroundStyle(theme.text)
+                .lineLimit(1...5)
+                .padding(.leading, 16)
+                .padding(.vertical, 10)
+                .accessibilityLabel(placeholderText)
+                .accessibilityIdentifier("widget-prompt")
+
+            trailingButton
+                .padding(.trailing, 4)
+                .padding(.bottom, 4)
+        }
+        .background(fillColor, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(theme.rule.opacity(0.6), lineWidth: 1)
+        }
+    }
+
+    @ViewBuilder private var trailingButton: some View {
+        if session.isGenerating {
+            Button { session.stop() } label: {
+                Image(systemName: "square.fill")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(theme.background)
+                    .frame(width: 36, height: 36)
+                    .background(theme.text, in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stop generating")
+        } else {
+            Button { session.send() } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(canSend ? theme.background : theme.textMuted)
+                    .frame(width: 36, height: 36)
+                    .background(canSend ? theme.accent : Color.clear, in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!canSend)
+            .accessibilityLabel("Send prompt")
+            .accessibilityIdentifier("send-prompt")
+        }
+    }
+}
+
+// MARK: - Local mark
+
+/// Two-layer rounded-rectangle Sill mark for the empty state. The shared
+/// `SillMark` view is not used here.
+private struct SillChatMarkView: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(theme.text)
+                .frame(width: 26, height: 26)
+            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                .fill(theme.background)
+                .frame(width: 10, height: 10)
+        }
+        .accessibilityHidden(true)
+    }
+}

@@ -1,0 +1,120 @@
+import Foundation
+import XCTest
+@testable import WidgetCore
+
+/// Replays lang/fixtures/expressions.json through the Swift engine.
+/// The fixture is written by the TypeScript reference engine, so a
+/// disagreement is a parity bug in this package, not in the fixture.
+final class ParityTests: XCTestCase {
+    struct ExpressionCase: Decodable {
+        let expr: String
+        let ctx: JSONValue
+        let expected: JSONValue
+    }
+
+    let engine = ExpressionEngine()
+
+    func fixtureURL() throws -> URL {
+        let root = try XCTUnwrap(Bundle.module.resourceURL)
+        return root
+            .appendingPathComponent("Fixtures", isDirectory: true)
+            .appendingPathComponent("expressions.json")
+    }
+
+    func loadCases() throws -> [ExpressionCase] {
+        let data = try Data(contentsOf: try fixtureURL())
+        return try JSONDecoder().decode([ExpressionCase].self, from: data)
+    }
+
+    func timeZone(from context: JSONValue) -> TimeZone {
+        if case let .object(fields) = context,
+           case let .string(name)? = fields["__timeZone"],
+           let zone = TimeZone(identifier: name) {
+            return zone
+        }
+        return TimeZone(secondsFromGMT: 0) ?? .current
+    }
+
+    /// The fixture stores `date.now` as an ISO string because JSON has no
+    /// date type. Lift it back to a date so dateFormat sees the same value
+    /// the TypeScript context builder produced.
+    func evalContext(_ context: JSONValue, timeZone: TimeZone) -> [String: EvalValue] {
+        guard case let .object(fields) = context else { return [:] }
+        var values = fields.mapValues { $0.evalValue }
+        if case let .object(dateFields)? = fields["date"] {
+            var dateValues = dateFields.mapValues { $0.evalValue }
+            if case let .string(text)? = dateFields["now"],
+               let parsed = parseISODate(text, timeZone: timeZone) {
+                dateValues["now"] = .date(parsed)
+            }
+            values["date"] = .object(dateValues)
+        }
+        return values
+    }
+
+    func contextDate(_ context: JSONValue, timeZone: TimeZone) -> Date {
+        if case let .object(fields) = context,
+           case let .object(dateFields)? = fields["date"],
+           case let .string(text)? = dateFields["now"],
+           let parsed = parseISODate(text, timeZone: timeZone) {
+            return parsed
+        }
+        return Date(timeIntervalSince1970: 0)
+    }
+
+    func testEveryFixtureCaseMatches() throws {
+        let cases = try loadCases()
+        XCTAssertGreaterThanOrEqual(cases.count, 130, "expression fixture shrank")
+        for item in cases {
+            let zone = timeZone(from: item.ctx)
+            let values = evalContext(item.ctx, timeZone: zone)
+            let actual = engine.evaluate(
+                item.expr,
+                context: values,
+                timeZone: zone,
+                now: contextDate(item.ctx, timeZone: zone)
+            )
+            assertMatches(actual, item.expected, expression: item.expr)
+        }
+    }
+
+    func assertMatches(_ actual: EvalValue, _ expected: JSONValue, expression: String) {
+        switch expected {
+        case .null:
+            XCTAssertEqual(actual, .null, expression)
+        case let .bool(value):
+            XCTAssertEqual(actual, .bool(value), expression)
+        case let .number(value):
+            guard case let .number(actualNumber) = actual else {
+                XCTFail("\(expression): expected number \(value), got \(actual)")
+                return
+            }
+            XCTAssertEqual(
+                actualNumber, value,
+                accuracy: max(1e-9, abs(value) * 1e-9),
+                expression
+            )
+        case let .string(value):
+            XCTAssertEqual(actual, .string(value), expression)
+        case let .array(items):
+            guard case let .array(actualItems) = actual else {
+                XCTFail("\(expression): expected an array, got \(actual)")
+                return
+            }
+            XCTAssertEqual(actualItems.count, items.count, expression)
+            for (item, actualItem) in zip(items, actualItems) {
+                assertMatches(actualItem, item, expression: expression)
+            }
+        case let .object(fields):
+            guard case let .object(actualFields) = actual else {
+                XCTFail("\(expression): expected an object, got \(actual)")
+                return
+            }
+            XCTAssertEqual(Set(actualFields.keys), Set(fields.keys), expression)
+            for (key, value) in fields {
+                guard let actualValue = actualFields[key] else { continue }
+                assertMatches(actualValue, value, expression: "\(expression).\(key)")
+            }
+        }
+    }
+}

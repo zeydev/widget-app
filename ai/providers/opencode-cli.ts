@@ -109,8 +109,7 @@ function workspaceRoot(): string {
   return join(tmpdir(), "sill-opencode");
 }
 
-async function createWorkspace(system: string): Promise<string> {
-  const root = workspaceRoot();
+async function createWorkspace(root: string, system: string): Promise<string> {
   await mkdir(root, { recursive: true });
   const dir = await mkdtemp(join(root, "run-"));
   await mkdir(join(dir, ".opencode", "agents"), { recursive: true });
@@ -193,6 +192,7 @@ class Server {
   bin: string | undefined;
   timeoutMs: number;
   password: string;
+  root: string;
   port = 0;
   child: ChildProcess | undefined;
   stderr = "";
@@ -204,6 +204,7 @@ class Server {
     this.model = options.model ?? process.env["SILL_MODEL"] ?? DEFAULT_MODEL;
     this.bin = options.bin;
     this.timeoutMs = options.timeoutMs ?? 180_000;
+    this.root = join(workspaceRoot(), `p-${randomBytes(6).toString("hex")}`);
   }
 
   get baseUrl(): string {
@@ -324,7 +325,7 @@ class Server {
   async *stream(request: StreamRequest): AsyncGenerator<string> {
     await this.start();
     const { providerID, id } = splitModel(this.model);
-    const workspace = await createWorkspace(request.system);
+    const workspace = await createWorkspace(this.root, request.system);
     const session = await this.api("POST", "/api/session", {
       agent: "sill",
       model: { providerID, id },
@@ -474,7 +475,7 @@ class Server {
     child?.stderr?.destroy();
     child?.stdin?.destroy();
     child?.unref();
-    await rm(workspaceRoot(), { recursive: true, force: true, maxRetries: 2 }).catch(() => undefined);
+    await rm(this.root, { recursive: true, force: true, maxRetries: 2 }).catch(() => undefined);
   }
 }
 
@@ -500,7 +501,7 @@ export function createOpencodeCliProvider(options: OpencodeOptions = {}): Openco
 }
 
 async function runFallback(server: Server, request: StreamRequest): Promise<string> {
-  const workspace = await createWorkspace(request.system);
+  const workspace = await createWorkspace(server.root, request.system);
   server.lastUsage = undefined;
   const { providerID, id } = splitModel(server.model);
   const prompt = serializeMessages(request.messages);

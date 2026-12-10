@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "name": "First day of winter",
+  "data": {
+    "season": "Winter solstice",
+    "day": "21",
+    "date": "December · Monday"
+  },
+  "palette": {
+    "ground": "#F2F1EC",
+    "ink": "#14161A",
+    "muted": "#5D6169",
+    "accent": "#2F5F94"
+  },
+  "paletteDark": {
+    "ground": "#0E1116",
+    "ink": "#F4F3EE",
+    "muted": "#A2A6AF",
+    "accent": "#8FB6E0"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 0,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ data.season }}",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ data.day }}",
+          "font": {
+            "size": 72,
+            "weight": "light"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ data.date }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

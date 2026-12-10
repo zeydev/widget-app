@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "name": "Now playing sleeve",
+  "data": {
+    "title": "A Case of You",
+    "artist": "Joni Mitchell",
+    "album": "Blue",
+    "year": "1971",
+    "elapsed": "1:24",
+    "total": "3:52"
+  },
+  "palette": {
+    "ground": "#F1EBDF",
+    "ink": "#17130E",
+    "muted": "#5E564C",
+    "accent": "#A64224",
+    "sleeve": "#E3D8C4",
+    "vinyl": "#1C1814",
+    "groove": "#3B342C"
+  },
+  "paletteDark": {
+    "ground": "#16120E",
+    "ink": "#F4EDE1",
+    "muted": "#A79C8D",
+    "accent": "#E08A5C",
+    "sleeve": "#251F18",
+    "vinyl": "#0B0906",
+    "groove": "#332C24"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 144,
+            "height": 100
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "sleeve",
+              "frame": {
+                "width": 92,
+                "height": 92
+              },
+              "offset": {
+                "x": -24,
+                "y": 0
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 20,
+                "height": 3
+              },
+              "offset": {
+                "x": -50,
+                "y": 34
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "vinyl",
+              "stroke": "groove",
+              "strokeWidth": 1,
+              "frame": {
+                "width": 84,
+                "height": 84
+              },
+              "offset": {
+                "x": 28,
+                "y": 0
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "stroke": "groove",
+              "strokeWidth": 1,
+              "frame": {
+                "width": 64,
+                "height": 64
+              },
+              "offset": {
+                "x": 28,
+                "y": 0
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 30,
+                "height": 30
+              },
+              "offset": {
+                "x": 28,
+                "y": 0
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "ground",
+              "frame": {
+                "width": 5,
+                "height": 5
+              },
+              "offset": {
+                "x": 28,
+                "y": 0
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Now playing",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.title }}",
+              "font": {
+                "size": 24,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.8,
+              "frame": {
+                "width": 172
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.artist }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "hstack",
+              "spacing": 0,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 62,
+                    "height": 2
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "groove",
+                  "frame": {
+                    "height": 2,
+                    "maxWidth": "infinity"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 0,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.elapsed }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 4
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.album }} · {{ data.year }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 4
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.total }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

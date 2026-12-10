@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "name": "Lisbon next hours",
+  "palette": {
+    "ground": "#F6F0E6",
+    "ink": "#17140F",
+    "muted": "#5C5449",
+    "accent": "#A34E2C"
+  },
+  "paletteDark": {
+    "ground": "#14110D",
+    "ink": "#F7F1E6",
+    "muted": "#A79E90",
+    "accent": "#E8895A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(weather.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ weather.temp }}°",
+              "font": {
+                "size": 60,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.8
+            },
+            {
+              "type": "hstack",
+              "spacing": 5,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 12
+                },
+                {
+                  "type": "text",
+                  "value": "{{ weather.condition }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "medium"
+                  },
+                  "color": "ink"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "H {{ weather.high }}°  L {{ weather.low }}°",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 190
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Next hours",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "top",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "weather.hourly",
+                  "child": {
+                    "type": "vstack",
+                    "spacing": 4,
+                    "alignment": "center",
+                    "frame": {
+                      "width": 40
+                    },
+                    "if": "index < 4",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.hour }}",
+                        "font": {
+                          "size": 11,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "monospacedDigits": true,
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "symbol",
+                        "name": "sun.max.fill",
+                        "color": "accent",
+                        "fontSize": 15
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.temp }}°",
+                        "font": {
+                          "size": 15,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "name": "Auden morning",
+  "data": {
+    "line": "Let the more loving one be me.",
+    "poem": "The More Loving One",
+    "author": "W. H. Auden"
+  },
+  "palette": {
+    "ground": "#F3EDE1",
+    "ink": "#14140F",
+    "muted": "#5C5747",
+    "accent": "#9A4B2E",
+    "line": "#DCD3C1"
+  },
+  "paletteDark": {
+    "ground": "#14130F",
+    "ink": "#F4EFE3",
+    "muted": "#A69E8B",
+    "accent": "#D98B62",
+    "line": "#2C2A22"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Auden",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 4
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "{{ data.poem }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

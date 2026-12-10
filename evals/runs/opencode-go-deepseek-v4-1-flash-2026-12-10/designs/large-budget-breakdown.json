@@ -1,0 +1,407 @@
+{
+  "version": 1,
+  "name": "Where the money went",
+  "data": {
+    "total": 1846,
+    "budget": 2400,
+    "categories": [
+      {
+        "name": "Rent",
+        "amount": 1200,
+        "bar": 200
+      },
+      {
+        "name": "Groceries",
+        "amount": 284,
+        "bar": 47
+      },
+      {
+        "name": "Eating out",
+        "amount": 236,
+        "bar": 39
+      },
+      {
+        "name": "Transport",
+        "amount": 126,
+        "bar": 21
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F4EFE9",
+    "ink": "#17120E",
+    "muted": "#6A6258",
+    "accent": "#A04A28",
+    "rule": "#DED4C7"
+  },
+  "paletteDark": {
+    "ground": "#16130F",
+    "ink": "#F6F1E8",
+    "muted": "#A79E92",
+    "accent": "#E39A6B",
+    "rule": "#3A332B"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "December",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Day {{ date.day }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "$",
+                  "font": {
+                    "size": 32,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ format(data.total, \"#,##0\") }}",
+                  "font": {
+                    "size": 72,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "spent so far",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "padding": {
+            "top": 4
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "accent",
+              "opacity": 1,
+              "frame": {
+                "width": 200,
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "accent",
+              "opacity": 0.72,
+              "frame": {
+                "width": 47,
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "accent",
+              "opacity": 0.5,
+              "frame": {
+                "width": 39,
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "accent",
+              "opacity": 0.3,
+              "frame": {
+                "width": 21,
+                "height": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "padding": {
+            "top": 6
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "opacity": 1,
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.categories[0].name }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "${{ format(data.categories[0].amount, \"#,##0\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "align": "trailing"
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "opacity": 0.72,
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.categories[1].name }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "${{ format(data.categories[1].amount, \"#,##0\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "align": "trailing"
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "opacity": 0.5,
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.categories[2].name }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "${{ format(data.categories[2].amount, \"#,##0\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "align": "trailing"
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "opacity": 0.3,
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.categories[3].name }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "${{ format(data.categories[3].amount, \"#,##0\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "align": "trailing"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "divider",
+          "color": "rule"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Budget ${{ format(data.budget, \"#,##0\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "${{ format(data.budget - data.total, \"#,##0\") }} left",
+              "font": {
+                "size": 12,
+                "weight": "medium"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "align": "trailing"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

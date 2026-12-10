@@ -1,0 +1,380 @@
+{
+  "version": 1,
+  "name": "Daily dashboard",
+  "data": {
+    "priority": "Finish the Q1 draft",
+    "due": "Due 4 PM, before the review",
+    "temps": [
+      17,
+      19,
+      22,
+      21,
+      18
+    ]
+  },
+  "palette": {
+    "ground": "#F5F1EA",
+    "ink": "#14120F",
+    "muted": "#6B645C",
+    "accent": "#A34724",
+    "line": "#E4DED3"
+  },
+  "paletteDark": {
+    "ground": "#14120F",
+    "ink": "#F6F1E8",
+    "muted": "#A79F94",
+    "accent": "#E08159",
+    "line": "#2A2722"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.priority }}",
+          "font": {
+            "size": 19,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 3
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 12
+            },
+            {
+              "type": "text",
+              "value": "{{ weather.temp }}° {{ weather.condition }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.priority }}",
+              "font": {
+                "size": 21,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 4
+            },
+            {
+              "type": "text",
+              "value": "{{ data.due }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 16
+            },
+            {
+              "type": "text",
+              "value": "{{ weather.temp }}°",
+              "font": {
+                "size": 40,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ weather.condition }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "H {{ weather.high }}° L {{ weather.low }}°",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ weather.place }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "One thing today",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.1,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ data.priority }}",
+          "font": {
+            "size": 32,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 3
+        },
+        {
+          "type": "text",
+          "value": "{{ data.due }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 24
+            },
+            {
+              "type": "text",
+              "value": "{{ weather.temp }}°",
+              "font": {
+                "size": 36,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ weather.condition }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "H {{ weather.high }}° L {{ weather.low }}°",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            }
+          ]
+        },
+        {
+          "type": "bars",
+          "values": "data.temps",
+          "color": "muted",
+          "highlightIndex": 0,
+          "gap": 6,
+          "radius": 3,
+          "frame": {
+            "height": 44,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.1,
+          "uppercase": true
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Updated {{ dateFormat(date.now, \"HH:mm\") }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "monospacedDigits": true,
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

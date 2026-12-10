@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "name": "Seoul flight countdown",
+  "data": {
+    "place": "Seoul",
+    "flightNo": "KE 908"
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-01-16T11:35:00"
+    }
+  },
+  "palette": {
+    "ground": "#F4F1EA",
+    "ink": "#16181C",
+    "muted": "#5A5E66",
+    "accent": "#1F3A8A"
+  },
+  "paletteDark": {
+    "ground": "#121315",
+    "ink": "#F2F1EC",
+    "muted": "#A2A6AF",
+    "accent": "#8FA2FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "airplane",
+              "color": "accent",
+              "fontSize": 12
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 64,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }} to go",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "{{ data.flightNo }} · {{ countdown.targetLabel }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        }
+      ]
+    }
+  }
+}

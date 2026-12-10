@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "name": "Focus hours this week",
+  "data": {
+    "days": [
+      {
+        "d": "M",
+        "h": 5
+      },
+      {
+        "d": "T",
+        "h": 4.5
+      },
+      {
+        "d": "W",
+        "h": 6
+      },
+      {
+        "d": "T",
+        "h": 2.5
+      }
+    ],
+    "hours": [
+      5,
+      4.5,
+      6,
+      2.5
+    ],
+    "total": 18,
+    "goal": 25
+  },
+  "palette": {
+    "ground": "#F7F5F1",
+    "ink": "#12120F",
+    "muted": "#5F5F58",
+    "accent": "#2C6E63"
+  },
+  "paletteDark": {
+    "ground": "#141614",
+    "ink": "#F2F2ED",
+    "muted": "#A0A39C",
+    "accent": "#6FBFAE"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Focus this week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.total }}",
+                  "font": {
+                    "size": 68,
+                    "weight": "light",
+                    "design": "rounded"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "hrs",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 14
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.days) }} days logged · goal {{ data.goal }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 148
+          },
+          "children": [
+            {
+              "type": "bars",
+              "values": "data.hours",
+              "color": "accent",
+              "gap": 6,
+              "radius": 3,
+              "frame": {
+                "height": 52,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.days",
+                  "child": {
+                    "type": "text",
+                    "value": "{{ item.d }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "align": "center",
+                    "frame": {
+                      "maxWidth": "infinity"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Wednesday, best day",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

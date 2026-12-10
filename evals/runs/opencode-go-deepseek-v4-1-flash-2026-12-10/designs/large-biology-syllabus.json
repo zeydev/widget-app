@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "name": "Biology syllabus",
+  "data": {
+    "term": "Autumn term",
+    "units": [
+      {
+        "name": "Cells",
+        "topics": "Organelles, mitosis, transport"
+      },
+      {
+        "name": "Genetics",
+        "topics": "Mendel, DNA, inheritance"
+      },
+      {
+        "name": "Ecology",
+        "topics": "Food webs, succession, cycles"
+      }
+    ],
+    "next": "Lab practical Thu 17 Dec"
+  },
+  "palette": {
+    "ground": "#F3F1E9",
+    "ink": "#16201A",
+    "muted": "#5A665A",
+    "accent": "#2F6B45",
+    "line": "#DCD9CC",
+    "track": "#E4E1D4"
+  },
+  "paletteDark": {
+    "ground": "#101512",
+    "ink": "#EDF2EA",
+    "muted": "#A0AEA0",
+    "accent": "#8FD3A6",
+    "line": "#26302A",
+    "track": "#26302A"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Biology",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.term }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ len(data.units) }}",
+              "font": {
+                "size": 68,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "units",
+              "font": {
+                "size": 16,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "offset": {
+                "x": 0,
+                "y": -12
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.units",
+          "child": {
+            "type": "hstack",
+            "spacing": 14,
+            "alignment": "top",
+            "padding": {
+              "vertical": 4
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ pad(index + 1, 2) }}",
+                "font": {
+                  "size": 12,
+                  "weight": "medium",
+                  "design": "monospaced"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "frame": {
+                  "width": 20,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 20,
+                      "weight": "medium"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.topics }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ data.next }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

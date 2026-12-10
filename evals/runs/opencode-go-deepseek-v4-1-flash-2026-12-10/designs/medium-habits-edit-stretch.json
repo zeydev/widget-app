@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "name": "Five quiet things",
+  "data": {
+    "habits": [
+      {
+        "name": "Read 10 pages",
+        "done": true
+      },
+      {
+        "name": "Walk after lunch",
+        "done": true
+      },
+      {
+        "name": "Stretch for five minutes",
+        "done": false
+      },
+      {
+        "name": "No phone at dinner",
+        "done": true
+      },
+      {
+        "name": "Write three lines",
+        "done": false
+      },
+      {
+        "name": "Stretch before bed",
+        "done": false
+      }
+    ],
+    "streak": 4
+  },
+  "palette": {
+    "ground": "#E9EFE0",
+    "ink": "#0A0A0B",
+    "accent": "#2F5D3A",
+    "muted": "#4B4E55",
+    "card": "#FFFFFF",
+    "line": "#D8DFCC",
+    "track": "#D8DFCC"
+  },
+  "paletteDark": {
+    "ground": "#142018",
+    "ink": "#F2F5EC",
+    "accent": "#9CCB86",
+    "muted": "#A8B5A0",
+    "card": "#1D2B21",
+    "line": "#2A3D2E",
+    "track": "#2A3D2E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Today",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.habits, \"done\") }} of {{ len(data.habits) }}",
+              "font": {
+                "size": 36,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.streak }} day streak",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 170
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.habits",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 15,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 15,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

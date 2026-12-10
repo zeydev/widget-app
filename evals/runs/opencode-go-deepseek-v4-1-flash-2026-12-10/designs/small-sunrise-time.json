@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "name": "Sunrise tomorrow",
+  "data": {
+    "place": "Lisbon",
+    "label": "tomorrow",
+    "sunrise": "7:48",
+    "day": "Fri"
+  },
+  "palette": {
+    "ground": "#FBF3E6",
+    "ink": "#1A1712",
+    "muted": "#6B5F52",
+    "accent": "#C25A28",
+    "line": "#E4D5C0"
+  },
+  "paletteDark": {
+    "ground": "#12121A",
+    "ink": "#F7EFE2",
+    "muted": "#A79C90",
+    "accent": "#F0A15E",
+    "line": "#2A2A36"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 0,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(data.label) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.sunrise }}",
+              "font": {
+                "size": 54,
+                "weight": "regular",
+                "design": "rounded"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "AM",
+              "font": {
+                "size": 13,
+                "weight": "medium"
+              },
+              "color": "muted",
+              "padding": {
+                "bottom": 9
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "frame": {
+                "width": 8,
+                "height": 8
+              },
+              "fill": "accent"
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "line",
+              "frame": {
+                "height": 1,
+                "maxWidth": "infinity"
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "{{ data.place }} · {{ data.day }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

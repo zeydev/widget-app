@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "name": "Today's UV index",
+  "data": {
+    "uv": 3,
+    "level": "Moderate",
+    "peak": "13:00",
+    "advice": "Shade at midday"
+  },
+  "palette": {
+    "ground": "#FBF3E4",
+    "ink": "#17150F",
+    "muted": "#6A6258",
+    "accent": "#A94E1F"
+  },
+  "paletteDark": {
+    "ground": "#14120E",
+    "ink": "#F5EFE4",
+    "muted": "#B3A896",
+    "accent": "#F0A468"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "UV index",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 13
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.uv }}",
+          "font": {
+            "size": 64,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.level }}",
+          "font": {
+            "size": 13,
+            "weight": "semibold"
+          },
+          "color": "accent"
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ weather.place }} · peak {{ data.peak }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        }
+      ]
+    }
+  }
+}

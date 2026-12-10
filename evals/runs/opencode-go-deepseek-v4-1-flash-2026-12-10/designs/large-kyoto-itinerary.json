@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "name": "Kyoto three days",
+  "data": {
+    "city": "Kyoto",
+    "days": [
+      {
+        "day": "01",
+        "label": "Sat",
+        "title": "Higashiyama lanes",
+        "stops": "Kiyomizu-dera · Sannenzaka · Gion at dusk"
+      },
+      {
+        "day": "02",
+        "label": "Sun",
+        "title": "Arashiyama morning",
+        "stops": "Bamboo grove · Okochi Sanso · river lunch"
+      },
+      {
+        "day": "03",
+        "label": "Mon",
+        "title": "North Kyoto temples",
+        "stops": "Kinkaku-ji · Daitoku-ji · Nishijin backstreets"
+      }
+    ],
+    "span": "Dec 12 to 14, 2026",
+    "length": "3 nights in Gion"
+  },
+  "palette": {
+    "ground": "#FAF6EF",
+    "ink": "#1A1815",
+    "muted": "#6E6559",
+    "accent": "#8C3B2E",
+    "line": "#E3DACB"
+  },
+  "paletteDark": {
+    "ground": "#15130F",
+    "ink": "#F5EFE4",
+    "muted": "#A89E8F",
+    "accent": "#E08A6E",
+    "line": "#2E2A23"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Three days",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.city }}",
+          "font": {
+            "size": 56,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "leading",
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "top",
+                "padding": {
+                  "vertical": 2
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "monospacedDigits": true,
+                    "frame": {
+                      "width": 18,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 4,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "spacing": 8,
+                        "alignment": "center",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ item.label }}",
+                            "font": {
+                              "size": 11,
+                              "weight": "semibold"
+                            },
+                            "color": "muted",
+                            "tracking": 0.1,
+                            "uppercase": true,
+                            "frame": {
+                              "width": 34,
+                              "alignment": "leading"
+                            }
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.title }}",
+                            "font": {
+                              "size": 17,
+                              "weight": "medium"
+                            },
+                            "color": "ink",
+                            "lineLimit": 1,
+                            "minimumScaleFactor": 0.8
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.stops }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line",
+                "if": "index < len(data.days) - 1"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "{{ data.span }} · {{ data.length }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

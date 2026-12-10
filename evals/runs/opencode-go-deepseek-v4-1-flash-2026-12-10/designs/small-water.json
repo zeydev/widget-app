@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "name": "Eight cups",
+  "data": {
+    "cups": [
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EDF4F8",
+    "ink": "#0E1A22",
+    "muted": "#4E6A78",
+    "accent": "#1B6C8C",
+    "track": "#7FA6B5"
+  },
+  "paletteDark": {
+    "ground": "#0B1418",
+    "ink": "#EAF2F5",
+    "muted": "#8FA6AE",
+    "accent": "#5FC2E0",
+    "track": "#3A5A66"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "drop.fill",
+              "color": "accent",
+              "fontSize": 12
+            },
+            {
+              "type": "text",
+              "value": "Water",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.cups",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "if": "index < 4",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "track",
+                    "fontSize": 24
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 24,
+                    "if": "item.done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.cups",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "if": "index >= 4",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "track",
+                    "fontSize": 24
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 24,
+                    "if": "item.done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.cups, \"done\") }} of {{ len(data.cups) }} cups",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "if": "count(data.cups, \"done\") < len(data.cups)"
+        },
+        {
+          "type": "text",
+          "value": "All eight done",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "accent",
+          "if": "count(data.cups, \"done\") == len(data.cups)"
+        }
+      ]
+    }
+  }
+}

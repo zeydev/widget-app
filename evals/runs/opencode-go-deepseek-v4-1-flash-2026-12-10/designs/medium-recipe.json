@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "name": "Lemon pasta tonight",
+  "data": {
+    "title": "Lemon pasta",
+    "serves": "two",
+    "time": "20 minutes",
+    "ingredients": [
+      {
+        "name": "Spaghetti",
+        "qty": "200 g"
+      },
+      {
+        "name": "Lemons",
+        "qty": "2"
+      },
+      {
+        "name": "Parmesan",
+        "qty": "60 g"
+      },
+      {
+        "name": "Butter",
+        "qty": "30 g"
+      },
+      {
+        "name": "Black pepper",
+        "qty": "to taste"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FBF6EC",
+    "ink": "#191813",
+    "muted": "#5C584E",
+    "accent": "#8A5A0F",
+    "line": "#E4DAC6"
+  },
+  "paletteDark": {
+    "ground": "#14120E",
+    "ink": "#F7F1E3",
+    "muted": "#A8A091",
+    "accent": "#E9C46A",
+    "line": "#302B22"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 160
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.title }}",
+              "font": {
+                "size": 30,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "minimumScaleFactor": 0.85,
+              "align": "leading"
+            },
+            {
+              "type": "text",
+              "value": "for {{ data.serves }} · {{ data.time }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 128
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "You need",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.ingredients",
+              "child": {
+                "type": "hstack",
+                "spacing": 6,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 3,
+                      "height": 3
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 4
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.qty }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

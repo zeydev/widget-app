@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "name": "Three priorities",
+  "data": {
+    "range": "Dec 7 to Dec 13",
+    "priorities": [
+      {
+        "title": "Finish the Kyoto itinerary",
+        "day": "Mon"
+      },
+      {
+        "title": "Call the clinic about Friday",
+        "day": "Wed"
+      },
+      {
+        "title": "Write three pages",
+        "day": "Fri"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F6F4EE",
+    "ink": "#14140F",
+    "muted": "#6B675C",
+    "accent": "#3E5B4A",
+    "line": "#DEDACE",
+    "track": "#C9C4B6"
+  },
+  "paletteDark": {
+    "ground": "#131512",
+    "ink": "#F1F1EA",
+    "muted": "#9BA096",
+    "accent": "#93B79F",
+    "line": "#262A25",
+    "track": "#333831"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.priorities",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ index + 1 }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold",
+                  "design": "monospaced"
+                },
+                "color": "accent",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "if": "index == 0"
+              },
+              {
+                "type": "text",
+                "value": "{{ index + 1 }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold",
+                  "design": "monospaced"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "if": "index > 0"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.title }}",
+                "font": {
+                  "size": 15,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "minimumScaleFactor": 0.8
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold"
+                },
+                "color": "muted",
+                "tracking": 0.08,
+                "uppercase": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "{{ data.range }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

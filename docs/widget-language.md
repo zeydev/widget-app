@@ -238,6 +238,38 @@ Examples:
 
 An unknown identifier, a member access on `null`, an index out of range, or a type error evaluates to `null`. In text, `null` renders as an empty string. In `if`, `null` is falsy. In `items` or `values`, `null` renders nothing. The evaluator never throws into the renderer. The checker reports the same problem as an error at check time, so a design the AI returns with a bad identifier is rejected before it reaches the widget.
 
+## Precise semantics
+
+The TypeScript engine in `lang/expr.ts` fixes the points the grammar above leaves open. The Swift port in A4 must match these decisions.
+
+- Truthiness: `null`, `false`, `0`, `""`, and empty arrays are falsy. Everything else is truthy.
+- `+` adds two numbers or concatenates two strings. String plus number is a type error and gives `null`.
+- `-`, `*`, `/`, and `%` take numbers only. Division or modulo by zero gives `null`. `%` is the remainder with the sign of the dividend, so `-5 % 3` is `-2`.
+- `<`, `<=`, `>`, and `>=` compare two numbers or two strings. Any other pair, including mismatched types, gives `false`.
+- `==` and `!=` compare primitives by type and value, arrays and objects by deep equality, and dates by time. Mismatched types are unequal.
+- `&&` and `||` return booleans from truthiness and short circuit. `!` negates truthiness. Unary `-` takes a number only.
+- Member access reads a field of a plain object only. Access on `null`, an array, a date, or a primitive gives `null`, as does a missing field.
+- Indexing reads an array by an integer index from any expression. Out of range, negative, non-integer, or a non-array base gives `null`.
+- String literals support the escapes `\"`, `\\`, `\n`, `\t`, `\r`, `\/`, and `\uXXXX`. Any other escape is a syntax error.
+- Each visited syntax node counts one evaluation step. Past `MAX_EXPR_STEPS` the whole result is `null`.
+- In interpolation, numbers render with no trailing `.0` for integers, booleans render as `true` or `false`, and `null`, arrays, objects, and dates render as empty strings. An unclosed `{{` renders as literal text and an empty `{{ }}` renders as empty.
+- `format` accepts the patterns `"0"`, `"0.0"`, `"0.00"`, `"#,##0"`, and `"#,##0.0"`. Rounding is half away from zero and the comma patterns group thousands.
+- `round` is half away from zero, so `round(-2.5)` is `-3`.
+- `pad` truncates its number toward zero to an integer, then left pads with zeros. A negative number keeps its sign first and the width counts the sign, so `pad(-5, 3)` is `"-05"` and `pad(-5, 2)` is `"-5"`. Width must be an integer from 0 to 100.
+- `len` on a string counts UTF-16 code units in TypeScript. The Swift port counts UTF-16 code units too so the two agree on emoji.
+- `dateFormat` keeps English names. Beyond the fixed patterns above, any composite built from the same tokens (`EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a`) joined by spaces, commas, colons, slashes, or dashes is valid, for example `"EEE HH:mm"` as used in `lang/examples/weather.json`. A pattern with any other letter is a checker error and evaluates to `null`.
+- `daysUntil` counts whole calendar days in the context time zone from the context date to the given ISO date. It is negative for past dates.
+- Countdown components come from the remaining seconds truncated toward zero. `days`, `hours`, `minutes`, and `totalHours` therefore share the sign of the remaining time, with `hours` in 0 to 23 while the target is still ahead. `isPast` is true once the remaining time is zero or less.
+- The sample weather hourly list starts at the next whole hour in the context time zone and carries temps 21, 22, 23, 22, 20, 18 for the default sample.
+
+Checker lint defaults that the spec leaves open:
+
+- A text node with no `color` is treated as `#000000` and a missing background as `#FFFFFF` for contrast.
+- Palette resolution reads `palette` first, then `paletteDark`. Contrast lint runs on the light palette only.
+- A gradient background warns when the contrast ratio between its first and last stops is over 3 to 1.
+- The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, and 0.62 em for monospaced design, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
+- Rule 10 checks only that `ref` is a non-empty string and that `asset` appears in `KNOWN_ASSETS`, which is empty until the bundled asset catalog lands.
+
 ## Data bindings
 
 Bindings are filled each time the widget refreshes. The expression context is built per timeline entry.
@@ -344,6 +376,44 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 
 Each error carries the node path, for example `layouts.small.children[2]`, so the AI repair loop in A3 can fix one spot.
 
+### Error and warning codes
+
+| Code | Meaning |
+|---|---|
+| `schema-unknown-field` | A field the schema does not define at that level. |
+| `schema-missing-field` | A required field is absent. |
+| `schema-wrong-type` | A field has the wrong JSON type. |
+| `schema-bad-value` | A value is outside its enum, range, pattern, or the fixed `version` 1. |
+| `schema-bad-color` | A color is not `#RRGGBB`, `#RRGGBBAA`, or a palette name. |
+| `palette-unknown-color` | A palette name is in neither `palette` nor `paletteDark`. |
+| `limit-nodes` | The design has more than `MAX_NODES` nodes. |
+| `limit-depth` | Node nesting is deeper than `MAX_DEPTH`. |
+| `limit-children` | A stack has more than `MAX_CHILDREN` children. |
+| `limit-string` | A string is longer than `MAX_STRING`. |
+| `limit-palette` | A palette has more than `MAX_PALETTE_COLORS` entries. |
+| `limit-data-keys` | A data object level has more than `MAX_DATA_KEYS` keys. |
+| `limit-data-items` | A data array has more than `MAX_DATA_ITEMS` items. |
+| `limit-gradient-stops` | A gradient has more than `MAX_GRADIENT_STOPS` stops. |
+| `limit-path-commands` | A path has more than `MAX_PATH_COMMANDS` commands. |
+| `limit-list-items` | A `foreach` would render more than `MAX_LIST_ITEMS` items. |
+| `limit-text-size` | A text size is over `MAX_TEXT_SIZE`. |
+| `text-too-small` | A text size is under `MIN_TEXT_SIZE` (rule 3). |
+| `expr-syntax` | An expression does not parse. |
+| `expr-too-long` | An expression is longer than `MAX_EXPR_LENGTH`. |
+| `expr-unknown-function` | A call names a function outside the whitelist. |
+| `expr-arity` | A whitelisted function got the wrong number of arguments. |
+| `expr-unknown-identifier` | An expression root is not a known binding name. |
+| `expr-unknown-field` | A `date`, `countdown`, `weather`, or `item` field does not exist. |
+| `expr-unknown-data-key` | A `data.*` key or index does not exist in the design data. |
+| `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
+| `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
+| `countdown-missing-binding` | `countdown.*` is used without `bindings.countdown.target` (rule 8). |
+| `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |
+| `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |
+| `unknown-asset` | An image `asset` is not in `KNOWN_ASSETS` (rule 10). |
+
+Warnings do not block a design. The warning codes are `contrast-low` for text under its contrast threshold, `contrast-gradient` for gradient stops that differ widely, `text-overflow` for estimated text that exceeds its line limit or the canvas, `shape-empty` for a shape with no fill or stroke, and `symbol-unknown` for an SF Symbol name outside the known fallback map.
+
 ## Edits and versioning
 
 Edits always return a full new document. There is no patch format. The AI receives the current design plus the change request and returns the whole design again. The app stores each returned document as a new version for undo. This keeps one code path for create and edit, and it keeps the checker simple: it validates whole documents only.
@@ -433,3 +503,7 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `lang/examples/countdown.json` | Small, medium, and large countdown design. |
 | `lang/examples/weather.json` | Small, medium, and large weather design. |
 | `lang/schema.test.ts` | Structural tests for the schema and the examples. |
+| `lang/expr.ts` | Expression parser, evaluator, interpolator, and static checker. |
+| `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, data). |
+| `lang/checker.ts` | The design checker for rules 1 to 9 plus contrast and overflow lints. |
+| `lang/fixtures/` | Parity fixtures the Swift tests in A4 replay. Regenerate with `node scripts/gen-fixtures.ts`. |

@@ -1,0 +1,387 @@
+[
+  {
+    "file": "examples/countdown.json",
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "examples/weather.json",
+    "errors": [],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/01-unknown-top-field.json",
+    "errors": [
+      {
+        "code": "schema-unknown-field",
+        "path": "bogus"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/02-bad-version.json",
+    "errors": [
+      {
+        "code": "schema-bad-value",
+        "path": "version"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/03-missing-name.json",
+    "errors": [
+      {
+        "code": "schema-missing-field",
+        "path": "name"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/04-empty-layouts.json",
+    "errors": [
+      {
+        "code": "schema-bad-value",
+        "path": "layouts"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/05-unknown-node-field.json",
+    "errors": [
+      {
+        "code": "schema-unknown-field",
+        "path": "layouts.small.children[0].bogus"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/06-wrong-type-font-size.json",
+    "errors": [
+      {
+        "code": "schema-wrong-type",
+        "path": "layouts.small.children[0].font.size"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/07-bad-enum-alignment.json",
+    "errors": [
+      {
+        "code": "schema-bad-value",
+        "path": "layouts.small.alignment"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/08-bad-color.json",
+    "errors": [
+      {
+        "code": "schema-bad-color",
+        "path": "layouts.small.children[0].color"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/09-unknown-palette-color.json",
+    "errors": [
+      {
+        "code": "palette-unknown-color",
+        "path": "layouts.small.children[0].color"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/10-text-too-small.json",
+    "errors": [
+      {
+        "code": "text-too-small",
+        "path": "layouts.small.children[0].font.size"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/11-text-too-large.json",
+    "errors": [
+      {
+        "code": "limit-text-size",
+        "path": "layouts.small.children[0].font.size"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/12-expr-syntax.json",
+    "errors": [
+      {
+        "code": "expr-syntax",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/13-unknown-function.json",
+    "errors": [
+      {
+        "code": "expr-unknown-function",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/14-wrong-arity.json",
+    "errors": [
+      {
+        "code": "expr-arity",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/15-unknown-identifier.json",
+    "errors": [
+      {
+        "code": "expr-unknown-identifier",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/16-unknown-date-field.json",
+    "errors": [
+      {
+        "code": "expr-unknown-field",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/17-unknown-weather-field.json",
+    "errors": [
+      {
+        "code": "expr-unknown-field",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/18-unknown-data-key.json",
+    "errors": [
+      {
+        "code": "expr-unknown-data-key",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/19-item-outside-foreach.json",
+    "errors": [
+      {
+        "code": "item-outside-foreach",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/20-countdown-without-binding.json",
+    "errors": [
+      {
+        "code": "countdown-missing-binding",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/21-foreach-non-array.json",
+    "errors": [
+      {
+        "code": "foreach-non-array",
+        "path": "layouts.small.children[0].items"
+      }
+    ],
+    "warnings": [
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[0].child"
+      }
+    ]
+  },
+  {
+    "file": "fixtures/invalid/22-limit-children.json",
+    "errors": [
+      {
+        "code": "limit-children",
+        "path": "layouts.small.children"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/23-limit-nodes.json",
+    "errors": [
+      {
+        "code": "limit-nodes",
+        "path": "layouts"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/24-limit-depth.json",
+    "errors": [
+      {
+        "code": "limit-depth",
+        "path": "layouts.small.children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0]"
+      }
+    ],
+    "warnings": [
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0]"
+      }
+    ]
+  },
+  {
+    "file": "fixtures/invalid/25-limit-palette.json",
+    "errors": [
+      {
+        "code": "limit-palette",
+        "path": "palette"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/26-limit-data-keys.json",
+    "errors": [
+      {
+        "code": "limit-data-keys",
+        "path": "data"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/27-limit-data-items.json",
+    "errors": [
+      {
+        "code": "limit-data-items",
+        "path": "data.big"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/28-limit-gradient-stops.json",
+    "errors": [
+      {
+        "code": "limit-gradient-stops",
+        "path": "layouts.small.background.stops"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/29-limit-path-commands.json",
+    "errors": [
+      {
+        "code": "limit-path-commands",
+        "path": "layouts.small.children[0].commands"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/30-limit-string.json",
+    "errors": [
+      {
+        "code": "limit-string",
+        "path": "name"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/31-expr-too-long.json",
+    "errors": [
+      {
+        "code": "expr-too-long",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/32-image-no-source.json",
+    "errors": [
+      {
+        "code": "image-source",
+        "path": "layouts.small.children[0]"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/33-unknown-asset.json",
+    "errors": [
+      {
+        "code": "unknown-asset",
+        "path": "layouts.small.children[0].asset"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/34-bad-format-pattern.json",
+    "errors": [
+      {
+        "code": "expr-bad-pattern",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/35-limit-list-items.json",
+    "errors": [
+      {
+        "code": "limit-list-items",
+        "path": "layouts.small.children[0].items"
+      }
+    ],
+    "warnings": [
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[0].child"
+      }
+    ]
+  },
+  {
+    "file": "fixtures/invalid/36-missing-font.json",
+    "errors": [
+      {
+        "code": "schema-missing-field",
+        "path": "layouts.small.children[0].font"
+      }
+    ],
+    "warnings": []
+  }
+]

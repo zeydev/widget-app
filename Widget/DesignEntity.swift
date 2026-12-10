@@ -30,6 +30,12 @@ struct DesignEntity: AppEntity, Equatable, Sendable {
 struct DesignQuery: EntityQuery {
     let size: WidgetSize
 
+    /// The protocol requires a zero-argument initializer. Every widget intent
+    /// passes its own size-filtered query; the default is only a fallback.
+    init(size: WidgetSize = .small) {
+        self.size = size
+    }
+
     private var store: DesignStore? {
         DesignStore(appGroup: Bundle.main.appGroupID)
     }

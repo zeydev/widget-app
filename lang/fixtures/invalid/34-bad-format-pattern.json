@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "name": "Test widget",
+  "data": {
+    "trip": "Kyoto",
+    "habits": [
+      {
+        "name": "Read",
+        "done": true
+      },
+      {
+        "name": "Walk",
+        "done": false
+      }
+    ]
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-03-14T09:00:00Z"
+    }
+  },
+  "palette": {
+    "ground": "#0A0A0B",
+    "ink": "#FFFFFF",
+    "accent": "#C9653E",
+    "muted": "#A2A6AF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "background": "ground",
+      "padding": 16,
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ format(1, \"0.000\") }}",
+          "font": {
+            "size": 32,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

@@ -75,7 +75,9 @@ final class ContextTests: XCTestCase {
         }
         XCTAssertEqual(hourly.count, 6)
         XCTAssertEqual(objectField(hourly[0], "temp"), .number(21))
-        XCTAssertEqual(objectField(hourly[0], "hour"), .string("09:30"))
+        XCTAssertEqual(objectField(hourly[0], "hour"), .string("10:00"))
+        XCTAssertEqual(objectField(hourly[5], "temp"), .number(18))
+        XCTAssertEqual(objectField(hourly[5], "hour"), .string("15:00"))
     }
 
     func testDataFields() throws {

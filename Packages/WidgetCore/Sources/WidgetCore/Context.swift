@@ -50,23 +50,25 @@ public struct WeatherData: Sendable, Equatable {
     }
 
     /// Fixed sample used by dev renderers until real weather ships.
+    /// The hourly list starts at the next whole hour in the context time
+    /// zone and carries the temps from the spec: 21, 22, 23, 22, 20, 18.
     public static func sample(now: Date, timeZone: TimeZone) -> WeatherData {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
         formatter.dateFormat = "HH:mm"
-        let temps: [Double] = [21, 22, 23, 22, 20, 19]
-        let symbols = [
-            "sun.max.fill", "sun.max.fill", "sun.max.fill",
-            "cloud.sun.fill", "sun.max.fill", "cloud.sun.fill",
-        ]
+        let temps: [Double] = [21, 22, 23, 22, 20, 18]
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let startOfHour = calendar.dateInterval(of: .hour, for: now)?.start ?? now
+        let firstHour = startOfHour.addingTimeInterval(3600)
         var hourly: [HourlyWeather] = []
         for index in 0..<6 {
-            let date = now.addingTimeInterval(Double(index) * 3600)
+            let date = firstHour.addingTimeInterval(Double(index) * 3600)
             hourly.append(HourlyWeather(
                 hour: formatter.string(from: date),
                 temp: temps[index],
-                symbol: symbols[index]
+                symbol: "sun.max.fill"
             ))
         }
         return WeatherData(

@@ -591,7 +591,10 @@ struct NodeView: View {
             Circle().stroke(trackColor, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: CGFloat(clamped))
-                .stroke(progressColor, lineWidth: lineWidth)
+                .stroke(
+                    progressColor,
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
                 .rotationEffect(.degrees(-90))
         })
     }
@@ -617,7 +620,7 @@ struct NodeView: View {
                     let height = max(2.0, Double(proxy.size.height) * ratio)
                     let isHighlighted = highlight == nil || highlight == index
                     RoundedRectangle(cornerRadius: radius)
-                        .fill(isHighlighted ? baseColor : baseColor.opacity(0.45))
+                        .fill(baseColor.opacity(isHighlighted ? 1 : 0.35))
                         .frame(maxWidth: .infinity)
                         .frame(height: CGFloat(height))
                 }

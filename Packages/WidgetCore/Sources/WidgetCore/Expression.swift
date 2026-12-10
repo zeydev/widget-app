@@ -17,7 +17,7 @@ public enum EvalValue: Sendable, Equatable {
         switch self {
         case .null: false
         case let .bool(value): value
-        case let .number(value): value != 0
+        case let .number(value): value != 0 && value.isFinite
         case let .string(value): !value.isEmpty
         case let .array(value): !value.isEmpty
         case .object, .date: true
@@ -26,14 +26,14 @@ public enum EvalValue: Sendable, Equatable {
 
     /// Text form used by interpolation and string concatenation.
     /// Numbers that are whole print with no trailing ".0". Null prints empty.
+    /// Dates, arrays, and objects print empty.
     public var stringValue: String {
         switch self {
         case .null: ""
         case let .bool(value): value ? "true" : "false"
         case let .number(value): stringifyNumber(value)
         case let .string(value): value
-        case .array, .object: ""
-        case let .date(value): makeISO8601Formatter().string(from: value)
+        case .array, .object, .date: ""
         }
     }
 }
@@ -52,11 +52,18 @@ extension JSONValue {
 }
 
 func stringifyNumber(_ value: Double) -> String {
+    guard value.isFinite else { return "" }
     if value == 0 { return "0" }
     if value == value.rounded(.towardZero), abs(value) <= 9_007_199_254_740_991 {
         return String(Int64(value))
     }
     return String(value)
+}
+
+/// A computed number is only a value while it stays finite.
+/// The TypeScript engine maps NaN and infinity to null.
+func finiteNumber(_ value: Double) -> EvalValue {
+    value.isFinite ? .number(value == 0 ? 0 : value) : .null
 }
 
 func roundedHalfAwayFromZero(_ value: Double) -> Double {
@@ -150,9 +157,112 @@ func makeISO8601Formatter() -> ISO8601DateFormatter {
     return formatter
 }
 
-let allowedDatePatterns: Set<String> = [
-    "EEE", "MMM d", "MMMM d", "HH:mm", "h:mm a", "EEE, MMM d",
+let monthNamesShort = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ]
+let monthNamesLong = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+let weekdayNamesShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+
+/// True when the pattern is built only from the date tokens the spec allows.
+/// Tokens are MMMM, MMM, EEE, HH, mm, h, a, and d in that priority order.
+/// Any other ASCII letter makes the pattern invalid. At least one token is
+/// required, so a separator only pattern is invalid.
+func isValidDateFormatPattern(_ pattern: String) -> Bool {
+    let characters = Array(pattern)
+    var index = 0
+    var tokens = 0
+    while index < characters.count {
+        if patternToken(characters, index, "MMMM") { tokens += 1; index += 4 }
+        else if patternToken(characters, index, "MMM") { tokens += 1; index += 3 }
+        else if patternToken(characters, index, "EEE") { tokens += 1; index += 3 }
+        else if patternToken(characters, index, "HH") { tokens += 1; index += 2 }
+        else if patternToken(characters, index, "mm") { tokens += 1; index += 2 }
+        else if patternToken(characters, index, "h") { tokens += 1; index += 1 }
+        else if patternToken(characters, index, "a") { tokens += 1; index += 1 }
+        else if patternToken(characters, index, "d") { tokens += 1; index += 1 }
+        else if characters[index].isASCII && characters[index].isLetter { return false }
+        else { index += 1 }
+    }
+    return tokens > 0
+}
+
+func patternToken(_ characters: [Character], _ index: Int, _ token: String) -> Bool {
+    let wanted = Array(token)
+    guard index + wanted.count <= characters.count else { return false }
+    for offset in 0..<wanted.count where characters[index + offset] != wanted[offset] {
+        return false
+    }
+    return true
+}
+
+struct DateParts {
+    var year: Int
+    var month: Int
+    var day: Int
+    var hour: Int
+    var minute: Int
+    /// 0 is Sunday, matching the TypeScript engine.
+    var weekday: Int
+}
+
+func dateParts(_ date: Date, timeZone: TimeZone) -> DateParts? {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    let parts = calendar.dateComponents(
+        [.year, .month, .day, .hour, .minute, .weekday], from: date
+    )
+    guard let year = parts.year, let month = parts.month, let day = parts.day,
+          let hour = parts.hour, let minute = parts.minute, let weekday = parts.weekday else {
+        return nil
+    }
+    return DateParts(
+        year: year, month: month, day: day, hour: hour, minute: minute,
+        weekday: (weekday - 1) % 7
+    )
+}
+
+func twoDigitText(_ value: Int) -> String {
+    let text = String(abs(value))
+    return text.count >= 2 ? text : "0" + text
+}
+
+/// Formats a date with the fixed tokens plus composites such as "EEE HH:mm".
+/// Names are English, so the output does not depend on the device locale.
+func formatDate(_ date: Date, pattern: String, timeZone: TimeZone) -> String? {
+    guard isValidDateFormatPattern(pattern), let parts = dateParts(date, timeZone: timeZone) else {
+        return nil
+    }
+    let characters = Array(pattern)
+    var index = 0
+    var output = ""
+    while index < characters.count {
+        if patternToken(characters, index, "MMMM") {
+            output += monthNamesLong[(parts.month - 1) % 12]; index += 4
+        } else if patternToken(characters, index, "MMM") {
+            output += monthNamesShort[(parts.month - 1) % 12]; index += 3
+        } else if patternToken(characters, index, "EEE") {
+            output += weekdayNamesShort[parts.weekday % 7]; index += 3
+        } else if patternToken(characters, index, "HH") {
+            output += twoDigitText(parts.hour); index += 2
+        } else if patternToken(characters, index, "mm") {
+            output += twoDigitText(parts.minute); index += 2
+        } else if patternToken(characters, index, "h") {
+            let hour12 = parts.hour % 12 == 0 ? 12 : parts.hour % 12
+            output += String(hour12); index += 1
+        } else if patternToken(characters, index, "a") {
+            output += parts.hour < 12 ? "AM" : "PM"; index += 1
+        } else if patternToken(characters, index, "d") {
+            output += String(parts.day); index += 1
+        } else {
+            output.append(characters[index]); index += 1
+        }
+    }
+    return output
+}
 
 // MARK: - AST
 
@@ -176,6 +286,27 @@ enum Token: Equatable, Sendable {
     case symbol(String)
 }
 
+func isASCIIDigit(_ character: Character) -> Bool {
+    character.isASCII && character.isNumber
+}
+
+func isASCIIIdentifierStart(_ character: Character) -> Bool {
+    guard character.isASCII else { return false }
+    return character.isLetter || character == "_"
+}
+
+func isASCIIIdentifierPart(_ character: Character) -> Bool {
+    isASCIIIdentifierStart(character) || isASCIIDigit(character)
+}
+
+func isHexString(_ text: String) -> Bool {
+    !text.isEmpty && text.allSatisfy { character in
+        character.isASCII && (isASCIIDigit(character)
+            || (character >= "a" && character <= "f")
+            || (character >= "A" && character <= "F"))
+    }
+}
+
 func tokenize(_ source: String) -> [Token]? {
     let characters = Array(source)
     var index = 0
@@ -186,17 +317,17 @@ func tokenize(_ source: String) -> [Token]? {
     }
     while index < characters.count {
         let character = characters[index]
-        if character.isWhitespace {
+        if character == " " || character == "\t" || character == "\n" || character == "\r" {
             index += 1
             continue
         }
-        if character.isNumber {
+        if isASCIIDigit(character) {
             var text = ""
             var sawDot = false
             while let c = peek() {
-                if c.isNumber {
+                if isASCIIDigit(c) {
                     text.append(c); index += 1
-                } else if c == ".", !sawDot, let next = peek(1), next.isNumber {
+                } else if c == ".", !sawDot, let next = peek(1), isASCIIDigit(next) {
                     sawDot = true
                     text.append(c); index += 1
                 } else {
@@ -208,23 +339,23 @@ func tokenize(_ source: String) -> [Token]? {
                 if lookahead < characters.count, characters[lookahead] == "+" || characters[lookahead] == "-" {
                     lookahead += 1
                 }
-                if lookahead < characters.count, characters[lookahead].isNumber {
+                if lookahead < characters.count, isASCIIDigit(characters[lookahead]) {
                     text.append(c); index += 1
                     if let sign = peek(), sign == "+" || sign == "-" {
                         text.append(sign); index += 1
                     }
-                    while let d = peek(), d.isNumber {
+                    while let d = peek(), isASCIIDigit(d) {
                         text.append(d); index += 1
                     }
                 }
             }
-            guard let value = Double(text) else { return nil }
+            guard let value = Double(text), value.isFinite else { return nil }
             tokens.append(.number(value))
             continue
         }
         if character == "\"" {
             index += 1
-            var text = ""
+            var units: [UInt16] = []
             var closed = false
             while index < characters.count {
                 let c = characters[index]
@@ -238,35 +369,37 @@ func tokenize(_ source: String) -> [Token]? {
                     let escape = characters[index]
                     index += 1
                     switch escape {
-                    case "\"": text.append("\"")
-                    case "\\": text.append("\\")
-                    case "/": text.append("/")
-                    case "n": text.append("\n")
-                    case "t": text.append("\t")
-                    case "r": text.append("\r")
-                    case "b": text.append("\u{08}")
-                    case "f": text.append("\u{0C}")
+                    case "\"": units.append(contentsOf: "\"".utf16)
+                    case "\\": units.append(contentsOf: "\\".utf16)
+                    case "/": units.append(contentsOf: "/".utf16)
+                    case "n": units.append(contentsOf: "\n".utf16)
+                    case "t": units.append(contentsOf: "\t".utf16)
+                    case "r": units.append(contentsOf: "\r".utf16)
                     case "u":
+                        // Matches String.fromCharCode in the TypeScript engine:
+                        // the escape is one UTF-16 code unit, so a surrogate
+                        // pair written as two escapes still joins.
                         guard index + 4 <= characters.count else { return nil }
                         let hex = String(characters[index..<(index + 4)])
                         index += 4
-                        guard let code = UInt32(hex, radix: 16),
-                              let scalar = UnicodeScalar(code) else { return nil }
-                        text.append(Character(scalar))
+                        guard isHexString(hex), let code = UInt32(hex, radix: 16) else {
+                            return nil
+                        }
+                        units.append(UInt16(code))
                     default:
                         return nil
                     }
                 } else {
-                    text.append(c)
+                    units.append(contentsOf: c.utf16)
                 }
             }
             guard closed else { return nil }
-            tokens.append(.string(text))
+            tokens.append(.string(String(decoding: units, as: UTF16.self)))
             continue
         }
-        if character.isLetter || character == "_" || character == "$" {
+        if isASCIIIdentifierStart(character) {
             var text = ""
-            while let c = peek(), c.isLetter || c.isNumber || c == "_" || c == "$" {
+            while let c = peek(), isASCIIIdentifierPart(c) {
                 text.append(c); index += 1
             }
             tokens.append(.identifier(text))
@@ -490,18 +623,13 @@ struct Evaluator {
             let target = eval(base)
             let index = eval(indexExpr)
             if steps > Self.maxSteps { return .null }
-            switch (target, index) {
-            case let (.array(items), .number(number)):
-                let position = Int(number.rounded(.towardZero))
-                guard number == Double(position), items.indices.contains(position) else {
-                    return .null
-                }
-                return items[position]
-            case let (.object(fields), .string(key)):
-                return fields[key] ?? .null
-            default:
+            guard case let .array(items) = target, case let .number(number) = index,
+                  number.isFinite else { return .null }
+            let position = Int(number.rounded(.towardZero))
+            guard number == Double(position), items.indices.contains(position) else {
                 return .null
             }
+            return items[position]
         case let .unary(op, operand):
             let value = eval(operand)
             if steps > Self.maxSteps { return .null }
@@ -509,8 +637,7 @@ struct Evaluator {
                 return .bool(!value.isTruthy)
             }
             if case let .number(number) = value {
-                let result = -number
-                return .number(result == 0 ? 0 : result)
+                return finiteNumber(-number)
             }
             return .null
         case let .binary(op, left, right):
@@ -552,10 +679,10 @@ struct Evaluator {
         switch op {
         case "+":
             if case let .number(a) = leftValue, case let .number(b) = rightValue {
-                return .number(a + b)
+                return finiteNumber(a + b)
             }
-            if isString(leftValue) || isString(rightValue) {
-                return .string(leftValue.stringValue + rightValue.stringValue)
+            if case let .string(a) = leftValue, case let .string(b) = rightValue {
+                return .string(a + b)
             }
             return .null
         case "-":
@@ -566,12 +693,12 @@ struct Evaluator {
             guard case let .number(a) = leftValue, case let .number(b) = rightValue, b != 0 else {
                 return .null
             }
-            return .number(a / b)
+            return finiteNumber(a / b)
         case "%":
             guard case let .number(a) = leftValue, case let .number(b) = rightValue, b != 0 else {
                 return .null
             }
-            return .number(a.truncatingRemainder(dividingBy: b))
+            return finiteNumber(a.truncatingRemainder(dividingBy: b))
         case "==":
             return .bool(valuesEqual(leftValue, rightValue))
         case "!=":
@@ -583,14 +710,9 @@ struct Evaluator {
         }
     }
 
-    func isString(_ value: EvalValue) -> Bool {
-        if case .string = value { return true }
-        return false
-    }
-
     func numericBinary(_ a: EvalValue, _ b: EvalValue, _ combine: (Double, Double) -> Double) -> EvalValue {
         guard case let .number(x) = a, case let .number(y) = b else { return .null }
-        return .number(combine(x, y))
+        return finiteNumber(combine(x, y))
     }
 
     func valuesEqual(_ a: EvalValue, _ b: EvalValue) -> Bool {
@@ -623,12 +745,22 @@ struct Evaluator {
             return compare(op, x, y)
         }
         if case let .string(x) = a, case let .string(y) = b {
-            return compare(op, x, y)
-        }
-        if case let .date(x) = a, case let .date(y) = b {
-            return compare(op, x, y)
+            return compareUTF16(op, x, y)
         }
         return false
+    }
+
+    /// Compares strings by UTF-16 code unit, the same order JavaScript uses.
+    func compareUTF16(_ op: String, _ x: String, _ y: String) -> Bool {
+        let left = Array(x.utf16)
+        let right = Array(y.utf16)
+        switch op {
+        case "<": return left < right
+        case "<=": return left <= right
+        case ">": return left > right
+        case ">=": return left >= right
+        default: return false
+        }
     }
 
     func compare<T: Comparable>(_ op: String, _ x: T, _ y: T) -> Bool {
@@ -643,7 +775,8 @@ struct Evaluator {
 
     func applyFunction(_ name: String, _ args: [EvalValue]) -> EvalValue {
         func numberArg(_ index: Int) -> Double? {
-            guard args.indices.contains(index), case let .number(value) = args[index] else {
+            guard args.indices.contains(index), case let .number(value) = args[index],
+                  value.isFinite else {
                 return nil
             }
             return value
@@ -654,40 +787,50 @@ struct Evaluator {
             }
             return value
         }
+        func dateArg(_ index: Int) -> Date? {
+            guard args.indices.contains(index) else { return nil }
+            switch args[index] {
+            case let .date(value):
+                return value
+            case let .string(value):
+                return parseISODate(value, timeZone: timeZone)
+            default:
+                return nil
+            }
+        }
         switch name {
         case "format":
             guard args.count == 2, let n = numberArg(0), let pattern = stringArg(1),
                   let text = formatNumber(n, pattern: pattern) else { return .null }
             return .string(text)
         case "pad":
-            guard args.count == 2, let n = numberArg(0), let width = numberArg(1) else {
+            guard args.count == 2, let n = numberArg(0), let width = numberArg(1),
+                  width == width.rounded(.towardZero), width >= 0, width <= 100 else {
                 return .null
             }
             return .string(padNumber(n, width: width))
         case "round":
             guard args.count == 1, let n = numberArg(0) else { return .null }
-            return .number(roundedHalfAwayFromZero(n))
+            return finiteNumber(roundedHalfAwayFromZero(n))
         case "floor":
             guard args.count == 1, let n = numberArg(0) else { return .null }
-            let result = n.rounded(.down)
-            return .number(result == 0 ? 0 : result)
+            return finiteNumber(n.rounded(.down))
         case "ceil":
             guard args.count == 1, let n = numberArg(0) else { return .null }
-            let result = n.rounded(.up)
-            return .number(result == 0 ? 0 : result)
+            return finiteNumber(n.rounded(.up))
         case "min":
             guard args.count == 2, let a = numberArg(0), let b = numberArg(1) else {
                 return .null
             }
-            return .number(min(a, b))
+            return finiteNumber(min(a, b))
         case "max":
             guard args.count == 2, let a = numberArg(0), let b = numberArg(1) else {
                 return .null
             }
-            return .number(max(a, b))
+            return finiteNumber(max(a, b))
         case "abs":
             guard args.count == 1, let n = numberArg(0) else { return .null }
-            return .number(abs(n))
+            return finiteNumber(abs(n))
         case "upper":
             guard args.count == 1, let s = stringArg(0) else { return .null }
             return .string(s.uppercased())
@@ -697,7 +840,7 @@ struct Evaluator {
         case "len":
             guard args.count == 1 else { return .null }
             switch args[0] {
-            case let .string(s): return .number(Double(s.count))
+            case let .string(s): return .number(Double(s.utf16.count))
             case let .array(items): return .number(Double(items.count))
             default: return .null
             }
@@ -712,15 +855,13 @@ struct Evaluator {
             }
             return .number(Double(total))
         case "dateFormat":
-            guard args.count == 2, case let .date(date) = args[0],
-                  let pattern = stringArg(1), allowedDatePatterns.contains(pattern) else {
+            guard args.count == 2, let pattern = stringArg(1), let date = dateArg(0) else {
                 return .null
             }
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.timeZone = timeZone
-            formatter.dateFormat = pattern
-            return .string(formatter.string(from: date))
+            guard let text = formatDate(date, pattern: pattern, timeZone: timeZone) else {
+                return .null
+            }
+            return .string(text)
         case "daysUntil":
             guard args.count == 1, let text = stringArg(0),
                   let target = parseISODate(text, timeZone: timeZone) else { return .null }
@@ -797,7 +938,7 @@ public struct ExpressionEngine: Sendable {
         timeZone: TimeZone = TimeZone(secondsFromGMT: 0) ?? .current,
         now: Date? = nil
     ) -> EvalValue {
-        guard source.count <= Self.maxLength else { return .null }
+        guard source.utf16.count <= Self.maxLength else { return .null }
         guard let expr = parseCache.expression(for: source) else { return .null }
         let resolvedNow = now ?? Self.now(in: context)
         var evaluator = Evaluator(context: context, timeZone: timeZone, now: resolvedNow)
@@ -814,22 +955,48 @@ public struct ExpressionEngine: Sendable {
         timeZone: TimeZone = TimeZone(secondsFromGMT: 0) ?? .current,
         now: Date? = nil
     ) -> String {
-        var result = ""
-        var rest = template[...]
-        while let open = rest.range(of: "{{") {
-            result += rest[..<open.lowerBound]
-            let afterOpen = rest[open.upperBound...]
-            guard let close = afterOpen.range(of: "}}") else {
-                result += rest[open.lowerBound...]
-                return result
+        let characters = Array(template)
+        var output = ""
+        var index = 0
+        while index < characters.count {
+            guard characters[index] == "{",
+                  index + 1 < characters.count, characters[index + 1] == "{" else {
+                output.append(characters[index])
+                index += 1
+                continue
             }
-            let source = String(afterOpen[..<close.lowerBound])
-            let value = evaluate(source, context: context, timeZone: timeZone, now: now)
-            result += value.stringValue
-            rest = afterOpen[close.upperBound...]
+            // Scan for the closing }} but do not read inside string literals.
+            var scan = index + 2
+            var inString = false
+            var closed = false
+            while scan < characters.count {
+                let character = characters[scan]
+                if inString {
+                    if character == "\\" { scan += 2; continue }
+                    if character == "\"" { inString = false }
+                    scan += 1
+                    continue
+                }
+                if character == "\"" { inString = true; scan += 1; continue }
+                if character == "}", scan + 1 < characters.count, characters[scan + 1] == "}" {
+                    closed = true
+                    break
+                }
+                scan += 1
+            }
+            guard closed else {
+                output += String(characters[index...])
+                return output
+            }
+            let source = String(characters[(index + 2)..<scan])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !source.isEmpty {
+                let value = evaluate(source, context: context, timeZone: timeZone, now: now)
+                output += value.stringValue
+            }
+            index = scan + 2
         }
-        result += rest
-        return result
+        return output
     }
 
     public func interpolate(_ template: String, context: WidgetContext) -> String {

@@ -185,6 +185,8 @@ body {
 
 function summaryHtml(run: EvalRun): string {
   const summary = summarize(run.items);
+  const fits = run.items.filter((item) => item.rubric.fits).length;
+  const renders = run.items.filter((item) => item.rubric.renders).length;
   const failureRows = summary.failureCodes.length === 0
     ? `<tr><td>none</td><td>0</td></tr>`
     : summary.failureCodes.map((row) => `<tr><td>${escapeHtml(row.code)}</td><td>${row.count}</td></tr>`).join("");
@@ -198,6 +200,8 @@ function summaryHtml(run: EvalRun): string {
     <div class="card"><span class="big">${summary.firstTry}/${summary.total}</span><span class="small">valid first try (${percent(summary.firstTryRate)})</span></div>
     <div class="card"><span class="big">${summary.afterRepair}/${summary.total}</span><span class="small">valid after repair (${percent(summary.afterRepairRate)})</span></div>
     <div class="card"><span class="big">${summary.final}/${summary.total}</span><span class="small">valid final (${percent(summary.finalRate)})</span></div>
+    <div class="card"><span class="big">${renders}/${summary.total}</span><span class="small">renders cleanly</span></div>
+    <div class="card"><span class="big">${fits}/${summary.total}</span><span class="small">fits without overflow or contrast</span></div>
     <div class="card"><span class="big">${seconds(summary.medianTotalMs)}</span><span class="small">median total, p90 ${seconds(summary.p90TotalMs)}</span></div>
     <div class="card"><span class="big">${seconds(summary.medianFirstDeltaMs)}</span><span class="small">median first delta, p90 ${seconds(summary.p90FirstDeltaMs)}</span></div>
   </div>
@@ -365,9 +369,20 @@ async function main(): Promise<number> {
   const htmlPath = join(runDir, "report.html");
   await mkdir(runDir, { recursive: true });
   await writeFile(htmlPath, html, "utf8");
-  await writeFile(join(runDir, "summary.md"), summaryMarkdown(run), "utf8");
+  const generated = summaryMarkdown(run);
+  const summaryPath = join(runDir, "summary.md");
+  let summaryText = generated;
+  if (existsSync(summaryPath)) {
+    const previous = await readFile(summaryPath, "utf8");
+    const marker = "## First look";
+    const index = previous.indexOf(marker);
+    if (index >= 0 && !previous.slice(index).includes("Pending review of the report screenshots.")) {
+      summaryText = generated.slice(0, generated.indexOf(marker)) + previous.slice(index);
+    }
+  }
+  await writeFile(summaryPath, summaryText, "utf8");
   console.log(`wrote ${htmlPath}`);
-  console.log(`wrote ${join(runDir, "summary.md")}`);
+  console.log(`wrote ${summaryPath}`);
   if (!noPng) await screenshotReport(htmlPath, pageCount(run), runDir);
   return 0;
 }

@@ -1,0 +1,241 @@
+import AppIntents
+import SharedStore
+import SwiftUI
+import UIKit
+import WidgetCore
+import WidgetKit
+
+/// One timeline entry. Only the entry date and a small content value are kept,
+/// so a minute-by-minute timeline stays cheap.
+struct DesignEntry: TimelineEntry {
+    enum Content {
+        case design(WidgetDesign)
+        case noSelection
+        case removed
+    }
+
+    let date: Date
+    let content: Content
+    /// Nil for "choose a design" and for the gallery placeholder.
+    let designID: String?
+    /// The gallery snapshot rendered by the app at save time. Used only by
+    /// `placeholder(in:)`, never as the live view.
+    let placeholderPreviewID: String?
+
+    var drawsDesign: Bool {
+        if case .design = content { return true }
+        return false
+    }
+}
+
+/// Reads the chosen design from the App Group and plans the timeline with the
+/// language's refresh model. It never touches the app database or the network.
+struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelecting>: AppIntentTimelineProvider {
+    typealias Entry = DesignEntry
+
+    let size: WidgetSize
+
+    private var store: DesignStore? {
+        DesignStore(appGroup: Bundle.main.appGroupID)
+    }
+
+    func placeholder(in context: Context) -> DesignEntry {
+        // The gallery shows the first design that fits this family. This reads a
+        // small file instead of decoding every design, and only ever for the
+        // placeholder. `// ponytail:`
+        let first = store?.readIndex()?.designs.first { $0.sizes.contains(size.rawValue) }
+        return DesignEntry(
+            date: .now,
+            content: .noSelection,
+            designID: nil,
+            placeholderPreviewID: first?.id
+        )
+    }
+
+    // VERIFY: AppIntentTimelineProvider resolves Context to
+    // AppIntentTimelineProviderContext and requires these async signatures.
+    func snapshot(for configuration: Intent, in context: Context) async -> DesignEntry {
+        entry(for: configuration, at: .now)
+    }
+
+    func timeline(for configuration: Intent, in context: Context) async -> Timeline<DesignEntry> {
+        let now = Date.now
+        guard let designJSON = designJSON(for: configuration),
+              let design = try? JSONDecoder().decode(WidgetDesign.self, from: designJSON),
+              design.layout(for: size) != nil
+        else {
+            // No choice, deleted design, or an unreadable file. Re-check soon so a
+            // new publish heals without waiting an hour.
+            let retry = now.addingTimeInterval(15 * 60)
+            return Timeline(entries: [entry(for: configuration, at: now)], policy: .after(retry))
+        }
+
+        let dates = DesignTimeline.entries(designJSON: designJSON, now: now)
+        let entries = dates.map { item in
+            DesignEntry(
+                date: item.date,
+                content: .design(design),
+                designID: configuration.design?.id,
+                placeholderPreviewID: nil
+            )
+        }
+        return Timeline(entries: entries, policy: .atEnd)
+    }
+
+    /// Nil when there is no choice or the chosen design is gone.
+    private func designJSON(for configuration: Intent) -> Data? {
+        guard let store, let entity = configuration.design else { return nil }
+        guard let index = store.readIndex(), index.summary(id: entity.id) != nil else {
+            return nil
+        }
+        return store.readDesign(id: entity.id)
+    }
+
+    private func entry(for configuration: Intent, at date: Date) -> DesignEntry {
+        let noSelectionEntry = DesignEntry(
+            date: date,
+            content: .noSelection,
+            designID: configuration.design?.id,
+            placeholderPreviewID: nil
+        )
+        guard let store, let entity = configuration.design else { return noSelectionEntry }
+        guard let index = store.readIndex(), index.summary(id: entity.id) != nil else {
+            return DesignEntry(
+                date: date,
+                content: .removed,
+                designID: entity.id,
+                placeholderPreviewID: nil
+            )
+        }
+        guard let data = store.readDesign(id: entity.id),
+              let design = try? JSONDecoder().decode(WidgetDesign.self, from: data),
+              design.layout(for: size) != nil
+        else { return noSelectionEntry }
+        return DesignEntry(
+            date: date,
+            content: .design(design),
+            designID: entity.id,
+            placeholderPreviewID: nil
+        )
+    }
+
+}
+
+// One host widget per family. Each kind is stable because a placed widget
+// remembers it; renaming one orphans that widget.
+
+struct SillSmallWidget: Widget {
+    private let kind = "SillSmallWidget"
+
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(
+            kind: kind,
+            intent: SelectSmallDesignIntent.self,
+            provider: DesignTimelineProvider<SelectSmallDesignIntent>(size: .small)
+        ) { entry in
+            SillWidgetView(entry: entry, size: .small)
+        }
+        .configurationDisplayName("Sill, small")
+        .description("One saved Sill design at the small size.")
+        .supportedFamilies([.systemSmall])
+        .contentMarginsDisabled()
+    }
+}
+
+struct SillMediumWidget: Widget {
+    private let kind = "SillMediumWidget"
+
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(
+            kind: kind,
+            intent: SelectMediumDesignIntent.self,
+            provider: DesignTimelineProvider<SelectMediumDesignIntent>(size: .medium)
+        ) { entry in
+            SillWidgetView(entry: entry, size: .medium)
+        }
+        .configurationDisplayName("Sill, medium")
+        .description("One saved Sill design at the medium size.")
+        .supportedFamilies([.systemMedium])
+        .contentMarginsDisabled()
+    }
+}
+
+struct SillLargeWidget: Widget {
+    private let kind = "SillLargeWidget"
+
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(
+            kind: kind,
+            intent: SelectLargeDesignIntent.self,
+            provider: DesignTimelineProvider<SelectLargeDesignIntent>(size: .large)
+        ) { entry in
+            SillWidgetView(entry: entry, size: .large)
+        }
+        .configurationDisplayName("Sill, large")
+        .description("One saved Sill design at the large size.")
+        .supportedFamilies([.systemLarge])
+        .contentMarginsDisabled()
+    }
+}
+
+struct SillWidgetView: View {
+    let entry: DesignEntry
+    let size: WidgetSize
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        content
+            .accessibilityElement(children: .combine)
+            // The design's root background fills the widget, so the container
+            // stays clear when a design is drawn. Placeholder states get the
+            // system background they were designed against.
+            .containerBackground(for: .widget) {
+                entry.drawsDesign ? Color.clear : Color(.systemBackground)
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let id = entry.placeholderPreviewID, let image = previewImage(id: id) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .clipped()
+        } else {
+            switch entry.content {
+            case let .design(design):
+                WidgetView(
+                    design: design,
+                    size: size,
+                    now: entry.date,
+                    timeZone: .current,
+                    colorScheme: colorScheme
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .noSelection:
+                message("Choose a design in Edit Widget", systemImage: "square.grid.2x2")
+            case .removed:
+                message("This widget was removed", systemImage: "trash")
+            }
+        }
+    }
+
+    private func previewImage(id: String) -> UIImage? {
+        guard let store = DesignStore(appGroup: Bundle.main.appGroupID) else { return nil }
+        return UIImage(contentsOfFile: store.previewURL(id: id, size: size.rawValue).path)
+    }
+
+    private func message(_ text: String, systemImage: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: systemImage)
+                .font(.title3)
+            Text(text)
+                .font(.caption)
+                .multilineTextAlignment(.center)
+        }
+        .foregroundStyle(.secondary)
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+

@@ -2,8 +2,10 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct TemplateWidgetBundle: WidgetBundle {
+struct SillWidgetBundle: WidgetBundle {
     var body: some Widget {
-        StatusWidget()
+        SillSmallWidget()
+        SillMediumWidget()
+        SillLargeWidget()
     }
 }

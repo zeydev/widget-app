@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sill studio</title>
+<link rel="stylesheet" href="/studio/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand" aria-label="Sill studio">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="wordmark">sill <span class="wordmark-soft">studio</span></span>
+  </div>
+  <div class="topbar-tools">
+    <label class="field">
+      <span class="field-label">Model</span>
+      <input id="model" type="text" spellcheck="false" autocomplete="off" aria-label="Model">
+    </label>
+    <label class="field">
+      <span class="field-label">Example</span>
+      <select id="example" aria-label="Load an example">
+        <option value="">Load an example</option>
+      </select>
+    </label>
+    <button id="new" class="button button-quiet" type="button">New widget</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="chat" aria-label="Chat">
+    <div class="thread" id="thread" role="log" aria-label="Generation history">
+      <div class="welcome" id="welcome">
+        <p class="eyebrow">Local Studio</p>
+        <h1>Describe a widget.<br>Watch it draw.</h1>
+        <p class="welcome-copy">Pick a size, type a request, and send it. The preview draws from each partial design as the model writes. Load an example to start from a known good design.</p>
+        <ul class="welcome-list">
+          <li><span class="dot"></span>Checker errors and warnings show under the preview.</li>
+          <li><span class="dot"></span>After a result, your next message is an edit of that design.</li>
+          <li><span class="dot"></span>Sessions save to <code>out/studio/</code> as JSON.</li>
+        </ul>
+      </div>
+    </div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <div class="composer-row">
+        <div class="sizes" id="sizes" role="group" aria-label="Widget size">
+          <button type="button" class="chip" data-size="small" aria-pressed="true">Small</button>
+          <button type="button" class="chip" data-size="medium" aria-pressed="false">Medium</button>
+          <button type="button" class="chip" data-size="large" aria-pressed="false">Large</button>
+          <button type="button" class="chip chip-all" data-size="all" aria-label="Select all sizes">All</button>
+        </div>
+        <span class="mode" id="mode">Create</span>
+      </div>
+      <label class="prompt-field">
+        <span class="visually-hidden">Prompt</span>
+        <textarea id="prompt" rows="3" placeholder="A countdown to Kyoto, nothing else"></textarea>
+      </label>
+      <div class="composer-foot">
+        <p class="hint" id="hint">Enter sends. Shift and Enter makes a new line.</p>
+        <div class="composer-actions">
+          <button id="stop" class="button button-quiet" type="button" hidden>Stop</button>
+          <button id="send" class="button button-primary" type="submit">Send</button>
+        </div>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="stage-column" aria-label="Preview">
+    <div class="stage-head">
+      <div>
+        <p class="eyebrow">Preview</p>
+        <p class="stage-title" id="stageTitle">No design yet</p>
+      </div>
+      <div class="stage-controls" id="stageControls" hidden>
+        <div class="segmented" id="stageSizes" role="group" aria-label="Preview size"></div>
+        <button id="stageDark" class="button button-quiet button-small" type="button" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="stage-wall" aria-hidden="true"></div>
+      <div class="stage-widget" id="stageWidget"></div>
+      <div class="stage-empty" id="stageEmpty">
+        <div class="stage-empty-tile" aria-hidden="true"><span></span></div>
+        <p>The newest design lands here.</p>
+        <p class="stage-empty-sub">Send a prompt or load an example.</p>
+      </div>
+    </div>
+
+    <section class="checker" aria-label="Checker">
+      <header class="checker-head">
+        <div>
+          <p class="eyebrow">Checker</p>
+          <p class="checker-title" id="checkerTitle">Nothing to check</p>
+        </div>
+        <p class="checker-meta" id="checkerMeta"></p>
+      </header>
+      <div class="checker-body" id="checkerBody">
+        <p class="checker-empty">Errors and warnings for the newest design appear here, with node paths.</p>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script type="module" src="/studio/app.js"></script>
+</body>
+</html>

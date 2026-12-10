@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "name": "Word of the day",
+  "data": {
+    "word": "Liminal",
+    "pos": "adjective",
+    "def": "Of the threshold, the space in between.",
+    "source": "Oxford"
+  },
+  "palette": {
+    "ground": "#F5F0E6",
+    "ink": "#1A1917",
+    "muted": "#6B6660",
+    "accent": "#8C3B2E",
+    "rule": "#DED6C6"
+  },
+  "paletteDark": {
+    "ground": "#14120F",
+    "ink": "#F7F2E8",
+    "muted": "#A39C90",
+    "accent": "#D9876A",
+    "rule": "#2E2A24"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Word of the day",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ data.word }}",
+          "font": {
+            "size": 36,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
+        },
+        {
+          "type": "divider",
+          "color": "rule",
+          "frame": {
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ data.def }}",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 3
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ data.pos }} · {{ data.source }}",
+          "font": {
+            "size": 10,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

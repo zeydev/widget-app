@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "name": "Commute comparison",
+  "data": {
+    "bike": 22,
+    "train": 35,
+    "faster": 13,
+    "depart": "8:38",
+    "arrive": "9:00",
+    "trainNote": "by train, two changes"
+  },
+  "palette": {
+    "ground": "#F4F1EA",
+    "ink": "#15171B",
+    "muted": "#5C6066",
+    "accent": "#1E6B5A",
+    "line": "#DCD7CB"
+  },
+  "paletteDark": {
+    "ground": "#101312",
+    "ink": "#F3F2EC",
+    "muted": "#9AA39E",
+    "accent": "#6FD0B4",
+    "line": "#2A2E2C"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Commute",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 168
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ data.bike }}",
+                      "font": {
+                        "size": 58,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "min",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "muted",
+                      "padding": {
+                        "bottom": 12
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "by bike, door to desk",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line",
+              "padding": {
+                "horizontal": 18,
+                "vertical": 6
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 5,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ data.train }}",
+                      "font": {
+                        "size": 38,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "min",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "muted",
+                      "padding": {
+                        "bottom": 7
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.trainNote }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.faster }} min faster on the bike, leave {{ data.depart }} to arrive {{ data.arrive }}",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        }
+      ]
+    }
+  }
+}

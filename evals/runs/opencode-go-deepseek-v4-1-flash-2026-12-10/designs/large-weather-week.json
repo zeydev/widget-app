@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "name": "Reykjavik week",
+  "data": {
+    "now": 34,
+    "condition": "Snow showers",
+    "wind": "Wind 24 km/h",
+    "week": [
+      {
+        "day": "Wed",
+        "high": 34,
+        "low": 28
+      },
+      {
+        "day": "Thu",
+        "high": 33,
+        "low": 27
+      },
+      {
+        "day": "Fri",
+        "high": 31,
+        "low": 25
+      },
+      {
+        "day": "Sat",
+        "high": 30,
+        "low": 24
+      },
+      {
+        "day": "Sun",
+        "high": 32,
+        "low": 26
+      },
+      {
+        "day": "Mon",
+        "high": 35,
+        "low": 29
+      },
+      {
+        "day": "Tue",
+        "high": 36,
+        "low": 30
+      }
+    ],
+    "highs": [
+      34,
+      33,
+      31,
+      30,
+      32,
+      35,
+      36
+    ],
+    "footer": "High 36° · Low 24° · Sunrise 10:52"
+  },
+  "palette": {
+    "ground": "#E8EFF4",
+    "ink": "#0B1B24",
+    "muted": "#4A5A64",
+    "accent": "#1F6F8B",
+    "bar": "#B9D2DE",
+    "line": "#CBD9E2"
+  },
+  "paletteDark": {
+    "ground": "#0C1418",
+    "ink": "#EDF3F6",
+    "muted": "#9BAAB2",
+    "accent": "#7FC3D9",
+    "bar": "#24404E",
+    "line": "#1E2A31"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Reykjavik",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 14,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.now }}°",
+              "font": {
+                "size": 80,
+                "weight": "ultraLight"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "snowflake",
+                  "color": "accent",
+                  "fontSize": 22
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.condition }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.wind }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "This week",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "bars",
+          "values": "data.highs",
+          "color": "bar",
+          "highlightIndex": 0,
+          "gap": 8,
+          "radius": 3,
+          "frame": {
+            "height": 96,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.week",
+              "child": {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 11,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "align": "center",
+                "frame": {
+                  "maxWidth": "infinity",
+                  "alignment": "center"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "{{ data.footer }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

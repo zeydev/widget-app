@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "name": "Training week",
+  "data": {
+    "days": [
+      {
+        "d": "Mon",
+        "kind": "Run",
+        "title": "Easy run",
+        "detail": "5 km",
+        "run": true,
+        "lift": false,
+        "active": true
+      },
+      {
+        "d": "Tue",
+        "kind": "Lift",
+        "title": "Lower body",
+        "detail": "Squat 5x5",
+        "run": false,
+        "lift": true,
+        "active": true
+      },
+      {
+        "d": "Wed",
+        "kind": "Rest",
+        "title": "Rest",
+        "detail": "Walk and stretch",
+        "run": false,
+        "lift": false,
+        "active": false
+      },
+      {
+        "d": "Thu",
+        "kind": "Run",
+        "title": "Steady run",
+        "detail": "8 km",
+        "run": true,
+        "lift": false,
+        "active": true
+      },
+      {
+        "d": "Fri",
+        "kind": "Lift",
+        "title": "Upper body",
+        "detail": "Press and pull",
+        "run": false,
+        "lift": true,
+        "active": true
+      }
+    ],
+    "footer": "22 km run · 2 lifts"
+  },
+  "palette": {
+    "ground": "#F6F4EF",
+    "ink": "#14140F",
+    "muted": "#615F57",
+    "accent": "#A8432A",
+    "line": "#E1DCD1"
+  },
+  "paletteDark": {
+    "ground": "#14130F",
+    "ink": "#F4F1E8",
+    "muted": "#A5A29A",
+    "accent": "#E07A55",
+    "line": "#2B2822"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Training week",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ count(data.days, \"active\") }}",
+              "font": {
+                "size": 72,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "padding": {
+                "bottom": 10
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ plural(count(data.days, \"active\"), \"session\", \"sessions\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "{{ count(data.days, \"run\") }} runs · {{ count(data.days, \"lift\") }} lifts",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 7
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ upper(item.d) }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold"
+                },
+                "color": "muted",
+                "tracking": 0.08,
+                "uppercase": true,
+                "frame": {
+                  "width": 38,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "figure.walk",
+                "color": "accent",
+                "fontSize": 15,
+                "if": "item.kind == \"Run\""
+              },
+              {
+                "type": "symbol",
+                "name": "bolt.fill",
+                "color": "accent",
+                "fontSize": 15,
+                "if": "item.kind == \"Lift\""
+              },
+              {
+                "type": "symbol",
+                "name": "moon.fill",
+                "color": "line",
+                "fontSize": 15,
+                "if": "item.kind == \"Rest\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.title }}",
+                "font": {
+                  "size": 15,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.detail }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "{{ data.footer }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

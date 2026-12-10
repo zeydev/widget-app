@@ -1,0 +1,244 @@
+{
+  "version": 1,
+  "name": "This week",
+  "data": {
+    "events": [
+      {
+        "d": "Mon",
+        "t": "9:30",
+        "title": "Design review",
+        "place": "Studio 2"
+      },
+      {
+        "d": "Tue",
+        "t": "13:00",
+        "title": "Dentist",
+        "place": "Clifton Clinic"
+      },
+      {
+        "d": "Wed",
+        "t": "18:30",
+        "title": "Five aside",
+        "place": "North Park"
+      },
+      {
+        "d": "Thu",
+        "t": "10:00",
+        "title": "Portfolio time",
+        "place": "Library"
+      },
+      {
+        "d": "Fri",
+        "t": "17:10",
+        "title": "Train to Bath",
+        "place": "Platform 3"
+      }
+    ],
+    "freeEvenings": "Two free evenings"
+  },
+  "palette": {
+    "ground": "#FAF6EC",
+    "paper": "#F2ECDC",
+    "ink": "#2B2620",
+    "muted": "#6E6459",
+    "accent": "#A63D2F",
+    "line": "#DED6C4"
+  },
+  "paletteDark": {
+    "ground": "#1C1917",
+    "paper": "#211D1A",
+    "ink": "#F2ECE1",
+    "muted": "#A69C8E",
+    "accent": "#E0796A",
+    "line": "#2E2A26"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": {
+        "kind": "linear",
+        "angle": 160,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "paper",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(date.weekdayName) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "This week",
+          "font": {
+            "size": 30,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.events",
+          "child": {
+            "type": "vstack",
+            "spacing": 0,
+            "alignment": "leading",
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 7
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 1.5,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 11,
+                      "height": 11
+                    },
+                    "if": "index == 0"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 1.5,
+                    "stroke": "muted",
+                    "strokeWidth": 1.2,
+                    "frame": {
+                      "width": 11,
+                      "height": 11
+                    },
+                    "if": "index > 0"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.d }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "frame": {
+                      "width": 34
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.t }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "monospacedDigits": true,
+                    "frame": {
+                      "width": 44
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 1,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 15,
+                          "weight": "medium",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.place }}",
+                        "font": {
+                          "size": 11,
+                          "weight": "regular"
+                        },
+                        "color": "muted"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ data.freeEvenings }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

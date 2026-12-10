@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "name": "Finals week study plan",
+  "data": {
+    "sessionsLeft": 12,
+    "firstExam": "First exam Tue, Dec 15",
+    "subjects": [
+      {
+        "name": "Organic Chem",
+        "day": "Tue",
+        "sessions": 5,
+        "progress": 0.8
+      },
+      {
+        "name": "Linear Algebra",
+        "day": "Wed",
+        "sessions": 4,
+        "progress": 0.5
+      },
+      {
+        "name": "World History",
+        "day": "Fri",
+        "sessions": 3,
+        "progress": 0.33
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F5F1E8",
+    "ink": "#14161A",
+    "muted": "#5C6068",
+    "accent": "#2F4E8F",
+    "track": "#DCD5C4"
+  },
+  "paletteDark": {
+    "ground": "#121316",
+    "ink": "#F5F2EA",
+    "muted": "#9AA0AC",
+    "accent": "#8FA9E8",
+    "track": "#2A2C32"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Finals week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.sessionsLeft }}",
+              "font": {
+                "size": 56,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "sessions left",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.firstExam }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "top": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "frame": {
+            "width": 168
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.subjects",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "ring",
+                    "progress": "item.progress",
+                    "lineWidth": 3,
+                    "color": "accent",
+                    "track": "track",
+                    "frame": {
+                      "width": 22,
+                      "height": 22
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 1,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 13,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.day }} · {{ item.sessions }} {{ plural(item.sessions, \"session\", \"sessions\") }}",
+                        "font": {
+                          "size": 11,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

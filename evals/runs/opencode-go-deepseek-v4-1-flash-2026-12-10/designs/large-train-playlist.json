@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "name": "Long way north playlist",
+  "data": {
+    "train": "4:40 PM",
+    "total": "32 min",
+    "songs": [
+      {
+        "title": "Pink Moon",
+        "artist": "Nick Drake",
+        "time": "2:04"
+      },
+      {
+        "title": "Re: Stacks",
+        "artist": "Bon Iver",
+        "time": "6:41"
+      },
+      {
+        "title": "Clay Pigeons",
+        "artist": "Blaze Foley",
+        "time": "3:37"
+      },
+      {
+        "title": "Chicago",
+        "artist": "Sufjan Stevens",
+        "time": "6:04"
+      },
+      {
+        "title": "Motion Sickness",
+        "artist": "Phoebe Bridgers",
+        "time": "3:59"
+      },
+      {
+        "title": "Naked as We Came",
+        "artist": "Iron & Wine",
+        "time": "2:33"
+      },
+      {
+        "title": "Place to Be",
+        "artist": "Nick Drake",
+        "time": "2:44"
+      },
+      {
+        "title": "Blood Bank",
+        "artist": "Bon Iver",
+        "time": "4:45"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F4EFE6",
+    "ink": "#1A1A1C",
+    "muted": "#6A6660",
+    "accent": "#A34A24",
+    "line": "#DDD5C7"
+  },
+  "paletteDark": {
+    "ground": "#17140F",
+    "ink": "#F5EFE3",
+    "muted": "#A79E8F",
+    "accent": "#E08A5B",
+    "line": "#2E2820"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 0,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 22,
+        "leading": 22,
+        "bottom": 22,
+        "trailing": 22
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "music.note",
+              "color": "accent",
+              "fontSize": 12
+            },
+            {
+              "type": "text",
+              "value": "Train to Inverness",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.train }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 16
+        },
+        {
+          "type": "text",
+          "value": "Long way north",
+          "font": {
+            "size": 42,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "Eight songs for the ride to Inverness.",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "spacer",
+          "minLength": 14
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "foreach",
+          "items": "data.songs",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "padding": {
+              "vertical": 4
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ pad(index + 1, 2) }}",
+                "font": {
+                  "size": 10,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "frame": {
+                  "width": 16,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.title }}",
+                "font": {
+                  "size": 13,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "text",
+                "value": "· {{ item.artist }}",
+                "font": {
+                  "size": 11,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 6
+              },
+              {
+                "type": "text",
+                "value": "{{ item.time }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "frame": {
+                  "width": 40,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ data.total }} · Download before the tunnels",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

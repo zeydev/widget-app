@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "name": "Habit grid",
+  "data": {
+    "range": "Nov 27 to Dec 10",
+    "done": 40,
+    "total": 56,
+    "habits": [
+      {
+        "name": "Read",
+        "days": [
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "Walk",
+        "days": [
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "name": "Stretch",
+        "days": [
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "Write",
+        "days": [
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F7F4EC",
+    "ink": "#1A1A17",
+    "muted": "#5A5A52",
+    "accent": "#2F6B4F",
+    "track": "#DAD6C8",
+    "line": "#E5E1D6"
+  },
+  "paletteDark": {
+    "ground": "#12140F",
+    "ink": "#F4F1E8",
+    "muted": "#A9AC9F",
+    "accent": "#8FC7A3",
+    "track": "#2A2E25",
+    "line": "#2A2E25"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Last 14 days",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(dateFormat(date.now, \"EEE, MMM d\")) }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "tracking": 0.08,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.done }}",
+              "font": {
+                "size": 72,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "vstack",
+              "spacing": 0,
+              "alignment": "leading",
+              "padding": {
+                "bottom": 10
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "of {{ data.total }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "checkmarks",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.habits",
+              "child": {
+                "type": "hstack",
+                "spacing": 5,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 7
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "medium"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 100,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "foreach",
+                    "items": "item.days",
+                    "child": {
+                      "type": "zstack",
+                      "alignment": "center",
+                      "frame": {
+                        "width": 10,
+                        "height": 10
+                      },
+                      "children": [
+                        {
+                          "type": "shape",
+                          "shape": "circle",
+                          "fill": "accent",
+                          "if": "item == 1"
+                        },
+                        {
+                          "type": "shape",
+                          "shape": "circle",
+                          "fill": "track",
+                          "if": "item == 0"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "{{ data.range }} · {{ len(data.habits) }} habits",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

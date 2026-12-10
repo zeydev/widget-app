@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "name": "Reading streak",
+  "data": {
+    "title": "Reading streak",
+    "streak": 47,
+    "best": 63,
+    "since": "Oct 24"
+  },
+  "palette": {
+    "ground": "#F3EEE4",
+    "ink": "#191813",
+    "muted": "#6C675D",
+    "accent": "#B04E28",
+    "rule": "#DCD3C2"
+  },
+  "paletteDark": {
+    "ground": "#141311",
+    "ink": "#F5F1E8",
+    "muted": "#A29C90",
+    "accent": "#E88254",
+    "rule": "#2C2A26"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "flame.fill",
+              "color": "accent",
+              "fontSize": 11
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(data.title) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.streak }}",
+          "font": {
+            "size": 66,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(data.streak, \"day\", \"days\") }} in a row",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "rule"
+        },
+        {
+          "type": "text",
+          "value": "Best {{ data.best }} · since {{ data.since }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

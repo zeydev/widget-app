@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "name": "Lisbon run air",
+  "data": {
+    "place": "Lisbon",
+    "aqi": 42,
+    "aqiLabel": "Good",
+    "pollen": "Grass pollen low",
+    "window": "6 to 8 PM",
+    "note": "Helpful breeze",
+    "pollenLine": "Low"
+  },
+  "palette": {
+    "ground": "#F2F6F4",
+    "ink": "#0C1412",
+    "muted": "#4A5350",
+    "accent": "#1F7A5C",
+    "line": "#DCE6E1"
+  },
+  "paletteDark": {
+    "ground": "#0D1512",
+    "ink": "#F2F7F4",
+    "muted": "#A5B3AC",
+    "accent": "#6FD3A8",
+    "line": "#24322C"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.aqi }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "AQI",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.aqiLabel }} · {{ data.pollen }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 128
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "figure.walk",
+                  "color": "accent",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "Run window",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.window }}",
+              "font": {
+                "size": 20,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.8
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "text",
+              "value": "Pollen {{ data.pollenLine }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "ink"
+            },
+            {
+              "type": "text",
+              "value": "{{ data.note }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

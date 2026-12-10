@@ -1,0 +1,512 @@
+{
+  "version": 1,
+  "name": "Cozy winter",
+  "data": {
+    "notes": [
+      {
+        "title": "Wood stove",
+        "detail": "Lit since six"
+      },
+      {
+        "title": "Soup on the hob",
+        "detail": "Barley and leek"
+      },
+      {
+        "title": "Wool blanket",
+        "detail": "By the window"
+      }
+    ],
+    "footer": "Sunset 16:41"
+  },
+  "palette": {
+    "ground": "#F4EBDD",
+    "dusk": "#EADCC6",
+    "ink": "#2B2320",
+    "muted": "#6E5D50",
+    "accent": "#A44E2A",
+    "drift": "#DDCBB2",
+    "line": "#DBCDB8"
+  },
+  "paletteDark": {
+    "ground": "#17141C",
+    "dusk": "#211B2C",
+    "ink": "#F5EBE0",
+    "muted": "#ADA098",
+    "accent": "#F0A868",
+    "drift": "#2A2434",
+    "line": "#2E2838"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": {
+        "kind": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "dusk",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.monthName }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 78
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 56,
+                "height": 56
+              },
+              "offset": {
+                "x": 0,
+                "y": -18
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.28,
+                    0.55,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.66,
+                    1,
+                    0.58
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "drift",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 34
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Cold and clear",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": {
+        "kind": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "dusk",
+            "at": 1
+          }
+        ]
+      },
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ date.monthName }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "Long nights, warm light",
+              "font": {
+                "size": 26,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "minimumScaleFactor": 0.8
+            },
+            {
+              "type": "text",
+              "value": "Cold and clear",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "width": 120,
+            "height": 104
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 64,
+                "height": 64
+              },
+              "offset": {
+                "x": 0,
+                "y": -26
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.28,
+                    0.55,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.66,
+                    1,
+                    0.58
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "drift",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 44
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": {
+        "kind": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "dusk",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ date.monthName }}",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 96
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 72,
+                "height": 72
+              },
+              "offset": {
+                "x": 0,
+                "y": -22
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.28,
+                    0.55,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.66,
+                    1,
+                    0.58
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "drift",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 40
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Long nights, warm light",
+          "font": {
+            "size": 28,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.notes",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 3
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 5,
+                  "height": 5
+                }
+              },
+              {
+                "type": "vstack",
+                "spacing": 1,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "medium"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.detail }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ data.footer }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

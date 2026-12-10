@@ -1,0 +1,555 @@
+{
+  "version": 1,
+  "name": "The library",
+  "data": {
+    "weekPages": 142,
+    "current": {
+      "title": "The Years",
+      "author": "Virginia Woolf",
+      "page": 128,
+      "total": 246
+    },
+    "loans": [
+      {
+        "title": "Outline",
+        "due": "Dec 18"
+      },
+      {
+        "title": "The Emigrants",
+        "due": "Dec 22"
+      },
+      {
+        "title": "A Month in the Country",
+        "due": "Jan 6"
+      }
+    ],
+    "footer": "Renewals open Friday"
+  },
+  "palette": {
+    "ground": "#F4EEE2",
+    "ink": "#1E1A16",
+    "muted": "#6E6455",
+    "accent": "#8A4E2A",
+    "rule": "#DDD3BF",
+    "shelf": "#2E2620",
+    "spineA": "#6B4632",
+    "spineB": "#8C6A45",
+    "spineC": "#4A3A2C",
+    "spineD": "#A3763F"
+  },
+  "paletteDark": {
+    "ground": "#17130F",
+    "ink": "#F3EADA",
+    "muted": "#A99985",
+    "accent": "#D28F5C",
+    "rule": "#2E2822",
+    "shelf": "#463A2C",
+    "spineA": "#7A5340",
+    "spineB": "#8E7250",
+    "spineC": "#5A4A3A",
+    "spineD": "#A17E52"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "The library",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 4,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineA",
+                  "frame": {
+                    "width": 22,
+                    "height": 58
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineB",
+                  "frame": {
+                    "width": 16,
+                    "height": 70
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineC",
+                  "frame": {
+                    "width": 20,
+                    "height": 48
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineD",
+                  "frame": {
+                    "width": 14,
+                    "height": 62
+                  }
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "shelf",
+              "frame": {
+                "width": 84,
+                "height": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ data.weekPages }} pages this week",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "The library",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.current.title }}",
+              "font": {
+                "size": 26,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "minimumScaleFactor": 0.7
+            },
+            {
+              "type": "text",
+              "value": "{{ data.current.author }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Page {{ data.current.page }} of {{ data.current.total }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 150
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 4,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineA",
+                  "frame": {
+                    "width": 16,
+                    "height": 74
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineC",
+                  "frame": {
+                    "width": 11,
+                    "height": 58
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineB",
+                  "frame": {
+                    "width": 18,
+                    "height": 88
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineD",
+                  "frame": {
+                    "width": 13,
+                    "height": 66
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineA",
+                  "frame": {
+                    "width": 12,
+                    "height": 48
+                  }
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "shelf",
+              "frame": {
+                "width": 86,
+                "height": 2
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.loans) }} books out",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "The library",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(dateFormat(date.now, \"MMM d\")) }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "tracking": 0.1,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineA",
+                  "frame": {
+                    "width": 34,
+                    "height": 70
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineB",
+                  "frame": {
+                    "width": 24,
+                    "height": 56
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineC",
+                  "frame": {
+                    "width": 38,
+                    "height": 78
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineD",
+                  "frame": {
+                    "width": 28,
+                    "height": 62
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineB",
+                  "frame": {
+                    "width": 22,
+                    "height": 52
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineA",
+                  "frame": {
+                    "width": 36,
+                    "height": 74
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "spineC",
+                  "frame": {
+                    "width": 26,
+                    "height": 58
+                  }
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "shelf",
+              "frame": {
+                "width": 244,
+                "height": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.current.title }}",
+          "font": {
+            "size": 30,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "text",
+          "value": "{{ data.current.author }} · page {{ data.current.page }} of {{ data.current.total }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "divider",
+          "color": "rule"
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "On loan",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.loans",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 3
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "medium"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.due }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "monospacedDigits": true
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "{{ data.footer }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

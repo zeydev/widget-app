@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "name": "Mountain weekend packing",
+  "data": {
+    "place": "Mountains",
+    "night": "Two nights, one bag",
+    "items": [
+      {
+        "name": "Base layer",
+        "done": true
+      },
+      {
+        "name": "Fleece",
+        "done": true
+      },
+      {
+        "name": "Rain shell",
+        "done": false
+      },
+      {
+        "name": "Beanie",
+        "done": false
+      },
+      {
+        "name": "Gloves",
+        "done": false
+      },
+      {
+        "name": "Headlamp",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F4F0E8",
+    "ink": "#1F1D1A",
+    "muted": "#6B665E",
+    "accent": "#A04A27",
+    "line": "#DED7CA",
+    "track": "#DED7CA"
+  },
+  "paletteDark": {
+    "ground": "#14120F",
+    "ink": "#F4F0E8",
+    "muted": "#A9A398",
+    "accent": "#E0925F",
+    "line": "#2A2620",
+    "track": "#2A2620"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Weekend · mountains",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.items) }}",
+                  "font": {
+                    "size": 56,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "items",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.night }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 168
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 13,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 13,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "name": "Pushup goal",
+  "data": {
+    "label": "Pushups",
+    "goal": 40,
+    "done": 28
+  },
+  "palette": {
+    "ground": "#F6F1E9",
+    "ink": "#1B1A18",
+    "muted": "#6E685E",
+    "accent": "#B4471F",
+    "track": "#E2D9C9"
+  },
+  "paletteDark": {
+    "ground": "#14130F",
+    "ink": "#F5EEE2",
+    "muted": "#A39B8C",
+    "accent": "#E8794A",
+    "track": "#2E2A22"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.label) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(date.weekdayName) }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.done / data.goal",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 96,
+                "height": 96
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 0,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.done }}",
+                  "font": {
+                    "size": 38,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center"
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.goal }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.goal - data.done }} to go",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

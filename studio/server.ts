@@ -1,0 +1,528 @@
+// Sill studio server. Node only.
+//
+// Serves the studio page, transpiles the language modules for the browser,
+// and streams generation events as server-sent events. Run with:
+//
+//   npm run studio
+//
+// Browser code cannot run TypeScript, so the language modules are served with
+// stripTypeScriptTypes from node:module. Import paths already end in .ts, so
+// the same source runs in Node, Deno, and the browser without a build step.
+
+import { createServer } from "node:http";
+import type { IncomingMessage, Server as HttpServer, ServerResponse } from "node:http";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
+import { dirname, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { generateWidget } from "../ai/generate.ts";
+import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
+import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
+import type { CheckResult } from "../lang/checker.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(here, "..");
+const DEFAULT_PORT = 5178;
+const HOST = "127.0.0.1";
+const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_PROMPT = 2000;
+const MAX_MODEL = 200;
+
+const SIZE_ORDER: Size[] = ["small", "medium", "large"];
+
+// Browser modules the studio may load. Everything here is pure logic and runs
+// without Node built-ins.
+const MODULE_FILES = new Set([
+  "lang/render.ts",
+  "lang/expr.ts",
+  "lang/context.ts",
+  "lang/symbols.ts",
+  "lang/checker.ts",
+  "lang/limits.ts",
+  "lang/types.ts",
+  "ai/partial-json.ts",
+]);
+
+// Static files the studio may serve. server.ts itself stays off the wire.
+const STATIC_FILES = new Set([
+  "studio/index.html",
+  "studio/app.js",
+  "studio/styles.css",
+]);
+
+type CachedModule = { mtimeMs: number; code: string };
+
+export type StudioOptions = {
+  // A fixed provider. Tests pass this so no opencode process starts.
+  provider?: Provider;
+  // A factory used instead of the opencode CLI. Called once per request.
+  createProvider?: (model: string) => Provider | Promise<Provider>;
+  root?: string;
+  outDir?: string;
+  defaultModel?: string;
+};
+
+export type StudioHandle = {
+  url: string;
+  port: number;
+};
+
+export type StudioServer = {
+  server: HttpServer;
+  listen: (port?: number) => Promise<StudioHandle>;
+  close: () => Promise<void>;
+};
+
+type ParsedRequest = {
+  mode: Mode;
+  prompt: string;
+  sizes: Size[];
+  current?: unknown;
+  model: string;
+};
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function isObject(value: unknown): value is { [key: string]: unknown } {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function contentType(path: string): string {
+  if (path.endsWith(".html")) return "text/html; charset=utf-8";
+  if (path.endsWith(".js") || path.endsWith(".ts")) return "text/javascript; charset=utf-8";
+  if (path.endsWith(".css")) return "text/css; charset=utf-8";
+  if (path.endsWith(".json")) return "application/json; charset=utf-8";
+  if (path.endsWith(".svg")) return "image/svg+xml";
+  return "application/octet-stream";
+}
+
+function safeHeader(res: ServerResponse, type: string): void {
+  res.setHeader("Content-Type", type);
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+}
+
+function sendText(res: ServerResponse, status: number, body: string, type = "text/plain; charset=utf-8"): void {
+  if (res.writableEnded || res.destroyed) return;
+  res.writeHead(status, {
+    "Content-Type": type,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.end(body);
+}
+
+function sendJson(res: ServerResponse, status: number, value: unknown): void {
+  sendText(res, status, JSON.stringify(value), "application/json; charset=utf-8");
+}
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > MAX_BODY_BYTES) throw new Error("The request body is too large.");
+    chunks.push(buffer);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+// Maps a URL path to a repository-relative file, or null when the path is
+// outside the studio, lang, and ai folders or tries to climb out of them.
+function resolvePath(root: string, urlPath: string): { rel: string; absolute: string } | null {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  if (decoded.includes("\0")) return null;
+  const clean = decoded.replace(/\\/g, "/").replace(/^\/+/, "");
+  const segments = clean.split("/");
+  if (segments.some((segment) => segment === ".." || segment === ".")) return null;
+  const rel = segments.filter((segment) => segment.length > 0).join("/");
+  if (rel.length === 0) return null;
+  if (!(rel.startsWith("lang/") || rel.startsWith("ai/") || rel.startsWith("studio/"))) return null;
+  const absolute = resolve(root, rel);
+  if (absolute !== root && !absolute.startsWith(root + sep)) return null;
+  return { rel, absolute };
+}
+
+function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
+  if (!isObject(body)) throw new Error("The request body must be a JSON object.");
+  const mode = body["mode"];
+  if (mode !== "create" && mode !== "edit") throw new Error('mode must be "create" or "edit".');
+
+  const rawPrompt = body["prompt"];
+  if (typeof rawPrompt !== "string" || rawPrompt.trim().length === 0) {
+    throw new Error("The prompt is empty.");
+  }
+  const prompt = rawPrompt.trim();
+  if (prompt.length > MAX_PROMPT) throw new Error(`The prompt is longer than ${MAX_PROMPT} characters.`);
+
+  const rawSizes = body["sizes"];
+  if (!Array.isArray(rawSizes) || rawSizes.length === 0) {
+    throw new Error("Pick at least one size.");
+  }
+  const picked = new Set<Size>();
+  for (const raw of rawSizes) {
+    if (raw !== "small" && raw !== "medium" && raw !== "large") {
+      throw new Error(`Unknown size "${String(raw)}".`);
+    }
+    picked.add(raw);
+  }
+  const sizes = SIZE_ORDER.filter((size) => picked.has(size));
+
+  const rawModel = body["model"];
+  let model = defaultModel;
+  if (rawModel !== undefined) {
+    if (typeof rawModel !== "string" || rawModel.trim().length === 0) {
+      throw new Error("The model must be a non-empty string.");
+    }
+    model = rawModel.trim();
+    if (model.length > MAX_MODEL) throw new Error(`The model name is longer than ${MAX_MODEL} characters.`);
+  }
+
+  if (mode === "edit") {
+    const current = body["current"];
+    if (!isObject(current)) throw new Error("An edit request needs the current design.");
+    return { mode, prompt, sizes, current, model };
+  }
+  return { mode, prompt, sizes, model };
+}
+
+function timestampName(date: Date): string {
+  return date.toISOString().replace(/[:.]/g, "-");
+}
+
+type SessionRecord = {
+  createdAt: string;
+  prompt: string;
+  mode: Mode;
+  model: string;
+  sizes: Size[];
+  attempts: number;
+  ok: boolean;
+  design: unknown;
+  check: CheckResult | undefined;
+  error: string | undefined;
+  timings: { firstDeltaMs: number | null; totalMs: number };
+};
+
+export function createStudioServer(options: StudioOptions = {}): StudioServer {
+  const root = options.root ?? ROOT;
+  const outDir = options.outDir ?? resolve(root, "out", "studio");
+  const defaultModel = options.defaultModel ?? process.env["SILL_MODEL"] ?? DEFAULT_MODEL;
+  const fixedProvider = options.provider;
+  const moduleCache = new Map<string, CachedModule>();
+  const providers = new Map<string, Provider>();
+
+  let busy = false;
+  let closed = false;
+  let active: AbortController | null = null;
+
+  async function providerFor(model: string): Promise<Provider> {
+    if (fixedProvider !== undefined) return fixedProvider;
+    if (options.createProvider !== undefined) return options.createProvider(model);
+    const existing = providers.get(model);
+    if (existing !== undefined) return existing;
+    const created = createOpencodeCliProvider({ model });
+    providers.set(model, created);
+    return created;
+  }
+
+  async function loadModule(rel: string): Promise<string> {
+    const absolute = resolve(root, rel);
+    const info = await stat(absolute);
+    const cached = moduleCache.get(rel);
+    if (cached !== undefined && cached.mtimeMs === info.mtimeMs) return cached.code;
+    const source = await readFile(absolute, "utf8");
+    let code: string;
+    try {
+      code = stripTypeScriptTypes(source, { mode: "strip" });
+    } catch (error) {
+      throw new Error(`Could not transpile ${rel}: ${messageOf(error)}`);
+    }
+    moduleCache.set(rel, { mtimeMs: info.mtimeMs, code });
+    return code;
+  }
+
+  async function serveFile(res: ServerResponse, rel: string): Promise<void> {
+    if (rel.endsWith(".ts")) {
+      if (!MODULE_FILES.has(rel)) {
+        sendJson(res, 404, { error: `No module at ${rel}.` });
+        return;
+      }
+      const code = await loadModule(rel);
+      safeHeader(res, contentType(rel));
+      res.writeHead(200);
+      res.end(code);
+      return;
+    }
+    if (!STATIC_FILES.has(rel)) {
+      sendJson(res, 404, { error: `No file at ${rel}.` });
+      return;
+    }
+    const body = await readFile(resolve(root, rel), "utf8");
+    safeHeader(res, contentType(rel));
+    res.writeHead(200);
+    res.end(body);
+  }
+
+  async function examples(): Promise<unknown[]> {
+    const raw = await readFile(resolve(root, "lang", "examples", "index.json"), "utf8");
+    const index: unknown = JSON.parse(raw);
+    if (!Array.isArray(index)) return [];
+    const out: unknown[] = [];
+    for (const entry of index) {
+      if (!isObject(entry)) continue;
+      const file = entry["file"];
+      if (typeof file !== "string" || !/^[A-Za-z0-9._-]+\.json$/.test(file) || file.includes("..")) continue;
+      const designRaw = await readFile(resolve(root, "lang", "examples", file), "utf8");
+      out.push({ ...entry, design: JSON.parse(designRaw) as unknown });
+    }
+    return out;
+  }
+
+  function sendEvent(res: ServerResponse, event: GenerateEvent): void {
+    if (res.writableEnded || res.destroyed) return;
+    res.write(`data: ${JSON.stringify(event)}\n\n`);
+  }
+
+  async function saveSession(record: SessionRecord): Promise<string> {
+    await mkdir(outDir, { recursive: true });
+    const path = resolve(outDir, `${timestampName(new Date(record.createdAt))}.json`);
+    await writeFile(path, JSON.stringify(record, null, 2) + "\n", "utf8");
+    return path;
+  }
+
+  async function handleGenerate(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    let parsed: ParsedRequest;
+    try {
+      const raw = await readBody(req);
+      const body: unknown = raw.length === 0 ? undefined : JSON.parse(raw);
+      parsed = parseRequest(body, defaultModel);
+    } catch (error) {
+      sendJson(res, 400, { error: messageOf(error) });
+      return;
+    }
+
+    // Check and set before any await, so two requests cannot both pass.
+    if (busy) {
+      sendJson(res, 409, {
+        error: "A generation is already running. Wait for it to finish, then send again.",
+      });
+      return;
+    }
+    busy = true;
+
+    const controller = new AbortController();
+    active = controller;
+    const startedAt = new Date();
+    const startedMs = Date.now();
+    let firstDeltaMs: number | null = null;
+    let lastCheck: CheckResult | undefined;
+    let settled = false;
+
+    res.on("close", () => {
+      if (!settled) controller.abort();
+    });
+    res.on("error", () => {
+      if (!settled) controller.abort();
+    });
+
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+      "X-Content-Type-Options": "nosniff",
+    });
+    res.write(": sill studio stream\n\n");
+    res.socket?.setNoDelay(true);
+
+    let result: Awaited<ReturnType<typeof generateWidget>> | undefined;
+    try {
+      const provider = await providerFor(parsed.model);
+      result = await generateWidget({
+        provider,
+        mode: parsed.mode,
+        prompt: parsed.prompt,
+        sizes: parsed.sizes,
+        current: parsed.current,
+        signal: controller.signal,
+        now: startedAt,
+        onEvent: (event) => {
+          if (event.type === "delta" && firstDeltaMs === null) {
+            firstDeltaMs = Date.now() - startedMs;
+          }
+          if (event.type === "checked") lastCheck = event.result;
+          sendEvent(res, event);
+        },
+      });
+    } catch (error) {
+      const message = messageOf(error);
+      sendEvent(res, { type: "error", message });
+      result = { design: undefined, attempts: 0, ok: false, error: message };
+    } finally {
+      settled = true;
+      active = null;
+      busy = false;
+    }
+
+    if (controller.signal.aborted || closed || result === undefined) {
+      if (!res.writableEnded) res.end();
+      return;
+    }
+
+    const record: SessionRecord = {
+      createdAt: startedAt.toISOString(),
+      prompt: parsed.prompt,
+      mode: parsed.mode,
+      model: parsed.model,
+      sizes: parsed.sizes,
+      attempts: result.attempts,
+      ok: result.ok,
+      design: result.design ?? null,
+      check: lastCheck ?? result.check,
+      error: result.error,
+      timings: { firstDeltaMs, totalMs: Date.now() - startedMs },
+    };
+    try {
+      const path = await saveSession(record);
+      console.log(`saved ${path}`);
+    } catch (error) {
+      console.error(`could not save the session: ${messageOf(error)}`);
+    }
+    if (!res.writableEnded) res.end();
+  }
+
+  async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const url = new URL(req.url ?? "/", `http://${HOST}`);
+    const pathname = url.pathname;
+
+    if (req.method === "GET") {
+      if (pathname === "/" || pathname === "/index.html") {
+        await serveFile(res, "studio/index.html");
+        return;
+      }
+      if (pathname === "/favicon.ico") {
+        res.writeHead(204, { "Cache-Control": "no-store" });
+        res.end();
+        return;
+      }
+      if (pathname === "/api/config") {
+        sendJson(res, 200, { model: defaultModel, sizes: SIZE_ORDER });
+        return;
+      }
+      if (pathname === "/api/examples") {
+        try {
+          const list = await examples();
+          sendJson(res, 200, list);
+        } catch (error) {
+          sendJson(res, 500, { error: messageOf(error) });
+        }
+        return;
+      }
+      const target = resolvePath(root, pathname);
+      if (target === null) {
+        sendJson(res, 404, { error: "Not found." });
+        return;
+      }
+      try {
+        await serveFile(res, target.rel);
+      } catch (error) {
+        if ((error as { code?: string }).code === "ENOENT") {
+          sendJson(res, 404, { error: "Not found." });
+          return;
+        }
+        throw error;
+      }
+      return;
+    }
+
+    if (pathname === "/api/generate") {
+      if (req.method !== "POST") {
+        sendJson(res, 405, { error: "Use POST for /api/generate." });
+        return;
+      }
+      await handleGenerate(req, res);
+      return;
+    }
+
+    sendJson(res, 404, { error: "Not found." });
+  }
+
+  const server = createServer((req, res) => {
+    void handle(req, res).catch((error) => {
+      console.error(messageOf(error));
+      if (!res.headersSent) sendJson(res, 500, { error: messageOf(error) });
+      else if (!res.writableEnded) res.end();
+    });
+  });
+
+  function listen(port = DEFAULT_PORT): Promise<StudioHandle> {
+    return new Promise((resolveListen, reject) => {
+      const onError = (error: Error): void => reject(error);
+      server.once("error", onError);
+      server.listen(port, HOST, () => {
+        server.removeListener("error", onError);
+        const address = server.address();
+        if (address === null || typeof address === "string") {
+          reject(new Error("The studio server did not bind to a port."));
+          return;
+        }
+        resolveListen({ port: address.port, url: `http://${HOST}:${address.port}` });
+      });
+    });
+  }
+
+  async function close(): Promise<void> {
+    closed = true;
+    active?.abort();
+    await new Promise<void>((resolveClose) => {
+      server.close(() => resolveClose());
+      server.closeAllConnections();
+    });
+    const disposals: Promise<void>[] = [];
+    for (const provider of providers.values()) {
+      const dispose = (provider as { dispose?: () => Promise<void> }).dispose;
+      if (typeof dispose === "function") disposals.push(dispose.call(provider));
+    }
+    await Promise.all(disposals);
+  }
+
+  return { server, listen, close };
+}
+
+const invoked = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (invoked) {
+  const studio = createStudioServer();
+  const port = Number(process.env["SILL_STUDIO_PORT"] ?? DEFAULT_PORT);
+  if (!Number.isFinite(port) || port <= 0) {
+    console.error("SILL_STUDIO_PORT must be a positive number.");
+    process.exitCode = 1;
+  } else {
+    try {
+      const handle = await studio.listen(port);
+      console.log(`Sill studio at ${handle.url}`);
+      console.log("One generation at a time. Press Ctrl+C to stop.");
+      let stopping = false;
+      const stop = (): void => {
+        if (stopping) return;
+        stopping = true;
+        void studio.close().then(() => {
+          process.exit(0);
+        });
+      };
+      process.on("SIGINT", stop);
+      process.on("SIGTERM", stop);
+    } catch (error) {
+      console.error(`Could not start the studio on ${HOST}:${port}: ${messageOf(error)}`);
+      process.exitCode = 1;
+    }
+  }
+}

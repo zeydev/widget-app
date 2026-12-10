@@ -28,13 +28,19 @@ packages:
   SharedStore: { path: Packages/SharedStore }
   AppConfigKit: { path: Packages/AppConfigKit }
   ShellKit: { path: Packages/ShellKit }
+  WidgetCore: { path: Packages/WidgetCore }
 targets:
   App:
     type: application
     platform: iOS
     sources:
       - path: App
-        excludes: ["*.md", "*.xcconfig", "*.plist", "*.entitlements"]
+        excludes: ["*.md", "*.xcconfig", "*.plist", "*.entitlements", "Examples"]
+      # A folder reference keeps the example designs in one directory inside the
+      # bundle, where ExampleLibrary looks first.
+      - path: App/Examples
+        type: folder
+        buildPhase: resources
     entitlements:
       path: App/App.entitlements
     info:
@@ -76,6 +82,7 @@ targets:
       - package: SharedStore
       - package: AppConfigKit
       - package: ShellKit
+      - package: WidgetCore
       - target: WidgetExtension
     scheme:
       # Wires Store.storekit into the App scheme's run action, so a fresh
@@ -104,4 +111,5 @@ targets:
         APPLICATION_EXTENSION_API_ONLY: YES
     dependencies:
       - package: SharedStore
+      - package: WidgetCore
 

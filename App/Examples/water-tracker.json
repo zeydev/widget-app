@@ -1,0 +1,436 @@
+{
+  "version": 1,
+  "name": "Water at the desk",
+  "data": {
+    "glassesMl": 250,
+    "goalMl": 2000,
+    "glasses": [
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E3F0F7",
+    "ink": "#0A0A0B",
+    "accent": "#1C64D9",
+    "muted": "#4B5A66",
+    "line": "#C9DCEA",
+    "track": "#C9DCEA"
+  },
+  "paletteDark": {
+    "ground": "#0E1E2E",
+    "ink": "#EAF4FF",
+    "accent": "#6FB1FF",
+    "muted": "#9AB4C8",
+    "line": "#22384E",
+    "track": "#22384E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Water",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.glasses, \"done\") }} of {{ len(data.glasses) }}",
+          "font": {
+            "size": 34,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "monospacedDigits": true
+        },
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.glasses",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 16,
+                  "height": 16
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "frame": {
+                      "width": 14,
+                      "height": 14
+                    },
+                    "fill": "accent",
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "frame": {
+                      "width": 14,
+                      "height": 14
+                    },
+                    "stroke": "muted",
+                    "strokeWidth": 1,
+                    "if": "!item.done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.glasses, \"done\") * data.glassesMl }} ml so far",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Water",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.glasses, \"done\") }} of {{ len(data.glasses) }} glasses",
+              "font": {
+                "size": 24,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "frame": {
+                "width": 160
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ format(data.goalMl - count(data.glasses, \"done\") * data.glassesMl, \"#,##0\") }} ml to go",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 2,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.glasses",
+                  "child": {
+                    "type": "zstack",
+                    "alignment": "center",
+                    "frame": {
+                      "width": 17,
+                      "height": 17
+                    },
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "frame": {
+                          "width": 15,
+                          "height": 15
+                        },
+                        "fill": "accent",
+                        "if": "item.done"
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "frame": {
+                          "width": 15,
+                          "height": 15
+                        },
+                        "stroke": "muted",
+                        "strokeWidth": 1,
+                        "if": "!item.done"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.glassesMl }} ml a glass · {{ format(data.goalMl, \"#,##0\") }} ml goal",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Water",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ format(data.goalMl, \"#,##0\") }} ml goal",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.glasses, \"done\") }} of {{ len(data.glasses) }}",
+          "font": {
+            "size": 52,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "glasses today",
+          "font": {
+            "size": 14,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.glasses",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 24,
+                  "height": 24
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "frame": {
+                      "width": 21,
+                      "height": 21
+                    },
+                    "fill": "accent",
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "frame": {
+                      "width": 21,
+                      "height": 21
+                    },
+                    "stroke": "muted",
+                    "strokeWidth": 1,
+                    "if": "!item.done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Drunk",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "width": 70
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ format(count(data.glasses, \"done\") * data.glassesMl, \"#,##0\") }} ml",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "To go",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "width": 70
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ format(data.goalMl - count(data.glasses, \"done\") * data.glassesMl, \"#,##0\") }} ml",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.glasses, \"done\") == len(data.glasses) ? \"Goal reached\" : \"Next glass is 250 ml\" }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "accent",
+          "if": "count(data.glasses, \"done\") < len(data.glasses)"
+        }
+      ]
+    }
+  }
+}

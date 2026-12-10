@@ -148,12 +148,16 @@ public struct DesignStore: Sendable {
     }
 
     public func removePreviews(id: String) {
-        let prefix = "\(Self.component(id))-"
+        let target = Self.component(id)
         let files = (try? FileManager.default.contentsOfDirectory(
             at: previewsDirectory, includingPropertiesForKeys: nil
         )) ?? []
-        for file in files where file.lastPathComponent.hasPrefix(prefix) {
-            try? FileManager.default.removeItem(at: file)
+        for file in files where file.pathExtension == "png" {
+            let stem = file.deletingPathExtension().lastPathComponent
+            guard let dash = stem.lastIndex(of: "-") else { continue }
+            if String(stem[..<dash]) == target {
+                try? FileManager.default.removeItem(at: file)
+            }
         }
     }
 

@@ -97,7 +97,7 @@ jobs:
   app:
     name: App
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - name: Generate project
@@ -118,6 +118,218 @@ jobs:
           test -d "$APP/PlugIns/WidgetExtension.appex"
           plutil -extract NSExtension.NSExtensionPointIdentifier raw \
             "$APP/PlugIns/WidgetExtension.appex/Info.plist" | grep -q '^com.apple.widgetkit-extension$'
+      - name: Select simulator
+        id: sim
+        run: |
+          SIM=$(python3 - <<'PY'
+          import json, re, subprocess, sys, time
+          # CoreSimulator can stall on a cold runner. Retry before giving up,
+          # then pick the most recent available iPhone: newest iOS runtime
+          # first, then the highest iPhone model number.
+          out = None
+          for attempt in range(1, 4):
+              try:
+                  out = subprocess.run(
+                      ["xcrun", "simctl", "list", "devices", "available", "-j"],
+                      capture_output=True, text=True, timeout=60, check=True
+                  ).stdout
+                  break
+              except Exception as error:
+                  print(f"simctl attempt {attempt} failed: {error}", file=sys.stderr)
+                  if attempt == 3:
+                      sys.exit(1)
+                  time.sleep(10)
+          devices = json.loads(out)["devices"]
+          candidates = []
+          for runtime, items in devices.items():
+              if "iOS" not in runtime:
+                  continue
+              match = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              version = tuple(map(int, match.groups())) if match else (0, 0)
+              for device in items:
+                  name = device.get("name", "")
+                  if not name.startswith("iPhone") or not device.get("isAvailable", True):
+                      continue
+                  model = re.search(r"iPhone (\d+)", name)
+                  model_number = int(model.group(1)) if model else 0
+                  candidates.append((version, model_number, name, device["udid"]))
+          if not candidates:
+              sys.exit("no available iPhone simulator found")
+          candidates.sort()
+          print(candidates[-1][3])
+          PY
+          )
+          echo "Selected simulator: $SIM"
+          echo "id=$SIM" >> "$GITHUB_OUTPUT"
+          echo "SIM_ID=$SIM" >> "$GITHUB_ENV"
+      - name: UI tests
+        run: |
+          xcrun simctl bootstatus "$SIM_ID" -b
+          mkdir -p build
+          rm -rf build/TestResults.xcresult
+          status=0
+          xcodebuild test \
+            -project Sill.xcodeproj \
+            -scheme App \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -destination-timeout 120 \
+            -derivedDataPath build \
+            -resultBundlePath build/TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            -skipPackagePluginValidation \
+            -skipMacroValidation > uitest.log 2>&1 || status=$?
+          grep -E "error:|Test Case|Test Suite|Executed|\*\* TEST" uitest.log || true
+          exit "$status"
+      - name: Dark preview screenshot
+        env:
+          TEST_RUNNER_SILL_SCREENSHOT_VARIANT: dark
+        run: |
+          xcrun simctl bootstatus "$SIM_ID" -b
+          xcrun simctl ui "$SIM_ID" appearance dark
+          xcrun simctl ui "$SIM_ID" content_size large
+          rm -rf build/DarkResults.xcresult
+          status=0
+          xcodebuild test \
+            -project Sill.xcodeproj \
+            -scheme App \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -destination-timeout 120 \
+            -derivedDataPath build \
+            -resultBundlePath build/DarkResults.xcresult \
+            -only-testing:SillUITests/SillScreenshotTests/testPreviewScreenshotDark \
+            CODE_SIGNING_ALLOWED=NO \
+            -skipPackagePluginValidation \
+            -skipMacroValidation > uitest-dark.log 2>&1 || status=$?
+          grep -E "error:|Test Case|Test Suite|Executed|\*\* TEST" uitest-dark.log || true
+          xcrun simctl ui "$SIM_ID" appearance light || true
+          exit "$status"
+      - name: Accessibility preview screenshot
+        env:
+          TEST_RUNNER_SILL_SCREENSHOT_VARIANT: accessibility
+        run: |
+          xcrun simctl bootstatus "$SIM_ID" -b
+          xcrun simctl ui "$SIM_ID" appearance light
+          xcrun simctl ui "$SIM_ID" content_size accessibility-extra-extra-extra-large
+          rm -rf build/AccessibilityResults.xcresult
+          status=0
+          xcodebuild test \
+            -project Sill.xcodeproj \
+            -scheme App \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -destination-timeout 120 \
+            -derivedDataPath build \
+            -resultBundlePath build/AccessibilityResults.xcresult \
+            -only-testing:SillUITests/SillScreenshotTests/testPreviewScreenshotAccessibility \
+            CODE_SIGNING_ALLOWED=NO \
+            -skipPackagePluginValidation \
+            -skipMacroValidation > uitest-accessibility.log 2>&1 || status=$?
+          grep -E "error:|Test Case|Test Suite|Executed|\*\* TEST" uitest-accessibility.log || true
+          xcrun simctl ui "$SIM_ID" content_size large || true
+          exit "$status"
+      - name: Export screenshot attachments
+        if: always()
+        run: |
+          mkdir -p build/Screenshots
+          python3 - <<'PY'
+          import json, shutil, subprocess, sys
+          from pathlib import Path
+
+          # xcresulttool export attachments writes files with opaque names
+          # plus a manifest.json. Each entry carries exportedFileName and
+          # suggestedHumanReadableName, which starts with the XCTAttachment
+          # name set in the test. Copy the match to a stable <name>.png.
+          def load_attachments(manifest):
+              data = json.loads(manifest.read_text(encoding="utf-8"))
+              blocks = data if isinstance(data, list) else [data]
+              found = []
+              for block in blocks:
+                  if isinstance(block, dict):
+                      found.extend(
+                          a for a in block.get("attachments", []) if isinstance(a, dict)
+                      )
+              return found
+
+          jobs = [
+              (
+                  Path("build/TestResults.xcresult"),
+                  Path("build/Attachments"),
+                  [("widget-preview", True), ("generation-loading", False)],
+              ),
+              (
+                  Path("build/DarkResults.xcresult"),
+                  Path("build/Attachments-dark"),
+                  [("widget-preview-dark", False)],
+              ),
+              (
+                  Path("build/AccessibilityResults.xcresult"),
+                  Path("build/Attachments-accessibility"),
+                  [("widget-preview-accessibility", False)],
+              ),
+          ]
+          missing = []
+          for bundle, out_dir, wanted_list in jobs:
+              if not bundle.exists():
+                  print(f"Skipping {bundle}: not present")
+                  continue
+              out_dir.mkdir(parents=True, exist_ok=True)
+              subprocess.run(
+                  [
+                      "xcrun", "xcresulttool", "export", "attachments",
+                      "--path", str(bundle), "--output-path", str(out_dir),
+                  ],
+                  check=False,
+              )
+              manifest = out_dir / "manifest.json"
+              if not manifest.exists():
+                  print(f"Warning: no manifest.json in {out_dir}", file=sys.stderr)
+                  continue
+              candidates = load_attachments(manifest)
+              for wanted, required in wanted_list:
+                  copied = False
+                  for attachment in candidates:
+                      suggested = attachment.get("suggestedHumanReadableName") or ""
+                      exported = attachment.get("exportedFileName") or ""
+                      if wanted not in suggested or not exported:
+                          continue
+                      source = out_dir / exported
+                      if not source.exists():
+                          continue
+                      destination = Path("build/Screenshots") / f"{wanted}.png"
+                      shutil.copy2(source, destination)
+                      print(f"{destination} <- {source} ({suggested})")
+                      copied = True
+                      break
+                  if not copied:
+                      print(f"No attachment named {wanted} in {bundle}")
+                      if required:
+                          missing.append(wanted)
+          if missing:
+              print(
+                  f"Missing required screenshot attachments: {', '.join(missing)}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          PY
+      - name: Upload UI test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sill-ui-test-results
+          path: |
+            build/TestResults.xcresult
+            build/DarkResults.xcresult
+            build/AccessibilityResults.xcresult
+            build/Attachments/manifest.json
+            build/Attachments-dark/manifest.json
+            build/Attachments-accessibility/manifest.json
+            build/Screenshots/widget-preview.png
+            build/Screenshots/widget-preview-dark.png
+            build/Screenshots/widget-preview-accessibility.png
+            build/Screenshots/generation-loading.png
+            uitest.log
+            uitest-dark.log
+            uitest-accessibility.log
+          if-no-files-found: ignore
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v7

@@ -1,0 +1,1300 @@
+import Foundation
+
+// Models for the Sill widget language. See docs/widget-language.md.
+// Decoding rejects unknown fields and unknown node types at every level.
+
+func corruptedError<K: CodingKey>(
+    _ container: KeyedDecodingContainer<K>, _ message: String
+) -> DecodingError {
+    .dataCorruptedError(in: container, debugDescription: message)
+}
+
+func rejectUnknownKeys<K: CodingKey>(
+    _ container: KeyedDecodingContainer<K>, allowed: Set<String>, context: String
+) throws {
+    for key in container.allKeys where !allowed.contains(key.stringValue) {
+        throw corruptedError(container, "Unknown field '\(key.stringValue)' in \(context).")
+    }
+}
+
+// MARK: - JSON value
+
+public enum JSONValue: Codable, Sendable, Equatable {
+    case null
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+    case array([JSONValue])
+    case object([String: JSONValue])
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .string(value)
+        } else if let value = try? container.decode([JSONValue].self) {
+            self = .array(value)
+        } else if let value = try? container.decode([String: JSONValue].self) {
+            self = .object(value)
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: container, debugDescription: "Unsupported JSON value."
+            )
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .null:
+            try container.encodeNil()
+        case let .bool(value):
+            try container.encode(value)
+        case let .number(value):
+            try container.encode(value)
+        case let .string(value):
+            try container.encode(value)
+        case let .array(value):
+            try container.encode(value)
+        case let .object(value):
+            try container.encode(value)
+        }
+    }
+}
+
+// MARK: - Sizes
+
+public enum WidgetSize: String, Codable, Sendable, Equatable, CaseIterable {
+    case small
+    case medium
+    case large
+
+    public var referenceWidth: Double {
+        switch self {
+        case .small: 170
+        case .medium, .large: 364
+        }
+    }
+
+    public var referenceHeight: Double {
+        switch self {
+        case .small, .medium: 170
+        case .large: 382
+        }
+    }
+}
+
+// MARK: - Alignments and small enums
+
+public enum HorizontalAlign: String, Codable, Sendable, Equatable, CaseIterable {
+    case leading, center, trailing
+}
+
+public enum VerticalAlign: String, Codable, Sendable, Equatable, CaseIterable {
+    case top, center, bottom
+}
+
+public enum WidgetAlignment: String, Codable, Sendable, Equatable, CaseIterable {
+    case leading, center, trailing, top, bottom
+    case topLeading, topTrailing, bottomLeading, bottomTrailing
+}
+
+public enum ContentMode: String, Codable, Sendable, Equatable, CaseIterable {
+    case fit, fill
+}
+
+public enum ShapeKind: String, Codable, Sendable, Equatable, CaseIterable {
+    case rect, roundedRect, capsule, circle
+}
+
+public enum FontWeight: String, Codable, Sendable, Equatable, CaseIterable {
+    case ultraLight, thin, light, regular, medium, semibold, bold, heavy, black
+}
+
+public enum FontDesign: String, Codable, Sendable, Equatable, CaseIterable {
+    case `default`, rounded, serif, monospaced
+}
+
+/// A frame max dimension: a number or the string "infinity".
+public enum DimensionLimit: Codable, Sendable, Equatable {
+    case number(Double)
+    case infinity
+
+    public var value: Double {
+        switch self {
+        case let .number(value): value
+        case .infinity: .infinity
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            guard value == "infinity" else {
+                throw DecodingError.dataCorruptedError(
+                    in: container,
+                    debugDescription: "Expected a number or \"infinity\", got '\(value)'."
+                )
+            }
+            self = .infinity
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: container, debugDescription: "Expected a number or \"infinity\"."
+            )
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case let .number(value): try container.encode(value)
+        case .infinity: try container.encode("infinity")
+        }
+    }
+}
+
+/// Bars highlightIndex: a literal number or an expression string.
+public enum HighlightIndex: Codable, Sendable, Equatable {
+    case number(Double)
+    case expression(String)
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .expression(value)
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: container, debugDescription: "Expected a number or an expression string."
+            )
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case let .number(value): try container.encode(value)
+        case let .expression(value): try container.encode(value)
+        }
+    }
+}
+
+// MARK: - Gradients and fills
+
+public struct UnitPoint: Codable, Sendable, Equatable {
+    public var x: Double
+    public var y: Double
+
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+
+    enum CodingKeys: String, CodingKey { case x, y }
+}
+
+extension UnitPoint {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(container, allowed: ["x", "y"], context: "unit point")
+        x = try container.decode(Double.self, forKey: .x)
+        y = try container.decode(Double.self, forKey: .y)
+    }
+}
+
+public struct GradientStop: Codable, Sendable, Equatable {
+    public var color: String
+    public var at: Double?
+
+    public init(color: String, at: Double? = nil) {
+        self.color = color
+        self.at = at
+    }
+
+    enum CodingKeys: String, CodingKey { case color, at }
+}
+
+extension GradientStop {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(container, allowed: ["color", "at"], context: "gradient stop")
+        color = try container.decode(String.self, forKey: .color)
+        at = try container.decodeIfPresent(Double.self, forKey: .at)
+    }
+}
+
+public enum GradientFill: Codable, Sendable, Equatable {
+    case linear(stops: [GradientStop], angle: Double?)
+    case radial(stops: [GradientStop], center: UnitPoint?, radius: Double?)
+
+    enum CodingKeys: String, CodingKey {
+        case kind, stops, angle, center, radius
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let kind = try container.decode(String.self, forKey: .kind)
+        switch kind {
+        case "linear":
+            try rejectUnknownKeys(
+                container, allowed: ["kind", "stops", "angle"], context: "linear gradient"
+            )
+            self = .linear(
+                stops: try container.decode([GradientStop].self, forKey: .stops),
+                angle: try container.decodeIfPresent(Double.self, forKey: .angle)
+            )
+        case "radial":
+            try rejectUnknownKeys(
+                container, allowed: ["kind", "stops", "center", "radius"],
+                context: "radial gradient"
+            )
+            self = .radial(
+                stops: try container.decode([GradientStop].self, forKey: .stops),
+                center: try container.decodeIfPresent(UnitPoint.self, forKey: .center),
+                radius: try container.decodeIfPresent(Double.self, forKey: .radius)
+            )
+        default:
+            throw corruptedError(container, "Unknown gradient kind '\(kind)'.")
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case let .linear(stops, angle):
+            try container.encode("linear", forKey: .kind)
+            try container.encode(stops, forKey: .stops)
+            try container.encodeIfPresent(angle, forKey: .angle)
+        case let .radial(stops, center, radius):
+            try container.encode("radial", forKey: .kind)
+            try container.encode(stops, forKey: .stops)
+            try container.encodeIfPresent(center, forKey: .center)
+            try container.encodeIfPresent(radius, forKey: .radius)
+        }
+    }
+}
+
+/// A color string or a gradient object.
+public enum Fill: Codable, Sendable, Equatable {
+    case color(String)
+    case gradient(GradientFill)
+
+    enum CodingKeys: String, CodingKey { case kind }
+
+    public init(from decoder: Decoder) throws {
+        if let container = try? decoder.container(keyedBy: CodingKeys.self),
+           container.contains(.kind) {
+            self = .gradient(try GradientFill(from: decoder))
+            return
+        }
+        let container = try decoder.singleValueContainer()
+        self = .color(try container.decode(String.self))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        switch self {
+        case let .color(value):
+            var container = encoder.singleValueContainer()
+            try container.encode(value)
+        case let .gradient(value):
+            try value.encode(to: encoder)
+        }
+    }
+}
+
+// MARK: - Padding, frame, offset
+
+public struct PaddingEdges: Codable, Sendable, Equatable {
+    public var top: Double?
+    public var leading: Double?
+    public var bottom: Double?
+    public var trailing: Double?
+    public var horizontal: Double?
+    public var vertical: Double?
+
+    public init(
+        top: Double? = nil, leading: Double? = nil, bottom: Double? = nil,
+        trailing: Double? = nil, horizontal: Double? = nil, vertical: Double? = nil
+    ) {
+        self.top = top
+        self.leading = leading
+        self.bottom = bottom
+        self.trailing = trailing
+        self.horizontal = horizontal
+        self.vertical = vertical
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case top, leading, bottom, trailing, horizontal, vertical
+    }
+}
+
+extension PaddingEdges {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(
+            container,
+            allowed: ["top", "leading", "bottom", "trailing", "horizontal", "vertical"],
+            context: "padding"
+        )
+        top = try container.decodeIfPresent(Double.self, forKey: .top)
+        leading = try container.decodeIfPresent(Double.self, forKey: .leading)
+        bottom = try container.decodeIfPresent(Double.self, forKey: .bottom)
+        trailing = try container.decodeIfPresent(Double.self, forKey: .trailing)
+        horizontal = try container.decodeIfPresent(Double.self, forKey: .horizontal)
+        vertical = try container.decodeIfPresent(Double.self, forKey: .vertical)
+    }
+}
+
+public enum PaddingValue: Codable, Sendable, Equatable {
+    case all(Double)
+    case edges(PaddingEdges)
+
+    enum CodingKeys: String, CodingKey {
+        case top, leading, bottom, trailing, horizontal, vertical
+    }
+
+    public init(from decoder: Decoder) throws {
+        if let container = try? decoder.container(keyedBy: CodingKeys.self) {
+            try rejectUnknownKeys(
+                container,
+                allowed: ["top", "leading", "bottom", "trailing", "horizontal", "vertical"],
+                context: "padding"
+            )
+            self = .edges(PaddingEdges(
+                top: try container.decodeIfPresent(Double.self, forKey: .top),
+                leading: try container.decodeIfPresent(Double.self, forKey: .leading),
+                bottom: try container.decodeIfPresent(Double.self, forKey: .bottom),
+                trailing: try container.decodeIfPresent(Double.self, forKey: .trailing),
+                horizontal: try container.decodeIfPresent(Double.self, forKey: .horizontal),
+                vertical: try container.decodeIfPresent(Double.self, forKey: .vertical)
+            ))
+            return
+        }
+        let container = try decoder.singleValueContainer()
+        self = .all(try container.decode(Double.self))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        switch self {
+        case let .all(value):
+            var container = encoder.singleValueContainer()
+            try container.encode(value)
+        case let .edges(value):
+            try value.encode(to: encoder)
+        }
+    }
+}
+
+public struct FrameValue: Codable, Sendable, Equatable {
+    public var width: Double?
+    public var height: Double?
+    public var minWidth: Double?
+    public var maxWidth: DimensionLimit?
+    public var minHeight: Double?
+    public var maxHeight: DimensionLimit?
+    public var alignment: WidgetAlignment?
+
+    public init(
+        width: Double? = nil, height: Double? = nil, minWidth: Double? = nil,
+        maxWidth: DimensionLimit? = nil, minHeight: Double? = nil,
+        maxHeight: DimensionLimit? = nil, alignment: WidgetAlignment? = nil
+    ) {
+        self.width = width
+        self.height = height
+        self.minWidth = minWidth
+        self.maxWidth = maxWidth
+        self.minHeight = minHeight
+        self.maxHeight = maxHeight
+        self.alignment = alignment
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case width, height, minWidth, maxWidth, minHeight, maxHeight, alignment
+    }
+}
+
+extension FrameValue {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(
+            container,
+            allowed: ["width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "alignment"],
+            context: "frame"
+        )
+        width = try container.decodeIfPresent(Double.self, forKey: .width)
+        height = try container.decodeIfPresent(Double.self, forKey: .height)
+        minWidth = try container.decodeIfPresent(Double.self, forKey: .minWidth)
+        maxWidth = try container.decodeIfPresent(DimensionLimit.self, forKey: .maxWidth)
+        minHeight = try container.decodeIfPresent(Double.self, forKey: .minHeight)
+        maxHeight = try container.decodeIfPresent(DimensionLimit.self, forKey: .maxHeight)
+        alignment = try container.decodeIfPresent(WidgetAlignment.self, forKey: .alignment)
+    }
+}
+
+public struct OffsetValue: Codable, Sendable, Equatable {
+    public var x: Double?
+    public var y: Double?
+
+    public init(x: Double? = nil, y: Double? = nil) {
+        self.x = x
+        self.y = y
+    }
+
+    enum CodingKeys: String, CodingKey { case x, y }
+}
+
+extension OffsetValue {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(container, allowed: ["x", "y"], context: "offset")
+        x = try container.decodeIfPresent(Double.self, forKey: .x)
+        y = try container.decodeIfPresent(Double.self, forKey: .y)
+    }
+}
+
+// MARK: - Font
+
+public struct FontValue: Codable, Sendable, Equatable {
+    public var size: Double
+    public var weight: FontWeight?
+    public var design: FontDesign?
+
+    public init(size: Double, weight: FontWeight? = nil, design: FontDesign? = nil) {
+        self.size = size
+        self.weight = weight
+        self.design = design
+    }
+
+    enum CodingKeys: String, CodingKey { case size, weight, design }
+}
+
+extension FontValue {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(
+            container, allowed: ["size", "weight", "design"], context: "font"
+        )
+        size = try container.decode(Double.self, forKey: .size)
+        weight = try container.decodeIfPresent(FontWeight.self, forKey: .weight)
+        design = try container.decodeIfPresent(FontDesign.self, forKey: .design)
+    }
+}
+
+// MARK: - Path commands
+
+public enum PathCommand: Codable, Sendable, Equatable {
+    case move([Double])
+    case line([Double])
+    case quad([Double])
+    case curve([Double])
+    case close
+
+    enum CodingKeys: String, CodingKey {
+        case move, line, quad, curve, close
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        guard container.allKeys.count == 1, let key = container.allKeys.first else {
+            throw corruptedError(container, "A path command must have exactly one key.")
+        }
+        switch key {
+        case .move:
+            let values = try container.decode([Double].self, forKey: .move)
+            guard values.count == 2 else {
+                throw corruptedError(container, "Path move needs 2 numbers, got \(values.count).")
+            }
+            self = .move(values)
+        case .line:
+            let values = try container.decode([Double].self, forKey: .line)
+            guard values.count == 2 else {
+                throw corruptedError(container, "Path line needs 2 numbers, got \(values.count).")
+            }
+            self = .line(values)
+        case .quad:
+            let values = try container.decode([Double].self, forKey: .quad)
+            guard values.count == 4 else {
+                throw corruptedError(container, "Path quad needs 4 numbers, got \(values.count).")
+            }
+            self = .quad(values)
+        case .curve:
+            let values = try container.decode([Double].self, forKey: .curve)
+            guard values.count == 6 else {
+                throw corruptedError(container, "Path curve needs 6 numbers, got \(values.count).")
+            }
+            self = .curve(values)
+        case .close:
+            guard try container.decode(Bool.self, forKey: .close) else {
+                throw corruptedError(container, "Path close must be true.")
+            }
+            self = .close
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case let .move(values): try container.encode(values, forKey: .move)
+        case let .line(values): try container.encode(values, forKey: .line)
+        case let .quad(values): try container.encode(values, forKey: .quad)
+        case let .curve(values): try container.encode(values, forKey: .curve)
+        case .close: try container.encode(true, forKey: .close)
+        }
+    }
+}
+
+// MARK: - Bindings
+
+public struct CountdownBinding: Codable, Sendable, Equatable {
+    public var target: String
+
+    public init(target: String) {
+        self.target = target
+    }
+
+    enum CodingKeys: String, CodingKey { case target }
+}
+
+extension CountdownBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(container, allowed: ["target"], context: "countdown binding")
+        target = try container.decode(String.self, forKey: .target)
+    }
+}
+
+public struct Bindings: Codable, Sendable, Equatable {
+    public var countdown: CountdownBinding?
+
+    public init(countdown: CountdownBinding? = nil) {
+        self.countdown = countdown
+    }
+
+    enum CodingKeys: String, CodingKey { case countdown }
+}
+
+extension Bindings {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(container, allowed: ["countdown"], context: "bindings")
+        countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
+    }
+}
+
+// MARK: - Modifiers
+
+public struct Modifiers: Sendable, Equatable {
+    public var padding: PaddingValue?
+    public var frame: FrameValue?
+    public var offset: OffsetValue?
+    public var rotation: Double?
+    public var opacity: Double?
+    public var blur: Double?
+    public var cornerRadius: Double?
+    public var clip: Bool?
+    public var background: Fill?
+    public var overlay: Node?
+    /// The `if` expression. Named ifExpr because `if` is a keyword.
+    public var ifExpr: String?
+
+    public init(
+        padding: PaddingValue? = nil,
+        frame: FrameValue? = nil,
+        offset: OffsetValue? = nil,
+        rotation: Double? = nil,
+        opacity: Double? = nil,
+        blur: Double? = nil,
+        cornerRadius: Double? = nil,
+        clip: Bool? = nil,
+        background: Fill? = nil,
+        overlay: Node? = nil,
+        ifExpr: String? = nil
+    ) {
+        self.padding = padding
+        self.frame = frame
+        self.offset = offset
+        self.rotation = rotation
+        self.opacity = opacity
+        self.blur = blur
+        self.cornerRadius = cornerRadius
+        self.clip = clip
+        self.background = background
+        self.overlay = overlay
+        self.ifExpr = ifExpr
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case padding, frame, offset, rotation, opacity, blur, cornerRadius, clip
+        case background, overlay
+        case ifExpr = "if"
+    }
+
+    static let allowedKeys: Set<String> = [
+        "padding", "frame", "offset", "rotation", "opacity", "blur", "cornerRadius",
+        "clip", "background", "overlay", "if",
+    ]
+
+    /// Decode the modifier subset out of a node container keyed by NodeKeys.
+    static func decode(from container: KeyedDecodingContainer<NodeKeys>) throws -> Modifiers {
+        Modifiers(
+            padding: try container.decodeIfPresent(PaddingValue.self, forKey: .padding),
+            frame: try container.decodeIfPresent(FrameValue.self, forKey: .frame),
+            offset: try container.decodeIfPresent(OffsetValue.self, forKey: .offset),
+            rotation: try container.decodeIfPresent(Double.self, forKey: .rotation),
+            opacity: try container.decodeIfPresent(Double.self, forKey: .opacity),
+            blur: try container.decodeIfPresent(Double.self, forKey: .blur),
+            cornerRadius: try container.decodeIfPresent(Double.self, forKey: .cornerRadius),
+            clip: try container.decodeIfPresent(Bool.self, forKey: .clip),
+            background: try container.decodeIfPresent(Fill.self, forKey: .background),
+            overlay: try container.decodeIfPresent(Node.self, forKey: .overlay),
+            ifExpr: try container.decodeIfPresent(String.self, forKey: .ifExpr)
+        )
+    }
+
+    /// Encode the modifier subset into a node container keyed by NodeKeys.
+    func encode(into container: inout KeyedEncodingContainer<NodeKeys>) throws {
+        try container.encodeIfPresent(padding, forKey: .padding)
+        try container.encodeIfPresent(frame, forKey: .frame)
+        try container.encodeIfPresent(offset, forKey: .offset)
+        try container.encodeIfPresent(rotation, forKey: .rotation)
+        try container.encodeIfPresent(opacity, forKey: .opacity)
+        try container.encodeIfPresent(blur, forKey: .blur)
+        try container.encodeIfPresent(cornerRadius, forKey: .cornerRadius)
+        try container.encodeIfPresent(clip, forKey: .clip)
+        try container.encodeIfPresent(background, forKey: .background)
+        try container.encodeIfPresent(overlay, forKey: .overlay)
+        try container.encodeIfPresent(ifExpr, forKey: .ifExpr)
+    }
+}
+
+extension Modifiers: Codable {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(container, allowed: Self.allowedKeys, context: "modifiers")
+        padding = try container.decodeIfPresent(PaddingValue.self, forKey: .padding)
+        frame = try container.decodeIfPresent(FrameValue.self, forKey: .frame)
+        offset = try container.decodeIfPresent(OffsetValue.self, forKey: .offset)
+        rotation = try container.decodeIfPresent(Double.self, forKey: .rotation)
+        opacity = try container.decodeIfPresent(Double.self, forKey: .opacity)
+        blur = try container.decodeIfPresent(Double.self, forKey: .blur)
+        cornerRadius = try container.decodeIfPresent(Double.self, forKey: .cornerRadius)
+        clip = try container.decodeIfPresent(Bool.self, forKey: .clip)
+        background = try container.decodeIfPresent(Fill.self, forKey: .background)
+        overlay = try container.decodeIfPresent(Node.self, forKey: .overlay)
+        ifExpr = try container.decodeIfPresent(String.self, forKey: .ifExpr)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(padding, forKey: .padding)
+        try container.encodeIfPresent(frame, forKey: .frame)
+        try container.encodeIfPresent(offset, forKey: .offset)
+        try container.encodeIfPresent(rotation, forKey: .rotation)
+        try container.encodeIfPresent(opacity, forKey: .opacity)
+        try container.encodeIfPresent(blur, forKey: .blur)
+        try container.encodeIfPresent(cornerRadius, forKey: .cornerRadius)
+        try container.encodeIfPresent(clip, forKey: .clip)
+        try container.encodeIfPresent(background, forKey: .background)
+        try container.encodeIfPresent(overlay, forKey: .overlay)
+        try container.encodeIfPresent(ifExpr, forKey: .ifExpr)
+    }
+}
+
+// MARK: - Node field structs
+
+public struct VStackFields: Codable, Sendable, Equatable {
+    public var spacing: Double?
+    public var alignment: HorizontalAlign?
+    public var children: [Node]
+
+    public init(spacing: Double? = nil, alignment: HorizontalAlign? = nil, children: [Node]) {
+        self.spacing = spacing
+        self.alignment = alignment
+        self.children = children
+    }
+}
+
+public struct HStackFields: Codable, Sendable, Equatable {
+    public var spacing: Double?
+    public var alignment: VerticalAlign?
+    public var children: [Node]
+
+    public init(spacing: Double? = nil, alignment: VerticalAlign? = nil, children: [Node]) {
+        self.spacing = spacing
+        self.alignment = alignment
+        self.children = children
+    }
+}
+
+public struct ZStackFields: Codable, Sendable, Equatable {
+    public var alignment: WidgetAlignment?
+    public var children: [Node]
+
+    public init(alignment: WidgetAlignment? = nil, children: [Node]) {
+        self.alignment = alignment
+        self.children = children
+    }
+}
+
+public struct ForeachFields: Codable, Sendable, Equatable {
+    public var items: String
+    public var child: Node
+
+    public init(items: String, child: Node) {
+        self.items = items
+        self.child = child
+    }
+}
+
+public struct TextFields: Codable, Sendable, Equatable {
+    public var value: String
+    public var font: FontValue
+    public var color: String?
+    public var tracking: Double?
+    public var lineLimit: Int?
+    public var align: HorizontalAlign?
+    public var uppercase: Bool?
+    public var minimumScaleFactor: Double?
+    public var monospacedDigits: Bool?
+
+    public init(
+        value: String, font: FontValue, color: String? = nil, tracking: Double? = nil,
+        lineLimit: Int? = nil, align: HorizontalAlign? = nil, uppercase: Bool? = nil,
+        minimumScaleFactor: Double? = nil, monospacedDigits: Bool? = nil
+    ) {
+        self.value = value
+        self.font = font
+        self.color = color
+        self.tracking = tracking
+        self.lineLimit = lineLimit
+        self.align = align
+        self.uppercase = uppercase
+        self.minimumScaleFactor = minimumScaleFactor
+        self.monospacedDigits = monospacedDigits
+    }
+}
+
+public struct ImageFields: Codable, Sendable, Equatable {
+    public var asset: String?
+    public var ref: String?
+    public var contentMode: ContentMode?
+
+    public init(asset: String? = nil, ref: String? = nil, contentMode: ContentMode? = nil) {
+        self.asset = asset
+        self.ref = ref
+        self.contentMode = contentMode
+    }
+}
+
+public struct SymbolFields: Codable, Sendable, Equatable {
+    public var name: String
+    public var color: String?
+    public var fontSize: Double?
+
+    public init(name: String, color: String? = nil, fontSize: Double? = nil) {
+        self.name = name
+        self.color = color
+        self.fontSize = fontSize
+    }
+}
+
+public struct ShapeFields: Codable, Sendable, Equatable {
+    public var shape: ShapeKind
+    public var fill: Fill?
+    public var stroke: String?
+    public var strokeWidth: Double?
+    public var radius: Double?
+
+    public init(
+        shape: ShapeKind, fill: Fill? = nil, stroke: String? = nil,
+        strokeWidth: Double? = nil, radius: Double? = nil
+    ) {
+        self.shape = shape
+        self.fill = fill
+        self.stroke = stroke
+        self.strokeWidth = strokeWidth
+        self.radius = radius
+    }
+}
+
+public struct PathFields: Codable, Sendable, Equatable {
+    public var commands: [PathCommand]
+    public var fill: Fill?
+    public var stroke: String?
+    public var strokeWidth: Double?
+
+    public init(
+        commands: [PathCommand], fill: Fill? = nil, stroke: String? = nil,
+        strokeWidth: Double? = nil
+    ) {
+        self.commands = commands
+        self.fill = fill
+        self.stroke = stroke
+        self.strokeWidth = strokeWidth
+    }
+}
+
+public struct GradientNodeFields: Codable, Sendable, Equatable {
+    public var gradient: GradientFill
+
+    public init(gradient: GradientFill) {
+        self.gradient = gradient
+    }
+}
+
+public struct SpacerFields: Codable, Sendable, Equatable {
+    public var minLength: Double?
+
+    public init(minLength: Double? = nil) {
+        self.minLength = minLength
+    }
+}
+
+public struct RingFields: Codable, Sendable, Equatable {
+    public var progress: String
+    public var lineWidth: Double?
+    public var color: String?
+    public var track: String?
+
+    public init(
+        progress: String, lineWidth: Double? = nil, color: String? = nil, track: String? = nil
+    ) {
+        self.progress = progress
+        self.lineWidth = lineWidth
+        self.color = color
+        self.track = track
+    }
+}
+
+public struct BarsFields: Codable, Sendable, Equatable {
+    public var values: String
+    public var color: String?
+    public var highlightIndex: HighlightIndex?
+    public var gap: Double?
+    public var radius: Double?
+
+    public init(
+        values: String, color: String? = nil, highlightIndex: HighlightIndex? = nil,
+        gap: Double? = nil, radius: Double? = nil
+    ) {
+        self.values = values
+        self.color = color
+        self.highlightIndex = highlightIndex
+        self.gap = gap
+        self.radius = radius
+    }
+}
+
+public struct DividerFields: Codable, Sendable, Equatable {
+    public var color: String?
+
+    public init(color: String? = nil) {
+        self.color = color
+    }
+}
+
+// MARK: - Node
+
+enum NodeKeys: String, CodingKey {
+    case type
+    case spacing, alignment, children
+    case items, child
+    case value, font, color, tracking, lineLimit, align, uppercase
+    case minimumScaleFactor, monospacedDigits
+    case asset, ref, contentMode
+    case name, fontSize
+    case shape, fill, stroke, strokeWidth, radius
+    case commands
+    case gradient
+    case minLength
+    case progress, lineWidth, track
+    case values, highlightIndex, gap
+    case padding, frame, offset, rotation, opacity, blur, cornerRadius, clip
+    case background, overlay
+    case ifExpr = "if"
+}
+
+public indirect enum Node: Sendable, Equatable {
+    case vstack(VStackFields, Modifiers)
+    case hstack(HStackFields, Modifiers)
+    case zstack(ZStackFields, Modifiers)
+    case foreach(ForeachFields, Modifiers)
+    case text(TextFields, Modifiers)
+    case image(ImageFields, Modifiers)
+    case symbol(SymbolFields, Modifiers)
+    case shape(ShapeFields, Modifiers)
+    case path(PathFields, Modifiers)
+    case gradient(GradientNodeFields, Modifiers)
+    case spacer(SpacerFields, Modifiers)
+    case ring(RingFields, Modifiers)
+    case bars(BarsFields, Modifiers)
+    case divider(DividerFields, Modifiers)
+
+    public var modifiers: Modifiers {
+        switch self {
+        case let .vstack(_, m), let .hstack(_, m), let .zstack(_, m), let .foreach(_, m),
+             let .text(_, m), let .image(_, m), let .symbol(_, m), let .shape(_, m),
+             let .path(_, m), let .gradient(_, m), let .spacer(_, m), let .ring(_, m),
+             let .bars(_, m), let .divider(_, m):
+            m
+        }
+    }
+
+    public var typeName: String {
+        switch self {
+        case .vstack: "vstack"
+        case .hstack: "hstack"
+        case .zstack: "zstack"
+        case .foreach: "foreach"
+        case .text: "text"
+        case .image: "image"
+        case .symbol: "symbol"
+        case .shape: "shape"
+        case .path: "path"
+        case .gradient: "gradient"
+        case .spacer: "spacer"
+        case .ring: "ring"
+        case .bars: "bars"
+        case .divider: "divider"
+        }
+    }
+}
+
+extension Node: Codable {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: NodeKeys.self)
+        let type = try container.decode(String.self, forKey: .type)
+        let common = Modifiers.allowedKeys
+        func allowed(_ extra: Set<String>) -> Set<String> {
+            common.union(extra).union(["type"])
+        }
+        switch type {
+        case "vstack":
+            try rejectUnknownKeys(
+                container, allowed: allowed(["spacing", "alignment", "children"]), context: "vstack node"
+            )
+            self = .vstack(VStackFields(
+                spacing: try container.decodeIfPresent(Double.self, forKey: .spacing),
+                alignment: try container.decodeIfPresent(HorizontalAlign.self, forKey: .alignment),
+                children: try container.decode([Node].self, forKey: .children)
+            ), try Modifiers.decode(from: container))
+        case "hstack":
+            try rejectUnknownKeys(
+                container, allowed: allowed(["spacing", "alignment", "children"]), context: "hstack node"
+            )
+            self = .hstack(HStackFields(
+                spacing: try container.decodeIfPresent(Double.self, forKey: .spacing),
+                alignment: try container.decodeIfPresent(VerticalAlign.self, forKey: .alignment),
+                children: try container.decode([Node].self, forKey: .children)
+            ), try Modifiers.decode(from: container))
+        case "zstack":
+            try rejectUnknownKeys(
+                container, allowed: allowed(["alignment", "children"]), context: "zstack node"
+            )
+            self = .zstack(ZStackFields(
+                alignment: try container.decodeIfPresent(WidgetAlignment.self, forKey: .alignment),
+                children: try container.decode([Node].self, forKey: .children)
+            ), try Modifiers.decode(from: container))
+        case "foreach":
+            try rejectUnknownKeys(
+                container, allowed: allowed(["items", "child"]), context: "foreach node"
+            )
+            self = .foreach(ForeachFields(
+                items: try container.decode(String.self, forKey: .items),
+                child: try container.decode(Node.self, forKey: .child)
+            ), try Modifiers.decode(from: container))
+        case "text":
+            try rejectUnknownKeys(
+                container,
+                allowed: allowed([
+                    "value", "font", "color", "tracking", "lineLimit", "align",
+                    "uppercase", "minimumScaleFactor", "monospacedDigits",
+                ]),
+                context: "text node"
+            )
+            self = .text(TextFields(
+                value: try container.decode(String.self, forKey: .value),
+                font: try container.decode(FontValue.self, forKey: .font),
+                color: try container.decodeIfPresent(String.self, forKey: .color),
+                tracking: try container.decodeIfPresent(Double.self, forKey: .tracking),
+                lineLimit: try container.decodeIfPresent(Int.self, forKey: .lineLimit),
+                align: try container.decodeIfPresent(HorizontalAlign.self, forKey: .align),
+                uppercase: try container.decodeIfPresent(Bool.self, forKey: .uppercase),
+                minimumScaleFactor: try container.decodeIfPresent(Double.self, forKey: .minimumScaleFactor),
+                monospacedDigits: try container.decodeIfPresent(Bool.self, forKey: .monospacedDigits)
+            ), try Modifiers.decode(from: container))
+        case "image":
+            try rejectUnknownKeys(
+                container, allowed: allowed(["asset", "ref", "contentMode"]), context: "image node"
+            )
+            let fields = ImageFields(
+                asset: try container.decodeIfPresent(String.self, forKey: .asset),
+                ref: try container.decodeIfPresent(String.self, forKey: .ref),
+                contentMode: try container.decodeIfPresent(ContentMode.self, forKey: .contentMode)
+            )
+            guard (fields.asset == nil) != (fields.ref == nil) else {
+                throw corruptedError(
+                    container, "Image node needs exactly one of 'asset' and 'ref'."
+                )
+            }
+            self = .image(fields, try Modifiers.decode(from: container))
+        case "symbol":
+            try rejectUnknownKeys(
+                container, allowed: allowed(["name", "color", "fontSize"]), context: "symbol node"
+            )
+            self = .symbol(SymbolFields(
+                name: try container.decode(String.self, forKey: .name),
+                color: try container.decodeIfPresent(String.self, forKey: .color),
+                fontSize: try container.decodeIfPresent(Double.self, forKey: .fontSize)
+            ), try Modifiers.decode(from: container))
+        case "shape":
+            try rejectUnknownKeys(
+                container,
+                allowed: allowed(["shape", "fill", "stroke", "strokeWidth", "radius"]),
+                context: "shape node"
+            )
+            self = .shape(ShapeFields(
+                shape: try container.decode(ShapeKind.self, forKey: .shape),
+                fill: try container.decodeIfPresent(Fill.self, forKey: .fill),
+                stroke: try container.decodeIfPresent(String.self, forKey: .stroke),
+                strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth),
+                radius: try container.decodeIfPresent(Double.self, forKey: .radius)
+            ), try Modifiers.decode(from: container))
+        case "path":
+            try rejectUnknownKeys(
+                container,
+                allowed: allowed(["commands", "fill", "stroke", "strokeWidth"]),
+                context: "path node"
+            )
+            self = .path(PathFields(
+                commands: try container.decode([PathCommand].self, forKey: .commands),
+                fill: try container.decodeIfPresent(Fill.self, forKey: .fill),
+                stroke: try container.decodeIfPresent(String.self, forKey: .stroke),
+                strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth)
+            ), try Modifiers.decode(from: container))
+        case "gradient":
+            try rejectUnknownKeys(
+                container, allowed: allowed(["gradient"]), context: "gradient node"
+            )
+            self = .gradient(GradientNodeFields(
+                gradient: try container.decode(GradientFill.self, forKey: .gradient)
+            ), try Modifiers.decode(from: container))
+        case "spacer":
+            try rejectUnknownKeys(
+                container, allowed: allowed(["minLength"]), context: "spacer node"
+            )
+            self = .spacer(SpacerFields(
+                minLength: try container.decodeIfPresent(Double.self, forKey: .minLength)
+            ), try Modifiers.decode(from: container))
+        case "ring":
+            try rejectUnknownKeys(
+                container,
+                allowed: allowed(["progress", "lineWidth", "color", "track"]),
+                context: "ring node"
+            )
+            self = .ring(RingFields(
+                progress: try container.decode(String.self, forKey: .progress),
+                lineWidth: try container.decodeIfPresent(Double.self, forKey: .lineWidth),
+                color: try container.decodeIfPresent(String.self, forKey: .color),
+                track: try container.decodeIfPresent(String.self, forKey: .track)
+            ), try Modifiers.decode(from: container))
+        case "bars":
+            try rejectUnknownKeys(
+                container,
+                allowed: allowed(["values", "color", "highlightIndex", "gap", "radius"]),
+                context: "bars node"
+            )
+            self = .bars(BarsFields(
+                values: try container.decode(String.self, forKey: .values),
+                color: try container.decodeIfPresent(String.self, forKey: .color),
+                highlightIndex: try container.decodeIfPresent(HighlightIndex.self, forKey: .highlightIndex),
+                gap: try container.decodeIfPresent(Double.self, forKey: .gap),
+                radius: try container.decodeIfPresent(Double.self, forKey: .radius)
+            ), try Modifiers.decode(from: container))
+        case "divider":
+            try rejectUnknownKeys(
+                container, allowed: allowed(["color"]), context: "divider node"
+            )
+            self = .divider(DividerFields(
+                color: try container.decodeIfPresent(String.self, forKey: .color)
+            ), try Modifiers.decode(from: container))
+        default:
+            throw corruptedError(container, "Unknown node type '\(type)'.")
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: NodeKeys.self)
+        try container.encode(typeName, forKey: .type)
+        switch self {
+        case let .vstack(f, m):
+            try container.encodeIfPresent(f.spacing, forKey: .spacing)
+            try container.encodeIfPresent(f.alignment, forKey: .alignment)
+            try container.encode(f.children, forKey: .children)
+            try m.encode(into: &container)
+        case let .hstack(f, m):
+            try container.encodeIfPresent(f.spacing, forKey: .spacing)
+            try container.encodeIfPresent(f.alignment, forKey: .alignment)
+            try container.encode(f.children, forKey: .children)
+            try m.encode(into: &container)
+        case let .zstack(f, m):
+            try container.encodeIfPresent(f.alignment, forKey: .alignment)
+            try container.encode(f.children, forKey: .children)
+            try m.encode(into: &container)
+        case let .foreach(f, m):
+            try container.encode(f.items, forKey: .items)
+            try container.encode(f.child, forKey: .child)
+            try m.encode(into: &container)
+        case let .text(f, m):
+            try container.encode(f.value, forKey: .value)
+            try container.encode(f.font, forKey: .font)
+            try container.encodeIfPresent(f.color, forKey: .color)
+            try container.encodeIfPresent(f.tracking, forKey: .tracking)
+            try container.encodeIfPresent(f.lineLimit, forKey: .lineLimit)
+            try container.encodeIfPresent(f.align, forKey: .align)
+            try container.encodeIfPresent(f.uppercase, forKey: .uppercase)
+            try container.encodeIfPresent(f.minimumScaleFactor, forKey: .minimumScaleFactor)
+            try container.encodeIfPresent(f.monospacedDigits, forKey: .monospacedDigits)
+            try m.encode(into: &container)
+        case let .image(f, m):
+            try container.encodeIfPresent(f.asset, forKey: .asset)
+            try container.encodeIfPresent(f.ref, forKey: .ref)
+            try container.encodeIfPresent(f.contentMode, forKey: .contentMode)
+            try m.encode(into: &container)
+        case let .symbol(f, m):
+            try container.encode(f.name, forKey: .name)
+            try container.encodeIfPresent(f.color, forKey: .color)
+            try container.encodeIfPresent(f.fontSize, forKey: .fontSize)
+            try m.encode(into: &container)
+        case let .shape(f, m):
+            try container.encode(f.shape, forKey: .shape)
+            try container.encodeIfPresent(f.fill, forKey: .fill)
+            try container.encodeIfPresent(f.stroke, forKey: .stroke)
+            try container.encodeIfPresent(f.strokeWidth, forKey: .strokeWidth)
+            try container.encodeIfPresent(f.radius, forKey: .radius)
+            try m.encode(into: &container)
+        case let .path(f, m):
+            try container.encode(f.commands, forKey: .commands)
+            try container.encodeIfPresent(f.fill, forKey: .fill)
+            try container.encodeIfPresent(f.stroke, forKey: .stroke)
+            try container.encodeIfPresent(f.strokeWidth, forKey: .strokeWidth)
+            try m.encode(into: &container)
+        case let .gradient(f, m):
+            try container.encode(f.gradient, forKey: .gradient)
+            try m.encode(into: &container)
+        case let .spacer(f, m):
+            try container.encodeIfPresent(f.minLength, forKey: .minLength)
+            try m.encode(into: &container)
+        case let .ring(f, m):
+            try container.encode(f.progress, forKey: .progress)
+            try container.encodeIfPresent(f.lineWidth, forKey: .lineWidth)
+            try container.encodeIfPresent(f.color, forKey: .color)
+            try container.encodeIfPresent(f.track, forKey: .track)
+            try m.encode(into: &container)
+        case let .bars(f, m):
+            try container.encode(f.values, forKey: .values)
+            try container.encodeIfPresent(f.color, forKey: .color)
+            try container.encodeIfPresent(f.highlightIndex, forKey: .highlightIndex)
+            try container.encodeIfPresent(f.gap, forKey: .gap)
+            try container.encodeIfPresent(f.radius, forKey: .radius)
+            try m.encode(into: &container)
+        case let .divider(f, m):
+            try container.encodeIfPresent(f.color, forKey: .color)
+            try m.encode(into: &container)
+        }
+    }
+}
+
+// MARK: - Widget design
+
+public struct WidgetDesign: Codable, Sendable, Equatable {
+    public var version: Int
+    public var name: String
+    public var data: JSONValue?
+    public var bindings: Bindings?
+    public var palette: [String: String]?
+    public var paletteDark: [String: String]?
+    public var layouts: [WidgetSize: Node]
+
+    public init(
+        version: Int = 1,
+        name: String,
+        data: JSONValue? = nil,
+        bindings: Bindings? = nil,
+        palette: [String: String]? = nil,
+        paletteDark: [String: String]? = nil,
+        layouts: [WidgetSize: Node]
+    ) {
+        self.version = version
+        self.name = name
+        self.data = data
+        self.bindings = bindings
+        self.palette = palette
+        self.paletteDark = paletteDark
+        self.layouts = layouts
+    }
+
+    public func layout(for size: WidgetSize) -> Node? {
+        layouts[size]
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case version, name, data, bindings, palette, paletteDark, layouts
+    }
+
+    static let allowedKeys: Set<String> = [
+        "version", "name", "data", "bindings", "palette", "paletteDark", "layouts",
+    ]
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(container, allowed: Self.allowedKeys, context: "widget design")
+        version = try container.decode(Int.self, forKey: .version)
+        guard version == 1 else {
+            throw corruptedError(
+                container, "Unsupported widget design version \(version), expected 1."
+            )
+        }
+        name = try container.decode(String.self, forKey: .name)
+        data = try container.decodeIfPresent(JSONValue.self, forKey: .data)
+        bindings = try container.decodeIfPresent(Bindings.self, forKey: .bindings)
+        palette = try container.decodeIfPresent([String: String].self, forKey: .palette)
+        paletteDark = try container.decodeIfPresent([String: String].self, forKey: .paletteDark)
+        let rawLayouts = try container.decode([String: Node].self, forKey: .layouts)
+        guard !rawLayouts.isEmpty else {
+            throw corruptedError(container, "Widget design needs at least one layout.")
+        }
+        var decoded: [WidgetSize: Node] = [:]
+        for (key, node) in rawLayouts {
+            guard let size = WidgetSize(rawValue: key) else {
+                throw corruptedError(container, "Unknown layout size '\(key)'.")
+            }
+            decoded[size] = node
+        }
+        layouts = decoded
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(version, forKey: .version)
+        try container.encode(name, forKey: .name)
+        try container.encodeIfPresent(data, forKey: .data)
+        try container.encodeIfPresent(bindings, forKey: .bindings)
+        try container.encodeIfPresent(palette, forKey: .palette)
+        try container.encodeIfPresent(paletteDark, forKey: .paletteDark)
+        var raw: [String: Node] = [:]
+        for (size, node) in layouts {
+            raw[size.rawValue] = node
+        }
+        try container.encode(raw, forKey: .layouts)
+    }
+}

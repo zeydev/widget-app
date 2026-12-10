@@ -1,0 +1,199 @@
+import Foundation
+
+// Builds the expression context for one widget timeline entry.
+
+public struct HourlyWeather: Sendable, Equatable {
+    public var hour: String
+    public var temp: Double
+    public var symbol: String
+
+    public init(hour: String, temp: Double, symbol: String) {
+        self.hour = hour
+        self.temp = temp
+        self.symbol = symbol
+    }
+
+    public var evalValue: EvalValue {
+        .object([
+            "hour": .string(hour),
+            "temp": .number(temp),
+            "symbol": .string(symbol),
+        ])
+    }
+}
+
+public struct WeatherData: Sendable, Equatable {
+    public var place: String
+    public var temp: Double
+    public var high: Double
+    public var low: Double
+    public var condition: String
+    public var symbol: String
+    public var hourly: [HourlyWeather]
+
+    public init(
+        place: String,
+        temp: Double,
+        high: Double,
+        low: Double,
+        condition: String,
+        symbol: String,
+        hourly: [HourlyWeather]
+    ) {
+        self.place = place
+        self.temp = temp
+        self.high = high
+        self.low = low
+        self.condition = condition
+        self.symbol = symbol
+        self.hourly = hourly
+    }
+
+    /// Fixed sample used by dev renderers until real weather ships.
+    public static func sample(now: Date, timeZone: TimeZone) -> WeatherData {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "HH:mm"
+        let temps: [Double] = [21, 22, 23, 22, 20, 19]
+        let symbols = [
+            "sun.max.fill", "sun.max.fill", "sun.max.fill",
+            "cloud.sun.fill", "sun.max.fill", "cloud.sun.fill",
+        ]
+        var hourly: [HourlyWeather] = []
+        for index in 0..<6 {
+            let date = now.addingTimeInterval(Double(index) * 3600)
+            hourly.append(HourlyWeather(
+                hour: formatter.string(from: date),
+                temp: temps[index],
+                symbol: symbols[index]
+            ))
+        }
+        return WeatherData(
+            place: "Lisbon",
+            temp: 21,
+            high: 24,
+            low: 15,
+            condition: "Clear",
+            symbol: "sun.max.fill",
+            hourly: hourly
+        )
+    }
+
+    public var evalValue: EvalValue {
+        .object([
+            "temp": .number(temp),
+            "high": .number(high),
+            "low": .number(low),
+            "condition": .string(condition),
+            "symbol": .string(symbol),
+            "place": .string(place),
+            "hourly": .array(hourly.map(\.evalValue)),
+        ])
+    }
+}
+
+public struct WidgetContext: Sendable {
+    public var values: [String: EvalValue]
+    public var timeZone: TimeZone
+    public var now: Date
+
+    public init(values: [String: EvalValue], timeZone: TimeZone, now: Date) {
+        self.values = values
+        self.timeZone = timeZone
+        self.now = now
+    }
+
+    /// Build the context for one timeline entry from a design.
+    /// Weather defaults to the fixed Lisbon sample.
+    public static func make(
+        design: WidgetDesign,
+        now: Date,
+        timeZone: TimeZone,
+        weather: WeatherData? = nil
+    ) -> WidgetContext {
+        let resolvedWeather = weather ?? WeatherData.sample(now: now, timeZone: timeZone)
+        var values: [String: EvalValue] = [:]
+        values["date"] = dateFields(now: now, timeZone: timeZone)
+        values["weather"] = resolvedWeather.evalValue
+        if let data = design.data {
+            values["data"] = data.evalValue
+        } else {
+            values["data"] = .object([:])
+        }
+        if let targetText = design.bindings?.countdown?.target,
+           let target = parseISODate(targetText, timeZone: timeZone) {
+            values["countdown"] = countdownFields(
+                target: target, now: now, timeZone: timeZone
+            )
+        }
+        return WidgetContext(values: values, timeZone: timeZone, now: now)
+    }
+
+    /// Copy with foreach bindings added.
+    public func adding(item: EvalValue, index: Int) -> WidgetContext {
+        var copy = values
+        copy["item"] = item
+        copy["index"] = .number(Double(index))
+        return WidgetContext(values: copy, timeZone: timeZone, now: now)
+    }
+
+    static func dateFields(now: Date, timeZone: TimeZone) -> EvalValue {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        let parts = calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute, .weekday], from: now
+        )
+        let monthName = formatted(now, pattern: "MMMM", timeZone: timeZone)
+        let weekdayName = formatted(now, pattern: "EEEE", timeZone: timeZone)
+        let dayOfYear = calendar.ordinality(of: .day, in: .year, for: now) ?? 0
+        let weekday = parts.weekday ?? 0
+        return .object([
+            "now": .date(now),
+            "year": .number(Double(parts.year ?? 0)),
+            "month": .number(Double(parts.month ?? 0)),
+            "day": .number(Double(parts.day ?? 0)),
+            "weekday": .number(Double(weekday)),
+            "hour": .number(Double(parts.hour ?? 0)),
+            "minute": .number(Double(parts.minute ?? 0)),
+            "monthName": .string(monthName),
+            "weekdayName": .string(weekdayName),
+            "dayOfYear": .number(Double(dayOfYear)),
+            "isWeekend": .bool(weekday == 1 || weekday == 7),
+        ])
+    }
+
+    /// Countdown fields from the remaining interval:
+    /// days is whole days, hours and minutes are the remainders inside the
+    /// current day and hour, totalHours is whole hours in total.
+    /// Hours and minutes stay in 0 to 23 and 0 to 59 even once past, because
+    /// the decomposition floors: a target 1.5 hours past reads as days -1
+    /// with 22 hours and 30 minutes of remainder.
+    static func countdownFields(target: Date, now: Date, timeZone: TimeZone) -> EvalValue {
+        let totalSeconds = target.timeIntervalSince(now).rounded(.down)
+        let daysValue = (totalSeconds / 86_400).rounded(.down)
+        let remainderAfterDays = totalSeconds - daysValue * 86_400
+        let hoursValue = (remainderAfterDays / 3_600).rounded(.down)
+        let remainderAfterHours = remainderAfterDays - hoursValue * 3_600
+        let minutesValue = (remainderAfterHours / 60).rounded(.down)
+        let totalHoursValue = (totalSeconds / 3_600).rounded(.down)
+        let label = formatted(target, pattern: "MMM d, yyyy", timeZone: timeZone)
+        return .object([
+            "days": .number(daysValue == 0 ? 0 : daysValue),
+            "hours": .number(hoursValue),
+            "minutes": .number(minutesValue),
+            "totalHours": .number(totalHoursValue == 0 ? 0 : totalHoursValue),
+            "isPast": .bool(target < now),
+            "targetLabel": .string(label),
+        ])
+    }
+
+    static func formatted(_ date: Date, pattern: String, timeZone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = pattern
+        return formatter.string(from: date)
+    }
+}

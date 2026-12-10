@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pkg: [DesignKit, AccountKit, DataKit, BillingKit, TelemetryKit, NotifyKit, UXKit, SharedStore, AppConfigKit, ShellKit]
+        pkg: [DesignKit, AccountKit, DataKit, BillingKit, TelemetryKit, NotifyKit, UXKit, SharedStore, AppConfigKit, ShellKit, WidgetCore]
     steps:
       - uses: actions/checkout@v7
       - name: Build and test

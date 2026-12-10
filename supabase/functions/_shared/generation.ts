@@ -1,0 +1,357 @@
+// Shared request handler for generate-widget and edit-widget.
+//
+// Both functions run the same pipeline: POST + user JWT, validate the body at
+// the trust boundary, pick a provider, consume one credit, stream SSE events
+// from ai/generate.ts, refund a credit when generation fails before any model
+// output, and mark the usage row. Prompts and designs are user content, so
+// they are never logged.
+
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { generateWidget } from "../../../ai/generate.ts";
+import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.ts";
+import { check } from "../../../lang/checker.ts";
+import { json } from "./http.ts";
+import { selectProvider } from "./providers.ts";
+
+export type GenerationKind = "generate" | "edit";
+
+export type Caller = { id: string; isAnonymous: boolean };
+
+export type CreditResult = {
+  ok: boolean;
+  reason: string | null;
+  retryAfterSeconds: number | null;
+  usageId: number | null;
+};
+
+/**
+ * The database surface the handler needs. Tests inject a fake. The real
+ * implementation wraps the service role Supabase client.
+ */
+export type GenerationStore = {
+  authenticate(token: string): Promise<Caller | null>;
+  consumeCredit(userId: string, kind: GenerationKind): Promise<CreditResult>;
+  refundCredit(userId: string): Promise<void>;
+  markUsage(usageId: number, ok: boolean): Promise<void>;
+};
+
+export type HandlerOptions = {
+  env?: (name: string) => string | undefined;
+  store?: GenerationStore;
+  /** undefined selects from env, null means not configured. */
+  provider?: Provider | null;
+  now?: () => Date;
+};
+
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown };
+
+type Validation =
+  | { ok: true; body: ParsedBody }
+  | { ok: false; response: Response };
+
+const MAX_PROMPT = 500;
+const MAX_BODY_BYTES = 256 * 1024;
+const SIZES: Size[] = ["small", "medium", "large"];
+const RATE_LIMIT_FALLBACK_SECONDS = 60;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function bearerToken(header: string | null): string {
+  if (!header?.startsWith("Bearer ")) return "";
+  return header.slice(7).trim();
+}
+
+function parseSizes(value: unknown): Size[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 3) return null;
+  const seen = new Set<Size>();
+  for (const item of value) {
+    if (item !== "small" && item !== "medium" && item !== "large") return null;
+    if (seen.has(item)) return null;
+    seen.add(item);
+  }
+  return SIZES.filter((size) => seen.has(size));
+}
+
+function invalid(status: number, error: string, message?: string): Validation {
+  return { ok: false, response: json(status, message ? { error, message } : { error }) };
+}
+
+function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
+  if (!isRecord(raw)) return invalid(400, "invalid_body", "The body must be a JSON object.");
+
+  const prompt = raw["prompt"];
+  if (typeof prompt !== "string" || prompt.trim().length === 0 || prompt.length > MAX_PROMPT) {
+    return invalid(400, "invalid_prompt", `prompt must be a non-empty string of at most ${MAX_PROMPT} characters.`);
+  }
+
+  const sizes = parseSizes(raw["sizes"]);
+  if (!sizes) return invalid(400, "invalid_sizes", "sizes must be 1 to 3 unique values from small, medium, large.");
+
+  if (kind === "edit") {
+    const current = raw["current"];
+    if (!isRecord(current)) return invalid(400, "invalid_design", "current must be a design object.");
+    const result = check(current, { now });
+    if (!result.ok) return { ok: false, response: json(400, { error: "invalid_design", issues: result.errors }) };
+    return { ok: true, body: { prompt, sizes, current } };
+  }
+
+  return { ok: true, body: { prompt, sizes } };
+}
+
+function createStoreFromEnv(env: (name: string) => string | undefined): GenerationStore | null {
+  const url = env("SUPABASE_URL");
+  const serviceRoleKey = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceRoleKey) return null;
+  const admin = createClient(url, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  return createSupabaseStore(admin);
+}
+
+/** Adapts the service role client to the small store interface. */
+export function createSupabaseStore(admin: SupabaseClient): GenerationStore {
+  return {
+    async authenticate(token) {
+      const { data, error } = await admin.auth.getUser(token);
+      if (error || !data?.user?.id) return null;
+      const user = data.user as { id: string; is_anonymous?: boolean };
+      return { id: user.id.toLowerCase(), isAnonymous: user.is_anonymous === true };
+    },
+
+    async consumeCredit(userId, kind) {
+      const { data, error } = await admin.rpc("consume_generation_credit", {
+        p_user: userId,
+        p_kind: kind,
+      });
+      if (error) throw new Error("credit check failed");
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row || typeof row !== "object") throw new Error("credit check returned no row");
+      const record = row as {
+        ok?: unknown;
+        reason?: unknown;
+        retry_after_seconds?: unknown;
+        usage_id?: unknown;
+      };
+      const usageId = typeof record.usage_id === "number"
+        ? record.usage_id
+        : typeof record.usage_id === "string" && record.usage_id.trim().length > 0
+        ? Number(record.usage_id)
+        : null;
+      return {
+        ok: record.ok === true,
+        reason: typeof record.reason === "string" ? record.reason : null,
+        retryAfterSeconds:
+          typeof record.retry_after_seconds === "number" ? record.retry_after_seconds : null,
+        usageId: usageId !== null && Number.isFinite(usageId) ? usageId : null,
+      };
+    },
+
+    async refundCredit(userId) {
+      const { error } = await admin.rpc("refund_generation_credit", { p_user: userId });
+      if (error) throw new Error("refund failed");
+    },
+
+    async markUsage(usageId, ok) {
+      const { error } = await admin.from("generation_usage").update({ ok }).eq("id", usageId);
+      if (error) throw new Error("usage update failed");
+    },
+  };
+}
+
+type StreamInput = {
+  mode: Mode;
+  kind: GenerationKind;
+  prompt: string;
+  sizes: Size[];
+  current?: unknown;
+  provider: Provider;
+  now: Date;
+  store: GenerationStore;
+  userId: string;
+  usageId: number | null;
+  requestSignal: AbortSignal;
+};
+
+function streamGeneration(input: StreamInput): Response {
+  const encoder = new TextEncoder();
+  const abort = new AbortController();
+  let sawDelta = false;
+  let usageMarked = false;
+  let refunded = false;
+
+  const markUsage = async (ok: boolean): Promise<void> => {
+    if (usageMarked || input.usageId === null) return;
+    usageMarked = true;
+    try {
+      await input.store.markUsage(input.usageId, ok);
+    } catch {
+      console.error(`[generation] usage update failed for ${input.kind}`);
+    }
+  };
+
+  const refund = async (): Promise<void> => {
+    if (refunded) return;
+    refunded = true;
+    try {
+      await input.store.refundCredit(input.userId);
+    } catch {
+      console.error(`[generation] refund failed for ${input.kind}`);
+    }
+  };
+
+  const onClientAbort = () => abort.abort();
+  if (input.requestSignal.aborted) abort.abort();
+  else input.requestSignal.addEventListener("abort", onClientAbort, { once: true });
+
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let closed = false;
+
+      const finish = () => {
+        if (closed) return;
+        closed = true;
+        try {
+          controller.close();
+        } catch {
+          // The stream was already closed or cancelled.
+        }
+      };
+
+      const send = (event: GenerateEvent) => {
+        if (closed || abort.signal.aborted) return;
+        try {
+          controller.enqueue(encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`));
+        } catch {
+          abort.abort();
+          finish();
+        }
+      };
+
+      try {
+        if (abort.signal.aborted) {
+          await markUsage(false);
+          await refund();
+          return;
+        }
+
+        const result = await generateWidget({
+          provider: input.provider,
+          mode: input.mode,
+          prompt: input.prompt,
+          sizes: input.sizes,
+          current: input.current,
+          signal: abort.signal,
+          now: input.now,
+          onEvent: (event) => {
+            if (event.type === "delta" && event.text.length > 0) sawDelta = true;
+            send(event);
+          },
+        });
+
+        if (!result.ok && !sawDelta) await refund();
+        await markUsage(result.ok);
+      } catch {
+        if (!sawDelta) await refund();
+        await markUsage(false);
+        send({ type: "error", message: "generation_failed" });
+      } finally {
+        input.requestSignal.removeEventListener("abort", onClientAbort);
+        finish();
+      }
+    },
+
+    cancel() {
+      abort.abort();
+    },
+  });
+
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+/** Builds the request handler. The entry points only pass the kind. */
+export function createGenerationHandler(
+  kind: GenerationKind,
+  options: HandlerOptions = {},
+): (request: Request) => Promise<Response> {
+  return async function handler(request: Request): Promise<Response> {
+    if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
+
+    const env = options.env ?? ((name: string) => Deno.env.get(name));
+    const store = options.store ?? createStoreFromEnv(env);
+    if (!store) return json(503, { error: "server_not_configured" });
+
+    const token = bearerToken(request.headers.get("Authorization"));
+    if (!token) return json(401, { error: "unauthorized" });
+
+    let caller: Caller | null;
+    try {
+      caller = await store.authenticate(token);
+    } catch {
+      return json(503, { error: "auth_unavailable" });
+    }
+    if (!caller || caller.isAnonymous) return json(401, { error: "unauthorized" });
+
+    const text = await request.text().catch(() => null);
+    if (text === null) return json(400, { error: "invalid_body" });
+    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+      return json(413, { error: "payload_too_large" });
+    }
+
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return json(400, { error: "invalid_json" });
+    }
+
+    const clock = options.now ?? (() => new Date());
+    const now = clock();
+    const validation = validate(kind, raw, now);
+    if (!validation.ok) return validation.response;
+
+    const provider = options.provider !== undefined
+      ? options.provider
+      : selectProvider(env, validation.body.sizes);
+    if (!provider) return json(503, { error: "provider_not_configured" });
+
+    let credit: CreditResult;
+    try {
+      credit = await store.consumeCredit(caller.id, kind);
+    } catch {
+      console.error(`[generation] credit check failed for ${kind}`);
+      return json(500, { error: "credit_check_failed" });
+    }
+
+    if (!credit.ok) {
+      if (credit.reason === "rate_limited") {
+        return json(429, {
+          error: "rate_limited",
+          retry_after: credit.retryAfterSeconds ?? RATE_LIMIT_FALLBACK_SECONDS,
+        });
+      }
+      return json(402, { error: "out_of_credits" });
+    }
+
+    return streamGeneration({
+      mode: kind === "edit" ? "edit" : "create",
+      kind,
+      prompt: validation.body.prompt,
+      sizes: validation.body.sizes,
+      current: validation.body.current,
+      provider,
+      now,
+      store,
+      userId: caller.id,
+      usageId: credit.usageId,
+      requestSignal: request.signal,
+    });
+  };
+}

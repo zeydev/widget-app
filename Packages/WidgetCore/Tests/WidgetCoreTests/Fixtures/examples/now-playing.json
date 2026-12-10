@@ -1,0 +1,419 @@
+{
+  "version": 1,
+  "name": "Now playing",
+  "data": {
+    "title": "Midnight Run",
+    "artist": "Nadia Sol",
+    "album": "Harbor Lights",
+    "elapsed": "2:14",
+    "left": "-3:04",
+    "waveform": [
+      0.4,
+      0.7,
+      0.5,
+      0.9,
+      0.6,
+      0.8,
+      0.45,
+      0.75
+    ]
+  },
+  "palette": {
+    "ground": "#FFFFFF",
+    "ink": "#0A0A0B",
+    "accent": "#1F6F5B",
+    "muted": "#6C7079",
+    "onAccent": "#FFFFFF",
+    "coverA": "#C9653E",
+    "coverB": "#1F6F5B",
+    "line": "#E7E7EA",
+    "track": "#E7E7EA"
+  },
+  "paletteDark": {
+    "ground": "#17171A",
+    "ink": "#FFFFFF",
+    "accent": "#7FC8A9",
+    "muted": "#A2A6AF",
+    "onAccent": "#FFFFFF",
+    "coverA": "#E07A52",
+    "coverB": "#2E8B6E",
+    "line": "#2A2A2F",
+    "track": "#2A2A2F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": {
+        "kind": "linear",
+        "angle": 45,
+        "stops": [
+          {
+            "color": "coverB",
+            "at": 0
+          },
+          {
+            "color": "coverA",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Now playing",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "onAccent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ data.title }}",
+          "font": {
+            "size": 22,
+            "weight": "semibold"
+          },
+          "color": "onAccent",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.artist }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "onAccent",
+          "opacity": 0.85
+        },
+        {
+          "type": "bars",
+          "values": "data.waveform",
+          "color": "onAccent",
+          "highlightIndex": 3,
+          "gap": 3,
+          "radius": 2,
+          "frame": {
+            "height": 30,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.elapsed }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "onAccent",
+              "monospacedDigits": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.left }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "onAccent",
+              "monospacedDigits": true
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 14,
+          "fill": {
+            "kind": "linear",
+            "angle": 45,
+            "stops": [
+              {
+                "color": "coverB",
+                "at": 0
+              },
+              {
+                "color": "coverA",
+                "at": 1
+              }
+            ]
+          },
+          "frame": {
+            "width": 112,
+            "height": 112
+          },
+          "overlay": {
+            "type": "symbol",
+            "name": "play.fill",
+            "color": "onAccent",
+            "fontSize": 26
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 180
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Now playing",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.title }}",
+              "font": {
+                "size": 23,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.artist }} · {{ data.album }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "bars",
+              "values": "data.waveform",
+              "color": "accent",
+              "highlightIndex": 3,
+              "gap": 3,
+              "radius": 2,
+              "frame": {
+                "height": 28,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.elapsed }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.left }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Now playing",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.album }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 18,
+          "fill": {
+            "kind": "linear",
+            "angle": 45,
+            "stops": [
+              {
+                "color": "coverB",
+                "at": 0
+              },
+              {
+                "color": "coverA",
+                "at": 1
+              }
+            ]
+          },
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 150
+          },
+          "overlay": {
+            "type": "symbol",
+            "name": "play.fill",
+            "color": "onAccent",
+            "fontSize": 36
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ data.title }}",
+          "font": {
+            "size": 28,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.artist }}",
+          "font": {
+            "size": 15,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "bars",
+          "values": "data.waveform",
+          "color": "accent",
+          "highlightIndex": 3,
+          "gap": 4,
+          "radius": 3,
+          "frame": {
+            "height": 42,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.elapsed }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.left }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

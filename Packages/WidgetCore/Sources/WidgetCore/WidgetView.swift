@@ -65,8 +65,8 @@ struct ColorResolver {
             let radians = degrees * Double.pi / 180
             let dx = cos(radians)
             let dy = sin(radians)
-            let start = UnitPoint(x: 0.5 - dx * 0.5, y: 0.5 - dy * 0.5)
-            let end = UnitPoint(x: 0.5 + dx * 0.5, y: 0.5 + dy * 0.5)
+            let start = SwiftUI.UnitPoint(x: 0.5 - dx * 0.5, y: 0.5 - dy * 0.5)
+            let end = SwiftUI.UnitPoint(x: 0.5 + dx * 0.5, y: 0.5 + dy * 0.5)
             return AnyShapeStyle(LinearGradient(
                 stops: gradientStops(stops), startPoint: start, endPoint: end
             ))
@@ -76,7 +76,7 @@ struct ColorResolver {
             let endRadius = CGFloat((radius ?? 0.5) * maxDimension)
             return AnyShapeStyle(RadialGradient(
                 stops: gradientStops(stops),
-                center: UnitPoint(x: unitCenter.x, y: unitCenter.y),
+                center: SwiftUI.UnitPoint(x: unitCenter.x, y: unitCenter.y),
                 startRadius: 0,
                 endRadius: max(0, endRadius)
             ))
@@ -232,11 +232,11 @@ struct NodeView: View {
         }
         if let frame = mods.frame {
             view = AnyView(view.frame(
-                minWidth: frame.minWidth.map(CGFloat.init),
-                idealWidth: frame.width.map(CGFloat.init),
+                minWidth: frame.minWidth.map { CGFloat($0) },
+                idealWidth: frame.width.map { CGFloat($0) },
                 maxWidth: frame.maxWidth.map { CGFloat($0.value) },
-                minHeight: frame.minHeight.map(CGFloat.init),
-                idealHeight: frame.height.map(CGFloat.init),
+                minHeight: frame.minHeight.map { CGFloat($0) },
+                idealHeight: frame.height.map { CGFloat($0) },
                 maxHeight: frame.maxHeight.map { CGFloat($0.value) },
                 alignment: frame.alignment.map(Self.alignmentValue) ?? .center
             ))
@@ -354,7 +354,7 @@ struct NodeView: View {
                 Rectangle().fill(resolver.gradientStyle(fields.gradient, size: proxy.size))
             })
         case let .spacer(fields, _):
-            return AnyView(Spacer(minLength: fields.minLength.map(CGFloat.init)))
+            return AnyView(Spacer(minLength: fields.minLength.map { CGFloat($0) }))
         case let .ring(fields, _):
             return ringView(fields)
         case let .bars(fields, _):
@@ -367,7 +367,7 @@ struct NodeView: View {
         }
     }
 
-    static func horizontalAlignment(_ value: HorizontalAlign?) -> Alignment {
+    static func horizontalAlignment(_ value: HorizontalAlign?) -> HorizontalAlignment {
         switch value {
         case .leading: .leading
         case .center: .center
@@ -459,11 +459,11 @@ struct NodeView: View {
     }
 
     func imageView(_ fields: ImageFields) -> AnyView {
-        var base: AnyView?
+        var base: Image?
         if let asset = fields.asset {
-            base = AnyView(Image(asset))
+            base = Image(asset)
         } else if let ref = fields.ref, let image = imageResolver(ref) {
-            base = AnyView(image)
+            base = image
         }
         guard let base else { return AnyView(EmptyView()) }
         var view = AnyView(base.resizable())
@@ -628,14 +628,14 @@ struct NodeView: View {
     func highlightIndex(_ value: HighlightIndex?) -> Int? {
         switch value {
         case let .number(number):
-            Int(number.rounded(.towardZero))
+            return Int(number.rounded(.towardZero))
         case let .expression(source):
             if case let .number(number) = engine.evaluate(source, context: context) {
                 return Int(number.rounded(.towardZero))
             }
             return nil
         case nil:
-            nil
+            return nil
         }
     }
 }

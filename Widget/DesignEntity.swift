@@ -31,8 +31,12 @@ struct DesignQuery: EntityQuery {
     let size: WidgetSize
 
     /// The protocol requires a zero-argument initializer. Every widget intent
-    /// passes its own size-filtered query; the default is only a fallback.
-    init(size: WidgetSize = .small) {
+    /// passes its own size-filtered query; this one is only a fallback.
+    init() {
+        size = .small
+    }
+
+    init(size: WidgetSize) {
         self.size = size
     }
 

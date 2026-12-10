@@ -9,17 +9,16 @@ final class RendererTests: XCTestCase {
 
     func fixtureDesigns() throws -> [WidgetDesign] {
         let root = try XCTUnwrap(Bundle.module.resourceURL)
-        var urls: [URL] = []
-        if let enumerator = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: nil
-        ) {
-            for case let url as URL in enumerator where url.pathExtension == "json" {
-                urls.append(url)
+        let examples = root
+            .appendingPathComponent("Fixtures", isDirectory: true)
+            .appendingPathComponent("examples", isDirectory: true)
+        return try FileManager.default
+            .contentsOfDirectory(at: examples, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            .map { url in
+                try JSONDecoder().decode(WidgetDesign.self, from: Data(contentsOf: url))
             }
-        }
-        return try urls.sorted { $0.lastPathComponent < $1.lastPathComponent }.map { url in
-            try JSONDecoder().decode(WidgetDesign.self, from: Data(contentsOf: url))
-        }
     }
 
     @MainActor

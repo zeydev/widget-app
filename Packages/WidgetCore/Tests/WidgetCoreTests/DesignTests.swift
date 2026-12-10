@@ -5,15 +5,13 @@ import XCTest
 final class DesignTests: XCTestCase {
     func fixtureURLs() throws -> [URL] {
         let root = try XCTUnwrap(Bundle.module.resourceURL)
-        var urls: [URL] = []
-        if let enumerator = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: nil
-        ) {
-            for case let url as URL in enumerator where url.pathExtension == "json" {
-                urls.append(url)
-            }
-        }
-        return urls.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        let examples = root
+            .appendingPathComponent("Fixtures", isDirectory: true)
+            .appendingPathComponent("examples", isDirectory: true)
+        return try FileManager.default
+            .contentsOfDirectory(at: examples, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
     func testDecodeEveryExample() throws {

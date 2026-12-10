@@ -55,7 +55,7 @@ First full run: `evals/runs/opencode-go-deepseek-v4-1-flash-2026-12-10/`. Open `
 ## What Zey needs to provide
 
 1. Supabase: the free plan allows 2 active projects, and Tempo and ZEY OS use both. Pause one of them, or approve a paid project in the `Sill` org (already created). Then the CLI can create the project, push the migrations, and deploy the functions.
-2. App Store Connect, for TestFlight: an API key (role App Manager) with its key id, issuer id, and the `.p8` file, plus the Apple team id. Also create the app record for `com.zeydev.sill` once in App Store Connect, and enable the App Group `group.com.zeydev.sill`. See `docs/setup/testflight.md`.
+2. App Store Connect, for TestFlight: the four repo secrets are set from the existing API key in `~/.vibe-aso` (team `3879GPB4L5`; the key can read certificates, profiles, and users). The bundle ids `com.zeydev.sill` and `com.zeydev.sill.widget` are registered with the App Groups capability. One manual step is left, because the API cannot do it: create the app record in App Store Connect (New App, iOS, name Sill, bundle id `com.zeydev.sill`, SKU `com.zeydev.sill`). Then run `gh workflow run testflight.yml`. The older Tempo key in `~/.hermes/secrets/tempo-apple` is rejected by Apple (HTTP 401) and is not used.
 3. A database password for the future Supabase project was generated and saved outside the repo at `%USERPROFILE%\.sill-supabase-db-password`.
 
 ## Decisions for the Doop gate

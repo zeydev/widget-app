@@ -96,7 +96,7 @@ begin
      and u.created_at > pg_catalog.now() - interval '1 minute';
 
   if minute_calls >= 10 then
-    select pg_catalog.greatest(
+    select greatest(
              1,
              pg_catalog.ceil(
                pg_catalog.date_part(
@@ -126,7 +126,7 @@ begin
      and u.created_at > pg_catalog.now() - interval '1 day';
 
   if day_calls >= 200 then
-    select pg_catalog.greatest(
+    select greatest(
              1,
              pg_catalog.ceil(
                pg_catalog.date_part(
@@ -192,7 +192,7 @@ begin
   insert into public.generation_credits as c (user_id, balance, updated_at)
   values (p_user, p_amount, pg_catalog.now())
   on conflict (user_id) do update
-    set balance = pg_catalog.least(c.balance + excluded.balance, 100000),
+    set balance = least(c.balance + excluded.balance, 100000),
         updated_at = pg_catalog.now();
 end;
 $$;

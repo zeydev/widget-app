@@ -6,7 +6,7 @@ Covers the App ID, Sign in with Apple, the key for token revocation on account d
 
 At https://developer.apple.com/account: Certificates, Identifiers and Profiles, then Identifiers.
 
-1. Register an App ID with your bundle ID (for example `com.example.myapp`).
+1. Register an App ID with your bundle ID (for example `com.example.sill`).
 2. Turn on:
    - Sign in with Apple (required if you offer any third-party or email sign-in alongside it; the template offers it)
    - App Groups (required for the widget; create `group.<bundle id>` and tick it)
@@ -18,7 +18,7 @@ At https://developer.apple.com/account: Certificates, Identifiers and Profiles, 
 
 ## 2. URL scheme
 
-In the app target Info, URL Types, add your `APP_URL_SCHEME` (for example `myapp`). The auth callback is `myapp://auth/callback` and password reset is `myapp://reset-password`.
+In the app target Info, URL Types, add your `APP_URL_SCHEME` (for example `sill`). The auth callback is `sill://auth/callback` and password reset is `sill://reset-password`.
 
 ## 3. Key for Apple token revocation
 
@@ -32,7 +32,7 @@ Apple requires apps with Sign in with Apple to revoke the user's Apple tokens wh
 ```
 supabase secrets set APPLE_TEAM_ID=ABCDE12345
 supabase secrets set APPLE_KEY_ID=XYZ9876543
-supabase secrets set APPLE_CLIENT_ID=com.example.myapp
+supabase secrets set APPLE_CLIENT_ID=com.example.sill
 supabase secrets set APPLE_PRIVATE_KEY="$(cat AuthKey_XYZ9876543.p8)"
 ```
 

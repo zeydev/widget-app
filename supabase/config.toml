@@ -1,10 +1,10 @@
 # Minimal local + deploy config. Link a real project with `supabase link`.
-project_id = "myapp"
+project_id = "sill"
 
 [auth]
-# Replace "myapp" with your APP_URL_SCHEME.
-site_url = "myapp://auth/callback"
-additional_redirect_urls = ["myapp://auth/callback", "myapp://reset-password"]
+# Replace "sill" with your APP_URL_SCHEME.
+site_url = "sill://auth/callback"
+additional_redirect_urls = ["sill://auth/callback", "sill://reset-password"]
 enable_signup = true
 
 [auth.email]

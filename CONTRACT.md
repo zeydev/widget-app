@@ -34,8 +34,8 @@ Read from Info.plist, which the app fills from `Config.xcconfig` (git-ignored; `
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY`
 - `REVENUECAT_API_KEY` (release builds must refuse keys starting with `test_`)
 - `POSTHOG_API_KEY`, `POSTHOG_HOST`
-- `APP_URL_SCHEME` (deep links, e.g. `myapp`); auth callback `<scheme>://auth/callback`, password reset `<scheme>://reset-password`
-- `AppGroupID` (the shared container, e.g. `group.com.you.myapp`) in both the app and widget bundles
+- `APP_URL_SCHEME` (deep links, e.g. `sill`); auth callback `<scheme>://auth/callback`, password reset `<scheme>://reset-password`
+- `AppGroupID` (the shared container, e.g. `group.com.you.sill`) in both the app and widget bundles
 - `PRIVACY_POLICY_URL`, `TERMS_OF_SERVICE_URL` (optional https links shown by onboarding; empty hides them)
 - `APP_STORE_URL` (optional App Store link used by the Settings share row; empty hides it)
 

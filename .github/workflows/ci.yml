@@ -78,7 +78,7 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild build -project AppTemplate.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath build CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
+          xcodebuild build -project Sill.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath build CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
       - name: Check the widget is embedded
         run: |

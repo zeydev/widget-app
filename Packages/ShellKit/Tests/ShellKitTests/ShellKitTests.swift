@@ -88,35 +88,35 @@ final class WhatsNewGateTests: XCTestCase {
 @MainActor
 final class RouterTests: XCTestCase {
     func testWidgetLinkSelectsTheLibrary() {
-        let url = URL(string: "myapp://library")!
-        XCTAssertEqual(Router.route(for: url, scheme: "myapp"), .library)
+        let url = URL(string: "sill://library")!
+        XCTAssertEqual(Router.route(for: url, scheme: "sill"), .library)
     }
 
     func testPaywallHasTwoAliases() {
-        XCTAssertEqual(Router.route(for: URL(string: "myapp://paywall")!, scheme: "myapp"), .paywall)
-        XCTAssertEqual(Router.route(for: URL(string: "myapp://premium")!, scheme: "myapp"), .paywall)
+        XCTAssertEqual(Router.route(for: URL(string: "sill://paywall")!, scheme: "sill"), .paywall)
+        XCTAssertEqual(Router.route(for: URL(string: "sill://premium")!, scheme: "sill"), .paywall)
     }
 
     func testSchemeAndHostAreCaseInsensitive() {
         let url = URL(string: "MYAPP://Paywall")!
-        XCTAssertEqual(Router.route(for: url, scheme: "myapp"), .paywall)
+        XCTAssertEqual(Router.route(for: url, scheme: "sill"), .paywall)
     }
 
     func testAuthCallbackIsNotARoute() {
-        let url = URL(string: "myapp://auth/callback?code=one")!
-        XCTAssertNil(Router.route(for: url, scheme: "myapp"))
+        let url = URL(string: "sill://auth/callback?code=one")!
+        XCTAssertNil(Router.route(for: url, scheme: "sill"))
     }
 
     func testAnotherSchemeIsNotARoute() {
-        XCTAssertNil(Router.route(for: URL(string: "other://paywall")!, scheme: "myapp"))
+        XCTAssertNil(Router.route(for: URL(string: "other://paywall")!, scheme: "sill"))
     }
 
     func testHandleUpdatesStateAndReportsOwnership() {
         let router = Router()
-        XCTAssertTrue(router.handle(URL(string: "myapp://paywall")!, scheme: "myapp"))
+        XCTAssertTrue(router.handle(URL(string: "sill://paywall")!, scheme: "sill"))
         XCTAssertTrue(router.showsPaywall)
-        XCTAssertTrue(router.handle(URL(string: "myapp://library")!, scheme: "myapp"))
+        XCTAssertTrue(router.handle(URL(string: "sill://library")!, scheme: "sill"))
         XCTAssertEqual(router.tab, 0)
-        XCTAssertFalse(router.handle(URL(string: "other://paywall")!, scheme: "myapp"))
+        XCTAssertFalse(router.handle(URL(string: "other://paywall")!, scheme: "sill"))
     }
 }

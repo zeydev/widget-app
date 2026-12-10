@@ -4,26 +4,26 @@ import XCTest
 
 final class AccountKitTests: XCTestCase {
   private func kind(_ string: String) -> AuthCallbackKind? {
-    AuthCallbackKind.detect(URL(string: string)!, scheme: "myapp")
+    AuthCallbackKind.detect(URL(string: string)!, scheme: "sill")
   }
 
   func testCallbackKind() {
-    XCTAssertEqual(kind("myapp://auth/callback?code=abc"), .confirmation)
-    XCTAssertEqual(kind("myapp://auth/callback/?token_hash=x&type=signup"), .confirmation)
-    XCTAssertEqual(kind("myapp://auth/callback?code=abc&type=recovery"), .recovery)
-    XCTAssertEqual(kind("myapp://auth/callback#type=recovery"), .recovery)
-    XCTAssertEqual(kind("myapp://reset-password?code=abc"), .recovery)
+    XCTAssertEqual(kind("sill://auth/callback?code=abc"), .confirmation)
+    XCTAssertEqual(kind("sill://auth/callback/?token_hash=x&type=signup"), .confirmation)
+    XCTAssertEqual(kind("sill://auth/callback?code=abc&type=recovery"), .recovery)
+    XCTAssertEqual(kind("sill://auth/callback#type=recovery"), .recovery)
+    XCTAssertEqual(kind("sill://reset-password?code=abc"), .recovery)
     XCTAssertEqual(kind("MYAPP://reset-password/"), .recovery)
     XCTAssertNil(kind("otherapp://auth/callback?code=abc"))
-    XCTAssertNil(kind("myapp://auth/other?code=abc"))
-    XCTAssertNil(kind("myapp://user:pw@auth/callback?code=abc"))
-    XCTAssertNil(kind("myapp://auth:8080/callback?code=abc"))
+    XCTAssertNil(kind("sill://auth/other?code=abc"))
+    XCTAssertNil(kind("sill://user:pw@auth/callback?code=abc"))
+    XCTAssertNil(kind("sill://auth:8080/callback?code=abc"))
     XCTAssertNil(kind("https://auth/callback?code=abc"))
   }
 
   func testRawTokensRefused() {
-    XCTAssertTrue(AuthCallbackKind.carriesRawTokens(URL(string: "myapp://auth/callback#access_token=a&refresh_token=b")!))
-    XCTAssertFalse(AuthCallbackKind.carriesRawTokens(URL(string: "myapp://auth/callback?code=abc")!))
+    XCTAssertTrue(AuthCallbackKind.carriesRawTokens(URL(string: "sill://auth/callback#access_token=a&refresh_token=b")!))
+    XCTAssertFalse(AuthCallbackKind.carriesRawTokens(URL(string: "sill://auth/callback?code=abc")!))
   }
 
   func testPendingDeletionKeyIsPerUser() {
@@ -56,13 +56,13 @@ final class AccountKitTests: XCTestCase {
   }
 
   func testLinkType() {
-    XCTAssertEqual(AuthLinkType.detect(URL(string: "myapp://auth/callback?token_hash=x&type=signup")!), .signup)
-    XCTAssertEqual(AuthLinkType.detect(URL(string: "myapp://auth/callback?token_hash=x&type=invite")!), .invite)
-    XCTAssertEqual(AuthLinkType.detect(URL(string: "myapp://auth/callback?token_hash=x&type=magiclink")!), .magicLink)
-    XCTAssertEqual(AuthLinkType.detect(URL(string: "myapp://reset-password?token_hash=x&type=recovery")!), .recovery)
-    XCTAssertEqual(AuthLinkType.detect(URL(string: "myapp://auth/callback#type=email_change&token_hash=x")!), .emailChange)
-    XCTAssertEqual(AuthLinkType.detect(URL(string: "myapp://auth/callback?token_hash=x&type=email")!), .genericEmail)
-    XCTAssertNil(AuthLinkType.detect(URL(string: "myapp://auth/callback?token_hash=x")!))
+    XCTAssertEqual(AuthLinkType.detect(URL(string: "sill://auth/callback?token_hash=x&type=signup")!), .signup)
+    XCTAssertEqual(AuthLinkType.detect(URL(string: "sill://auth/callback?token_hash=x&type=invite")!), .invite)
+    XCTAssertEqual(AuthLinkType.detect(URL(string: "sill://auth/callback?token_hash=x&type=magiclink")!), .magicLink)
+    XCTAssertEqual(AuthLinkType.detect(URL(string: "sill://reset-password?token_hash=x&type=recovery")!), .recovery)
+    XCTAssertEqual(AuthLinkType.detect(URL(string: "sill://auth/callback#type=email_change&token_hash=x")!), .emailChange)
+    XCTAssertEqual(AuthLinkType.detect(URL(string: "sill://auth/callback?token_hash=x&type=email")!), .genericEmail)
+    XCTAssertNil(AuthLinkType.detect(URL(string: "sill://auth/callback?token_hash=x")!))
   }
 
   func testDeletionParsing() {

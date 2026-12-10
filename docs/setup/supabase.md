@@ -17,7 +17,7 @@ Supabase holds auth, the synced tables and the edge functions (`delete-account`,
 ```
 SUPABASE_URL = https:/$()/<project-ref>.supabase.co
 SUPABASE_ANON_KEY = <anon key>
-APP_URL_SCHEME = myapp
+APP_URL_SCHEME = sill
 ```
 
 The `$()` stops xcconfig from reading `//` as a comment. Never put the service role key in the app.
@@ -25,10 +25,10 @@ The `$()` stops xcconfig from reading `//` as a comment. Never put the service r
 ## 3. Auth URLs
 
 1. Open Authentication, then URL Configuration.
-2. Set Site URL to `myapp://auth/callback` (use your `APP_URL_SCHEME`).
+2. Set Site URL to `sill://auth/callback` (use your `APP_URL_SCHEME`).
 3. Add these Redirect URLs:
-   - `myapp://auth/callback`
-   - `myapp://reset-password`
+   - `sill://auth/callback`
+   - `sill://reset-password`
 4. Under Authentication, then Providers, then Email: keep Confirm email on. Set up custom SMTP first (see `resend.md`), because the built-in sender has a very low hourly limit.
 5. Under Authentication, then Providers: turn off Anonymous sign-ins unless your app uses them. The sync tables refuse anonymous users.
 
@@ -36,7 +36,7 @@ The `$()` stops xcconfig from reading `//` as a comment. Never put the service r
 
 1. Finish `apple.md` steps 1 and 2 first.
 2. Open Authentication, then Providers, then Apple, and enable it.
-3. Client IDs: enter your app's bundle ID (for example `com.example.myapp`). Native sign-in sends an ID token whose audience is the bundle ID.
+3. Client IDs: enter your app's bundle ID (for example `com.example.sill`). Native sign-in sends an ID token whose audience is the bundle ID.
 4. The secret key field is needed only for web OAuth. Native iOS sign-in does not need it.
 
 ## 5. Deploy migrations and functions

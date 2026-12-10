@@ -8,10 +8,10 @@ The project is generated, not committed. `project.yml` is the source of truth.
 
 1. `brew install xcodegen`
 2. `cp App/Config.example.xcconfig App/Config.xcconfig` and fill in the values. `Config.xcconfig` is git-ignored.
-3. Run `xcodegen` from the repo root. It writes `AppTemplate.xcodeproj`, which is also git-ignored, so rerun it after editing `project.yml` or adding files.
+3. Run `xcodegen` from the repo root. It writes `Sill.xcodeproj`, which is also git-ignored, so rerun it after editing `project.yml` or adding files.
 4. Open the project and set your team under Signing & Capabilities for the App and WidgetExtension targets.
 5. Add the Sign in with Apple capability, and Push Notifications if you use `PushRegistrar`, to the app target.
-6. Enable the App Group `group.com.example.apptemplate` on both App IDs in the developer portal.
+6. Enable the App Group `group.com.zeydev.sill` on both App IDs in the developer portal.
 7. `project.yml` wires `Store.storekit` into the App scheme for local purchases. Confirm it under Run > Options after `xcodegen`.
 8. Build and run.
 

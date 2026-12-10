@@ -5,8 +5,8 @@
 Renames the template for a new app. It rewrites the product name, the bundle ids, the URL scheme and the display name in every text file, then checks that no template value survives.
 
 ```sh
-python3 tools/rename.py --name MyApp --bundle-id com.you.myapp --dry-run
-python3 tools/rename.py --name MyApp --bundle-id com.you.myapp --display-name "My App" --scheme myapp
+python3 tools/rename.py --name MyApp --bundle-id com.you.sill --dry-run
+python3 tools/rename.py --name MyApp --bundle-id com.you.sill --display-name "My App" --scheme sill
 ```
 
 - It refuses to run on a dirty working tree unless you pass `--force`, so a bad rename is one `git checkout .` away from undone.

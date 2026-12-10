@@ -58,7 +58,7 @@ Reset password:
 <p><a href="{{ .ConfirmationURL }}">Reset password</a></p>
 ```
 
-`{{ .ConfirmationURL }}` uses the `redirectTo` the app sends: `myapp://auth/callback` for sign-up and `myapp://reset-password` for reset. Both must be in the Redirect URLs list (`supabase.md` step 3). Some mail apps block custom schemes in links. If users report dead links, host a small https page that forwards to the scheme, or use Universal Links (`apple.md`).
+`{{ .ConfirmationURL }}` uses the `redirectTo` the app sends: `sill://auth/callback` for sign-up and `sill://reset-password` for reset. Both must be in the Redirect URLs list (`supabase.md` step 3). Some mail apps block custom schemes in links. If users report dead links, host a small https page that forwards to the scheme, or use Universal Links (`apple.md`).
 
 ## Verify
 

@@ -58,8 +58,8 @@ Keys starting with `test_` are Test Store keys. Debug builds accept them. Releas
 
 `Store.storekit` at the repo root is a local storefront, so you can test the paywall without App Store Connect or a sandbox account:
 
-- One subscription group, `Premium`, with a monthly product (`com.example.apptemplate.monthly`, `P1M`) and an annual product (`com.example.apptemplate.annual`, `P1Y`). Both carry a one week free trial, so the eligible path has something to show.
-- One non-consumable product, `com.example.apptemplate.lifetime`.
+- One subscription group, `Premium`, with a monthly product (`com.zeydev.sill.monthly`, `P1M`) and an annual product (`com.zeydev.sill.annual`, `P1Y`). Both carry a one week free trial, so the eligible path has something to show.
+- One non-consumable product, `com.zeydev.sill.lifetime`.
 - The product ids are placeholders. RevenueCat package identifiers (`$rc_monthly`, `$rc_annual`) are not product ids, so point each package at the matching product id. Replace both with the real App Store Connect ids before sandbox testing.
 
 `project.yml` wires the file into the App scheme's run action under `targets.App.scheme.storeKitConfiguration`, so `xcodegen` keeps it selected. Open the generated scheme once to confirm Xcode loaded it. If it did not, select `Store.storekit` by hand under Run, then Options.

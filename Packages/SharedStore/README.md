@@ -10,7 +10,7 @@ let snapshot = WidgetSnapshot(
     subtitle: "3 items",
     symbol: "books.vertical",
     accentHex: "A33028",
-    url: URL(string: "myapp://library"),
+    url: URL(string: "sill://library"),
     rows: [.init(id: "a", title: "First")],
     updatedAt: .now
 )

@@ -7,4 +7,4 @@ SUPABASE_ANON_KEY = your-anon-key
 REVENUECAT_API_KEY = appl_your_revenuecat_key
 POSTHOG_API_KEY = phc_your_posthog_key
 POSTHOG_HOST = https:$(SLASH)$(SLASH)us.i.posthog.com
-APP_URL_SCHEME = myapp
+APP_URL_SCHEME = sill

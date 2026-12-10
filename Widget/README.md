@@ -31,7 +31,7 @@ To add a setting, add a second `@Parameter` to `StatusWidgetIntent`, then read `
 
 ## Setup
 
-1. Enable the App Group `group.com.example.apptemplate` on the app's App ID and the widget's App ID in the developer portal. `tools/rename.py` rewrites the id when you rename the template.
+1. Enable the App Group `group.com.zeydev.sill` on the app's App ID and the widget's App ID in the developer portal. `tools/rename.py` rewrites the id when you rename the template.
 2. Keep the group identical in three places: `App/App.entitlements`, `Widget/WidgetExtension.entitlements`, and the `AppGroupID` value in `project.yml` (which lands in both Info.plist files).
 3. Set your team for both targets, then run the app once so the widget has a snapshot.
 

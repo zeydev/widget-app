@@ -5,10 +5,10 @@ Supabase client, email and Apple sign-in, password reset links, a sign-out fence
 ## Setup
 
 1. Xcode target, Signing & Capabilities: add **Sign in with Apple**.
-2. Info.plist, URL Types: add the scheme from `APP_URL_SCHEME` (for example `myapp`).
+2. Info.plist, URL Types: add the scheme from `APP_URL_SCHEME` (for example `sill`).
 3. Supabase dashboard, Authentication, URL Configuration: add these to the redirect URL allowlist:
-   - `myapp://auth/callback`
-   - `myapp://reset-password`
+   - `sill://auth/callback`
+   - `sill://reset-password`
 4. Supabase dashboard, Authentication, Providers, Apple: enable it and add your bundle id to the client IDs. Native sign-in needs no secret key; the `delete-account` function needs the Apple key to revoke tokens.
 5. Email templates: the default PKCE links work. Template links that use `token_hash` must point at `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=...`.
 6. Deploy the `delete-account` edge function (see `supabase/`).
@@ -16,7 +16,7 @@ Supabase client, email and Apple sign-in, password reset links, a sign-out fence
 Create one service and share it:
 
 ```swift
-let account = AccountService(config: AccountConfig(supabaseURL: url, anonKey: key, urlScheme: "myapp"))
+let account = AccountService(config: AccountConfig(supabaseURL: url, anonKey: key, urlScheme: "sill"))
 // In the root view:
 .onOpenURL { url in Task { await account.handleOpenURL(url) } }
 ```

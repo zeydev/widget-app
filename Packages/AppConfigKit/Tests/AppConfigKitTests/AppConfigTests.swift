@@ -6,8 +6,8 @@ final class AppConfigTests: XCTestCase {
     private let valid: [String: String] = [
         "SUPABASE_URL": "https://project.supabase.co",
         "SUPABASE_ANON_KEY": "anon-key",
-        "APP_URL_SCHEME": "myapp",
-        "AppGroupID": "group.com.you.myapp",
+        "APP_URL_SCHEME": "sill",
+        "AppGroupID": "group.com.you.sill",
         "REVENUECAT_API_KEY": "",
         "POSTHOG_API_KEY": "",
         "POSTHOG_HOST": "",
@@ -28,8 +28,8 @@ final class AppConfigTests: XCTestCase {
 
         XCTAssertEqual(config.supabaseURL.absoluteString, "https://project.supabase.co")
         XCTAssertEqual(config.supabaseAnonKey, "anon-key")
-        XCTAssertEqual(config.urlScheme, "myapp")
-        XCTAssertEqual(config.appGroupID, "group.com.you.myapp")
+        XCTAssertEqual(config.urlScheme, "sill")
+        XCTAssertEqual(config.appGroupID, "group.com.you.sill")
         XCTAssertEqual(config.revenueCatAPIKey, "")
         XCTAssertEqual(config.postHogAPIKey, "")
         XCTAssertEqual(config.postHogHost, "")
@@ -74,8 +74,8 @@ final class AppConfigTests: XCTestCase {
     }
 
     func testAppGroupShape() {
-        XCTAssertThrowsError(try config(["AppGroupID": "com.you.myapp"])) {
-            XCTAssertEqual($0 as? AppConfigError, .invalidAppGroup("com.you.myapp"))
+        XCTAssertThrowsError(try config(["AppGroupID": "com.you.sill"])) {
+            XCTAssertEqual($0 as? AppConfigError, .invalidAppGroup("com.you.sill"))
         }
         XCTAssertThrowsError(try config(["AppGroupID": "group.nodot"])) {
             XCTAssertEqual($0 as? AppConfigError, .invalidAppGroup("group.nodot"))

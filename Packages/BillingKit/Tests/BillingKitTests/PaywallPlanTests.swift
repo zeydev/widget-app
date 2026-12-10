@@ -12,7 +12,7 @@ final class PaywallPlanTests: XCTestCase {
     ) -> BillingPackage {
         BillingPackage(
             id: identifier,
-            productId: "com.example.apptemplate" + identifier.replacingOccurrences(of: "$rc", with: ""),
+            productId: "com.zeydev.sill" + identifier.replacingOccurrences(of: "$rc", with: ""),
             localizedPrice: price,
             trial: trial
         )

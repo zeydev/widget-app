@@ -13,7 +13,7 @@ final class AccountKitTests: XCTestCase {
     XCTAssertEqual(kind("sill://auth/callback?code=abc&type=recovery"), .recovery)
     XCTAssertEqual(kind("sill://auth/callback#type=recovery"), .recovery)
     XCTAssertEqual(kind("sill://reset-password?code=abc"), .recovery)
-    XCTAssertEqual(kind("MYAPP://reset-password/"), .recovery)
+    XCTAssertEqual(kind("SILL://reset-password/"), .recovery)
     XCTAssertNil(kind("otherapp://auth/callback?code=abc"))
     XCTAssertNil(kind("sill://auth/other?code=abc"))
     XCTAssertNil(kind("sill://user:pw@auth/callback?code=abc"))

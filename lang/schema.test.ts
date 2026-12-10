@@ -1,0 +1,147 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..");
+
+function loadJson(path: string): any {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+const schema = loadJson(join(root, "lang", "schema.json"));
+const countdown = loadJson(join(root, "lang", "examples", "countdown.json"));
+const weather = loadJson(join(root, "lang", "examples", "weather.json"));
+const examples = [countdown, weather];
+
+function collectNodeTypes(node: any, out: Set<string>): void {
+  if (!node || typeof node !== "object") return;
+  if (typeof node.type === "string") out.add(node.type);
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) collectNodeTypes(child, out);
+  }
+  if (node.child) collectNodeTypes(node.child, out);
+  if (node.overlay) collectNodeTypes(node.overlay, out);
+}
+
+function nodeEnumFromSchema(): Set<string> {
+  const defs = schema["$defs"];
+  const kinds = [
+    "vstack",
+    "hstack",
+    "zstack",
+    "foreach",
+    "text",
+    "image",
+    "symbol",
+    "shape",
+    "path",
+    "gradient",
+    "spacer",
+    "ring",
+    "bars",
+    "divider",
+  ];
+  const out = new Set<string>();
+  for (const kind of kinds) {
+    const def = defs[kind];
+    assert.ok(def, `schema missing def for ${kind}`);
+    const t = def.properties?.type?.const;
+    assert.equal(t, kind, `schema def ${kind} should pin type to ${kind}`);
+    out.add(t);
+  }
+  return out;
+}
+
+function assertNodePropsAllowed(node: any, where: string): void {
+  if (!node || typeof node !== "object") return;
+  const kind = node.type;
+  const def = schema["$defs"][kind];
+  assert.ok(def, `${where}: unknown node type ${kind}`);
+  const allowed = new Set(Object.keys(def.properties ?? {}));
+  for (const key of Object.keys(node)) {
+    assert.ok(allowed.has(key), `${where}: property ${key} is not defined for ${kind} in schema`);
+  }
+  if (Array.isArray(node.children)) {
+    node.children.forEach((c: any, i: number) => assertNodePropsAllowed(c, `${where}.children[${i}]`));
+  }
+  if (node.child) assertNodePropsAllowed(node.child, `${where}.child`);
+  if (node.overlay) assertNodePropsAllowed(node.overlay, `${where}.overlay`);
+}
+
+test("schema is valid JSON with $schema set", () => {
+  assert.equal(typeof schema, "object");
+  assert.ok(schema["$schema"], "schema must set $schema");
+  assert.match(String(schema["$schema"]), /2020-12/, "schema should target draft 2020-12");
+});
+
+test("every example has version 1 and at least one layout", () => {
+  for (const ex of examples) {
+    assert.equal(ex.version, 1);
+    assert.ok(ex.layouts && typeof ex.layouts === "object", "layouts required");
+    const sizes = Object.keys(ex.layouts);
+    assert.ok(sizes.length >= 1, "at least one layout required");
+    for (const size of sizes) {
+      assert.ok(["small", "medium", "large"].includes(size), `bad size ${size}`);
+    }
+  }
+});
+
+test("both examples hold all three sizes", () => {
+  for (const ex of examples) {
+    assert.deepEqual(Object.keys(ex.layouts).sort(), ["large", "medium", "small"]);
+  }
+});
+
+test("every node type used in examples is in the schema enum", () => {
+  const allowed = nodeEnumFromSchema();
+  for (const ex of examples) {
+    const used = new Set<string>();
+    for (const layout of Object.values(ex.layouts)) collectNodeTypes(layout, used);
+    for (const t of used) {
+      assert.ok(allowed.has(t), `node type ${t} is not in schema`);
+    }
+  }
+});
+
+test("every property used in examples is defined in the schema", () => {
+  for (const ex of examples) {
+    const topAllowed = new Set(Object.keys(schema.properties ?? {}));
+    for (const key of Object.keys(ex)) {
+      assert.ok(topAllowed.has(key), `top level property ${key} not in schema`);
+    }
+    for (const [size, layout] of Object.entries(ex.layouts)) {
+      assertNodePropsAllowed(layout, size);
+    }
+  }
+});
+
+test("node objects in schema set additionalProperties false", () => {
+  const kinds = [
+    "vstack", "hstack", "zstack", "foreach", "text", "image", "symbol",
+    "shape", "path", "gradient", "spacer", "ring", "bars", "divider",
+  ];
+  for (const kind of kinds) {
+    assert.equal(schema["$defs"][kind].additionalProperties, false, `${kind} must forbid extra properties`);
+  }
+});
+
+test("limits file exports the documented constants", async () => {
+  const limits = await import("./limits.ts");
+  assert.equal(limits.MAX_NODES, 120);
+  assert.equal(limits.MAX_DEPTH, 12);
+  assert.equal(limits.MIN_TEXT_SIZE, 9);
+  assert.equal(limits.MAX_LIST_ITEMS, 20);
+  assert.equal(limits.MAX_STRING, 400);
+  assert.ok(typeof limits.MAX_IMAGE_BYTES === "number" && limits.MAX_IMAGE_BYTES > 0);
+  assert.ok(typeof limits.MAX_EXPR_LENGTH === "number" && limits.MAX_EXPR_LENGTH > 0);
+});
+
+test("types file mentions every node kind", () => {
+  const src = readFileSync(join(root, "lang", "types.ts"), "utf8");
+  for (const t of ["vstack", "hstack", "zstack", "foreach", "text", "image", "symbol", "shape", "path", "gradient", "spacer", "ring", "bars", "divider"]) {
+    assert.ok(src.includes(`"${t}"`), `types.ts should mention ${t}`);
+  }
+});

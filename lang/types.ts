@@ -1,0 +1,248 @@
+// TypeScript types for the Sill widget language.
+//
+// These types match lang/schema.json exactly. One type per node kind.
+// Node kinds form a discriminated union on the `type` field.
+// Expression fields are strings. The walker never stores a parsed tree.
+
+export type WidgetSize = "small" | "medium" | "large";
+
+export type ColorValue = string;
+
+export type GradientStop = {
+  color: ColorValue;
+  at?: number;
+};
+
+export type GradientFill =
+  | {
+      kind: "linear";
+      stops: GradientStop[];
+      angle?: number;
+    }
+  | {
+      kind: "radial";
+      stops: GradientStop[];
+      center?: { x: number; y: number };
+      radius?: number;
+    };
+
+export type Fill = ColorValue | GradientFill;
+
+export type PaddingValue =
+  | number
+  | {
+      top?: number;
+      leading?: number;
+      bottom?: number;
+      trailing?: number;
+      horizontal?: number;
+      vertical?: number;
+    };
+
+export type Alignment =
+  | "leading"
+  | "center"
+  | "trailing"
+  | "top"
+  | "bottom"
+  | "topLeading"
+  | "topTrailing"
+  | "bottomLeading"
+  | "bottomTrailing";
+
+export type FrameValue = {
+  width?: number;
+  height?: number;
+  minWidth?: number;
+  maxWidth?: number | "infinity";
+  minHeight?: number;
+  maxHeight?: number | "infinity";
+  alignment?: Alignment;
+};
+
+export type OffsetValue = {
+  x?: number;
+  y?: number;
+};
+
+export type CommonModifiers = {
+  padding?: PaddingValue;
+  frame?: FrameValue;
+  offset?: OffsetValue;
+  rotation?: number;
+  opacity?: number;
+  blur?: number;
+  cornerRadius?: number;
+  clip?: boolean;
+  background?: Fill;
+  overlay?: Node;
+  if?: string;
+};
+
+export type Node =
+  | VStackNode
+  | HStackNode
+  | ZStackNode
+  | ForeachNode
+  | TextNode
+  | ImageNode
+  | SymbolNode
+  | ShapeNode
+  | PathNode
+  | GradientNode
+  | SpacerNode
+  | RingNode
+  | BarsNode
+  | DividerNode;
+
+export type VStackNode = CommonModifiers & {
+  type: "vstack";
+  spacing?: number;
+  alignment?: "leading" | "center" | "trailing";
+  children: Node[];
+};
+
+export type HStackNode = CommonModifiers & {
+  type: "hstack";
+  spacing?: number;
+  alignment?: "top" | "center" | "bottom";
+  children: Node[];
+};
+
+export type ZStackNode = CommonModifiers & {
+  type: "zstack";
+  alignment?: Alignment;
+  children: Node[];
+};
+
+export type ForeachNode = CommonModifiers & {
+  type: "foreach";
+  items: string;
+  child: Node;
+};
+
+export type FontValue = {
+  size: number;
+  weight?:
+    | "ultraLight"
+    | "thin"
+    | "light"
+    | "regular"
+    | "medium"
+    | "semibold"
+    | "bold"
+    | "heavy"
+    | "black";
+  design?: "default" | "rounded" | "serif" | "monospaced";
+};
+
+export type TextNode = CommonModifiers & {
+  type: "text";
+  value: string;
+  font: FontValue;
+  color?: ColorValue;
+  tracking?: number;
+  lineLimit?: number;
+  align?: "leading" | "center" | "trailing";
+  uppercase?: boolean;
+  minimumScaleFactor?: number;
+  monospacedDigits?: boolean;
+};
+
+export type ImageNode = CommonModifiers & {
+  type: "image";
+  asset?: string;
+  ref?: string;
+  contentMode?: "fit" | "fill";
+};
+
+export type SymbolNode = CommonModifiers & {
+  type: "symbol";
+  name: string;
+  color?: ColorValue;
+  fontSize?: number;
+};
+
+export type ShapeNode = CommonModifiers & {
+  type: "shape";
+  shape: "rect" | "roundedRect" | "capsule" | "circle";
+  fill?: Fill;
+  stroke?: ColorValue;
+  strokeWidth?: number;
+  radius?: number;
+};
+
+export type PathCommand =
+  | { move: [number, number] }
+  | { line: [number, number] }
+  | { quad: [number, number, number, number] }
+  | { curve: [number, number, number, number, number, number] }
+  | { close: true };
+
+export type PathNode = CommonModifiers & {
+  type: "path";
+  commands: PathCommand[];
+  fill?: Fill;
+  stroke?: ColorValue;
+  strokeWidth?: number;
+};
+
+export type GradientNode = CommonModifiers & {
+  type: "gradient";
+  gradient: GradientFill;
+};
+
+export type SpacerNode = CommonModifiers & {
+  type: "spacer";
+  minLength?: number;
+};
+
+export type RingNode = CommonModifiers & {
+  type: "ring";
+  progress: string;
+  lineWidth?: number;
+  color?: ColorValue;
+  track?: ColorValue;
+};
+
+export type BarsNode = CommonModifiers & {
+  type: "bars";
+  values: string;
+  color?: ColorValue;
+  highlightIndex?: number | string;
+  gap?: number;
+  radius?: number;
+};
+
+export type DividerNode = CommonModifiers & {
+  type: "divider";
+  color?: ColorValue;
+};
+
+export type Palette = {
+  [name: string]: ColorValue;
+};
+
+export type CountdownBinding = {
+  target: string;
+};
+
+export type Bindings = {
+  countdown?: CountdownBinding;
+};
+
+export type Layouts = {
+  small?: Node;
+  medium?: Node;
+  large?: Node;
+};
+
+export type DesignDocument = {
+  version: 1;
+  name: string;
+  data?: { [key: string]: unknown };
+  bindings?: Bindings;
+  palette?: Palette;
+  paletteDark?: Palette;
+  layouts: Layouts;
+};

@@ -98,7 +98,7 @@ final class RouterTests: XCTestCase {
     }
 
     func testSchemeAndHostAreCaseInsensitive() {
-        let url = URL(string: "MYAPP://Paywall")!
+        let url = URL(string: "SILL://Paywall")!
         XCTAssertEqual(Router.route(for: url, scheme: "sill"), .paywall)
     }
 

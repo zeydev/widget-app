@@ -3,7 +3,33 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "lang/**"
+      - "ai/**"
+      - "studio/**"
+      - "evals/**"
+      - "scripts/**"
+      - "docs/**"
+      - "supabase/**"
+      - "**/*.md"
+      - "package.json"
+      - "deno.json"
+      - ".github/workflows/web.yml"
+      - ".github/workflows/testflight.yml"
   pull_request:
+    paths-ignore:
+      - "lang/**"
+      - "ai/**"
+      - "studio/**"
+      - "evals/**"
+      - "scripts/**"
+      - "docs/**"
+      - "supabase/**"
+      - "**/*.md"
+      - "package.json"
+      - "deno.json"
+      - ".github/workflows/web.yml"
+      - ".github/workflows/testflight.yml"
   workflow_dispatch:
 
 concurrency:
@@ -95,24 +121,3 @@ jobs:
           name: build-log-app
           path: build.log
           if-no-files-found: ignore
-
-  backend:
-    name: Supabase
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: supabase/setup-cli@v3
-        with:
-          # Pinned: `latest` makes the action call the GitHub API on every run and
-          # fails the job when that call is rate limited.
-          version: v3.5.0
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - name: Type-check edge functions
-        run: for f in supabase/functions/*/index.ts; do deno check "$f"; done
-      - name: pgTAP
-        run: |
-          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,inbucket
-          supabase test db

@@ -85,39 +85,45 @@ async function main(): Promise<void> {
     });
 
     await page.goto(handle.url, { waitUntil: "load" });
-    await page.waitForFunction("document.querySelectorAll('#example option').length > 1", { timeout: 15000 });
+    await page.waitForFunction("document.querySelectorAll('#example option').length > 1", null, { timeout: 15000 });
     await page.waitForSelector("#stage");
     await wait(250);
 
     await page.screenshot({ path: join(outDir, "empty.png"), animations: "disabled" });
     console.log("wrote docs/studio/empty.png");
 
-    await page.click('#sizes button[data-size="all"]');
-    await page.fill("#prompt", "a countdown to Kyoto, nothing else");
+    await page.selectOption("#example", "countdown.json");
+    await page.waitForSelector('.card[data-kind="example"]', { timeout: 15000 });
+
+    await page.fill("#prompt", "make the accent cobalt and the number smaller");
     await page.click("#send");
     await page.waitForSelector('.card[data-state="done"]', { timeout: 60000 });
-    await page.waitForFunction("document.querySelectorAll('.card[data-state=\"done\"]').length === 1");
-    await page.waitForFunction("document.querySelector('#send') && !document.querySelector('#send').disabled");
+    await page.waitForFunction("document.querySelectorAll('.card[data-state=\"done\"]').length === 1", null, {
+      timeout: 60000,
+    });
+    await page.waitForFunction("document.querySelector('#send') && !document.querySelector('#send').disabled", null, {
+      timeout: 15000,
+    });
     await page.click('#stageSizes button[data-size="medium"]').catch(() => undefined);
     await page.click("#stageDark");
     await wait(300);
     await page.screenshot({ path: join(outDir, "generation.png"), animations: "disabled" });
     console.log("wrote docs/studio/generation.png");
 
-    await page.fill("#prompt", "make the accent cobalt and the number smaller");
+    await page.fill("#prompt", "add a quiet line about the weather below the number");
     await page.click("#send");
-    await page.waitForFunction("document.querySelectorAll('.card[data-state=\"done\"]').length === 2", {
+    await page.waitForFunction("document.querySelectorAll('.card[data-state=\"done\"]').length === 2", null, {
       timeout: 60000,
     });
-    await page.waitForFunction("document.querySelector('#send') && !document.querySelector('#send').disabled");
+    await page.waitForFunction("document.querySelector('#send') && !document.querySelector('#send').disabled", null, {
+      timeout: 15000,
+    });
     await wait(300);
     await page.screenshot({ path: join(outDir, "edit.png"), animations: "disabled" });
     console.log("wrote docs/studio/edit.png");
 
-    await page.selectOption("#example", "countdown.json");
-    await page.waitForSelector('.card[data-kind="example"]', { timeout: 15000 });
     const cards = await page.evaluate("document.querySelectorAll('.card').length");
-    if (Number(cards) !== 3) throw new Error(`Expected 3 cards after loading an example, saw ${String(cards)}.`);
+    if (Number(cards) !== 3) throw new Error(`Expected 3 cards after two edits, saw ${String(cards)}.`);
 
     if (consoleErrors.length > 0) {
       throw new Error(`Console errors:\n${consoleErrors.join("\n")}`);

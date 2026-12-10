@@ -1,0 +1,166 @@
+// Expression context builder. Fills date, countdown, weather, and data
+// for one timeline entry using Intl.DateTimeFormat so it runs the same
+// in Node and Deno. The default time zone is UTC for deterministic tests.
+
+import type { Ctx, Value } from "./expr.ts";
+
+export type WeatherHourly = { hour: string; temp: number; symbol: string };
+
+export type WeatherSample = {
+  place: string;
+  temp: number;
+  high: number;
+  low: number;
+  condition: string;
+  symbol: string;
+  hourly?: WeatherHourly[];
+};
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WEEKDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const WEEKDAY_INDEX: { [k: string]: number } = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+export const SAMPLE_WEATHER: WeatherSample = {
+  place: "Lisbon",
+  temp: 21,
+  high: 24,
+  low: 15,
+  condition: "Clear",
+  symbol: "sun.max.fill",
+};
+
+function validTimeZone(tz: string): string {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return tz;
+  } catch {
+    return "UTC";
+  }
+}
+
+type Parts = {
+  year: number; month: number; day: number;
+  hour: number; minute: number; second: number;
+  weekdayShort: string; monthLong: string; weekdayLong: string;
+};
+
+function partsInTz(date: Date, tz: string): Parts {
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    year: "numeric", month: "numeric", day: "numeric",
+    hour: "numeric", minute: "2-digit", second: "2-digit",
+    hourCycle: "h23", weekday: "short",
+  });
+  const raw: { [k: string]: string } = {};
+  for (const p of fmt.formatToParts(date)) raw[p.type] = p.value;
+  const monthName = raw.month;
+  return {
+    year: Number(raw.year),
+    month: Number(raw.month),
+    day: Number(raw.day),
+    hour: Number(raw.hour) % 24,
+    minute: Number(raw.minute),
+    second: Number(raw.second),
+    weekdayShort: raw.weekday,
+    monthLong: MONTHS_LONG.includes(monthName) ? monthName : MONTHS_LONG[Number(raw.month) - 1],
+    weekdayLong: WEEKDAYS_LONG[WEEKDAY_INDEX[raw.weekday] ?? 0],
+  };
+}
+
+function isPlainObject(v: unknown): v is { [k: string]: unknown } {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+function defaultHourly(nowParts: Parts, temp: number, symbol: string): WeatherHourly[] {
+  const offsets = [0, 1, 2, 1, -1, -3];
+  const out: WeatherHourly[] = [];
+  for (let i = 0; i < 6; i++) {
+    const hour = (nowParts.hour + 1 + i) % 24;
+    out.push({
+      hour: `${String(hour).padStart(2, "0")}:00`,
+      temp: temp + offsets[i],
+      symbol,
+    });
+  }
+  return out;
+}
+
+export function buildContext(
+  design: unknown,
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample },
+): Ctx {
+  const tz = validTimeZone(opts.timeZone ?? "UTC");
+  const now = opts.now;
+  const p = partsInTz(now, tz);
+  const weekdayNum = (WEEKDAY_INDEX[p.weekdayShort] ?? 0) + 1;
+  const dayOfYear = Math.round(
+    (Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(p.year, 0, 1)) / 86400000,
+  ) + 1;
+
+  const dateObj: { [k: string]: Value } = {
+    now,
+    year: p.year,
+    month: p.month,
+    day: p.day,
+    weekday: weekdayNum,
+    hour: p.hour,
+    minute: p.minute,
+    monthName: MONTHS_LONG[p.month - 1],
+    weekdayName: WEEKDAYS_LONG[WEEKDAY_INDEX[p.weekdayShort] ?? 0],
+    dayOfYear,
+    isWeekend: weekdayNum === 1 || weekdayNum === 7,
+  };
+
+  const ctx: Ctx = {};
+  ctx["date"] = dateObj;
+
+  let dataObj: { [k: string]: Value } = {};
+  let countdownTarget: string | null = null;
+  if (isPlainObject(design)) {
+    if (isPlainObject(design["data"])) dataObj = design["data"] as { [k: string]: Value };
+    const bindings = design["bindings"];
+    if (isPlainObject(bindings) && isPlainObject(bindings["countdown"])) {
+      const target = bindings["countdown"]["target"];
+      if (typeof target === "string" && target.length > 0) countdownTarget = target;
+    }
+  }
+
+  if (countdownTarget !== null) {
+    const targetDate = new Date(countdownTarget);
+    if (!Number.isNaN(targetDate.getTime())) {
+      const diffMs = targetDate.getTime() - now.getTime();
+      const totalSeconds = Math.trunc(diffMs / 1000);
+      const days = Math.trunc(totalSeconds / 86400);
+      const remAfterDays = totalSeconds % 86400;
+      const hours = Math.trunc(remAfterDays / 3600);
+      const remAfterHours = remAfterDays % 3600;
+      const minutes = Math.trunc(remAfterHours / 60);
+      const tp = partsInTz(targetDate, tz);
+      ctx["countdown"] = {
+        days,
+        hours,
+        minutes,
+        totalHours: Math.trunc(totalSeconds / 3600),
+        isPast: diffMs <= 0,
+        targetLabel: `${MONTHS_SHORT[tp.month - 1]} ${tp.day}, ${tp.year}`,
+      };
+    }
+  }
+
+  const weather = opts.weather ?? SAMPLE_WEATHER;
+  const hourly = weather.hourly ?? defaultHourly(p, weather.temp, weather.symbol);
+  ctx["weather"] = {
+    temp: weather.temp,
+    high: weather.high,
+    low: weather.low,
+    condition: weather.condition,
+    symbol: weather.symbol,
+    place: weather.place,
+    hourly: hourly.map((h) => ({ hour: h.hour, temp: h.temp, symbol: h.symbol })),
+  };
+
+  ctx["data"] = dataObj;
+  ctx["__timeZone"] = tz;
+  return ctx;
+}

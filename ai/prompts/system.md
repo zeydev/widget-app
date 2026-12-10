@@ -45,6 +45,7 @@ Each layout is a separate root node. A design for several sizes must hold a sepa
 - `font.size` is in points on the reference canvas. The minimum is 9. The maximum is 96.
 - Header labels: 10 to 12 points, semibold or bold, `uppercase: true`, `tracking: 0.13`.
 - Hero numbers: 48 to 88 points, regular or light, `monospacedDigits: true`, `lineLimit: 1`.
+- A hero number must fit its widest plausible value, not just today's value. A countdown can reach 3 digits, a step count 5 digits with a comma. Each digit is about 0.6 times the font size wide. In a small widget the content is about 140 points wide, so a 3 digit hero alone on its row is at most 72 points, and at most 52 points when it shares the row with a label. Always add `minimumScaleFactor: 0.6` to hero numbers so an unexpected value shrinks instead of truncating.
 - Supporting text: 11 to 14 points. Metadata: 11 to 13 points.
 - Use `rounded` design for soft, friendly widgets and `default` for calm utility widgets. Use `monospaced` only for clocks and tabular numbers.
 - Prefer `leading` alignment. Center only when the composition is symmetric.

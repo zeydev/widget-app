@@ -4,11 +4,10 @@ import XCTest
 
 final class DesignTests: XCTestCase {
     func fixtureURLs() throws -> [URL] {
-        let root = Bundle.module.resourceURL
-        XCTUnwrap(root)
+        let root = try XCTUnwrap(Bundle.module.resourceURL)
         var urls: [URL] = []
         if let enumerator = FileManager.default.enumerator(
-            at: root!, includingPropertiesForKeys: nil
+            at: root, includingPropertiesForKeys: nil
         ) {
             for case let url as URL in enumerator where url.pathExtension == "json" {
                 urls.append(url)

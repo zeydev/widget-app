@@ -1,0 +1,78 @@
+// Limits for the Sill widget language.
+//
+// Every limit here is enforced by the checker in A2 and by the Swift
+// checker in A4. Keep the values here and the values in the schema in
+// step. The schema carries the same numbers so a design can be rejected
+// by schema validation alone.
+
+/** Largest number of nodes in one design, counted across all layouts. */
+export const MAX_NODES = 120;
+
+/** Deepest nesting of nodes. The layout root is depth 1. */
+export const MAX_DEPTH = 12;
+
+/** Smallest allowed text size in points. Smaller text is unreadable on a Home Screen. */
+export const MIN_TEXT_SIZE = 9;
+
+/** Largest allowed text size in points. */
+export const MAX_TEXT_SIZE = 96;
+
+/** Most items a foreach loop may render. Keeps a timeline entry cheap. */
+export const MAX_LIST_ITEMS = 20;
+
+/** Longest string value anywhere in a design, in characters. */
+export const MAX_STRING = 400;
+
+/** Longest expression source, in characters. */
+export const MAX_EXPR_LENGTH = 200;
+
+/** Most steps one expression evaluation may take. */
+export const MAX_EXPR_STEPS = 100;
+
+/** Largest number of palette entries. */
+export const MAX_PALETTE_COLORS = 16;
+
+/** Largest number of gradient stops. */
+export const MAX_GRADIENT_STOPS = 6;
+
+/** Largest number of commands in one path node. */
+export const MAX_PATH_COMMANDS = 32;
+
+/** Largest pre-rendered image reference size in bytes. The widget extension has about 30MB total. */
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+/** Largest width or height of a pre-rendered image in pixels. */
+export const MAX_IMAGE_DIMENSION = 1024;
+
+/** Largest blur radius in points. Large blur is costly on the widget extension. */
+export const MAX_BLUR = 24;
+
+/** Largest padding value in points on one side. */
+export const MAX_PADDING = 64;
+
+/** Largest corner radius in points. */
+export const MAX_CORNER_RADIUS = 60;
+
+/** Lowest allowed opacity. */
+export const MIN_OPACITY = 0;
+
+/** Highest allowed opacity. */
+export const MAX_OPACITY = 1;
+
+/** Smallest allowed tracking value in em. */
+export const MIN_TRACKING = -0.1;
+
+/** Largest allowed tracking value in em. */
+export const MAX_TRACKING = 0.5;
+
+/** Most children in one stack. */
+export const MAX_CHILDREN = 24;
+
+/** Most keys in the design data object at one level. */
+export const MAX_DATA_KEYS = 32;
+
+/** Most entries in one array inside the design data. */
+export const MAX_DATA_ITEMS = 50;
+
+/** Number of days in a countdown target lookahead the timeline plans for. */
+export const TIMELINE_DAYS = 7;

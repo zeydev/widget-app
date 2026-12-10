@@ -1,0 +1,435 @@
+# Widget language
+
+Status: phase A1. This document fixes the one format the AI writes, the app draws, and the widget shows. The machine readable form is `widget/schema.json`. The TypeScript types in `widget/types.ts` match the schema. The limits in `widget/limits.ts` match the numbers in this document.
+
+## Why not code
+
+App Store guideline 2.5.2 bans apps that download and run executable code. Sill never downloads code. The AI writes data in JSON. The app reads that data and draws it with its own renderer. The widget extension does the same thing. No part of a design is executed as code. The expression language below is a small set of pure reads and math with no assignment, no loops of its own, no network, and no way to call app code. That keeps the design inside the rule and keeps the TypeScript and Swift renderers in step.
+
+## Document shape
+
+A design is one JSON object.
+
+```json
+{
+  "version": 1,
+  "name": "Kyoto countdown",
+  "data": { "trip": "Kyoto", "habits": [{ "name": "Read", "done": true }] },
+  "bindings": { "countdown": { "target": "2027-03-14T09:00:00" } },
+  "palette": { "ground": "#0A0A0B", "ink": "#FFFFFF", "accent": "#C9653E" },
+  "paletteDark": { "ground": "#0A0A0B", "ink": "#FFFFFF", "accent": "#E07A52" },
+  "layouts": { "small": {}, "medium": {}, "large": {} }
+}
+```
+
+### Top level fields
+
+| Field | Required | Type | Notes |
+|---|---|---|---|
+| `version` | Yes | `1` | The only valid value in this version. Unknown values are rejected. |
+| `name` | Yes | string | Human name. At most `MAX_STRING` characters. |
+| `data` | No | object | The design own constants. Read as `data.*`. Keys and arrays are capped. See limits. |
+| `bindings` | No | object | Inputs the app fills per widget. The only key now is `countdown.target`. |
+| `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
+| `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
+| `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
+
+Unknown fields are rejected at every level. The schema sets `additionalProperties: false` on node objects and on the top level object. A renderer must not guess at a field it does not know.
+
+### Sizes and reference canvases
+
+Units are SwiftUI points on a reference canvas. Renderers scale uniformly to the real size, so a design keeps its layout at any screen density.
+
+| Size | Reference canvas | Shape |
+|---|---|---|
+| `small` | 170 by 170 | 2 by 2 |
+| `medium` | 364 by 170 | 4 by 2 |
+| `large` | 364 by 382 | 4 by 4 |
+
+Each layout root fills the whole widget. The root node may set `background`, which becomes the widget container background. A design may hold a separate layout per size, or one size only. If a size is missing, the widget for that size shows a removed placeholder in the app. The renderer does not invent a layout for a missing size.
+
+### Colors
+
+Any color field accepts `#RRGGBB`, `#RRGGBBAA`, or a palette name such as `ground`, `ink`, or `accent`. Palette names match the pattern of a letter followed by letters, digits, underscore, or hyphen. A name that is not in `palette` (or `paletteDark` in dark mode) is a checker error. The checker resolves each name before contrast lint runs.
+
+## Nodes
+
+Nodes are discriminated by `type`. Every node may carry the common modifiers listed below. A node has no other fields.
+
+### Containers
+
+| Node | Fields | Notes |
+|---|---|---|
+| `vstack` | `spacing`, `alignment` (`leading`, `center`, `trailing`), `children` | Lays children out in a column. Needs at least one child. |
+| `hstack` | `spacing`, `alignment` (`top`, `center`, `bottom`), `children` | Lays children out in a row. Needs at least one child. |
+| `zstack` | `alignment` (any alignment value), `children` | Layers children. Later children draw on top. |
+| `foreach` | `items` (array expression), `child` (one node template) | Repeats `child` once per item, at most `MAX_LIST_ITEMS` times. Binds `item` and `index` inside the template. |
+
+Example of `foreach` over design data:
+
+```json
+{
+  "type": "foreach",
+  "items": "data.habits",
+  "child": {
+    "type": "text",
+    "value": "{{ index + 1 }}. {{ item.name }}",
+    "font": { "size": 13, "weight": "regular" },
+    "color": "ink"
+  }
+}
+```
+
+### Leaves
+
+| Node | Fields | Notes |
+|---|---|---|
+| `text` | `value`, `font`, `color`, `tracking`, `lineLimit`, `align`, `uppercase`, `minimumScaleFactor`, `monospacedDigits` | Draws one text run. See the text section. |
+| `image` | `asset` or `ref`, `contentMode` (`fit`, `fill`) | Exactly one of `asset` and `ref` is required. See below. |
+| `symbol` | `name`, `color`, `fontSize` | An SF Symbol. See the symbol section. |
+| `shape` | `shape`, `fill`, `stroke`, `strokeWidth`, `radius` | `shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `radius` applies to `roundedRect`. |
+| `path` | `commands`, `fill`, `stroke`, `strokeWidth` | A restricted path in unit coordinates. See below. |
+| `gradient` | `gradient` | A linear or radial gradient fill that fills its frame. |
+| `spacer` | `minLength` | Pushes siblings apart in a stack. |
+| `ring` | `progress` (expression 0 to 1), `lineWidth`, `color`, `track` | A circular progress ring. `track` is the background arc color. |
+| `bars` | `values` (array expression), `color`, `highlightIndex`, `gap`, `radius` | A row of vertical bars, one per value. `highlightIndex` is a number or an expression string. |
+| `divider` | `color` | A hairline rule aligned to the stack axis. |
+
+#### Text
+
+`value` is a string with `{{ expr }}` interpolation. Text outside the braces is literal. `font` is required and holds `size` in points, `weight` (`ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black`), and `design` (`default`, `rounded`, `serif`, `monospaced`). `tracking` is in em. `align` is `leading`, `center`, or `trailing`. `lineLimit` truncates after that many lines. `uppercase` uppercases the rendered string. `minimumScaleFactor` (0 to 1) lets the renderer shrink text to fit. `monospacedDigits` aligns digits in a row of numbers. Number formatting lives in the expression language, not on text. Use `format`, `pad`, and `plural` instead of a format field.
+
+```json
+{
+  "type": "text",
+  "value": "{{ countdown.days }}",
+  "font": { "size": 64, "weight": "regular" },
+  "color": "ink",
+  "monospacedDigits": true,
+  "lineLimit": 1
+}
+```
+
+#### Image
+
+`asset` names an image from the bundled asset list that ships with the app. `ref` names a pre-rendered PNG id stored at save time. The widget extension has about 30 MB of memory, so heavy art is pre-rendered to PNG at save time and the design stores only the id. A `ref` image must pass `MAX_IMAGE_BYTES` and `MAX_IMAGE_DIMENSION`. `contentMode` is `fit` (keep aspect, letterbox) or `fill` (cover the frame, crop overflow).
+
+#### Symbol
+
+`name` is an SF Symbol name. It must match the pattern of a lowercase letter or digit followed by lowercase letters, digits, or dots. For example `sun.max.fill`, `airplane`, `checkmark.circle.fill`, `mappin.and.ellipse`, and `cloud.sun.fill` are valid. The Swift renderer draws the real SF Symbol. The web renderer has no SF Symbols, so it draws a fallback glyph from a small built in map and an empty box for a name it does not know. The checker warns on a name outside the known map but does not reject it, because the Swift renderer may still find it.
+
+#### Shape
+
+`shape` picks the outline. `fill` is a color or a gradient fill. `stroke` is a color and `strokeWidth` is in points. A shape with neither fill nor stroke draws nothing and the checker warns.
+
+#### Path
+
+`commands` is a list of at most `MAX_PATH_COMMANDS` commands in unit coordinates from 0 to 1 on each axis. Coordinates are relative to the node frame. The allowed commands are `move` (two numbers), `line` (two numbers), `quad` (four numbers: control x, control y, end x, end y), `curve` (six numbers: two control points then the end point), and `close` (`true`). Example:
+
+```json
+{
+  "type": "path",
+  "commands": [
+    { "move": [0.05, 0.7] },
+    { "line": [0.35, 0.3] },
+    { "quad": [0.65, 0.1, 0.95, 0.45] },
+    { "close": true }
+  ],
+  "fill": "accent",
+  "opacity": 0.25
+}
+```
+
+#### Gradient
+
+A gradient value has `kind` (`linear` or `radial`) and `stops`. Each stop has `color` and an optional `at` from 0 to 1. A linear gradient may set `angle` in degrees. A radial gradient may set `center` (unit x and y) and `radius` (unit). At most `MAX_GRADIENT_STOPS` stops are allowed. A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, or a path `fill`.
+
+## Common modifiers
+
+Modifiers are flat optional properties on every node. Renderers apply them in this fixed order, the same order SwiftUI would read them. A renderer must not reorder them.
+
+1. `if` decides whether the node renders at all.
+2. `padding` adds space around the node.
+3. `frame` sets size and alignment.
+4. `offset` moves the node.
+5. `rotation` rotates in degrees.
+6. `opacity` sets alpha from 0 to 1.
+7. `blur` blurs by a radius in points, capped at `MAX_BLUR`.
+8. `background` draws behind the node. It is a color or a gradient fill.
+9. `overlay` draws one node on top, front centered unless the frame alignment says otherwise.
+10. `cornerRadius` rounds the corners and `clip` clips content to the rounded rect when true.
+
+| Modifier | Type | Notes |
+|---|---|---|
+| `padding` | number or object | Object keys are `top`, `leading`, `bottom`, `trailing`, `horizontal`, `vertical`. Each value is 0 to `MAX_PADDING`. |
+| `frame` | object | `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `alignment`. `maxWidth` and `maxHeight` accept the string `"infinity"`. |
+| `offset` | object | `x` and `y` in points. |
+| `rotation` | number | Degrees, clockwise. |
+| `opacity` | number | 0 to 1. |
+| `blur` | number | Radius in points, 0 to `MAX_BLUR`. |
+| `cornerRadius` | number | 0 to `MAX_CORNER_RADIUS`. |
+| `clip` | boolean | Clips to the node bounds after corner radius. |
+| `background` | color or gradient fill | Drawn behind the node. On the root it becomes the widget container background. |
+| `overlay` | one node | Drawn in front of the node. |
+| `if` | expression string | The node renders only when the expression is truthy. |
+
+Example with several modifiers:
+
+```json
+{
+  "type": "text",
+  "value": "Lisbon",
+  "font": { "size": 12, "weight": "semibold" },
+  "color": "ink",
+  "tracking": 0.13,
+  "uppercase": true,
+  "padding": { "horizontal": 10, "vertical": 6 },
+  "background": "card",
+  "cornerRadius": 10,
+  "clip": true,
+  "if": "weather.temp > 15"
+}
+```
+
+## Expressions
+
+Expressions appear in `{{ }}` inside text, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is a string of at most `MAX_EXPR_LENGTH` characters. The evaluator takes at most `MAX_EXPR_STEPS` steps per expression. These caps keep one timeline entry cheap.
+
+### Grammar
+
+The language has literals (number, string in double quotes, `true`, `false`, `null`), member access (`date.hour`, `item.name`, `data.habits`), indexing with a number (`data.habits[0]`), arithmetic `+ - * / %`, comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`), logic (`&&`, `||`, `!`), ternary `a ? b : c`, and parentheses. There is no assignment, no user defined function, no loop, no network, and no regular expression. Only `foreach` nodes iterate.
+
+Precedence, loosest to tightest: ternary, `||`, `&&`, comparison, additive, multiplicative, unary, member access and calls.
+
+### Functions
+
+Only these pure functions exist. Each one is bounded and has no side effect.
+
+| Function | Args | Meaning |
+|---|---|---|
+| `format(n, pattern)` | number, string | Formats `n`. Pattern `"0"` gives an integer. Pattern `"0.0"` gives one decimal. Pattern `"#,##0"` groups thousands. |
+| `pad(n, width)` | number, width | Left pads the integer form of `n` with zeros to `width`. For clocks and dates. |
+| `round(n)` | number | Rounds to the nearest integer. |
+| `floor(n)` | number | Rounds down. |
+| `ceil(n)` | number | Rounds up. |
+| `min(a, b)` | numbers | The smaller value. |
+| `max(a, b)` | numbers | The larger value. |
+| `abs(n)` | number | Absolute value. |
+| `upper(s)` | string | Uppercases. |
+| `lower(s)` | string | Lowercases. |
+| `len(v)` | string or array | Length. |
+| `count(array, field)` | array, string | Counts items where `field` is truthy. For habits done counts. |
+| `dateFormat(date, pattern)` | date value, string | Formats a date. Patterns below. |
+| `daysUntil(isoDate)` | string | Whole days from today to that ISO date. Negative when past. |
+| `plural(n, singular, plural)` | number, string, string | Returns `singular` when `n` is 1, else `plural`. |
+
+Allowed `dateFormat` patterns are a small fixed set: `"EEE"` (short weekday), `"MMM d"` (short month and day), `"MMMM d"` (long month and day), `"HH:mm"` (24 hour clock), `"h:mm a"` (12 hour clock with marker), and `"EEE, MMM d"` (short weekday, month, and day). An unknown pattern is a checker error.
+
+Examples:
+
+```text
+{{ countdown.days }} {{ plural(countdown.days, "day", "days") }}
+{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}
+{{ count(data.habits, "done") }} of {{ len(data.habits) }}
+{{ weather.high > weather.temp ? "Warm" : "Cool" }}
+```
+
+### Failure rule
+
+An unknown identifier, a member access on `null`, an index out of range, or a type error evaluates to `null`. In text, `null` renders as an empty string. In `if`, `null` is falsy. In `items` or `values`, `null` renders nothing. The evaluator never throws into the renderer. The checker reports the same problem as an error at check time, so a design the AI returns with a bad identifier is rejected before it reaches the widget.
+
+## Data bindings
+
+Bindings are filled each time the widget refreshes. The expression context is built per timeline entry.
+
+### Date
+
+| Field | Type | Notes |
+|---|---|---|
+| `date.now` | date | The entry time. |
+| `date.year` | number | Four digit year. |
+| `date.month` | number | 1 to 12. |
+| `date.day` | number | 1 to 31. |
+| `date.weekday` | number | 1 to 7, Sunday is 1. |
+| `date.hour` | number | 0 to 23. |
+| `date.minute` | number | 0 to 59. |
+| `date.monthName` | string | Long month name, for example `March`. |
+| `date.weekdayName` | string | Long weekday name, for example `Friday`. |
+| `date.dayOfYear` | number | 1 to 366. |
+| `date.isWeekend` | boolean | True on Saturday and Sunday. |
+
+### Countdown
+
+`countdown.*` requires `bindings.countdown.target`, an ISO date or date time string such as `"2027-03-14T09:00:00"`. Without that binding the fields below are `null` and the checker errors.
+
+| Field | Type | Notes |
+|---|---|---|
+| `countdown.days` | number | Whole days left. Zero or negative once past. |
+| `countdown.hours` | number | Hours left in the current day, 0 to 23. |
+| `countdown.minutes` | number | Minutes left in the current hour, 0 to 59. |
+| `countdown.totalHours` | number | Whole hours left in total. |
+| `countdown.isPast` | boolean | True once the target has passed. |
+| `countdown.targetLabel` | string | Short label such as `Mar 14, 2027`. |
+
+### Weather
+
+Weather ships after the Doop gate. The language reserves the namespace now so designs can refer to it and the checker can type it. Dev renderers fill fixed sample data: Lisbon, 21 degrees, clear.
+
+| Field | Type | Notes |
+|---|---|---|
+| `weather.temp` | number | Current degrees. |
+| `weather.high` | number | Today high. |
+| `weather.low` | number | Today low. |
+| `weather.condition` | string | Short text, for example `Clear`. |
+| `weather.symbol` | string | SF Symbol name for the condition. |
+| `weather.place` | string | Place name. |
+| `weather.hourly` | array | Items with `hour` (label), `temp`, and `symbol`. |
+
+### Design data
+
+`data.*` reads the design own `data` object. `data.habits[0].name` and `item.name` inside a `foreach` use the same member rules. Design data is constant until the design is edited.
+
+### Refresh model
+
+WidgetKit asks for a timeline of entries at chosen times. The app picks those times from the bindings the design actually uses.
+
+1. If the design uses `countdown` and the target is under one hour away, entries are one per minute.
+2. If the design uses `countdown` and the target is one hour or more away, entries are one per hour.
+3. If the design uses date fields that change by the minute (such as `date.minute`), entries are one per minute.
+4. Otherwise entries are one per hour, and a new timeline is requested at the next hour boundary.
+
+The timeline plans at most `TIMELINE_DAYS` days ahead. Each entry evaluates the full expression context again. The preview in the app evaluates one entry at the current time with sample weather.
+
+## Limits
+
+All limits live in `widget/limits.ts`. The checker in A2 enforces them. The Swift checker in A4 enforces the same values.
+
+| Limit | Value | Why |
+|---|---|---|
+| `MAX_NODES` | 120 | A Home Screen tile stays readable and the widget renders fast. One count covers all layouts. |
+| `MAX_DEPTH` | 12 | Deep nesting is hard to read and hard to lay out. The root is depth 1. |
+| `MIN_TEXT_SIZE` | 9 | Points. Under 9pt text fails on a Home Screen at arm length. |
+| `MAX_TEXT_SIZE` | 96 | Points. Caps hero type so one glyph cannot cover the tile by accident. |
+| `MAX_LIST_ITEMS` | 20 | Largest `foreach` render. Keeps one timeline entry bounded. |
+| `MAX_STRING` | 400 | Characters. Bounds text, names, and ids. |
+| `MAX_EXPR_LENGTH` | 200 | Characters per expression. Long expressions hide bugs. |
+| `MAX_EXPR_STEPS` | 100 | Steps per evaluation. A hard stop for runaway math. |
+| `MAX_PALETTE_COLORS` | 16 | Entries per palette. More colors mean no system. |
+| `MAX_GRADIENT_STOPS` | 6 | Stops per gradient. |
+| `MAX_PATH_COMMANDS` | 32 | Commands per path. |
+| `MAX_IMAGE_BYTES` | 2097152 | Bytes per pre-rendered PNG. The extension has about 30 MB total, shared across widgets. |
+| `MAX_IMAGE_DIMENSION` | 1024 | Pixels per side for a pre-rendered PNG. |
+| `MAX_BLUR` | 24 | Points. Large blur is costly on the extension. |
+| `MAX_PADDING` | 64 | Points per side. |
+| `MAX_CORNER_RADIUS` | 60 | Points. |
+| `MAX_CHILDREN` | 24 | Children per stack. |
+| `MAX_DATA_KEYS` | 32 | Keys per level in design data. |
+| `MAX_DATA_ITEMS` | 50 | Items per array in design data. |
+| `TIMELINE_DAYS` | 7 | Days of timeline the widget plans ahead. |
+
+## Checker rules
+
+A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agree.
+
+1. Schema validity. Unknown fields, wrong types, and missing required fields are errors.
+2. Node, depth, string, list, image, and expression limits from the table above.
+3. Minimum text size. Any `font.size` or `fontSize` under 9 points is an error.
+4. Unknown identifiers and type errors in expressions are errors, even though the evaluator falls back to `null` at render time.
+5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
+6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
+7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
+8. `countdown.*` used without `bindings.countdown.target` is an error.
+9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
+10. Image `ref` ids must exist in the saved asset store at save time. In dev they resolve to sample art.
+
+Each error carries the node path, for example `layouts.small.children[2]`, so the AI repair loop in A3 can fix one spot.
+
+## Edits and versioning
+
+Edits always return a full new document. There is no patch format. The AI receives the current design plus the change request and returns the whole design again. The app stores each returned document as a new version for undo. This keeps one code path for create and edit, and it keeps the checker simple: it validates whole documents only.
+
+`version` is the document version. Only `1` is valid now. A future version adds fields by rule: new optional fields may appear, existing fields keep their meaning, and a breaking change bumps `version`. Unknown fields are rejected in every version, so a newer design never silently loses meaning on an older app.
+
+## Annotated example
+
+A small countdown layout, field by field.
+
+```json
+{
+  "type": "vstack",
+  "spacing": 6,
+  "alignment": "leading",
+  "background": "ground",
+  "padding": 16,
+  "frame": { "maxWidth": "infinity", "maxHeight": "infinity", "alignment": "leading" },
+  "children": [
+    {
+      "type": "text",
+      "value": "{{ upper(data.trip) }}",
+      "font": { "size": 11, "weight": "semibold" },
+      "color": "accent",
+      "tracking": 0.13,
+      "uppercase": true
+    },
+    {
+      "type": "text",
+      "value": "{{ countdown.days }}",
+      "font": { "size": 64, "weight": "regular" },
+      "color": "ink",
+      "monospacedDigits": true,
+      "lineLimit": 1
+    },
+    {
+      "type": "text",
+      "value": "{{ plural(countdown.days, \"day\", \"days\") }} to go",
+      "font": { "size": 13, "weight": "regular" },
+      "color": "muted"
+    }
+  ]
+}
+```
+
+The root `vstack` fills the tile and paints `ground` behind everything. `padding` insets the column. The first text uppercases the trip name twice over on purpose in tests, and the checker accepts it because `uppercase` and `upper` do the same job. The hero number uses `monospacedDigits` so it does not jitter each minute. The last line picks a singular or plural word with `plural`. Full designs for all three sizes live in `widget/examples/countdown.json` and `widget/examples/weather.json`.
+
+## Swift mapping
+
+A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HTML and CSS.
+
+| Language | SwiftUI |
+|---|---|
+| `vstack` | `VStack(spacing:alignment:)` |
+| `hstack` | `HStack(spacing:alignment:)` |
+| `zstack` | `ZStack(alignment:)` |
+| `foreach` | `ForEach`, with `item` and `index` bound per row |
+| `text` | `Text` with a `Font.system(size:weight:design:)` and `tracking`, `lineLimit`, `multilineTextAlignment`, `textCase`, `minimumScaleFactor`, and monospaced digits |
+| `image` | `Image` from the asset catalog or a pre-rendered `UIImage`, with `resizable` and `scaledToFit` or `scaledToFill` |
+| `symbol` | `Image(systemName:)` |
+| `shape` | `Rectangle`, `RoundedRectangle`, `Capsule`, or `Circle`, with `fill`, `strokeBorder`, and `lineWidth` |
+| `path` | `Path` built from the command list, with unit coordinates scaled to the frame |
+| `gradient` | `LinearGradient` or `RadialGradient` |
+| `spacer` | `Spacer(minLength:)` |
+| `ring` | A stroked `Circle` trimmed by `progress`, with a track circle behind it |
+| `bars` | An `HStack` of rounded rectangles, heights scaled to the largest value |
+| `divider` | `Divider` |
+| `padding` | `.padding` |
+| `frame` | `.frame(width:height:)` and the min and max variants, with `alignment` |
+| `offset` | `.offset(x:y:)` |
+| `rotation` | `.rotationEffect(.degrees)` |
+| `opacity` | `.opacity` |
+| `blur` | `.blur(radius:)` |
+| `background` | `.background` |
+| `overlay` | `.overlay` |
+| `cornerRadius` and `clip` | `.cornerRadius` then `.clipped` when `clip` is true |
+| `if` | A conditional branch in the renderer. The node is absent when falsy. It does not map to a SwiftUI modifier. |
+
+## Files
+
+| File | Role |
+|---|---|
+| `docs/widget-language.md` | This spec. |
+| `widget/schema.json` | JSON Schema draft 2020-12 for a design document. |
+| `widget/types.ts` | TypeScript types that match the schema. |
+| `widget/limits.ts` | Every limit as a named constant. |
+| `widget/examples/countdown.json` | Small, medium, and large countdown design. |
+| `widget/examples/weather.json` | Small, medium, and large weather design. |
+| `widget/schema.test.ts` | Structural tests for the schema and the examples. |

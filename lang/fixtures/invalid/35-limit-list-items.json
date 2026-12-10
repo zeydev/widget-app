@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "name": "Test widget",
+  "data": {
+    "trip": "Kyoto",
+    "habits": [
+      {
+        "name": "H0",
+        "done": true
+      },
+      {
+        "name": "H1",
+        "done": false
+      },
+      {
+        "name": "H2",
+        "done": true
+      },
+      {
+        "name": "H3",
+        "done": false
+      },
+      {
+        "name": "H4",
+        "done": true
+      },
+      {
+        "name": "H5",
+        "done": false
+      },
+      {
+        "name": "H6",
+        "done": true
+      },
+      {
+        "name": "H7",
+        "done": false
+      },
+      {
+        "name": "H8",
+        "done": true
+      },
+      {
+        "name": "H9",
+        "done": false
+      },
+      {
+        "name": "H10",
+        "done": true
+      },
+      {
+        "name": "H11",
+        "done": false
+      },
+      {
+        "name": "H12",
+        "done": true
+      },
+      {
+        "name": "H13",
+        "done": false
+      },
+      {
+        "name": "H14",
+        "done": true
+      },
+      {
+        "name": "H15",
+        "done": false
+      },
+      {
+        "name": "H16",
+        "done": true
+      },
+      {
+        "name": "H17",
+        "done": false
+      },
+      {
+        "name": "H18",
+        "done": true
+      },
+      {
+        "name": "H19",
+        "done": false
+      },
+      {
+        "name": "H20",
+        "done": true
+      },
+      {
+        "name": "H21",
+        "done": false
+      },
+      {
+        "name": "H22",
+        "done": true
+      },
+      {
+        "name": "H23",
+        "done": false
+      },
+      {
+        "name": "H24",
+        "done": true
+      }
+    ]
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-03-14T09:00:00Z"
+    }
+  },
+  "palette": {
+    "ground": "#0A0A0B",
+    "ink": "#FFFFFF",
+    "accent": "#C9653E",
+    "muted": "#A2A6AF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "background": "ground",
+      "padding": 16,
+      "children": [
+        {
+          "type": "foreach",
+          "items": "data.habits",
+          "child": {
+            "type": "text",
+            "value": "{{ item.name }}",
+            "font": {
+              "size": 12
+            }
+          }
+        }
+      ]
+    }
+  }
+}

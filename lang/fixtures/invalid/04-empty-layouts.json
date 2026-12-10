@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "Test widget",
+  "data": {
+    "trip": "Kyoto",
+    "habits": [
+      {
+        "name": "Read",
+        "done": true
+      },
+      {
+        "name": "Walk",
+        "done": false
+      }
+    ]
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-03-14T09:00:00Z"
+    }
+  },
+  "palette": {
+    "ground": "#0A0A0B",
+    "ink": "#FFFFFF",
+    "accent": "#C9653E",
+    "muted": "#A2A6AF"
+  },
+  "layouts": {}
+}

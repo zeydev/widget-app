@@ -451,7 +451,7 @@ private struct HomeIconImage: View {
                     path.move(to: point(angle: angle, length: width * 0.345))
                     path.addLine(to: point(angle: angle, length: width * 0.385))
                 }
-                .stroke(Color(hex: 0x1C1C1E), lineWidth: width * 0.018, lineCap: .round)
+                .stroke(Color(hex: 0x1C1C1E), style: StrokeStyle(lineWidth: width * 0.018, lineCap: .round))
             }
             Path { path in
                 path.move(to: CGPoint(x: center, y: center))

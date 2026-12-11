@@ -325,6 +325,35 @@ private enum HomeIcon {
         case .music: "Music"
         }
     }
+
+    /// Official artwork exported from the Doop Apple kit (iOS app icon
+    /// templates with Liquid Glass shading), bundled in
+    /// Assets.xcassets/HomeIcons. Calendar stays drawn so the mock shows
+    /// the real weekday and day like a real Home Screen does.
+    var assetName: String? {
+        switch self {
+        case .calendar: nil
+        case .facetime: "facetime"
+        case .photos: "photos"
+        case .camera: "camera"
+        case .mail: "mail"
+        case .notes: "notes"
+        case .reminders: "reminders"
+        case .clock: "clock"
+        case .news: "news"
+        case .tv: "tv"
+        case .games: "games"
+        case .appStore: "appstore"
+        case .maps: "maps"
+        case .health: "health"
+        case .wallet: "wallet"
+        case .settings: "settings"
+        case .phone: "phone"
+        case .safari: "safari"
+        case .messages: "messages"
+        case .music: "music"
+        }
+    }
 }
 
 private struct HomeIconImage: View {
@@ -337,8 +366,15 @@ private struct HomeIconImage: View {
     }
 
     var body: some View {
-        tile {
-            switch icon {
+        Group {
+            if let assetName = icon.assetName {
+                Image(assetName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: width, height: width)
+            } else {
+                tile {
+                    switch icon {
             case .facetime: glyph("video.fill", .white, size: 0.52)
             case .calendar: calendarFace
             case .photos: photosPinwheel
@@ -374,6 +410,8 @@ private struct HomeIconImage: View {
             }
         }
         .background(background)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: width * 0.225, style: .continuous))
         .accessibilityHidden(true)
     }

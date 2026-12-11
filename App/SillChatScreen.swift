@@ -200,6 +200,19 @@ struct SillChatScreen: View {
                     transcript(proxyHeight: proxy.size.height)
                 }
                 .scrollIndicators(.hidden)
+                // Dragging the chat dismisses the keyboard, and so does
+                // tapping anywhere in the transcript. The tap gesture is
+                // simultaneous so card buttons keep working. While an
+                // error card is up it owns focus handling (Edit sentence
+                // raises the keyboard), so taps leave focus alone then.
+                .scrollDismissesKeyboard(.interactively)
+                .simultaneousGesture(
+                    TapGesture().onEnded {
+                        if session.errorMessage == nil {
+                            composerFocused = false
+                        }
+                    }
+                )
                 .background(theme.background.ignoresSafeArea())
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     composerArea

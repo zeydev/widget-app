@@ -491,7 +491,6 @@ private struct HomeIconImage: View {
                 .foregroundStyle(.white)
         }
     }
-
     private var mapsFace: some View {
         ZStack {
             Path { path in
@@ -541,6 +540,21 @@ private struct HomeIconImage: View {
                 .font(.system(size: width * 0.34, weight: .semibold))
                 .foregroundStyle(Color(hex: 0xFF3B30))
                 .rotationEffect(.degrees(45))
+        }
+    }
+}
+
+// MARK: - Previews
+
+#Preview("Home Screen preview") {
+    if let design = ExampleLibrary.design(kind: .mountTam) {
+        NavigationStack {
+            SillPreviewScreen(
+                design: design,
+                initialSize: .medium,
+                actionTitle: "Add to Home Screen",
+                action: { _ in }
+            )
         }
     }
 }

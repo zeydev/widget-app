@@ -120,37 +120,62 @@ struct SillChatScreen: View {
             .accessibilityElement(children: .combine)
             .padding(.horizontal, 104)
 
-            HStack(alignment: .center, spacing: 12) {
-                SillRoundButton(
-                    symbol: session.isEditing ? "chevron.left" : "xmark",
-                    label: session.isEditing ? "Back" : "Close"
-                ) {
-                    dismiss()
-                }
-                Spacer(minLength: 0)
-                if session.canSave {
-                    saveButton
-                }
-            }
+            headerButtons
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .background(theme.surface)
     }
 
-    private var saveButton: some View {
-        Button { onSave() } label: {
-            Text("Save")
-                .font(theme.body(size: 16).weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .frame(height: 36)
-                .background(SillTheme().actionFill, in: Capsule())
-                .contentShape(Capsule())
+    @ViewBuilder private var headerButtons: some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer(spacing: 12) { headerButtonsInner }
+        } else {
+            headerButtonsInner
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Save widget")
-        .accessibilityIdentifier("save-chat-widget")
+    }
+
+    private var headerButtonsInner: some View {
+        HStack(alignment: .center, spacing: 12) {
+            SillRoundButton(
+                symbol: session.isEditing ? "chevron.left" : "xmark",
+                label: session.isEditing ? "Back" : "Close"
+            ) {
+                dismiss()
+            }
+            Spacer(minLength: 0)
+            if session.canSave {
+                saveButton
+            }
+        }
+    }
+
+    @ViewBuilder private var saveButton: some View {
+        if #available(iOS 26, *) {
+            Button { onSave() } label: {
+                Text("Save")
+                    .font(theme.body(size: 16).weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .frame(height: 36)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(SillTheme().actionFill)
+            .accessibilityLabel("Save widget")
+            .accessibilityIdentifier("save-chat-widget")
+        } else {
+            Button { onSave() } label: {
+                Text("Save")
+                    .font(theme.body(size: 16).weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18)
+                    .frame(height: 36)
+                    .background(SillTheme().actionFill, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Save widget")
+            .accessibilityIdentifier("save-chat-widget")
+        }
     }
 
     // MARK: Transcript
@@ -539,7 +564,15 @@ struct SillChatScreen: View {
         }
     }
 
-    private var composerRow: some View {
+    @ViewBuilder private var composerRow: some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer(spacing: 8) { composerInner }
+        } else {
+            composerInner
+        }
+    }
+
+    private var composerInner: some View {
         HStack(alignment: .center, spacing: 8) {
             SillRoundButton(symbol: "plus", label: "Add details") {
                 composerFocused = true
@@ -644,5 +677,34 @@ private struct SillChatMarkView: View {
                 .frame(width: 10, height: 10)
         }
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Previews
+
+#Preview("Create chat, empty") {
+    NavigationStack {
+        SillChatScreen(
+            session: SillChatSession(choice: .all, prompt: nil, testOptions: SillUITestOptions()),
+            onPreview: {},
+            onSave: {}
+        )
+    }
+}
+
+#Preview("Edit chat, built") {
+    if let design = ExampleLibrary.design(kind: .mountTam) {
+        NavigationStack {
+            SillChatScreen(
+                session: SillChatSession(
+                    widget: SavedWidget(id: "preview-mount-tam", name: design.name, designJSON: "{}", updatedAt: .now),
+                    design: design,
+                    size: .medium,
+                    testOptions: SillUITestOptions()
+                ),
+                onPreview: {},
+                onSave: {}
+            )
+        }
     }
 }

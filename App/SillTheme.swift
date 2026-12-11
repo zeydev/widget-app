@@ -64,17 +64,27 @@ struct SillRoundButton: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(theme.body(size: 16).weight(.semibold))
-                .frame(width: 40, height: 40)
-                .foregroundStyle(theme.text)
-                .sillGlass(in: Circle())
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
+        if #available(iOS 26, *) {
+            Button(action: action) {
+                Image(systemName: symbol)
+                    .font(theme.body(size: 16).weight(.semibold))
+                    .frame(width: 40, height: 40)
+            }
+            .buttonStyle(.glass)
+            .accessibilityLabel(Text(label))
+        } else {
+            Button(action: action) {
+                Image(systemName: symbol)
+                    .font(theme.body(size: 16).weight(.semibold))
+                    .frame(width: 40, height: 40)
+                    .foregroundStyle(theme.text)
+                    .sillGlass(in: Circle(), interactive: true)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(SillPressStyle())
+            .accessibilityLabel(Text(label))
         }
-        .buttonStyle(SillPressStyle())
-        .accessibilityLabel(Text(label))
     }
 }
 
@@ -88,26 +98,34 @@ private struct SillPressStyle: ButtonStyle {
     }
 }
 
-/// Translucent material fill with a light edge and a soft shadow. This is
-/// the liquid glass look from the Doop component frames, expressed with
-/// materials so it works on every supported iOS version.
+/// Liquid Glass surface with a material fallback below iOS 26. Interactive
+/// glass is only for elements that respond to touch, per Apple guidance.
 private struct SillGlassModifier<S: Shape>: ViewModifier {
     let shape: S
+    let interactive: Bool
     @Environment(\.theme) private var theme
 
     func body(content: Content) -> some View {
-        content
-            .background(.ultraThinMaterial, in: shape)
-            .overlay {
-                shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
+        if #available(iOS 26, *) {
+            if interactive {
+                content.glassEffect(.regular.interactive(), in: shape)
+            } else {
+                content.glassEffect(.regular, in: shape)
             }
-            .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+        } else {
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .overlay {
+                    shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
+                }
+                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+        }
     }
 }
 
 extension View {
-    func sillGlass<S: Shape>(in shape: S) -> some View {
-        modifier(SillGlassModifier(shape: shape))
+    func sillGlass<S: Shape>(in shape: S, interactive: Bool = false) -> some View {
+        modifier(SillGlassModifier(shape: shape, interactive: interactive))
     }
 }
 

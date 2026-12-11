@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "name": "Tonight's curry",
+  "data": {
+    "ingredients": [
+      {
+        "name": "Red lentils",
+        "amount": "200 g"
+      },
+      {
+        "name": "Coconut milk",
+        "amount": "400 ml"
+      },
+      {
+        "name": "Spinach",
+        "amount": "120 g"
+      },
+      {
+        "name": "Yellow onion",
+        "amount": "1, chopped"
+      },
+      {
+        "name": "Garlic + ginger",
+        "amount": "2 cloves"
+      },
+      {
+        "name": "Red curry paste",
+        "amount": "2 tbsp"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FFF5EA",
+    "ink": "#2A1810",
+    "muted": "#73513D",
+    "accent": "#B3440C",
+    "line": "#EAD0B8"
+  },
+  "paletteDark": {
+    "ground": "#21130B",
+    "ink": "#FFF2E5",
+    "muted": "#D9BBA3",
+    "accent": "#FF9E57",
+    "line": "#4A2E1E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "TONIGHT",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "rounded"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "ONE POT",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "rounded"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Red lentil curry",
+          "font": {
+            "size": 31,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85,
+          "align": "leading"
+        },
+        {
+          "type": "text",
+          "value": "Coconut milk and wilted spinach",
+          "font": {
+            "size": 14,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 36,
+            "height": 6
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 9,
+                  "height": 9
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 15,
+                  "weight": "medium",
+                  "design": "rounded"
+                },
+                "color": "ink"
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular",
+                  "design": "rounded"
+                },
+                "color": "muted"
+              }
+            ]
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "30 minutes",
+              "font": {
+                "size": 13,
+                "weight": "semibold",
+                "design": "rounded"
+              },
+              "color": "accent"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Serves two",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "rounded"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

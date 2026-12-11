@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "name": "First snow haiku",
+  "palette": {
+    "ground": "#F5F1E8",
+    "ink": "#22352B",
+    "muted": "#4C5F54",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#121A16",
+    "ink": "#EEF3EE",
+    "muted": "#A9BCAE",
+    "accent": "#8FC79A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "One haiku",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "First snow on\nthe pine, the\ngarden holds\nits breath.",
+          "font": {
+            "size": 16,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "text",
+          "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

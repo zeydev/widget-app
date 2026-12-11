@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "name": "Coastal walk day pack",
+  "data": {
+    "items": [
+      "Water",
+      "Sunscreen",
+      "Sun hat",
+      "Sandwich"
+    ]
+  },
+  "palette": {
+    "ground": "#F3EFE6",
+    "ink": "#17211C",
+    "muted": "#5C6A63",
+    "accent": "#17604E"
+  },
+  "paletteDark": {
+    "ground": "#101814",
+    "ink": "#F3EFE6",
+    "muted": "#A7B5AD",
+    "accent": "#8CC9AF"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 24,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 140
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "COASTAL WALK",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Day pack",
+              "font": {
+                "size": 40,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 9,
+          "alignment": "leading",
+          "frame": {
+            "width": 160
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 14
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 16,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

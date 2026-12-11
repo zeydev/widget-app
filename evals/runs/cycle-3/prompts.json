@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c3-cal-small-weekday",
+    "prompt": "just the weekday and today's date in big serif on pale sage paper, calm, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Weekday and date complete in serif, minimal, no extra zones."
+  },
+  {
+    "id": "c3-cal-large-weekview",
+    "prompt": "one week view, Monday to Sunday columns, today column tinted clay, the date under each weekday",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Seven weekday columns with dates, today column tinted, no column collisions."
+  },
+  {
+    "id": "c3-countdown-medium-anniversary",
+    "prompt": "countdown to our anniversary on March 14, 2027, days big on the left, the date and one small ring on the right, warm and calm",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Day count to the stated date, hero left with supporting date and ring right, full medium width used."
+  },
+  {
+    "id": "c3-countdown-small-exam",
+    "prompt": "days until my bar exam on February 3, 2027, one quiet number, slate blue, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One centered count to the stated exam date, no extra zones."
+  },
+  {
+    "id": "c3-habits-medium-garden",
+    "prompt": "garden jobs this weekend: water the tomatoes, prune the roses, turn the compost, mow the strip, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four named garden jobs across the medium width, all unchecked."
+  },
+  {
+    "id": "c3-habits-small-reading",
+    "prompt": "reading done today, 30 minutes, one quiet check, warm amber tile",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with 30 minutes readable at small."
+  },
+  {
+    "id": "c3-budget-small-rentdue",
+    "prompt": "rent due in 6 days, 850 dollars, one calm reminder, plain words, nothing loud",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Rent amount and 6 day reminder complete at small."
+  },
+  {
+    "id": "c3-budget-all-subscriptions",
+    "prompt": "subscriptions this month: music 11, cloud storage 3, gym 40, news 12, amounts for each, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four subscriptions with amounts in every size, composed differently per size."
+  },
+  {
+    "id": "c3-recipe-large-curry",
+    "prompt": "tonight's curry: red lentils, coconut milk, spinach, 30 minutes, serves two, ingredients as a list, playful rounded type",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name as hero with ingredients list, time and servings readable."
+  },
+  {
+    "id": "c3-recipe-small-tacos",
+    "prompt": "one recipe card: crispy fish tacos, 20 minutes, serves two, a lime dot in the corner clear of the title",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings, decoration clear of text."
+  },
+  {
+    "id": "c3-training-medium-swim",
+    "prompt": "swim training this week: Monday drills, Wednesday endurance, Friday open water, rest days between, no made-up distances",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three swim days named correctly across the width, no invented distances."
+  },
+  {
+    "id": "c3-training-small-yoga",
+    "prompt": "yoga done today, 20 minutes, one small calm tile, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One done yoga tile with 20 minutes readable at small."
+  },
+  {
+    "id": "c3-travel-large-lisbontram",
+    "prompt": "two days riding Lisbon trams: day one the 28 line through Alfama, day two the 15 to Belem at golden hour, paper and ink mood",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with tram lines and places named, complete footer."
+  },
+  {
+    "id": "c3-travel-medium-daypack",
+    "prompt": "day pack for a coastal walk: water, sunscreen, sun hat, sandwich, nothing extra",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four pack items across the medium width with a coastal cue."
+  },
+  {
+    "id": "c3-reading-small-haiku",
+    "prompt": "one haiku every morning: first snow on the pine, the garden holds its breath. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete haiku lines in serif, centered, no lost words."
+  },
+  {
+    "id": "c3-reading-large-shelf",
+    "prompt": "my shelf this year so far: Middlemarch by George Eliot, The Dispossessed by Ursula K. Le Guin, Braiding Sweetgrass by Robin Wall Kimmerer, three rows with authors",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Three complete title and author rows at large."
+  },
+  {
+    "id": "c3-weather-small-kyoto",
+    "prompt": "Kyoto right now, temperature only, rain cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Kyoto named, decoration clear."
+  },
+  {
+    "id": "c3-weather-large-hours",
+    "prompt": "Lisbon tomorrow hour by hour from morning to evening, six temperatures with sun or rain words, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Six hour rows with temperatures and condition words."
+  },
+  {
+    "id": "c3-progress-small-pages",
+    "prompt": "reading goal today, 24 of 40 pages done, one ring near half full, warm brown",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "24 of 40 pages inside or beside a ring near half full."
+  },
+  {
+    "id": "c3-progress-all-day",
+    "prompt": "today so far: 3 of 8 glasses of water and 4100 of 8000 steps, ticks for water and a ring for steps, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with distinct marks per measure."
+  },
+  {
+    "id": "c3-edit-travel-golden",
+    "prompt": "make it golden hour: warmer amber ground, keep both days and the tram lines",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c3-travel-large-lisbontram",
+    "intent": "Warmer amber golden hour ground, both days and tram lines kept."
+  },
+  {
+    "id": "c3-edit-budget-bolder",
+    "prompt": "make the amounts bolder and drop any percentages, keep the four subscriptions",
+    "sizes": ["small", "medium", "large"],
+    "mode": "edit",
+    "base": "c3-budget-all-subscriptions",
+    "intent": "Bolder amounts, percentages dropped, four subscriptions kept per size."
+  }
+]

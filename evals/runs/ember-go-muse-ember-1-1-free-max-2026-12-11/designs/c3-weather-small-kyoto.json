@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "name": "Kyoto right now",
+  "data": {
+    "place": "Kyoto",
+    "temp": 9
+  },
+  "palette": {
+    "ground": "#DDE7EB",
+    "ink": "#10202B",
+    "muted": "#3D5A6A",
+    "accent": "#185F8E"
+  },
+  "paletteDark": {
+    "ground": "#0C1418",
+    "ink": "#F2F7F8",
+    "muted": "#A9BCC4",
+    "accent": "#8FC3E0"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 14,
+        "bottom": 14,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(data.place) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.temp }}°",
+              "font": {
+                "size": 64,
+                "weight": "light",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "minimumScaleFactor": 0.6,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 6
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "drop.fill",
+                  "color": "accent",
+                  "fontSize": 18,
+                  "offset": {
+                    "x": -2,
+                    "y": 0
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "drop.fill",
+                  "color": "accent",
+                  "fontSize": 14,
+                  "opacity": 0.7,
+                  "offset": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "drop.fill",
+                  "color": "accent",
+                  "fontSize": 11,
+                  "opacity": 0.5,
+                  "offset": {
+                    "x": 2,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "Right now",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "name": "Reading today",
+  "palette": {
+    "ground": "#FBEFD2",
+    "ink": "#2A1B08",
+    "muted": "#6B4E26",
+    "accent": "#9A5B00"
+  },
+  "paletteDark": {
+    "ground": "#1C1206",
+    "ink": "#FFF1D6",
+    "muted": "#C7A06B",
+    "accent": "#E9A83C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Reading today",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "30",
+          "font": {
+            "size": 56,
+            "weight": "light",
+            "design": "default"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "minutes read",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "name": "Weekday and date",
+  "palette": {
+    "ground": "#DCE8CF",
+    "ink": "#1F2D1F",
+    "muted": "#435943",
+    "accent": "#435943"
+  },
+  "paletteDark": {
+    "ground": "#152118",
+    "ink": "#EDF3E3",
+    "muted": "#B3C6AB",
+    "accent": "#B3C6AB"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 36,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.65
+        },
+        {
+          "type": "text",
+          "value": "{{ date.monthName }} {{ date.day }}",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.75
+        }
+      ]
+    }
+  }
+}

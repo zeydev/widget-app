@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c3-recipe-large-curry-r1",
+    "prompt": "tonight's curry: red lentils, coconut milk, spinach, 30 minutes, serves two, ingredients as a list, playful rounded type",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name as hero with ingredients list, time and servings readable."
+  },
+  {
+    "id": "c3-training-medium-swim-r1",
+    "prompt": "swim training this week: Monday drills, Wednesday endurance, Friday open water, rest days between, no made-up distances",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three swim days named correctly across the width, no invented distances."
+  }
+]

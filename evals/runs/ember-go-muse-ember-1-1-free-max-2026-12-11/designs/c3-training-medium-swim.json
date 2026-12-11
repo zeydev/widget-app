@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "name": "Swim training this week",
+  "palette": {
+    "ground": "#EAF4F6",
+    "ink": "#082F38",
+    "muted": "#3F5F68",
+    "accent": "#0B6B7A",
+    "line": "#C2D8DC",
+    "track": "#93B7BF"
+  },
+  "paletteDark": {
+    "ground": "#0B1C21",
+    "ink": "#EDF6F7",
+    "muted": "#9FBEC5",
+    "accent": "#6ED3E2",
+    "line": "#23414A",
+    "track": "#33575F"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "drop.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "SWIM TRAINING",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Open water",
+                  "font": {
+                    "size": 22,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "Friday · today",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "trailing",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "3 sessions",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "align": "trailing",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "Rest Tue · Thu",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "align": "trailing",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "center",
+              "frame": {
+                "width": 42
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Mon",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "align": "center",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "center",
+              "frame": {
+                "width": 42
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Tue",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "track",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "center",
+              "frame": {
+                "width": 42
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Wed",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "align": "center",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "center",
+              "frame": {
+                "width": 42
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Thu",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "track",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "center",
+              "frame": {
+                "width": 42
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Fri",
+                  "font": {
+                    "size": 11,
+                    "weight": "bold",
+                    "design": "default"
+                  },
+                  "color": "accent",
+                  "align": "center",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "stroke": "ink",
+                  "strokeWidth": 2,
+                  "frame": {
+                    "width": 12,
+                    "height": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "center",
+              "frame": {
+                "width": 42
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Sat",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "track",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "center",
+              "frame": {
+                "width": 42
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Sun",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "track",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

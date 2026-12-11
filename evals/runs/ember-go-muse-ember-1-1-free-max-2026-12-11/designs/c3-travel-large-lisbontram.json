@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "name": "Two days on Lisbon trams",
+  "data": {
+    "days": [
+      {
+        "day": "Day one",
+        "num": "28",
+        "route": "Through Alfama",
+        "detail": "Martim Moniz to Prazeres"
+      },
+      {
+        "day": "Day two",
+        "num": "15",
+        "route": "Belém at golden hour",
+        "detail": "Along the Tagus into the light"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F7F1E3",
+    "ink": "#1B1815",
+    "muted": "#575046",
+    "accent": "#9A3F1B",
+    "line": "#D9CDB4",
+    "paper": "#F7F1E3"
+  },
+  "paletteDark": {
+    "ground": "#161310",
+    "ink": "#F5EFE3",
+    "muted": "#B9B0A1",
+    "accent": "#E8A06C",
+    "line": "#3A342D",
+    "paper": "#161310"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "LISBON TRAMS",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Two days,\ntwo trams.",
+          "font": {
+            "size": 36,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading"
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 4
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.num }}",
+                "font": {
+                  "size": 20,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "paper",
+                "background": "ink",
+                "cornerRadius": 26,
+                "frame": {
+                  "width": 52,
+                  "height": 52,
+                  "alignment": "center"
+                },
+                "align": "center",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "minimumScaleFactor": 0.7
+              },
+              {
+                "type": "vstack",
+                "spacing": 3,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.route }}",
+                    "font": {
+                      "size": 20,
+                      "weight": "medium",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "minimumScaleFactor": 0.7
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.detail }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular",
+                      "design": "default"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "minimumScaleFactor": 0.8
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Alfama",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "ink",
+              "frame": {
+                "width": 8,
+                "height": 8
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.12,
+                    0.5,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.88,
+                    1,
+                    0.5
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 2,
+              "frame": {
+                "height": 20,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 8,
+                "height": 8
+              }
+            },
+            {
+              "type": "text",
+              "value": "Belém",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

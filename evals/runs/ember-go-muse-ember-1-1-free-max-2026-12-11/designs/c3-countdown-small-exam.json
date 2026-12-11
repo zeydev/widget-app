@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "name": "Bar exam countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-02-03T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#EEF2F5",
+    "ink": "#1B2A38",
+    "muted": "#4A5E6E",
+    "accent": "#33566E"
+  },
+  "paletteDark": {
+    "ground": "#0E161E",
+    "ink": "#F0F4F7",
+    "muted": "#A9BBC9",
+    "accent": "#94B4CC"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "Bar exam",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 60,
+            "weight": "light"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        }
+      ]
+    }
+  }
+}

@@ -6,8 +6,8 @@ let package = Package(
     platforms: [.iOS(.v17)],
     products: [.library(name: "TelemetryKit", targets: ["TelemetryKit"])],
     dependencies: [
-        // VERIFY: Context7 docs reference a posthog-ios 4.x API; pin the current major when first built.
-        .package(url: "https://github.com/PostHog/posthog-ios.git", "3.0.0"..<"5.0.0"),
+        // PostHog 4 renamed PostHogConfig(apiKey:host:) to init(projectToken:host:).
+        .package(url: "https://github.com/PostHog/posthog-ios.git", "4.0.0"..<"5.0.0"),
     ],
     targets: [
         .target(

@@ -13,10 +13,31 @@ permissions:
 jobs:
   testflight:
     name: Upload to TestFlight
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+
+      # Uploads now require an iOS 26 SDK build. The default Xcode on the
+      # macos-15 image ships the iOS 18.5 SDK, which validation rejects.
+      - name: Select Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Restore SwiftPM and DerivedData cache
+        id: tf-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+            .derivedData
+          key: ${{ runner.os }}-xcode26-testflight-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode26-testflight-
+            ${{ runner.os }}-xcode26-app-
 
       - name: Check required secrets
         env:
@@ -58,9 +79,17 @@ jobs:
 
       - name: Generate project
         run: |
-          brew install xcodegen
+          curl -L --fail --silent --show-error "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" -o "$RUNNER_TEMP/xcodegen.zip"
+          unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/xcodegen/bin:$PATH"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          xcodegen --version
           cp App/Config.example.xcconfig App/Config.xcconfig
           xcodegen
+          if [ -f Package.resolved ]; then
+            mkdir -p Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+            cp Package.resolved Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          fi
 
       - name: Archive
         env:
@@ -75,6 +104,7 @@ jobs:
             -scheme App \
             -configuration Release \
             -destination "generic/platform=iOS" \
+            -derivedDataPath .derivedData \
             -archivePath "$RUNNER_TEMP/Sill.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$AUTH_KEY_PATH" \
@@ -85,6 +115,16 @@ jobs:
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             -skipPackagePluginValidation -skipMacroValidation \
             2>&1 | tee archive.log
+
+      - name: Save SwiftPM and DerivedData cache
+        if: success() && github.ref == 'refs/heads/main' && steps.tf-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+            .derivedData
+          key: ${{ runner.os }}-xcode26-testflight-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
 
       - name: Export and upload
         env:

@@ -19,7 +19,7 @@ public enum Telemetry {
         let apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         let host = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !configured, !apiKey.isEmpty, !host.isEmpty else { return }
-        let config = PostHogConfig(apiKey: apiKey, host: host)
+        let config = PostHogConfig(projectToken: apiKey, host: host)
         config.optOut = true                          // nothing leaves the device before consent
         config.personProfiles = .identifiedOnly       // no anonymous person profiles
         config.disableGeoIp = true

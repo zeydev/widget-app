@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c13-cal-small-date",
+    "prompt": "today's date big in serif with the weekday name under it, pale peach paper, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings, complete and minimal."
+  },
+  {
+    "id": "c13-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled navy circle, weekends in a darker navy tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid in week rows with aligned weekday header, today by condition inside its cell, weekend tone contrast-safe."
+  },
+  {
+    "id": "c13-countdown-medium-bookclub",
+    "prompt": "countdown to the winter book club meeting on January 17, 2027, days big on the left with the full event named, the date and a small bookmark dot on the right, teal and sand",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, and date all rendered across the full width."
+  },
+  {
+    "id": "c13-countdown-small-dentist",
+    "prompt": "days until the dental check-up appointment on May 28, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown texts with full qualifier, never a bare number."
+  },
+  {
+    "id": "c13-habits-medium-wardrobe",
+    "prompt": "wardrobe reset: coats donated, scarves folded, shoes polished, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width, all unchecked."
+  },
+  {
+    "id": "c13-habits-small-desk",
+    "prompt": "desk cleared tonight, inbox zero, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state readable at small with both short phrases."
+  },
+  {
+    "id": "c13-budget-small-camera",
+    "prompt": "lens fund saved 520 of 1100 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "520 of 1100 visible with a proportional bar."
+  },
+  {
+    "id": "c13-budget-all-groceries",
+    "prompt": "weekly spending this month: market stall 180, bakery 90, butcher 240, pantry restock 310, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four categories with amounts and a total in every size, composed differently per size."
+  },
+  {
+    "id": "c13-recipe-large-quiche",
+    "prompt": "leek and cheese quiche tonight: puff pastry, leeks, eggs, gruyere, 40 minutes, serves six, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with a four-row list and a complete footer."
+  },
+  {
+    "id": "c13-recipe-small-smoothie",
+    "prompt": "one recipe card: mango smoothie, 5 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small."
+  },
+  {
+    "id": "c13-training-medium-fencing",
+    "prompt": "fencing week: Tuesday footwork drills, Thursday blade practice, Saturday club bout, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width, rests clear."
+  },
+  {
+    "id": "c13-training-small-stairs",
+    "prompt": "stair laps done today, 24 flights, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with flight count readable at small."
+  },
+  {
+    "id": "c13-travel-large-vineyard",
+    "prompt": "two days in wine country: day one the valley vineyards by bike, day two the hilltop press house at sunset, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and a complete footer."
+  },
+  {
+    "id": "c13-travel-medium-winekit",
+    "prompt": "vineyard day kit: tasting glass, sun hat, notebook, picnic blanket, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width inside the 170pt height."
+  },
+  {
+    "id": "c13-reading-small-mist",
+    "prompt": "one line every morning: mist keeps the valley secret. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered, no lost words."
+  },
+  {
+    "id": "c13-reading-medium-finish9",
+    "prompt": "finishing this month: two books left, Dune by Frank Herbert and The Left Hand of Darkness re-read in January by Ursula K. Le Guin, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, re-read qualifier kept with its book."
+  },
+  {
+    "id": "c13-weather-small-oslo",
+    "prompt": "Oslo right now, temperature only, frost cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oslo named, decoration clear."
+  },
+  {
+    "id": "c13-weather-large-five",
+    "prompt": "Oslo the next five days: today and the four days after, temperature and sun or frost words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions, footer inside, no claim contradicting the rows."
+  },
+  {
+    "id": "c13-progress-small-quilt",
+    "prompt": "quilt blocks today, 7 of 12 blocks sewn, words and a ring over half full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "7 of 12 blocks with a ring over half full at small."
+  },
+  {
+    "id": "c13-progress-all-week",
+    "prompt": "this week so far: 5 of 8 chess puzzles solved and 45 of 60 guitar chord changes clean, ticks for puzzles and a ring for chord changes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and distinct marks per measure."
+  },
+  {
+    "id": "c13-edit-cal-wave",
+    "prompt": "change the weekend tone to warm sandstone, still readable at cell size, and keep today filled in navy",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c13-cal-large-month",
+    "intent": "Warm sandstone weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c13-edit-countdown-bookmark",
+    "prompt": "add the words meeting day under the count and keep the bookmark motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c13-countdown-medium-bookclub",
+    "intent": "Meeting day words added under the count, layout, full event name, date, and right-side motif kept."
+  }
+]

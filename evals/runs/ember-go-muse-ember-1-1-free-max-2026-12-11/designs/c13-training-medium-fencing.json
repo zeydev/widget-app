@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "name": "Fencing week",
+  "data": {
+    "sessions": [
+      {
+        "name": "Tuesday footwork drills",
+        "after": "Rest Wed"
+      },
+      {
+        "name": "Thursday blade practice",
+        "after": "Rest Fri"
+      },
+      {
+        "name": "Saturday club bout",
+        "after": "Rest Sun"
+      }
+    ],
+    "days": [
+      {
+        "label": "Mon",
+        "session": false
+      },
+      {
+        "label": "Tue",
+        "session": true
+      },
+      {
+        "label": "Wed",
+        "session": false
+      },
+      {
+        "label": "Thu",
+        "session": true
+      },
+      {
+        "label": "Fri",
+        "session": false
+      },
+      {
+        "label": "Sat",
+        "session": true
+      },
+      {
+        "label": "Sun",
+        "session": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#171512",
+    "muted": "#5C574E",
+    "accent": "#9E3324"
+  },
+  "paletteDark": {
+    "ground": "#141210",
+    "ink": "#F5F0E6",
+    "muted": "#B9B0A2",
+    "accent": "#E88A76"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Fencing week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.sessions) }} {{ plural(len(data.sessions), \"session\", \"sessions\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.sessions",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 4,
+                  "height": 22
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 6
+              },
+              {
+                "type": "text",
+                "value": "{{ item.after }}",
+                "font": {
+                  "size": 11,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "tracking": 0.06,
+                "uppercase": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.days",
+              "child": {
+                "type": "vstack",
+                "spacing": 3,
+                "alignment": "center",
+                "frame": {
+                  "width": 46
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.06,
+                    "uppercase": true,
+                    "lineLimit": 1,
+                    "if": "item.session"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "tracking": 0.06,
+                    "uppercase": true,
+                    "lineLimit": 1,
+                    "if": "!item.session"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 6,
+                      "height": 6
+                    },
+                    "if": "item.session"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "muted",
+                    "opacity": 0.5,
+                    "frame": {
+                      "width": 6,
+                      "height": 6
+                    },
+                    "if": "!item.session"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

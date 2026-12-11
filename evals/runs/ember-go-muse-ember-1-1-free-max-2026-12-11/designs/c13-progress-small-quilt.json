@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "name": "Quilt blocks today",
+  "data": {
+    "sewn": 7,
+    "total": 12
+  },
+  "palette": {
+    "ground": "#FAF4EA",
+    "ink": "#261C12",
+    "muted": "#6A5947",
+    "accent": "#9A3F1F",
+    "track": "#DCC7AB"
+  },
+  "paletteDark": {
+    "ground": "#1B1611",
+    "ink": "#F8F0E2",
+    "muted": "#C9B8A4",
+    "accent": "#E8935F",
+    "track": "#4A3A2A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Quilt today",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5833",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 92,
+                "height": 92
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.sewn }}",
+                  "font": {
+                    "size": 32,
+                    "weight": "semibold",
+                    "design": "rounded"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6,
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.total }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "rounded"
+                  },
+                  "color": "muted",
+                  "tracking": 0.1,
+                  "uppercase": true,
+                  "align": "center",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "blocks sewn",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

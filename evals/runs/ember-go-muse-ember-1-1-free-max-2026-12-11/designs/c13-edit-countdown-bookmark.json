@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "name": "Winter book club countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-01-17T19:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#F3E9D2",
+    "ink": "#0E3A3A",
+    "muted": "#4E6259",
+    "accent": "#0B6560"
+  },
+  "paletteDark": {
+    "ground": "#0C2E2E",
+    "ink": "#F3E9D2",
+    "muted": "#A9C2B4",
+    "accent": "#7ED3C3"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "width": 158
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Winter book club meeting",
+              "font": {
+                "size": 16,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 158
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 56,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "meeting day",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 12
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "trailing",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "book.fill",
+                  "color": "accent",
+                  "fontSize": 17
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "MEETING DATE",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 18,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "align": "trailing",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.8
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

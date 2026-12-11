@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "name": "Wine country, two days",
+  "data": {
+    "days": [
+      {
+        "day": "Day one",
+        "title": "Valley vineyards by bike",
+        "detail": "Ride the valley floor in morning light."
+      },
+      {
+        "day": "Day two",
+        "title": "Hilltop press house at sunset",
+        "detail": "Golden hour above the vines."
+      }
+    ],
+    "note": "Valley first. Hilltop last."
+  },
+  "palette": {
+    "ground": "#F7F0E5",
+    "ink": "#2A1B21",
+    "muted": "#705D63",
+    "accent": "#7A2A3C",
+    "line": "#DCC7B2"
+  },
+  "paletteDark": {
+    "ground": "#1B1116",
+    "ink": "#F5EAE3",
+    "muted": "#C4ABB2",
+    "accent": "#E89EB2",
+    "line": "#402A33"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Wine country",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Two days in\nwine country",
+          "font": {
+            "size": 32,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading"
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.days",
+              "child": {
+                "type": "vstack",
+                "spacing": 8,
+                "alignment": "leading",
+                "frame": {
+                  "width": 152,
+                  "alignment": "topLeading"
+                },
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "leaf.fill",
+                    "color": "accent",
+                    "fontSize": 24,
+                    "if": "index == 0"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "sun.max.fill",
+                    "color": "accent",
+                    "fontSize": 24,
+                    "if": "index == 1"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.12,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 20,
+                      "weight": "semibold",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 3
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.detail }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.note }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 2
+        }
+      ]
+    }
+  }
+}

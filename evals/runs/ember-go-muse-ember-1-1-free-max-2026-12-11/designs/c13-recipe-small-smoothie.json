@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "name": "Mango smoothie",
+  "palette": {
+    "ground": "#FFF4E3",
+    "ink": "#241408",
+    "muted": "#6E4E2F",
+    "accent": "#9C4A08"
+  },
+  "paletteDark": {
+    "ground": "#211307",
+    "ink": "#FFF1DC",
+    "muted": "#D8B58D",
+    "accent": "#FF9E3D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Recipe",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Mango smoothie",
+          "font": {
+            "size": 26,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 24,
+            "height": 4
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "5 minutes · Serves two",
+          "font": {
+            "size": 11,
+            "weight": "medium",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        }
+      ]
+    }
+  }
+}

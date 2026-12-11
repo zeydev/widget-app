@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "name": "Desk cleared tonight",
+  "palette": {
+    "ground": "#FAF6F0",
+    "ink": "#1C1917",
+    "muted": "#6A6259",
+    "accent": "#2F6B3F"
+  },
+  "paletteDark": {
+    "ground": "#14110E",
+    "ink": "#F6EFE6",
+    "muted": "#BEB2A4",
+    "accent": "#86C995"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 18,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Tonight",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 44
+        },
+        {
+          "type": "text",
+          "value": "Desk cleared",
+          "font": {
+            "size": 19,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "Inbox zero",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

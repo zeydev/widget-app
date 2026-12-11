@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "name": "Oslo next five days",
+  "data": {
+    "place": "Oslo",
+    "forecast": [
+      {
+        "day": "Fri",
+        "date": "11 Dec",
+        "temp": -2,
+        "kind": "frost",
+        "word": "Frost"
+      },
+      {
+        "day": "Sat",
+        "date": "12 Dec",
+        "temp": -5,
+        "kind": "frost",
+        "word": "Hard frost"
+      },
+      {
+        "day": "Sun",
+        "date": "13 Dec",
+        "temp": -3,
+        "kind": "frost",
+        "word": "Frost"
+      },
+      {
+        "day": "Mon",
+        "date": "14 Dec",
+        "temp": -1,
+        "kind": "sun",
+        "word": "Pale sun"
+      },
+      {
+        "day": "Tue",
+        "date": "15 Dec",
+        "temp": 0,
+        "kind": "sun",
+        "word": "Sun"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EAF0F4",
+    "ink": "#12202C",
+    "muted": "#4F5E6A",
+    "accent": "#1E5A96",
+    "line": "#C3D0DA"
+  },
+  "paletteDark": {
+    "ground": "#10171F",
+    "ink": "#EEF3F6",
+    "muted": "#A9B6C0",
+    "accent": "#8FBCE8",
+    "line": "#2A3946"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 28,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.forecast",
+          "child": {
+            "type": "vstack",
+            "spacing": 0,
+            "alignment": "leading",
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 9
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "frame": {
+                      "width": 6,
+                      "height": 6
+                    },
+                    "fill": "accent",
+                    "if": "index == 0"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "frame": {
+                      "width": 6,
+                      "height": 6
+                    },
+                    "fill": "line",
+                    "if": "index > 0"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }} {{ item.date }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 116,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.temp }}°",
+                    "font": {
+                      "size": 16,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true,
+                    "lineLimit": 1,
+                    "align": "trailing",
+                    "frame": {
+                      "width": 50,
+                      "alignment": "trailing"
+                    }
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "snowflake",
+                    "color": "accent",
+                    "fontSize": 17,
+                    "if": "item.kind == \"frost\""
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "sun.max.fill",
+                    "color": "accent",
+                    "fontSize": 17,
+                    "if": "item.kind == \"sun\""
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.word }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Coldest Sat · -5°",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "11-15 Dec",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -168,6 +168,7 @@ private struct SillHomeScreenMock: View {
             let inset = width * 0.056
             VStack(spacing: width * 0.035) {
                 statusBar(width: width)
+                    .padding(.horizontal, -inset)
                 VStack(alignment: .leading, spacing: width * 0.015) {
                     SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light)
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
@@ -234,46 +235,64 @@ private struct SillHomeScreenMock: View {
     }
 
     private func statusBar(width: CGFloat) -> some View {
-        HStack(alignment: .center, spacing: 0) {
-            Text("9:41")
-                .font(.system(size: width * 0.042, weight: .semibold))
-                .frame(width: width * 0.24, alignment: .leading)
-                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
-            Spacer(minLength: 0)
+        ZStack {
+            if UIImage(named: "statusbar-iphone") != nil {
+                // Official Apple kit status bar (Doop frame
+                // "Status bar - iPhone", 402pt wide), exported at 4x and
+                // converted from black on white to white on transparent
+                // so the wallpaper shows behind the glyphs. The frame
+                // height crops the export padding above and below the
+                // glyph band. Hand drawing this bar gave the time and
+                // battery the wrong shapes and proportions.
+                Image("statusbar-iphone")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: width, height: width * 0.09)
+                    .clipped()
+            } else {
+                HStack(alignment: .center, spacing: 0) {
+                    Text("9:41")
+                        .font(.system(size: width * 0.042, weight: .semibold))
+                        .frame(width: width * 0.24, alignment: .leading)
+                    Spacer(minLength: 0)
+                    HStack(alignment: .center, spacing: width * 0.014) {
+                        HStack(alignment: .bottom, spacing: width * 0.005) {
+                            ForEach([0.35, 0.55, 0.75, 1.0], id: \.self) { fraction in
+                                Capsule()
+                                    .frame(width: width * 0.011, height: width * 0.045 * fraction)
+                            }
+                        }
+                        Image(systemName: "wifi")
+                            .font(.system(size: width * 0.04, weight: .semibold))
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: width * 0.011, style: .continuous)
+                                .stroke(.white.opacity(0.65), lineWidth: 1)
+                                .frame(width: width * 0.072, height: width * 0.036)
+                            RoundedRectangle(cornerRadius: width * 0.006, style: .continuous)
+                                .fill(.white)
+                                .frame(width: width * 0.052, height: width * 0.026)
+                                .padding(.leading, width * 0.004)
+                        }
+                    }
+                    .frame(width: width * 0.24, alignment: .trailing)
+                }
+                .foregroundStyle(.white)
+                .frame(width: width, height: width * 0.09)
+            }
+            // Dynamic Island at the iPhone proportions (about 126 by 37
+            // points on a 402 point screen). The kit status bar frame
+            // has no island, so it stays drawn above the asset.
             Capsule()
                 .fill(.black)
-                .frame(width: width * 0.26, height: width * 0.075)
+                .frame(width: width * 0.31, height: width * 0.09)
                 .overlay(alignment: .trailing) {
                     Circle()
                         .fill(Color(hex: 0x1C1C30))
-                        .frame(width: width * 0.04, height: width * 0.04)
-                        .padding(.trailing, width * 0.035)
+                        .frame(width: width * 0.05, height: width * 0.05)
+                        .padding(.trailing, width * 0.032)
                 }
-            Spacer(minLength: 0)
-            HStack(alignment: .center, spacing: width * 0.014) {
-                HStack(alignment: .bottom, spacing: width * 0.005) {
-                    ForEach([0.35, 0.55, 0.75, 1.0], id: \.self) { fraction in
-                        Capsule()
-                            .frame(width: width * 0.011, height: width * 0.045 * fraction)
-                    }
-                }
-                Image(systemName: "wifi")
-                    .font(.system(size: width * 0.04, weight: .semibold))
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: width * 0.011, style: .continuous)
-                        .stroke(.white.opacity(0.65), lineWidth: 1)
-                        .frame(width: width * 0.072, height: width * 0.036)
-                    RoundedRectangle(cornerRadius: width * 0.006, style: .continuous)
-                        .fill(.white)
-                        .frame(width: width * 0.052, height: width * 0.026)
-                        .padding(.leading, width * 0.004)
-                }
-            }
-            .frame(width: width * 0.24, alignment: .trailing)
-            .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
         }
-        .foregroundStyle(.white)
-        .frame(height: width * 0.09)
+        .frame(width: width, height: width * 0.09)
         .accessibilityHidden(true)
     }
 }

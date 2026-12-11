@@ -87,18 +87,31 @@ extension XCTestCase {
         let buttonQuery = app.buttons.matching(identifier: id)
         for index in 0..<buttonQuery.count {
             let button = buttonQuery.element(boundBy: index)
-            if button.exists && button.isEnabled && button.isHittable {
+            if sillIsHittable(button, in: app) {
                 return button
             }
         }
         let elementQuery = app.descendants(matching: .any).matching(identifier: id)
         for index in 0..<elementQuery.count {
             let element = elementQuery.element(boundBy: index)
-            if element.exists && element.isEnabled && element.isHittable {
+            if sillIsHittable(element, in: app) {
                 return element
             }
         }
         return nil
+    }
+
+    /// Hittability check that does not trap on offscreen frames. Asking
+    /// `isHittable` about an element whose frame lies outside the window
+    /// (a sheet still presenting, a row below the fold) records a failure
+    /// instead of returning false, so require a visible frame first.
+    private func sillIsHittable(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        guard frame.width > 0, frame.height > 0, frame.intersects(app.frame) else {
+            return false
+        }
+        return element.isEnabled && element.isHittable
     }
 
     @discardableResult
@@ -201,7 +214,7 @@ extension XCTestCase {
 
     func sillSendPrompt(_ app: XCUIApplication, _ text: String) {
         let field = sillWaitFor(app, SillID.widgetPrompt)
-        if field.isHittable {
+        if sillIsHittable(field, in: app) {
             field.tap()
         } else {
             sillTap(app, SillID.widgetPrompt, timeout: 10)

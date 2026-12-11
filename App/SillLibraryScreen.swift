@@ -327,40 +327,45 @@ struct SillSizePicker: View {
     @State private var selection: WidgetSizeChoice = .medium
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                SillRoundButton(symbol: "xmark", label: "Close") { dismiss() }
-                    .accessibilityIdentifier("close-size-picker")
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    SillRoundButton(symbol: "xmark", label: "Close") { dismiss() }
+                        .accessibilityIdentifier("close-size-picker")
 
-                Text("What size should it be?")
-                    .font(.title3.bold())
-                    .foregroundStyle(theme.text)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.top, 12)
-                Text("Choose All three to switch sizes in the preview.")
-                    .font(theme.body(size: 16))
-                    .foregroundStyle(theme.textMuted)
-                    .padding(.top, 6)
+                    Text("What size should it be?")
+                        .font(.title3.bold())
+                        .foregroundStyle(theme.text)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.top, 12)
+                    Text("Choose All three to switch sizes in the preview.")
+                        .font(theme.body(size: 16))
+                        .foregroundStyle(theme.textMuted)
+                        .padding(.top, 6)
 
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : 2),
-                    spacing: 12
-                ) {
-                    ForEach(WidgetSizeChoice.allCases) { choice in
-                        sizeCard(choice)
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : 2),
+                        spacing: 12
+                    ) {
+                        ForEach(WidgetSizeChoice.allCases) { choice in
+                            sizeCard(choice)
+                        }
                     }
+                    .padding(.top, 16)
                 }
-                .padding(.top, 16)
+                .padding(20)
+                .padding(.bottom, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(20)
-            .padding(.bottom, 4)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // A footer below the scroll view, not a safe area inset. In a
+            // sheet at accessibility sizes the inset button reported a
+            // frame outside the window; the footer stays pinned to the
+            // sheet bottom at every size.
             SillPrimaryButton(title: "Continue") { onContinue(selection) }
                 .accessibilityIdentifier("continue-size")
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
                 .background(theme.background)
         }
         .presentationBackground(theme.background)

@@ -4,15 +4,17 @@ import UIKit
 import WidgetCore
 
 struct SillTheme: Theme {
-    var background: Color { adaptive(0xF2F3F5, 0x0D0D0E) }
-    var surface: Color { adaptive(0xFFFFFF, 0x1C1C1E) }
+    var background: Color { adaptive(0xF2F3F5, 0x000000) }
+    var surface: Color { adaptive(0xFFFFFF, 0x17171A) }
     var text: Color { adaptive(0x0A0A0B, 0xFAFAFA) }
     var textMuted: Color { adaptive(0x50535A, 0xB0B2BA) }
     var rule: Color { adaptive(0xE4E5E8, 0x38383C) }
-    var accent: Color { adaptive(0x2447F9, 0xA9B7FF) }
+    var accent: Color { adaptive(0x2447F9, 0x5C78FF) }
     var positive: Color { adaptive(0x14804A, 0x54CF8D) }
     var warning: Color { adaptive(0x855F38, 0xF4BE86) }
     var danger: Color { adaptive(0xAE2826, 0xFF8C87) }
+    /// Brand constant for filled actions. Deliberately not theme-switchable:
+    /// every filled button stays Sill blue in both appearances.
     var actionFill: Color { Color(hex: 0x2447F9) }
 
     func display(size: CGFloat) -> Font { scaled(size, .title2, weight: .bold) }
@@ -45,29 +47,42 @@ struct SillPrimaryButton: View {
                 .padding(.vertical, 15)
                 .padding(.horizontal, 18)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .foregroundStyle(.white)
+                .foregroundStyle(isEnabled ? Color.white : theme.textMuted)
                 .background(
-                    SillTheme().actionFill.opacity(isEnabled ? 1 : 0.5),
+                    isEnabled ? SillTheme().actionFill : theme.text.opacity(0.12),
                     in: Capsule()
                 )
                 .contentShape(Capsule())
         }
-        .buttonStyle(SillPressStyle())
+        .buttonStyle(PressButtonStyle())
     }
 }
 
 struct SillRoundButton: View {
     let symbol: String
     let label: String
+    var plain: Bool = false
     let action: () -> Void
 
     @Environment(\.theme) private var theme
 
     var body: some View {
-        if #available(iOS 26, *) {
+        if plain {
             Button(action: action) {
                 Image(systemName: symbol)
-                    .font(theme.body(size: 16).weight(.semibold))
+                    .font(theme.body(size: 19).weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(theme.text)
+                    .background(theme.text.opacity(0.12), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(PressButtonStyle())
+            .accessibilityLabel(Text(label))
+        } else if #available(iOS 26, *) {
+            Button(action: action) {
+                Image(systemName: symbol)
+                    .font(theme.body(size: 19).weight(.semibold))
+                    .foregroundStyle(theme.text)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.glass)
@@ -75,26 +90,15 @@ struct SillRoundButton: View {
         } else {
             Button(action: action) {
                 Image(systemName: symbol)
-                    .font(theme.body(size: 16).weight(.semibold))
-                    .frame(width: 40, height: 40)
+                    .font(theme.body(size: 19).weight(.semibold))
+                    .frame(width: 44, height: 44)
                     .foregroundStyle(theme.text)
                     .sillGlass(in: Circle(), interactive: true)
-                    .frame(width: 44, height: 44)
                     .contentShape(Circle())
             }
-            .buttonStyle(SillPressStyle())
+            .buttonStyle(PressButtonStyle())
             .accessibilityLabel(Text(label))
         }
-    }
-}
-
-private struct SillPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? Motion.pressOpacity : 1)
-            .animation(Motion.out(Motion.Duration.press, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 
@@ -113,9 +117,15 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
             } else {
                 content.glassEffect(.regular, in: shape)
             }
+        } else if reduceTransparency {
+            content
+                .background(theme.surface, in: shape)
+                .overlay {
+                    shape.stroke(theme.rule, lineWidth: 0.5)
+                }
         } else {
             content
-                .background(reduceTransparency ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(.ultraThinMaterial), in: shape)
+                .background(.ultraThinMaterial, in: shape)
                 .overlay {
                     shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
                 }
@@ -138,9 +148,14 @@ struct SillWidgetTile: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        WidgetView(design: design, size: size, now: .now, timeZone: .current, colorScheme: appearance ?? colorScheme)
-            .aspectRatio(size.referenceWidth / size.referenceHeight, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 22))
-            .accessibilityElement(children: .combine)
+        GeometryReader { proxy in
+            WidgetView(design: design, size: size, now: .now, timeZone: .current, colorScheme: appearance ?? colorScheme)
+                .clipShape(RoundedRectangle(
+                    cornerRadius: 22 * proxy.size.width / CGFloat(size.referenceWidth),
+                    style: .continuous
+                ))
+        }
+        .aspectRatio(CGFloat(size.referenceWidth) / CGFloat(size.referenceHeight), contentMode: .fit)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -34,7 +34,7 @@ struct SillPreviewScreen: View {
             ScrollView {
                 VStack(spacing: 8) {
                     Text("Preview on your Home Screen")
-                        .font(theme.body(size: 13))
+                        .font(theme.body(size: 12))
                         .foregroundStyle(theme.textMuted)
                         .multilineTextAlignment(.center)
                     SillHomeScreenMock(design: design, size: size, isDark: isDark)
@@ -58,25 +58,28 @@ struct SillPreviewScreen: View {
     }
 
     private var controls: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             if sizes.count > 1 {
-                if textSize.isAccessibilitySize {
+                if textSize >= .xxLarge {
                     Picker("Widget size", selection: $size) { sizeOptions }
                         .pickerStyle(.menu)
                         .frame(minHeight: 44)
                 } else {
                     Picker("Widget size", selection: $size) { sizeOptions }
                         .pickerStyle(.segmented)
-                        .frame(minHeight: 44)
                 }
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) { appearanceButton; saveButton }
-                VStack(spacing: 8) { saveButton; appearanceButton }
+                VStack(spacing: 8) { appearanceButton; saveButton }
             }
         }
-        .padding(12)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 29))
+        .padding(14)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 34, style: .continuous)
+                .stroke(theme.rule, lineWidth: 0.5)
+        }
         .padding(.horizontal, 12)
         .padding(.vertical, 3)
         .background(theme.background)
@@ -89,7 +92,8 @@ struct SillPreviewScreen: View {
     private var appearanceButton: some View {
         SillRoundButton(
             symbol: isDark ? "sun.max" : "moon",
-            label: isDark ? "Preview in light mode" : "Preview in dark mode"
+            label: isDark ? "Preview in light mode" : "Preview in dark mode",
+            plain: true
         ) {
             withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
                 appearance = isDark ? .light : .dark
@@ -115,39 +119,46 @@ private struct SillHomeScreenMock: View {
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width
-            let inset = width * 0.071
+            let inset = width * 0.056
             VStack(spacing: width * 0.035) {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: width * 0.015) {
                     SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light)
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
                     Text("Sill")
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
-                        .font(.system(size: width * 0.035, weight: .semibold))
+                        .font(.system(size: width * 0.035, weight: .medium))
                         .foregroundStyle(.white)
                         .accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                SillHomeIcons(rows: size == .large ? 2 : 4, iconWidth: width * 0.157)
+                SillHomeIcons(rows: size == .large ? 2 : 4, iconWidth: width * 0.184)
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
                 Label("Search", systemImage: "magnifyingglass")
-                    .font(.system(size: width * 0.027, weight: .medium))
+                    .font(.system(size: width * 0.032, weight: .semibold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
                     .background(.white.opacity(0.2), in: Capsule())
+                    .overlay {
+                        Capsule().stroke(Color.white.opacity(0.35), lineWidth: 0.5)
+                    }
                     .accessibilityHidden(true)
-                SillHomeIcons.Dock(iconWidth: width * 0.155)
+                SillHomeIcons.Dock(iconWidth: width * 0.184)
                     .padding(width * 0.043)
-                    .background(.white.opacity(0.19), in: RoundedRectangle(cornerRadius: width * 0.11))
+                    .background(.white.opacity(0.19), in: RoundedRectangle(cornerRadius: width * 0.11, style: .continuous))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, inset)
             .padding(.top, width * 0.18)
-            .padding(.bottom, width * 0.078)
+            .padding(.bottom, width * 0.03)
             .frame(width: width, height: proxy.size.height, alignment: .top)
             .background(wallpaper)
-            .clipShape(RoundedRectangle(cornerRadius: width * 0.15))
+            .clipShape(RoundedRectangle(cornerRadius: width * 0.142, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: width * 0.142, style: .continuous)
+                    .stroke(Color.white.opacity(0.35), lineWidth: 0.5)
+            }
         }
         .aspectRatio(0.46, contentMode: .fit)
         .accessibilityElement(children: .contain)
@@ -177,7 +188,7 @@ private struct SillHomeScreenMock: View {
                     .rotationEffect(.degrees(-38))
                     .offset(x: -proxy.size.width * 0.54, y: proxy.size.height * 0.42)
             }
-            if isDark { Color.black.opacity(0.35) }
+            if isDark { Color.black.opacity(0.42) }
         }
         .accessibilityHidden(true)
     }
@@ -281,7 +292,7 @@ private struct HomeIconImage: View {
             case .calendar: calendarFace
             case .photos: photosPinwheel
             case .camera: cameraLens
-            case .mail: glyph("envelope.fill", Color(hex: 0x1B7BF5), size: 0.52)
+            case .mail: glyph("envelope.fill", .white, size: 0.52)
             case .notes: notesFace
             case .reminders: remindersFace
             case .clock: clockFace
@@ -295,20 +306,27 @@ private struct HomeIconImage: View {
             case .maps: mapsFace
             case .health: glyph("heart.fill", Color(hex: 0xF2214A), size: 0.52)
             case .wallet: walletFace
-            case .settings: glyph("gearshape.fill", Color(hex: 0x55565E), size: 0.56)
+            case .settings:
+                ZStack {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: width * 0.52, weight: .semibold))
+                        .foregroundStyle(Color(hex: 0x55565E))
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: width * 0.30, weight: .semibold))
+                        .foregroundStyle(Color(hex: 0x55565E))
+                        .offset(x: width * 0.20, y: width * 0.20)
+                }
             case .phone: glyph("phone.fill", .white, size: 0.50)
             case .safari: safariFace
             case .messages: glyph("message.fill", .white, size: 0.52)
             case .music:
                 Image(systemName: "music.note")
                     .font(.system(size: width * 0.52, weight: .semibold))
-                    .foregroundStyle(LinearGradient(
-                        colors: [Color(hex: 0xFC5C7D), Color(hex: 0xF8313F)],
-                        startPoint: .top, endPoint: .bottom
-                    ))
+                    .foregroundStyle(.white)
             }
         }
         .background(background)
+        .clipShape(RoundedRectangle(cornerRadius: width * 0.225, style: .continuous))
         .accessibilityHidden(true)
     }
 
@@ -328,8 +346,12 @@ private struct HomeIconImage: View {
         switch icon {
         case .facetime, .phone, .messages:
             LinearGradient(colors: [Color(hex: 0x3EDB67), Color(hex: 0x0BBF5A)], startPoint: .top, endPoint: .bottom)
-        case .calendar, .photos, .mail, .notes, .reminders, .clock, .news, .health, .safari, .music:
+        case .calendar, .photos, .notes, .reminders, .clock, .news, .health, .safari:
             Color.white
+        case .mail:
+            LinearGradient(colors: [Color(hex: 0x2E7CF6), Color(hex: 0x0A5CFF)], startPoint: .top, endPoint: .bottom)
+        case .music:
+            LinearGradient(colors: [Color(hex: 0xFC5C7D), Color(hex: 0xF8313F)], startPoint: .top, endPoint: .bottom)
         case .camera:
             LinearGradient(colors: [Color(hex: 0xEFEFF3), Color(hex: 0xC7C7CF)], startPoint: .top, endPoint: .bottom)
         case .tv, .wallet:
@@ -362,7 +384,7 @@ private struct HomeIconImage: View {
 
     private static let weekdayFormatter: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = Locale.autoupdatingCurrent
         formatter.dateFormat = "EEE"
         return formatter
     }()
@@ -376,8 +398,8 @@ private struct HomeIconImage: View {
             ForEach(0..<8, id: \.self) { index in
                 ZStack {
                     Ellipse()
-                        .fill(colors[index].opacity(0.78))
-                        .frame(width: width * 0.17, height: width * 0.42)
+                        .fill(colors[index].opacity(0.85))
+                        .frame(width: width * 0.15, height: width * 0.44)
                         .offset(y: -width * 0.15)
                 }
                 .frame(width: width, height: width)
@@ -389,7 +411,7 @@ private struct HomeIconImage: View {
     private var cameraLens: some View {
         ZStack {
             Circle()
-                .fill(Color(hex: 0x8E8E96))
+                .stroke(Color(hex: 0xA7A7B0), lineWidth: width * 0.045)
                 .frame(width: width * 0.58, height: width * 0.58)
             Circle()
                 .fill(Color(hex: 0x2C2C2E))
@@ -419,7 +441,7 @@ private struct HomeIconImage: View {
     }
 
     private var remindersFace: some View {
-        let dots: [Color] = [Color(hex: 0xFF9500), Color(hex: 0x0A84FF), Color(hex: 0x1C1C1E)]
+        let dots: [Color] = [Color(hex: 0xFF9500), Color(hex: 0x0A84FF), Color(hex: 0xFF3B30)]
         return VStack(alignment: .leading, spacing: width * 0.13) {
             ForEach(0..<3, id: \.self) { row in
                 HStack(spacing: width * 0.09) {
@@ -465,9 +487,16 @@ private struct HomeIconImage: View {
             .stroke(Color(hex: 0x1C1C1E), style: StrokeStyle(lineWidth: width * 0.045, lineCap: .round))
             Path { path in
                 path.move(to: CGPoint(x: center, y: center))
-                path.addLine(to: point(angle: 160, length: width * 0.36))
+                path.addLine(to: point(angle: 180, length: width * 0.36))
             }
             .stroke(Color(hex: 0xFF9500), style: StrokeStyle(lineWidth: width * 0.02, lineCap: .round))
+            ForEach([12, 3, 6, 9], id: \.self) { numeral in
+                let angle = CGFloat(numeral % 12 * 30)
+                Text("\(numeral)")
+                    .font(.system(size: width * 0.13, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0x1C1C1E))
+                    .position(point(angle: angle, length: width * 0.27))
+            }
             Circle()
                 .fill(Color(hex: 0x1C1C1E))
                 .frame(width: width * 0.07, height: width * 0.07)
@@ -475,10 +504,13 @@ private struct HomeIconImage: View {
     }
 
     private var newsFace: some View {
-        Text("N")
-            .font(.system(size: width * 0.54, weight: .black, design: .serif))
-            .italic()
-            .foregroundStyle(Color(hex: 0xE31B23))
+        Path { path in
+            path.move(to: CGPoint(x: width * 0.32, y: width * 0.78))
+            path.addLine(to: CGPoint(x: width * 0.32, y: width * 0.22))
+            path.addLine(to: CGPoint(x: width * 0.68, y: width * 0.78))
+            path.addLine(to: CGPoint(x: width * 0.68, y: width * 0.22))
+        }
+        .stroke(Color(hex: 0xE31B23), style: StrokeStyle(lineWidth: width * 0.13, lineCap: .round, lineJoin: .round))
     }
 
     private var tvFace: some View {
@@ -506,10 +538,22 @@ private struct HomeIconImage: View {
                 path.addLine(to: CGPoint(x: width * 0.86, y: width * 0.62))
             }
             .stroke(Color(hex: 0xFFCC02), style: StrokeStyle(lineWidth: width * 0.045, lineCap: .round, lineJoin: .round))
-            Circle()
-                .fill(Color(hex: 0x0A84FF))
-                .frame(width: width * 0.16, height: width * 0.16)
-                .offset(x: width * 0.22, y: -width * 0.24)
+            Path { path in
+                path.move(to: CGPoint(x: width * 0.28, y: width * 1.05))
+                path.addLine(to: CGPoint(x: width * 0.52, y: width * 0.58))
+                path.addLine(to: CGPoint(x: width * 0.80, y: width * 0.72))
+            }
+            .stroke(Color(hex: 0xFF6482), style: StrokeStyle(lineWidth: width * 0.04, lineCap: .round, lineJoin: .round))
+            ZStack {
+                Circle()
+                    .fill(Color(hex: 0x0A84FF))
+                    .frame(width: width * 0.30, height: width * 0.30)
+                Image(systemName: "location.north.fill")
+                    .font(.system(size: width * 0.16, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .rotationEffect(.degrees(45))
+            }
+            .offset(x: width * 0.22, y: -width * 0.24)
         }
     }
 
@@ -518,28 +562,52 @@ private struct HomeIconImage: View {
             Color(hex: 0xFF6482), Color(hex: 0xFF9F0A), Color(hex: 0xFFD60A),
             Color(hex: 0x32D74B), Color(hex: 0x0A84FF),
         ]
+        let heights: [CGFloat] = [0.24, 0.31, 0.37, 0.31, 0.24]
         return VStack(spacing: 0) {
-            HStack(spacing: width * 0.035) {
+            HStack(alignment: .top, spacing: width * 0.02) {
                 ForEach(0..<cards.count, id: \.self) { index in
-                    RoundedRectangle(cornerRadius: width * 0.035, style: .continuous)
+                    RoundedRectangle(cornerRadius: width * 0.03, style: .continuous)
                         .fill(cards[index])
-                        .frame(width: width * 0.13, height: width * 0.30)
+                        .frame(width: width * 0.115, height: width * heights[index])
                 }
             }
-            .padding(.top, width * 0.10)
+            .padding(.top, width * 0.08)
             Spacer(minLength: 0)
         }
     }
 
     private var safariFace: some View {
-        ZStack {
+        let center = width / 2
+        func point(angle: CGFloat, radius: CGFloat) -> CGPoint {
+            let radians = angle * .pi / 180
+            return CGPoint(x: center + sin(radians) * radius, y: center - cos(radians) * radius)
+        }
+        return ZStack {
             Circle()
                 .stroke(Color(hex: 0x0A84FF), lineWidth: width * 0.045)
                 .frame(width: width * 0.80, height: width * 0.80)
-            Image(systemName: "location.north.fill")
-                .font(.system(size: width * 0.34, weight: .semibold))
-                .foregroundStyle(Color(hex: 0xFF3B30))
-                .rotationEffect(.degrees(45))
+            ForEach(0..<12, id: \.self) { tick in
+                Path { path in
+                    let angle = CGFloat(tick * 30)
+                    path.move(to: point(angle: angle, radius: width * 0.30))
+                    path.addLine(to: point(angle: angle, radius: width * 0.36))
+                }
+                .stroke(Color(hex: 0x0A84FF), style: StrokeStyle(lineWidth: width * 0.025, lineCap: .round))
+            }
+            Path { path in
+                path.move(to: point(angle: 45, radius: width * 0.26))
+                path.addLine(to: point(angle: 90, radius: width * 0.075))
+                path.addLine(to: point(angle: 0, radius: width * 0.075))
+                path.closeSubpath()
+            }
+            .fill(Color(hex: 0xFF3B30))
+            Path { path in
+                path.move(to: point(angle: 225, radius: width * 0.26))
+                path.addLine(to: point(angle: 270, radius: width * 0.075))
+                path.addLine(to: point(angle: 180, radius: width * 0.075))
+                path.closeSubpath()
+            }
+            .fill(Color(hex: 0x8E8E96))
         }
     }
 }

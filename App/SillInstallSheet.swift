@@ -44,7 +44,7 @@ struct SillInstallSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .foregroundStyle(theme.accent)
                         .background(theme.background, in: Capsule())
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressButtonStyle())
                         .accessibilityIdentifier("dismiss-saved")
                 }
             }
@@ -119,7 +119,7 @@ struct SillInstallSheet: View {
                 }
                 .font(theme.body(size: 15).weight(.medium))
                 .padding(12)
-                .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
+                .background(theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
         }
         .foregroundStyle(theme.text)
@@ -141,7 +141,7 @@ struct SillInstallSheet: View {
                 illustration()
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(10)
-                    .background(theme.background, in: RoundedRectangle(cornerRadius: 18))
+                    .background(theme.background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .padding(.top, 5)
                     .accessibilityHidden(true)
             }

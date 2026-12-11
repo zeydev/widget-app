@@ -1,5 +1,6 @@
 import DesignKit
 import SwiftUI
+import UIKit
 import WidgetCore
 
 /// B1 create and chat-first edit screen. Layout and local UI state only: the
@@ -23,6 +24,7 @@ struct SillChatScreen: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     @FocusState private var composerFocused: Bool
 
     private static let bottomAnchorID = "sill-chat-bottom"
@@ -50,10 +52,26 @@ struct SillChatScreen: View {
         session.sizeLabel.isEmpty ? session.size.title : session.sizeLabel
     }
 
-    /// Theme has no fill token, so bubble, chip, and field fills derive from
-    /// the text color. That adapts in light and dark mode on any theme.
+    /// Doop fill token: flat grey at 12 percent in light mode, 24 percent in
+    /// dark mode. Used for bubbles, chips, and placeholder fills.
     private var fillColor: Color {
-        theme.text.opacity(0.08)
+        Color(uiColor: UIColor { traits in
+            let alpha: CGFloat = traits.userInterfaceStyle == .dark ? 0.24 : 0.12
+            return UIColor(red: 118 / 255, green: 118 / 255, blue: 128 / 255, alpha: alpha)
+        })
+    }
+
+    /// Doop label 3 token for placeholder text only.
+    private var placeholderColor: Color {
+        Color(uiColor: UIColor { traits in
+            let value: UInt32 = traits.userInterfaceStyle == .dark ? 0x8B8F98 : 0x6C7079
+            return UIColor(
+                red: CGFloat((value >> 16) & 255) / 255,
+                green: CGFloat((value >> 8) & 255) / 255,
+                blue: CGFloat(value & 255) / 255,
+                alpha: 1
+            )
+        })
     }
 
     private var trimmedPrompt: String {
@@ -106,36 +124,42 @@ struct SillChatScreen: View {
     // MARK: Toolbar
 
     private var headerBar: some View {
-        ZStack {
-            VStack(spacing: 1) {
-                Text(titleText)
-                    .font(theme.body(size: 17).weight(.semibold))
-                    .foregroundStyle(theme.text)
-                    .lineLimit(1)
-                Text(sizeLabelText)
-                    .font(theme.body(size: 12))
-                    .foregroundStyle(theme.textMuted)
-                    .lineLimit(1)
+        Group {
+            if textSize.isAccessibilitySize {
+                VStack(spacing: 6) {
+                    headerButtons
+                    headerTitle
+                        .padding(.horizontal, 8)
+                }
+            } else {
+                ZStack {
+                    headerTitle
+                        .padding(.horizontal, 104)
+                    headerButtons
+                }
             }
-            .accessibilityElement(children: .combine)
-            .padding(.horizontal, 104)
-
-            headerButtons
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        .background(theme.surface)
+        .background(theme.background)
     }
 
-    @ViewBuilder private var headerButtons: some View {
-        if #available(iOS 26, *) {
-            GlassEffectContainer(spacing: 12) { headerButtonsInner }
-        } else {
-            headerButtonsInner
+    private var headerTitle: some View {
+        VStack(spacing: 1) {
+            Text(titleText)
+                .font(theme.body(size: 17).weight(.semibold))
+                .foregroundStyle(theme.text)
+                .lineLimit(1)
+            Text(sizeLabelText)
+                .font(theme.body(size: 12))
+                .foregroundStyle(theme.textMuted)
+                .lineLimit(1)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
-    private var headerButtonsInner: some View {
+    private var headerButtons: some View {
         HStack(alignment: .center, spacing: 12) {
             SillRoundButton(
                 symbol: session.isEditing ? "chevron.left" : "xmark",
@@ -148,34 +172,22 @@ struct SillChatScreen: View {
                 saveButton
             }
         }
+        .accessibilitySortPriority(1)
     }
 
-    @ViewBuilder private var saveButton: some View {
-        if #available(iOS 26, *) {
-            Button { onSave() } label: {
-                Text("Save")
-                    .font(theme.body(size: 16).weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .frame(height: 36)
-            }
-            .buttonStyle(.glassProminent)
-            .tint(SillTheme().actionFill)
-            .accessibilityLabel("Save widget")
-            .accessibilityIdentifier("save-chat-widget")
-        } else {
-            Button { onSave() } label: {
-                Text("Save")
-                    .font(theme.body(size: 16).weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 18)
-                    .frame(height: 36)
-                    .background(SillTheme().actionFill, in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Save widget")
-            .accessibilityIdentifier("save-chat-widget")
+    private var saveButton: some View {
+        Button { onSave() } label: {
+            Text("Save")
+                .font(theme.body(size: 17).weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .frame(height: 44)
+                .background(SillTheme().actionFill, in: Capsule())
+                .contentShape(Capsule())
         }
+        .buttonStyle(PressButtonStyle())
+        .accessibilityLabel("Save widget")
+        .accessibilityIdentifier("save-chat-widget")
     }
 
     // MARK: Transcript
@@ -187,7 +199,7 @@ struct SillChatScreen: View {
                     transcript(proxyHeight: proxy.size.height)
                 }
                 .scrollIndicators(.hidden)
-                .background(theme.surface.ignoresSafeArea())
+                .background(theme.background.ignoresSafeArea())
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     composerArea
                 }
@@ -294,7 +306,6 @@ struct SillChatScreen: View {
                     .font(theme.body(size: 17))
                     .foregroundStyle(theme.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -314,7 +325,7 @@ struct SillChatScreen: View {
             Button { onPreview() } label: {
                 buildCardContent(design: design, building: false)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Open preview, \(designName(design))")
             .accessibilityIdentifier("open-preview")
@@ -322,7 +333,7 @@ struct SillChatScreen: View {
     }
 
     private func buildCardContent(design: WidgetDesign, building: Bool) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(designName(design))
                     .font(theme.body(size: 15).weight(.semibold))
@@ -332,10 +343,10 @@ struct SillChatScreen: View {
                 if building {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(theme.textMuted)
+                        .tint(theme.accent)
                     Text("Building")
-                        .font(theme.body(size: 13))
-                        .foregroundStyle(theme.textMuted)
+                        .font(theme.body(size: 13).weight(.semibold))
+                        .foregroundStyle(theme.accent)
                 } else {
                     Text(sizeLabelText)
                         .font(theme.body(size: 13))
@@ -343,10 +354,13 @@ struct SillChatScreen: View {
                 }
             }
             .padding(.horizontal, 4)
+            .padding(.top, 2)
+            .padding(.bottom, 10)
 
             SillWidgetTile(design: design, size: session.size)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
                 .opacity(building ? 0.55 : 1)
+                .saturation(building ? 0.6 : 1)
 
             if !building {
                 HStack(spacing: 6) {
@@ -360,6 +374,8 @@ struct SillChatScreen: View {
                         .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 4)
+                .padding(.top, 12)
+                .padding(.bottom, 2)
             }
         }
         .padding(12)
@@ -410,7 +426,7 @@ struct SillChatScreen: View {
             Button { onPreview() } label: {
                 pinnedDesignContent(design)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Preview \(designName(design))")
             .accessibilityIdentifier("open-preview")
@@ -441,7 +457,7 @@ struct SillChatScreen: View {
         .padding(.horizontal, 12)
         .padding(.top, 14)
         .padding(.bottom, 10)
-        .sillCardChrome(radius: 28)
+        .sillCardChrome(radius: 24)
     }
 
     // MARK: Loading and error
@@ -503,7 +519,7 @@ struct SillChatScreen: View {
                 .frame(minHeight: 44)
                 .background(SillTheme().actionFill, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle())
         .accessibilityIdentifier("retry-generation")
 
         Button {
@@ -517,7 +533,7 @@ struct SillChatScreen: View {
                 .frame(minHeight: 44)
                 .background(fillColor, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle())
     }
 
     // MARK: Composer
@@ -533,7 +549,7 @@ struct SillChatScreen: View {
         }
         .padding(.top, 10)
         .padding(.bottom, 8)
-        .background(theme.surface)
+        .background(theme.background)
         .animation(
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
             value: suggestions.isEmpty
@@ -556,7 +572,7 @@ struct SillChatScreen: View {
                             .background(fillColor, in: Capsule())
                             .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressButtonStyle())
                     .accessibilityHint("Fills the message box. Nothing is sent yet.")
                 }
             }
@@ -573,63 +589,75 @@ struct SillChatScreen: View {
     }
 
     private var composerInner: some View {
-        HStack(alignment: .center, spacing: 8) {
-            SillRoundButton(symbol: "plus", label: "Add details") {
+        HStack(alignment: .bottom, spacing: 8) {
+            SillRoundButton(symbol: "plus", label: "Focus message box") {
                 composerFocused = true
             }
-            .accessibilityHint("Focuses the message box")
             .accessibilityIdentifier("composer-plus")
 
-            HStack(alignment: .center, spacing: 8) {
+            HStack(alignment: .bottom, spacing: 8) {
                 TextField(
                     placeholderText, text: $session.prompt,
-                    prompt: Text(placeholderText).foregroundStyle(theme.textMuted),
+                    prompt: Text(placeholderText).foregroundStyle(placeholderColor),
                     axis: .vertical
                 )
                     .focused($composerFocused)
                     .font(theme.body(size: 17))
                     .foregroundStyle(theme.text)
                     .lineLimit(1...5)
-                    .padding(.leading, 18)
+                    .padding(.leading, 16)
                     .padding(.vertical, 12)
                     .accessibilityLabel(placeholderText)
                     .accessibilityIdentifier("widget-prompt")
 
                 trailingButton
-                    .padding(.trailing, 6)
+                    .padding(.trailing, 4)
+                    .padding(.bottom, 4)
             }
-            .sillGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .sillGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
     }
 
     @ViewBuilder private var trailingButton: some View {
         if session.isGenerating {
             Button { session.stop() } label: {
-                Image(systemName: "square.fill")
-                    .font(theme.body(size: 12).weight(.bold))
-                    .foregroundStyle(theme.background)
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(theme.background)
+                    .frame(width: 14, height: 14)
                     .frame(width: 36, height: 36)
                     .background(theme.text, in: Circle())
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressButtonStyle())
             .accessibilityLabel("Stop generating")
+        } else if trimmedPrompt.isEmpty {
+            Button { } label: {
+                Image(systemName: "mic.fill")
+                    .font(theme.body(size: 17).weight(.semibold))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(width: 36, height: 36)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressButtonStyle())
+            .disabled(true)
+            .accessibilityLabel("Nothing to send yet")
+            .accessibilityIdentifier("send-prompt")
         } else {
             Button {
                 composerFocused = false
                 session.send()
             } label: {
                 Image(systemName: "arrow.up")
-                    .font(theme.body(size: 15).weight(.bold))
-                    .foregroundStyle(canSend ? Color.white : theme.textMuted)
+                    .font(theme.body(size: 17).weight(.bold))
+                    .foregroundStyle(Color.white)
                     .frame(width: 36, height: 36)
-                    .background(canSend ? SillTheme().actionFill : theme.text.opacity(0.10), in: Circle())
+                    .background(theme.accent, in: Circle())
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .disabled(!canSend)
+            .buttonStyle(PressButtonStyle())
             .accessibilityLabel("Send prompt")
             .accessibilityIdentifier("send-prompt")
         }

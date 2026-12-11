@@ -179,7 +179,7 @@ private struct SillHomeScreenMock: View {
                         .accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                SillHomeIcons(rows: size == .large ? 2 : 4, iconWidth: width * 0.184)
+                SillHomeIcons(rows: size == .large ? 2 : 4, iconWidth: width * 0.158)
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
                 // The reference frames show plain Search text on the
@@ -192,7 +192,7 @@ private struct SillHomeScreenMock: View {
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
                 .accessibilityHidden(true)
-                SillHomeIcons.Dock(iconWidth: width * 0.184)
+                SillHomeIcons.Dock(iconWidth: width * 0.158)
                     .padding(width * 0.043)
                     .sillGlass(in: RoundedRectangle(cornerRadius: width * 0.11, style: .continuous), clear: true)
                     .accessibilityHidden(true)

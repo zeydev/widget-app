@@ -1,0 +1,119 @@
+import Foundation
+import XCTest
+@testable import WidgetCore
+
+final class WidgetChatStateTests: XCTestCase {
+    func testSizeChoiceSizing() {
+        XCTAssertEqual(WidgetSizeChoice.all.sizes, WidgetSize.allCases)
+        XCTAssertEqual(WidgetSizeChoice.all.initialSize, .medium)
+        XCTAssertEqual(WidgetSizeChoice.all.title, "All three")
+        XCTAssertEqual(WidgetSizeChoice.medium.title, "Medium")
+        XCTAssertEqual(WidgetSizeChoice.small.sizes, [.small])
+    }
+
+    func testSampleKindMapping() {
+        XCTAssertEqual(
+            SampleWidgetGeneration.sampleKind(for: "A sunrise forecast for Mount Tam"),
+            .mountTam
+        )
+        XCTAssertEqual(SampleWidgetGeneration.SampleKind.mountTam.rawValue, "mount-tam")
+        XCTAssertEqual(SampleWidgetGeneration.sampleKind(for: "Tide at Bolinas"), .sunsetScene)
+        XCTAssertEqual(SampleWidgetGeneration.sampleKind(for: "Something else entirely"), .note)
+    }
+
+    func testSendStreamCompleteLifecycle() throws {
+        let fixture = try fixture("note")
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("  A note for today  "))
+        XCTAssertEqual(turn.prompt, "A note for today")
+        state.begin(turn)
+        XCTAssertNil(state.send("second prompt while generating"))
+        XCTAssertTrue(state.isGenerating)
+
+        state.setStreamingReply("Here's a", to: turn.id)
+        XCTAssertEqual(state.turns.last?.reply, "Here's a")
+        XCTAssertTrue(state.completedTurns.isEmpty, "A streaming reply is not a completed turn.")
+        XCTAssertFalse(state.canSave)
+
+        state.complete(turn.id, result: .init(design: fixture, reply: "Here's a note."))
+        XCTAssertFalse(state.isGenerating)
+        XCTAssertEqual(state.completedTurns.map(\.id), [turn.id])
+        XCTAssertEqual(state.completedTurns.last?.reply, "Here's a note.")
+        XCTAssertTrue(state.hasChanges)
+        XCTAssertTrue(state.canSave)
+    }
+
+    func testFailRetryAndEditFailedPrompt() throws {
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("A countdown to the weekend"))
+        state.begin(turn)
+        state.fail(ChatCompletion.interruptedMessage)
+        XCTAssertFalse(state.isGenerating)
+        XCTAssertEqual(state.turns.count, 1, "The failed prompt stays in the transcript.")
+
+        XCTAssertEqual(state.retry()?.id, turn.id)
+        XCTAssertTrue(state.isGenerating)
+        XCTAssertNil(state.errorMessage)
+
+        state.fail(ChatCompletion.interruptedMessage)
+        XCTAssertEqual(state.editFailedPrompt(), "A countdown to the weekend")
+        XCTAssertTrue(state.turns.isEmpty)
+        XCTAssertNil(state.errorMessage)
+    }
+
+    func testStopRemovesStreamingTurnAndRestoresPrompt() throws {
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("The moon tonight"))
+        state.begin(turn)
+        state.setStreamingReply("Here", to: turn.id)
+        XCTAssertEqual(state.stop(), "The moon tonight")
+        XCTAssertTrue(state.turns.isEmpty)
+        XCTAssertFalse(state.isGenerating)
+        XCTAssertNil(state.stop(), "Stopping an idle chat does nothing.")
+    }
+
+    func testEditStateStartsUnchanged() throws {
+        let fixture = try fixture("note")
+        var state = WidgetChatState(original: fixture)
+        XCTAssertFalse(state.hasChanges)
+        XCTAssertFalse(state.canSave)
+        let turn = try XCTUnwrap(state.send("Call it Weekend plans."))
+        state.begin(turn)
+        state.complete(turn.id, result: SampleWidgetGeneration.refine(fixture, prompt: turn.prompt))
+        XCTAssertTrue(state.hasChanges)
+        XCTAssertTrue(state.canSave)
+    }
+
+    func testCountdownFallbackUsesCalendarDays() throws {
+        let seed = try fixture("countdown")
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let design = try XCTUnwrap(SampleWidgetGeneration.build(
+            prompt: "a countdown for my trip", sample: seed,
+            sizes: [.large], now: now, calendar: calendar
+        )?.design)
+        let timestamp = try XCTUnwrap(design.bindings?.countdown?.target)
+        XCTAssertEqual(
+            ISO8601DateFormatter().date(from: timestamp),
+            calendar.date(byAdding: .day, value: 7, to: now)
+        )
+    }
+
+    func testRepliesUseStraightApostrophes() throws {
+        let seed = try fixture("note")
+        let result = try XCTUnwrap(SampleWidgetGeneration.build(
+            prompt: "A sunrise forecast for Mount Tam", sample: seed,
+            sizes: [.large], now: .now, calendar: .current
+        ))
+        XCTAssertTrue(result.reply.contains("'"))
+        XCTAssertFalse(result.reply.contains("\u{2019}"))
+    }
+
+    private func fixture(_ name: String) throws -> WidgetDesign {
+        let url = try XCTUnwrap(Bundle.module.url(
+            forResource: name, withExtension: "json", subdirectory: "Fixtures/examples"
+        ))
+        return try JSONDecoder().decode(WidgetDesign.self, from: Data(contentsOf: url))
+    }
+}

@@ -117,6 +117,8 @@ public enum WidgetSize: String, Codable, Sendable, Equatable, CaseIterable {
         case .large: 382
         }
     }
+
+    public var title: String { rawValue.capitalized }
 }
 
 // MARK: - Alignments and small enums

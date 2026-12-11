@@ -110,16 +110,46 @@ public final class LocalStore: Sendable {
     try write(kind: T.kind, id: record.id, payload: try JSONEncoder().encode(record), deleted: false)
   }
 
+  /// Commits a record and its related record together under the same owner.
+  public func save<T: SyncRecord, U: SyncRecord>(_ record: T, alongside related: U) throws {
+    let encoder = JSONEncoder()
+    let payload = try encoder.encode(record)
+    let relatedPayload = try encoder.encode(related)
+    try db.write { db in
+      let owner = ownerId
+      try write(in: db, owner: owner, kind: T.kind, id: record.id, payload: payload, deleted: false)
+      try write(in: db, owner: owner, kind: U.kind, id: related.id, payload: relatedPayload, deleted: false)
+    }
+  }
+
   /// Tombstone. The row stays until the server has acknowledged it.
   public func delete<T: SyncRecord>(_ type: T.Type, id: String) throws {
     try write(kind: T.kind, id: id, payload: nil, deleted: true)
   }
 
+  /// Tombstones a record and its related records together and replaces their payloads.
+  public func delete<T: SyncRecord, U: SyncRecord>(
+    _ type: T.Type, id: String, alongside relatedType: U.Type, ids: [String]
+  ) throws {
+    let emptyPayload = Data("{}".utf8)
+    try db.write { db in
+      let owner = ownerId
+      try write(in: db, owner: owner, kind: T.kind, id: id, payload: emptyPayload, deleted: true)
+      for relatedID in ids {
+        try write(in: db, owner: owner, kind: U.kind, id: relatedID, payload: emptyPayload, deleted: true)
+      }
+    }
+  }
+
   private func write(kind: String, id: String, payload: Data?, deleted: Bool) throws {
     try db.write { db in
-      // Read the owner inside the transaction: setOwner publishes it under the
-      // same lock, so this cannot straddle an account switch.
-      let owner = ownerId
+      try write(in: db, owner: ownerId, kind: kind, id: id, payload: payload, deleted: deleted)
+    }
+  }
+
+  private func write(
+    in db: Database, owner: String, kind: String, id: String, payload: Data?, deleted: Bool
+  ) throws {
       let row = try Row.fetchOne(db, sql: "SELECT client_updated_at, payload FROM records WHERE kind = ? AND owner_id = ? AND id = ?", arguments: [kind, owner, id])
       if row == nil && deleted { return }
       let previous: Int64? = row?["client_updated_at"]
@@ -133,7 +163,6 @@ public final class LocalStore: Sendable {
           client_updated_at = excluded.client_updated_at, deleted_at = excluded.deleted_at,
           dirty = 1, quarantined = 0
         """, arguments: [kind, id, owner, body, SyncRules.nextEditClock(previous: previous), deletedAt])
-    }
   }
 
   public func fetchAll<T: SyncRecord>(_ type: T.Type) throws -> [T] {

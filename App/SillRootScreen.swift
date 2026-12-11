@@ -1,0 +1,206 @@
+import SwiftUI
+import WidgetCore
+
+struct SillRootScreen: View {
+    let library: WidgetLibrary
+    let testOptions: SillUITestOptions
+
+    private enum Route: Hashable {
+        case detail(String)
+        case chat
+        case draftPreview
+        case libraryPreview(String, WidgetSize)
+    }
+
+    private struct Install: Identifiable {
+        var id: UUID = UUID()
+        let design: WidgetDesign
+        let size: WidgetSize
+        let isNew: Bool
+        let showsSaved: Bool
+    }
+
+    // B1 is local-only with no account switching, so one device-wide flag
+    // is correct here. Scope it by owner when accounts land.
+    @AppStorage("sill.hasEverHadWidget") private var hasEverHadWidget = false
+    @State private var path: [Route] = []
+    @State private var widgets: [SavedWidget] = []
+    @State private var problem: String?
+    @State private var showingSizes = false
+    @State private var starter: String?
+    @State private var session: SillChatSession?
+    @State private var install: Install?
+    @State private var returnToLibrary = false
+    @State private var failure: String?
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            SillLibraryScreen(
+                widgets: widgets,
+                problem: problem,
+                isFirstRun: !hasEverHadWidget,
+                onReload: reload,
+                onCreate: {
+                    starter = $0
+                    showingSizes = true
+                },
+                onOpen: { path.append(.detail($0)) }
+            )
+            .navigationDestination(for: Route.self) { route in
+                destination(route).toolbar(.visible, for: .navigationBar)
+            }
+        }
+        .task {
+            reload()
+            library.publish()
+        }
+        .onChange(of: path) { _, newPath in
+            if !newPath.contains(.chat) {
+                session?.stop()
+                session = nil
+            }
+        }
+        .sheet(isPresented: $showingSizes) {
+            SillSizePicker { choice in
+                showingSizes = false
+                session = SillChatSession(choice: choice, prompt: starter, testOptions: testOptions)
+                path.append(.chat)
+            }
+        }
+        .sheet(item: $install, onDismiss: finishInstall) { item in
+            SillInstallSheet(
+                design: item.design,
+                size: item.size,
+                isNew: item.isNew,
+                showsSaved: item.showsSaved
+            )
+        }
+        .alert("Something went wrong", isPresented: Binding(
+            get: { failure != nil },
+            set: { if !$0 { failure = nil } }
+        )) {
+            Button("OK", role: .cancel) { failure = nil }
+        } message: {
+            Text(failure ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ route: Route) -> some View {
+        switch route {
+        case let .detail(id):
+            if let widget = widgets.first(where: { $0.id == id }) {
+                SillWidgetDetail(
+                    widget: widget,
+                    createdAt: library.versions(id: id).last?.createdAt,
+                    onEdit: { openEdit(widget, size: $0) },
+                    onPreview: { path.append(.libraryPreview(id, $0)) },
+                    onGuide: { openGuide(widget, size: $0) },
+                    onDelete: { delete(widget) }
+                )
+            } else {
+                ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
+            }
+        case .chat:
+            if let session {
+                SillChatScreen(
+                    session: session,
+                    onPreview: { path.append(.draftPreview) },
+                    onSave: { save(session, size: session.size) }
+                )
+            }
+        case .draftPreview:
+            if let session, let design = session.design {
+                let isDraft = session.hasChanges || !session.isEditing
+                SillPreviewScreen(
+                    design: design, initialSize: session.size,
+                    actionTitle: isDraft ? "Save widget" : "Add to Home Screen",
+                    actionEnabled: isDraft ? session.canSave : !session.isGenerating
+                ) { size in
+                    if isDraft {
+                        save(session, size: size)
+                    } else {
+                        install = Install(design: design, size: size, isNew: false, showsSaved: false)
+                    }
+                }
+            }
+        case let .libraryPreview(id, size):
+            if let widget = widgets.first(where: { $0.id == id }), let design = decoded(widget) {
+                SillPreviewScreen(design: design, initialSize: size, actionTitle: "Add to Home Screen") {
+                    install = Install(design: design, size: $0, isNew: false, showsSaved: false)
+                }
+            }
+        }
+    }
+
+    private func reload() {
+        do {
+            widgets = try library.savedWidgets()
+            if !widgets.isEmpty { hasEverHadWidget = true }
+            problem = nil
+        } catch {
+            problem = "Your widgets couldn't be loaded. Try again."
+        }
+    }
+
+    private func decoded(_ widget: SavedWidget) -> WidgetDesign? {
+        try? JSONDecoder().decode(WidgetDesign.self, from: Data(widget.designJSON.utf8))
+    }
+
+    private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
+        guard let design = decoded(widget) else {
+            failure = "This design couldn't be opened for editing."
+            return
+        }
+        session = SillChatSession(widget: widget, design: design, size: size, testOptions: testOptions)
+        path.append(.chat)
+    }
+
+    private func openGuide(_ widget: SavedWidget, size: WidgetSize) {
+        guard let design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        install = Install(design: design, size: size, isNew: false, showsSaved: false)
+    }
+
+    private func save(_ session: SillChatSession, size: WidgetSize) {
+        guard install == nil, session.canSave, let design = session.design else { return }
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            if let id = session.widgetID {
+                try library.update(
+                    id: id, design: json, note: "Edited in chat",
+                    name: design.name, chat: session.completedTurns
+                )
+            } else {
+                try library.save(design: json, name: design.name, chat: session.completedTurns)
+            }
+            reload()
+            returnToLibrary = true
+            install = Install(design: design, size: size, isNew: !session.isEditing, showsSaved: true)
+        } catch {
+            failure = "Your widget couldn't be saved. Your draft is still open."
+        }
+    }
+
+    private func finishInstall() {
+        guard returnToLibrary else { return }
+        returnToLibrary = false
+        if let id = session?.widgetID {
+            path = [.detail(id)]
+        } else {
+            path = []
+        }
+    }
+
+    private func delete(_ widget: SavedWidget) {
+        do {
+            try library.deletePermanently(id: widget.id)
+            path.removeAll()
+            reload()
+        } catch {
+            failure = "The widget couldn't be deleted. Try again."
+        }
+    }
+}

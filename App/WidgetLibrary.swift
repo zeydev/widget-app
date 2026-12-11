@@ -15,6 +15,8 @@ struct SavedWidget: SyncRecord, Equatable {
     /// The current design, as the JSON the model wrote.
     var designJSON: String
     var updatedAt: Date
+    /// Older library rows have no transcript.
+    var chat: [WidgetChatTurn]? = nil
 }
 
 /// One point in a widget's undo history. `update` and `revert` append here.
@@ -70,16 +72,16 @@ final class WidgetLibrary {
     // MARK: Writes
 
     @discardableResult
-    func save(design: String, name: String) throws -> SavedWidget {
+    func save(design: String, name: String, chat: [WidgetChatTurn]? = nil) throws -> SavedWidget {
         let now = Date.now
         let widget = SavedWidget(
             id: UUID().uuidString.lowercased(),
             name: name,
             designJSON: design,
-            updatedAt: now
+            updatedAt: now,
+            chat: chat
         )
-        try store.save(widget)
-        try store.save(WidgetVersion(
+        try store.save(widget, alongside: WidgetVersion(
             id: UUID().uuidString.lowercased(),
             widgetId: widget.id,
             designJSON: design,
@@ -92,13 +94,16 @@ final class WidgetLibrary {
 
     /// The edit path. The previous design stays in the version list, so undo does
     /// not need a copy of the widget.
-    func update(id: String, design: String, note: String) throws {
-        guard var widget = try self.widget(id: id) else { return }
+    func update(
+        id: String, design: String, note: String, name: String? = nil, chat: [WidgetChatTurn]? = nil
+    ) throws {
+        guard var widget = try self.widget(id: id) else { throw LibraryError.widgetMissing }
         let now = Date.now
         widget.designJSON = design
         widget.updatedAt = now
-        try store.save(widget)
-        try store.save(WidgetVersion(
+        if let name { widget.name = name }
+        if let chat { widget.chat = chat }
+        try store.save(widget, alongside: WidgetVersion(
             id: UUID().uuidString.lowercased(),
             widgetId: id,
             designJSON: design,
@@ -119,14 +124,12 @@ final class WidgetLibrary {
     /// tombstone lets a placed widget draw the removed placeholder instead of an
     /// empty picker.
     func deletePermanently(id: String) throws {
-        let name = (try? widget(id: id)?.name) ?? ""
-        for version in versions(id: id) {
-            try store.delete(WidgetVersion.self, id: version.id)
-        }
-        try store.delete(SavedWidget.self, id: id)
+        guard let widget = try widget(id: id) else { throw LibraryError.widgetMissing }
+        let versionIDs = try store.fetchAll(WidgetVersion.self).filter { $0.widgetId == id }.map(\.id)
+        try store.delete(SavedWidget.self, id: id, alongside: WidgetVersion.self, ids: versionIDs)
         if let designStore {
             var removed = designStore.readRemoved().filter { $0.id != id }
-            removed.insert(PublishedDesignTombstone(id: id, name: name), at: 0)
+            removed.insert(PublishedDesignTombstone(id: id, name: widget.name), at: 0)
             try? designStore.writeRemoved(Array(removed.prefix(100)))
         }
         publish()
@@ -138,7 +141,7 @@ final class WidgetLibrary {
     /// removes files for designs that are gone, then reloads timelines.
     func publish() {
         guard let designStore else { return }
-        let widgets = (try? store.fetchAll(SavedWidget.self)) ?? []
+        guard let widgets = try? store.fetchAll(SavedWidget.self) else { return }
         var summaries: [PublishedDesignSummary] = []
         var keptIDs: Set<String> = []
 
@@ -187,5 +190,11 @@ final class WidgetLibrary {
             guard let png = renderer.uiImage?.pngData() else { continue }
             try? designStore.writePreview(id: id, size: size.rawValue, png: png)
         }
+    }
+
+    private enum LibraryError: LocalizedError {
+        case widgetMissing
+
+        var errorDescription: String? { "This widget is no longer in your library." }
     }
 }

@@ -1,0 +1,159 @@
+import DesignKit
+import SwiftUI
+import WidgetCore
+
+struct SillInstallSheet: View {
+    let design: WidgetDesign
+    let size: WidgetSize
+    let isNew: Bool
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var showingGuide: Bool
+
+    init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool) {
+        self.design = design
+        self.size = size
+        self.isNew = isNew
+        _showingGuide = State(initialValue: !showsSaved)
+    }
+
+    var body: some View {
+        ScrollView {
+            Group {
+                if showingGuide { guide } else { saved }
+            }
+            .frame(maxWidth: 480)
+            .padding(.horizontal, 20)
+            .padding(.top, 27)
+            .padding(.bottom, 14)
+            .frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 10) {
+                if showingGuide {
+                    SillPrimaryButton(title: "Got it") { dismiss() }
+                        .accessibilityIdentifier("finish-guide")
+                } else {
+                    SillPrimaryButton(title: "Add to Home Screen") { showingGuide = true }
+                        .accessibilityIdentifier("add-to-home-screen")
+                    Button("Done") { dismiss() }
+                        .font(theme.body(size: 17).weight(.semibold))
+                        .padding(.vertical, 15)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .foregroundStyle(theme.accent)
+                        .background(theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("dismiss-saved")
+                }
+            }
+            .frame(maxWidth: 480)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(theme.surface)
+        }
+        .presentationBackground(theme.surface)
+        .presentationDragIndicator(.visible)
+        .presentationDetents(
+            showingGuide || size == .large || textSize.isAccessibilitySize ? [.large] : [.height(500), .large]
+        )
+    }
+
+    private var saved: some View {
+        VStack(spacing: 13) {
+            Image(systemName: "checkmark")
+                .font(theme.display(size: 20))
+                .foregroundStyle(theme.surface)
+                .frame(width: 52, height: 52)
+                .background(theme.positive, in: Circle())
+                .accessibilityHidden(true)
+            Text(isNew ? "Saved" : "Changes saved")
+                .font(theme.display(size: 22))
+                .foregroundStyle(theme.text)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("widget-saved")
+            Text(isNew
+                 ? "\(design.name) is in your widgets. Put it on your Home Screen next."
+                 : "\(design.name) is updated in your library.")
+                .font(theme.body(size: 15))
+                .foregroundStyle(theme.textMuted)
+                .multilineTextAlignment(.center)
+                .padding(.bottom, 6)
+            SillWidgetTile(design: design, size: size)
+                .frame(maxWidth: size == .small ? 170 : .infinity)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var guide: some View {
+        VStack(alignment: .leading, spacing: 21) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Add it to your Home Screen")
+                    .font(theme.display(size: 28))
+                    .accessibilityAddTraits(.isHeader)
+                Text("Place your widget in three steps.")
+                    .font(theme.body(size: 15))
+                    .foregroundStyle(theme.textMuted)
+            }
+            step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
+                HStack(spacing: 11) {
+                    SillHomeIcons(rows: 1, iconWidth: 32)
+                    Image(systemName: "hand.tap.fill")
+                        .font(theme.display(size: 22))
+                        .foregroundStyle(theme.accent)
+                        .padding(8)
+                }
+            }
+            step(2, "Tap Edit, then Add Widget", "On iOS 17, tap the plus button. Search for Sill and add the \(size.title.lowercased()) size.") {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
+                    VStack(alignment: .leading, spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
+                }
+            }
+            step(3, "Choose your design", "Touch and hold the new widget, tap Edit Widget, then choose \(design.name).") {
+                ViewThatFits(in: .horizontal) {
+                    HStack { Text("Design"); Spacer(minLength: 12); Text(design.name).foregroundStyle(theme.accent) }
+                    VStack(alignment: .leading, spacing: 5) { Text("Design"); Text(design.name).foregroundStyle(theme.accent) }
+                }
+                .font(theme.body(size: 15).weight(.medium))
+                .padding(12)
+                .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
+            }
+        }
+        .foregroundStyle(theme.text)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func step<Illustration: View>(
+        _ number: Int, _ title: String, _ detail: String, @ViewBuilder illustration: () -> Illustration
+    ) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(number.formatted())
+                .font(theme.body(size: 15).weight(.bold).monospacedDigit())
+                .foregroundStyle(theme.accent)
+                .padding(7)
+                .background(theme.accent.opacity(0.10), in: Circle())
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(theme.body(size: 17).weight(.semibold))
+                Text(detail).font(theme.body(size: 15)).foregroundStyle(theme.textMuted)
+                illustration()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(theme.background, in: RoundedRectangle(cornerRadius: 18))
+                    .padding(.top, 5)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func guideChip(_ label: String) -> some View {
+        Text(label)
+            .font(theme.body(size: 15).weight(.semibold))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(theme.surface, in: Capsule())
+    }
+}

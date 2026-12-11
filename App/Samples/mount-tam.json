@@ -1,0 +1,905 @@
+{
+  "version": 1,
+  "name": "Mount Tam sunrise",
+  "palette": {
+    "ground": "#9DBAF3",
+    "horizon": "#DDE2F5",
+    "ink": "#122040",
+    "muted": "#344467",
+    "accent": "#3657DD",
+    "sun": "#FFD66D",
+    "ridge": "#AAB7D9",
+    "hill": "#929FC9"
+  },
+  "paletteDark": {
+    "ground": "#10192E",
+    "horizon": "#25385C",
+    "ink": "#FFFFFF",
+    "muted": "#D7DEEF",
+    "accent": "#A5B8FF",
+    "sun": "#F6E9C6",
+    "ridge": "#202D52",
+    "hill": "#17213D"
+  },
+  "layouts": {
+    "small": {
+      "type": "zstack",
+      "background": {
+        "kind": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "horizon",
+            "at": 1
+          }
+        ]
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [0, 0.81]
+            },
+            {
+              "quad": [0.15, 0.68, 0.33, 0.76]
+            },
+            {
+              "quad": [0.41, 0.8, 0.53, 0.73]
+            },
+            {
+              "quad": [0.7, 0.63, 0.82, 0.72]
+            },
+            {
+              "quad": [0.9, 0.75, 1, 0.68]
+            },
+            {
+              "line": [1, 1]
+            },
+            {
+              "line": [0, 1]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "ridge"
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [0, 0.91]
+            },
+            {
+              "quad": [0.15, 0.79, 0.32, 0.86]
+            },
+            {
+              "quad": [0.46, 0.94, 0.59, 0.82]
+            },
+            {
+              "quad": [0.71, 0.73, 0.84, 0.83]
+            },
+            {
+              "quad": [0.91, 0.88, 1, 0.78]
+            },
+            {
+              "line": [1, 1]
+            },
+            {
+              "line": [0, 1]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "hill"
+        },
+        {
+          "type": "vstack",
+          "alignment": "leading",
+          "spacing": 5,
+          "padding": 12,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "alignment": "top",
+              "spacing": 6,
+              "children": [
+                {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Mount Tam",
+                      "font": {
+                        "size": 13,
+                        "weight": "bold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "Sunrise",
+                      "font": {
+                        "size": 10,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 0
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "sun",
+                  "frame": {
+                    "minWidth": 23,
+                    "maxWidth": 23,
+                    "minHeight": 23,
+                    "maxHeight": 23
+                  }
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 0
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "48°",
+                  "font": {
+                    "size": 46,
+                    "weight": "bold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "Clear",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 0
+            },
+            {
+              "type": "text",
+              "value": "Sunrise 6:42 AM",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "zstack",
+      "background": {
+        "kind": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "horizon",
+            "at": 1
+          }
+        ]
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [0, 0.81]
+            },
+            {
+              "quad": [0.15, 0.68, 0.33, 0.76]
+            },
+            {
+              "quad": [0.41, 0.8, 0.53, 0.73]
+            },
+            {
+              "quad": [0.7, 0.63, 0.82, 0.72]
+            },
+            {
+              "quad": [0.9, 0.75, 1, 0.68]
+            },
+            {
+              "line": [1, 1]
+            },
+            {
+              "line": [0, 1]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "ridge"
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [0, 0.91]
+            },
+            {
+              "quad": [0.15, 0.79, 0.32, 0.86]
+            },
+            {
+              "quad": [0.46, 0.94, 0.59, 0.82]
+            },
+            {
+              "quad": [0.71, 0.73, 0.84, 0.83]
+            },
+            {
+              "quad": [0.91, 0.88, 1, 0.78]
+            },
+            {
+              "line": [1, 1]
+            },
+            {
+              "line": [0, 1]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "hill"
+        },
+        {
+          "type": "vstack",
+          "alignment": "leading",
+          "spacing": 5,
+          "padding": 18,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "alignment": "top",
+              "spacing": 6,
+              "children": [
+                {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Mount Tam",
+                      "font": {
+                        "size": 16,
+                        "weight": "bold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "Sunrise forecast",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 0
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "sun",
+                  "frame": {
+                    "minWidth": 30,
+                    "maxWidth": 30,
+                    "minHeight": 30,
+                    "maxHeight": 30
+                  }
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "alignment": "bottom",
+              "spacing": 20,
+              "children": [
+                {
+                  "type": "vstack",
+                  "spacing": 2,
+                  "alignment": "leading",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "48°",
+                      "font": {
+                        "size": 52,
+                        "weight": "bold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "Clear",
+                      "font": {
+                        "size": 15,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 3,
+                  "children": [
+                    {
+                      "type": "hstack",
+                      "spacing": 0,
+                      "frame": {
+                        "maxWidth": "infinity"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "48°",
+                          "font": {
+                            "size": 11,
+                            "weight": "semibold"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "spacer",
+                          "minLength": 0
+                        },
+                        {
+                          "type": "text",
+                          "value": "50°",
+                          "font": {
+                            "size": 11,
+                            "weight": "semibold"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "spacer",
+                          "minLength": 0
+                        },
+                        {
+                          "type": "text",
+                          "value": "54°",
+                          "font": {
+                            "size": 11,
+                            "weight": "semibold"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "spacer",
+                          "minLength": 0
+                        },
+                        {
+                          "type": "text",
+                          "value": "58°",
+                          "font": {
+                            "size": 11,
+                            "weight": "semibold"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        }
+                      ]
+                    },
+                    {
+                      "type": "path",
+                      "commands": [
+                        {
+                          "move": [0.08, 0.74]
+                        },
+                        {
+                          "line": [0.35, 0.57]
+                        },
+                        {
+                          "line": [0.61, 0.32]
+                        },
+                        {
+                          "line": [0.88, 0.12]
+                        }
+                      ],
+                      "stroke": "accent",
+                      "strokeWidth": 3,
+                      "frame": {
+                        "minHeight": 30,
+                        "maxHeight": 30
+                      }
+                    },
+                    {
+                      "type": "hstack",
+                      "spacing": 0,
+                      "frame": {
+                        "maxWidth": "infinity"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "6 AM",
+                          "font": {
+                            "size": 10,
+                            "weight": "medium"
+                          },
+                          "color": "muted",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "spacer",
+                          "minLength": 0
+                        },
+                        {
+                          "type": "text",
+                          "value": "7 AM",
+                          "font": {
+                            "size": 10,
+                            "weight": "medium"
+                          },
+                          "color": "muted",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "spacer",
+                          "minLength": 0
+                        },
+                        {
+                          "type": "text",
+                          "value": "8 AM",
+                          "font": {
+                            "size": 10,
+                            "weight": "medium"
+                          },
+                          "color": "muted",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "spacer",
+                          "minLength": 0
+                        },
+                        {
+                          "type": "text",
+                          "value": "9 AM",
+                          "font": {
+                            "size": 10,
+                            "weight": "medium"
+                          },
+                          "color": "muted",
+                          "lineLimit": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 0
+            },
+            {
+              "type": "text",
+              "value": "Sunrise 6:42 AM",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "zstack",
+      "background": {
+        "kind": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "horizon",
+            "at": 1
+          }
+        ]
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [0, 0.81]
+            },
+            {
+              "quad": [0.15, 0.68, 0.33, 0.76]
+            },
+            {
+              "quad": [0.41, 0.8, 0.53, 0.73]
+            },
+            {
+              "quad": [0.7, 0.63, 0.82, 0.72]
+            },
+            {
+              "quad": [0.9, 0.75, 1, 0.68]
+            },
+            {
+              "line": [1, 1]
+            },
+            {
+              "line": [0, 1]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "ridge"
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [0, 0.91]
+            },
+            {
+              "quad": [0.15, 0.79, 0.32, 0.86]
+            },
+            {
+              "quad": [0.46, 0.94, 0.59, 0.82]
+            },
+            {
+              "quad": [0.71, 0.73, 0.84, 0.83]
+            },
+            {
+              "quad": [0.91, 0.88, 1, 0.78]
+            },
+            {
+              "line": [1, 1]
+            },
+            {
+              "line": [0, 1]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "hill"
+        },
+        {
+          "type": "vstack",
+          "alignment": "leading",
+          "spacing": 5,
+          "padding": 18,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "alignment": "top",
+              "spacing": 6,
+              "children": [
+                {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Mount Tam",
+                      "font": {
+                        "size": 16,
+                        "weight": "bold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "Sunrise forecast",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 0
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "sun",
+                  "frame": {
+                    "minWidth": 48,
+                    "maxWidth": 48,
+                    "minHeight": 48,
+                    "maxHeight": 48
+                  }
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 0
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "48°",
+                  "font": {
+                    "size": 76,
+                    "weight": "bold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "Clear",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 0
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 0,
+                  "frame": {
+                    "maxWidth": "infinity"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "48°",
+                      "font": {
+                        "size": 11,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 0
+                    },
+                    {
+                      "type": "text",
+                      "value": "50°",
+                      "font": {
+                        "size": 11,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 0
+                    },
+                    {
+                      "type": "text",
+                      "value": "54°",
+                      "font": {
+                        "size": 11,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 0
+                    },
+                    {
+                      "type": "text",
+                      "value": "58°",
+                      "font": {
+                        "size": 11,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [0.08, 0.74]
+                    },
+                    {
+                      "line": [0.35, 0.57]
+                    },
+                    {
+                      "line": [0.61, 0.32]
+                    },
+                    {
+                      "line": [0.88, 0.12]
+                    }
+                  ],
+                  "stroke": "accent",
+                  "strokeWidth": 3,
+                  "frame": {
+                    "minHeight": 55,
+                    "maxHeight": 55
+                  }
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 0,
+                  "frame": {
+                    "maxWidth": "infinity"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "6 AM",
+                      "font": {
+                        "size": 10,
+                        "weight": "medium"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 0
+                    },
+                    {
+                      "type": "text",
+                      "value": "7 AM",
+                      "font": {
+                        "size": 10,
+                        "weight": "medium"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 0
+                    },
+                    {
+                      "type": "text",
+                      "value": "8 AM",
+                      "font": {
+                        "size": 10,
+                        "weight": "medium"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 0
+                    },
+                    {
+                      "type": "text",
+                      "value": "9 AM",
+                      "font": {
+                        "size": 10,
+                        "weight": "medium"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 0
+            },
+            {
+              "type": "text",
+              "value": "Sunrise 6:42 AM",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

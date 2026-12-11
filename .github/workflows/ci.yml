@@ -53,10 +53,24 @@ jobs:
         pkg: [DesignKit, AccountKit, DataKit, BillingKit, TelemetryKit, NotifyKit, UXKit, SharedStore, AppConfigKit, ShellKit, WidgetCore]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Select Xcode 26
+        id: toolchain
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
           xcodebuild -version
+          echo "toolchain=$(xcodebuild -version | head -n 1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      - name: Restore source timestamps
+        run: |
+          # Restored build databases record input sizes and modification
+          # times. Checkout writes the current time onto every file, which
+          # makes restored modules look stale. Put tracked files back to
+          # their last commit time so unchanged modules can be reused.
+          git ls-files -z -- App Packages project.yml Package.resolved | while IFS= read -r -d '' f; do
+            ts=$(git log -1 --format=%cd --date=format:%Y%m%d%H%M.%S -- "$f")
+            if [ -n "$ts" ]; then touch -t "$ts" "$f"; fi
+          done
       - name: Restore SwiftPM and DerivedData cache
         id: pkg-cache
         uses: actions/cache/restore@v6
@@ -65,9 +79,10 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             Packages/${{ matrix.pkg }}/.derivedData
-          key: ${{ runner.os }}-xcode26-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-xcode26-spm-${{ matrix.pkg }}-
+            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-spm-${{ matrix.pkg }}-${{ hashFiles('Package.resolved') }}-
+            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-spm-${{ matrix.pkg }}-
       - name: Build and test
         working-directory: Packages/${{ matrix.pkg }}
         run: |
@@ -101,17 +116,21 @@ jobs:
           if xcodebuild -list 2>/dev/null | grep -q "${{ matrix.pkg }}-Package"; then SCHEME="${{ matrix.pkg }}-Package"; fi
           if [ -d Tests ]; then ACTION=test; else ACTION=build; fi
           echo "xcodebuild $ACTION -scheme $SCHEME on $SIM"
-          xcodebuild $ACTION -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 120 -derivedDataPath .derivedData -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|concurrency)|Test Suite|Executed|passed|failed|\*\* (BUILD|TEST)" || true
+          xcodebuild $ACTION -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 120 -derivedDataPath .derivedData -skipPackagePluginValidation -skipMacroValidation COMPILER_INDEX_STORE_ENABLE=NO COMPILATION_CACHE_ENABLE_CACHING=YES DEBUG_INFORMATION_FORMAT=dwarf ONLY_ACTIVE_ARCH=YES SWIFT_COMPILATION_MODE=incremental 2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|concurrency)|Test Suite|Executed|passed|failed|\*\* (BUILD|TEST)" || true
           grep -q "\*\* \(BUILD\|TEST\) SUCCEEDED \*\*" build.log
+          grep -E "Build Timing Summary|Total|Clang|SwiftDriver|Link" build.log | tail -n 20 || true
+      - name: Prune DerivedData before cache save
+        if: always() && steps.pkg-cache.outputs.cache-hit != 'true'
+        run: rm -rf "Packages/${{ matrix.pkg }}/.derivedData/Index.noindex" "Packages/${{ matrix.pkg }}/.derivedData/Logs"
       - name: Save SwiftPM and DerivedData cache
-        if: github.ref == 'refs/heads/main' && steps.pkg-cache.outputs.cache-hit != 'true'
+        if: always() && steps.pkg-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             Packages/${{ matrix.pkg }}/.derivedData
-          key: ${{ runner.os }}-xcode26-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v7
@@ -154,10 +173,24 @@ jobs:
             wanted: "widget-preview-accessibility chat-empty-accessibility"
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Select Xcode 26
+        id: toolchain
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
           xcodebuild -version
+          echo "toolchain=$(xcodebuild -version | head -n 1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      - name: Restore source timestamps
+        run: |
+          # Restored build databases record input sizes and modification
+          # times. Checkout writes the current time onto every file, which
+          # makes restored modules look stale. Put tracked files back to
+          # their last commit time so unchanged modules can be reused.
+          git ls-files -z -- App Packages project.yml Package.resolved | while IFS= read -r -d '' f; do
+            ts=$(git log -1 --format=%cd --date=format:%Y%m%d%H%M.%S -- "$f")
+            if [ -n "$ts" ]; then touch -t "$ts" "$f"; fi
+          done
       - name: Restore SwiftPM and DerivedData cache
         id: app-cache
         uses: actions/cache/restore@v6
@@ -166,9 +199,10 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             .derivedData
-          key: ${{ runner.os }}-xcode26-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-${{ hashFiles('Package.resolved') }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-xcode26-app-
+            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-${{ hashFiles('Package.resolved') }}-
+            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-
       - name: Generate project
         run: |
           curl -L --fail --silent --show-error "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" -o "$RUNNER_TEMP/xcodegen.zip"
@@ -185,7 +219,7 @@ jobs:
       - name: Build for testing
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project Sill.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath .derivedData CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
+          xcodebuild build-for-testing -project Sill.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath .derivedData -onlyUsePackageVersionsFromResolvedFile -disableAutomaticPackageResolution -showBuildTimingSummary CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation -skipMacroValidation COMPILER_INDEX_STORE_ENABLE=NO COMPILATION_CACHE_ENABLE_CACHING=YES DEBUG_INFORMATION_FORMAT=dwarf ONLY_ACTIVE_ARCH=YES SWIFT_COMPILATION_MODE=incremental 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
           grep -E -q "\*\* (BUILD FOR TESTING|TEST BUILD) SUCCEEDED \*\*" build.log
       - name: Check the widget is embedded
         run: |
@@ -373,12 +407,15 @@ jobs:
           name: build-log-app-${{ matrix.variant }}
           path: build.log
           if-no-files-found: ignore
+      - name: Prune DerivedData before cache save
+        if: always() && matrix.variant == 'main' && steps.app-cache.outputs.cache-hit != 'true'
+        run: rm -rf .derivedData/Index.noindex .derivedData/Logs
       - name: Save SwiftPM and DerivedData cache
-        if: success() && matrix.variant == 'main' && github.ref == 'refs/heads/main' && steps.app-cache.outputs.cache-hit != 'true'
+        if: always() && matrix.variant == 'main' && steps.app-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             .derivedData
-          key: ${{ runner.os }}-xcode26-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-${{ hashFiles('Package.resolved') }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}

@@ -17,14 +17,29 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # Uploads now require an iOS 26 SDK build. The default Xcode on the
       # macos-15 image ships the iOS 18.5 SDK, which validation rejects.
       - name: Select Xcode 26
+        id: toolchain
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+          echo "toolchain=$(xcodebuild -version | head -n 1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore source timestamps
+        run: |
+          # Restored build databases record input sizes and modification
+          # times. Checkout writes the current time onto every file, which
+          # makes restored modules look stale. Put tracked files back to
+          # their last commit time so unchanged modules can be reused.
+          git ls-files -z -- App Packages project.yml Package.resolved | while IFS= read -r -d '' f; do
+            ts=$(git log -1 --format=%cd --date=format:%Y%m%d%H%M.%S -- "$f")
+            if [ -n "$ts" ]; then touch -t "$ts" "$f"; fi
+          done
 
       - name: Restore SwiftPM and DerivedData cache
         id: tf-cache
@@ -34,10 +49,12 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             .derivedData
-          key: ${{ runner.os }}-xcode26-testflight-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-testflight-${{ hashFiles('Package.resolved') }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-xcode26-testflight-
-            ${{ runner.os }}-xcode26-app-
+            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-testflight-${{ hashFiles('Package.resolved') }}-
+            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-testflight-
+            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-${{ hashFiles('Package.resolved') }}-
+            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-
 
       - name: Check required secrets
         env:
@@ -105,6 +122,9 @@ jobs:
             -configuration Release \
             -destination "generic/platform=iOS" \
             -derivedDataPath .derivedData \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -disableAutomaticPackageResolution \
+            -showBuildTimingSummary \
             -archivePath "$RUNNER_TEMP/Sill.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$AUTH_KEY_PATH" \
@@ -113,18 +133,24 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
             -skipPackagePluginValidation -skipMacroValidation \
             2>&1 | tee archive.log
 
+      - name: Prune DerivedData before cache save
+        if: always() && steps.tf-cache.outputs.cache-hit != 'true'
+        run: rm -rf .derivedData/Index.noindex .derivedData/Logs
+
       - name: Save SwiftPM and DerivedData cache
-        if: success() && github.ref == 'refs/heads/main' && steps.tf-cache.outputs.cache-hit != 'true'
+        if: always() && steps.tf-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             .derivedData
-          key: ${{ runner.os }}-xcode26-testflight-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-testflight-${{ hashFiles('Package.resolved') }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
 
       - name: Export and upload
         env:

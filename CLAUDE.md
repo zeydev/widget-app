@@ -47,8 +47,10 @@ Replace the placeholders when you create the Xcode project.
 
 - App variants (main, dark, accessibility) run as parallel matrix jobs. Do not serialize them back into one job.
 - Each App job builds once with `build-for-testing`, then runs `test-without-building`. Keep it that way.
-- Cache keys must include `project.yml`, the package manifests, and `Package.resolved` when present. Do not drop manifest inputs from a key.
-- DerivedData caches restore on every run and save only from main. Pull request runs restore only, so they do not evict the main cache.
+- Cache keys must include the Xcode toolchain version from `xcodebuild -version`, `project.yml`, the package manifests, and `Package.resolved` when present. Do not drop manifest inputs from a key.
+- Prune `Index.noindex` and `Logs` from DerivedData before every cache save. Build with `COMPILER_INDEX_STORE_ENABLE=NO` so the index store never gets written.
+- Restore tracked source modification times from git commit dates after checkout. Checkout timestamps otherwise make restored modules look stale and force full rebuilds.
+- DerivedData caches restore on every run and save on a cache miss, including pull request runs, so reruns and follow-up pushes on the same branch stay warm. Pruned archives keep the cache allowance in check.
 - Keep the `simctl bootstatus` wait. It was added after cold runners stalled. Remove it only after repeated clean runs without it.
 - Do not skip package jobs by path unless the dependency graph is encoded too. A package change can affect its dependents.
 

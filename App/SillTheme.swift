@@ -68,7 +68,7 @@ struct SillRoundButton: View {
             Button(action: action) {
                 Image(systemName: symbol)
                     .font(theme.body(size: 16).weight(.semibold))
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
             }
             .buttonStyle(.glass)
             .accessibilityLabel(Text(label))
@@ -104,6 +104,7 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
     let shape: S
     let interactive: Bool
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
@@ -114,7 +115,7 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
             }
         } else {
             content
-                .background(.ultraThinMaterial, in: shape)
+                .background(reduceTransparency ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(.ultraThinMaterial), in: shape)
                 .overlay {
                     shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
                 }

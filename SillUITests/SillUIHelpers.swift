@@ -30,6 +30,7 @@ enum SillID {
     static let continueSize = "continue-size"
     static let widgetPrompt = "widget-prompt"
     static let sendPrompt = "send-prompt"
+    static let composerMicrophone = "composer-microphone"
     static let openPreview = "open-preview"
     static let saveWidget = "save-widget"
     static let addToHomeScreen = "add-to-home-screen"

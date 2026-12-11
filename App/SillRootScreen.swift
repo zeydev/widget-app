@@ -47,7 +47,14 @@ struct SillRootScreen: View {
                 onOpen: { path.append(.detail($0)) }
             )
             .navigationDestination(for: Route.self) { route in
-                destination(route).toolbar(.visible, for: .navigationBar)
+                // Chat hides the system bar behind its custom header. Applying
+                // visible here would override that and stack a system back
+                // button above the custom one, so only force it elsewhere.
+                if case .chat = route {
+                    destination(route)
+                } else {
+                    destination(route).toolbar(.visible, for: .navigationBar)
+                }
             }
         }
         .task {

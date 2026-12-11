@@ -38,7 +38,14 @@ struct SillPreviewScreen: View {
                         .foregroundStyle(theme.textMuted)
                         .multilineTextAlignment(.center)
                     SillHomeScreenMock(design: design, size: size, isDark: isDark)
-                        .frame(width: min(320, proxy.size.width * 0.69, max(135, proxy.size.height - 30) * 0.46))
+                        .frame(width: min(
+                            320,
+                            proxy.size.width * 0.69,
+                            // The subtitle above the mock grows several
+                            // lines at accessibility sizes. Leave room for
+                            // it so the dock stays in the first viewport.
+                            max(135, proxy.size.height - (textSize.isAccessibilitySize ? 140 : 30)) * 0.46
+                        ))
                         .accessibilityIdentifier("widget-preview")
                 }
                 .frame(maxWidth: .infinity)
@@ -60,7 +67,9 @@ struct SillPreviewScreen: View {
     private var controls: some View {
         VStack(spacing: 12) {
             if sizes.count > 1 {
-                if textSize >= .xxLarge {
+                if textSize.isAccessibilitySize {
+                    sizeOptionButtons
+                } else if textSize >= .xxLarge {
                     Picker("Widget size", selection: $size) { sizeOptions }
                         .pickerStyle(.menu)
                         .frame(minHeight: 44)
@@ -87,6 +96,43 @@ struct SillPreviewScreen: View {
 
     private var sizeOptions: some View {
         ForEach(sizes, id: \.self) { item in Text(item.title).tag(item) }
+    }
+
+    /// Segmented and menu pickers crowd out or vanish at accessibility
+    /// sizes, so each size becomes its own 44pt row there.
+    private var sizeOptionButtons: some View {
+        VStack(spacing: 8) {
+            ForEach(sizes, id: \.self) { item in
+                Button { size = item } label: {
+                    HStack(spacing: 8) {
+                        Text(item.title)
+                        Spacer(minLength: 8)
+                        if size == item {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(theme.accent)
+                        }
+                    }
+                    .font(theme.body(size: 17).weight(.semibold))
+                    .foregroundStyle(theme.text)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(
+                        size == item ? theme.accent.opacity(0.12) : theme.background,
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(theme.rule, lineWidth: 0.5)
+                    }
+                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(PressButtonStyle())
+                .accessibilityLabel("\(item.title) widget size")
+                .accessibilityAddTraits(size == item ? [.isSelected] : [])
+                .accessibilityIdentifier("preview-size-\(item.title.lowercased())")
+            }
+        }
     }
 
     private var appearanceButton: some View {
@@ -200,6 +246,9 @@ private struct SillHomeScreenMock: View {
 struct SillHomeIcons: View {
     let rows: Int
     let iconWidth: CGFloat
+    /// Labels are white for the wallpaper. Reuse on a light surface (the
+    /// install guide) turns them off instead of drawing invisible text.
+    var showsLabels: Bool = true
 
     private static let order: [HomeIcon] = [
         .facetime, .calendar, .photos, .camera,
@@ -216,10 +265,12 @@ struct SillHomeIcons: View {
                         let icon = Self.order[row * 4 + column]
                         VStack(spacing: 3) {
                             HomeIconImage(icon, width: iconWidth)
-                            Text(icon.title)
-                                .font(.system(size: iconWidth * 0.19, weight: .medium))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
+                            if showsLabels {
+                                Text(icon.title)
+                                    .font(.system(size: iconWidth * 0.19, weight: .medium))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                            }
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -298,11 +349,8 @@ private struct HomeIconImage: View {
             case .clock: clockFace
             case .news: newsFace
             case .tv: tvFace
-            case .games: glyph("rocket.fill", .white, size: 0.52)
-            case .appStore:
-                Text("A")
-                    .font(.system(size: width * 0.60, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
+            case .games: rocketFace
+            case .appStore: appStoreFace
             case .maps: mapsFace
             case .health: glyph("heart.fill", Color(hex: 0xF2214A), size: 0.52)
             case .wallet: walletFace
@@ -557,23 +605,78 @@ private struct HomeIconImage: View {
         }
     }
 
-    private var walletFace: some View {
-        let cards: [Color] = [
-            Color(hex: 0xFF6482), Color(hex: 0xFF9F0A), Color(hex: 0xFFD60A),
-            Color(hex: 0x32D74B), Color(hex: 0x0A84FF),
-        ]
-        let heights: [CGFloat] = [0.24, 0.31, 0.37, 0.31, 0.24]
-        return VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: width * 0.02) {
-                ForEach(0..<cards.count, id: \.self) { index in
-                    RoundedRectangle(cornerRadius: width * 0.03, style: .continuous)
-                        .fill(cards[index])
-                        .frame(width: width * 0.115, height: width * heights[index])
-                }
+    /// Drawn, not an SF Symbol: there is no rocket symbol on supported
+    /// systems, and an unknown symbol name renders as an empty tile.
+    private var rocketFace: some View {
+        ZStack {
+            Path { path in
+                path.move(to: CGPoint(x: width * 0.41, y: width * 0.48))
+                path.addLine(to: CGPoint(x: width * 0.30, y: width * 0.71))
+                path.addLine(to: CGPoint(x: width * 0.435, y: width * 0.64))
+                path.closeSubpath()
+                path.move(to: CGPoint(x: width * 0.59, y: width * 0.48))
+                path.addLine(to: CGPoint(x: width * 0.70, y: width * 0.71))
+                path.addLine(to: CGPoint(x: width * 0.565, y: width * 0.64))
+                path.closeSubpath()
             }
-            .padding(.top, width * 0.08)
-            Spacer(minLength: 0)
+            .fill(.white)
+            Path { path in
+                path.move(to: CGPoint(x: width * 0.50, y: width * 0.16))
+                path.addCurve(
+                    to: CGPoint(x: width * 0.38, y: width * 0.58),
+                    control1: CGPoint(x: width * 0.40, y: width * 0.32),
+                    control2: CGPoint(x: width * 0.38, y: width * 0.44)
+                )
+                path.addCurve(
+                    to: CGPoint(x: width * 0.62, y: width * 0.58),
+                    control1: CGPoint(x: width * 0.44, y: width * 0.66),
+                    control2: CGPoint(x: width * 0.56, y: width * 0.66)
+                )
+                path.addCurve(
+                    to: CGPoint(x: width * 0.50, y: width * 0.16),
+                    control1: CGPoint(x: width * 0.62, y: width * 0.44),
+                    control2: CGPoint(x: width * 0.60, y: width * 0.32)
+                )
+                path.closeSubpath()
+            }
+            .fill(.white)
+            Circle()
+                .fill(Color(hex: 0xF95149))
+                .frame(width: width * 0.13, height: width * 0.13)
+                .offset(y: -width * 0.08)
         }
+        .rotationEffect(.degrees(45))
+    }
+
+    private var walletFace: some View {
+        let cards: [(color: Color, angle: Double)] = [
+            (Color(hex: 0xFF6482), -24),
+            (Color(hex: 0xFF9F0A), -12),
+            (Color(hex: 0xFFD60A), 0),
+            (Color(hex: 0x32D74B), 12),
+            (Color(hex: 0x0A84FF), 24),
+        ]
+        return ZStack {
+            ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
+                RoundedRectangle(cornerRadius: width * 0.045, style: .continuous)
+                    .fill(card.color)
+                    .frame(width: width * 0.58, height: width * 0.34)
+                    .rotationEffect(.degrees(card.angle), anchor: .bottom)
+                    .offset(y: width * 0.20)
+            }
+        }
+    }
+
+    private var appStoreFace: some View {
+        Path { path in
+            path.move(to: CGPoint(x: width * 0.50, y: width * 0.24))
+            path.addLine(to: CGPoint(x: width * 0.32, y: width * 0.76))
+            path.move(to: CGPoint(x: width * 0.50, y: width * 0.24))
+            path.addLine(to: CGPoint(x: width * 0.68, y: width * 0.76))
+            path.move(to: CGPoint(x: width * 0.405, y: width * 0.60))
+            path.addLine(to: CGPoint(x: width * 0.595, y: width * 0.60))
+        }
+        .stroke(.white, style: StrokeStyle(lineWidth: width * 0.075, lineCap: .round, lineJoin: .round))
     }
 
     private var safariFace: some View {

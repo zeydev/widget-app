@@ -57,14 +57,15 @@ struct SillInstallSheet: View {
         .presentationBackground(theme.surface)
         .presentationDragIndicator(.visible)
         .presentationDetents(
-            showingGuide || size == .large || textSize.isAccessibilitySize ? [.large] : [.height(500), .large]
+            showingGuide ? [.medium, .large]
+                : (size == .large || textSize.isAccessibilitySize ? [.large] : [.height(500), .large])
         )
     }
 
     private var saved: some View {
         VStack(spacing: 13) {
             Image(systemName: "checkmark")
-                .font(theme.display(size: 20))
+                .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(theme.surface)
                 .frame(width: 52, height: 52)
                 .background(theme.positive, in: Circle())
@@ -99,7 +100,7 @@ struct SillInstallSheet: View {
             }
             step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
                 HStack(spacing: 11) {
-                    SillHomeIcons(rows: 1, iconWidth: 32)
+                    SillHomeIcons(rows: 1, iconWidth: 32, showsLabels: false)
                     Image(systemName: "hand.tap.fill")
                         .font(theme.display(size: 22))
                         .foregroundStyle(theme.accent)

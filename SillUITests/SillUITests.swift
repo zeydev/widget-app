@@ -39,7 +39,7 @@ final class SillUITests: XCTestCase {
         sillTap(app, SillID.continueSize)
 
         sillWaitFor(app, SillID.widgetPrompt)
-        XCTAssertTrue(sillIsPresent(app, SillID.sendPrompt))
+        XCTAssertTrue(sillIsPresent(app, SillID.composerMicrophone))
         sillAttachScreenshot("chat-empty")
     }
 

@@ -83,7 +83,7 @@ struct SillChatScreen: View {
     }
 
     private var placeholderText: String {
-        if session.isEditing || session.design != nil || session.isGenerating {
+        if session.isEditing || session.design != nil {
             return "Describe a change"
         }
         return "Describe a widget"
@@ -149,7 +149,8 @@ struct SillChatScreen: View {
             Text(titleText)
                 .font(theme.body(size: 17).weight(.semibold))
                 .foregroundStyle(theme.text)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
             Text(sizeLabelText)
                 .font(theme.body(size: 12))
                 .foregroundStyle(theme.textMuted)
@@ -181,7 +182,7 @@ struct SillChatScreen: View {
                 .font(theme.body(size: 17).weight(.semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 18)
-                .frame(height: 44)
+                .frame(minHeight: 44)
                 .background(SillTheme().actionFill, in: Capsule())
                 .contentShape(Capsule())
         }
@@ -231,7 +232,7 @@ struct SillChatScreen: View {
 
             if isEmptyState {
                 emptyHero
-                    .padding(.top, proxyHeight * 0.24)
+                    .padding(.top, textSize.isAccessibilitySize ? 8 : proxyHeight * 0.24)
             }
 
             ForEach(session.turns) { turn in
@@ -250,7 +251,9 @@ struct SillChatScreen: View {
                 errorCard
             }
 
-            if session.isGenerating {
+            // The building card already carries the center spinner. The row
+            // stays for edits, where no card shows the progress.
+            if session.isGenerating && (session.isEditing || session.design != nil) {
                 loadingRow
             }
 
@@ -392,12 +395,9 @@ struct SillChatScreen: View {
                     .foregroundStyle(theme.text)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(theme.textMuted)
                 Text("Building")
-                    .font(theme.body(size: 13))
-                    .foregroundStyle(theme.textMuted)
+                    .font(theme.body(size: 13).weight(.semibold))
+                    .foregroundStyle(theme.accent)
             }
             .padding(.horizontal, 4)
 
@@ -634,7 +634,7 @@ struct SillChatScreen: View {
         } else if trimmedPrompt.isEmpty {
             Button { } label: {
                 Image(systemName: "mic.fill")
-                    .font(theme.body(size: 17).weight(.semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(theme.textMuted)
                     .frame(width: 36, height: 36)
                     .frame(width: 44, height: 44)
@@ -643,14 +643,14 @@ struct SillChatScreen: View {
             .buttonStyle(PressButtonStyle())
             .disabled(true)
             .accessibilityLabel("Nothing to send yet")
-            .accessibilityIdentifier("send-prompt")
+            .accessibilityIdentifier("composer-microphone")
         } else {
             Button {
                 composerFocused = false
                 session.send()
             } label: {
                 Image(systemName: "arrow.up")
-                    .font(theme.body(size: 17).weight(.bold))
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Color.white)
                     .frame(width: 36, height: 36)
                     .background(theme.accent, in: Circle())

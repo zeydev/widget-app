@@ -58,6 +58,9 @@ struct SillPrimaryButton: View {
     }
 }
 
+/// Circular 44pt button. The glyph uses a fixed size font on purpose: the
+/// frame is fixed, so a Dynamic Type scaled font would overflow it at
+/// accessibility sizes. The label carries the meaning for VoiceOver.
 struct SillRoundButton: View {
     let symbol: String
     let label: String
@@ -70,7 +73,7 @@ struct SillRoundButton: View {
         if plain {
             Button(action: action) {
                 Image(systemName: symbol)
-                    .font(theme.body(size: 19).weight(.semibold))
+                    .font(.system(size: 19, weight: .semibold))
                     .frame(width: 44, height: 44)
                     .foregroundStyle(theme.text)
                     .background(theme.text.opacity(0.12), in: Circle())
@@ -78,19 +81,14 @@ struct SillRoundButton: View {
             }
             .buttonStyle(PressButtonStyle())
             .accessibilityLabel(Text(label))
-        } else if #available(iOS 26, *) {
-            Button(action: action) {
-                Image(systemName: symbol)
-                    .font(theme.body(size: 19).weight(.semibold))
-                    .foregroundStyle(theme.text)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.glass)
-            .accessibilityLabel(Text(label))
         } else {
+            // One path on every OS: the glass button style sizes to its
+            // label and renders an oval, while the glass effect in a fixed
+            // circle shape stays a true 44pt circle. The effect itself is
+            // native Liquid Glass on iOS 26 and a material below it.
             Button(action: action) {
                 Image(systemName: symbol)
-                    .font(theme.body(size: 19).weight(.semibold))
+                    .font(.system(size: 19, weight: .semibold))
                     .frame(width: 44, height: 44)
                     .foregroundStyle(theme.text)
                     .sillGlass(in: Circle(), interactive: true)

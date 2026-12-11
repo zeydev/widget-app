@@ -1,0 +1,21 @@
+[
+  {
+    "id": "c11-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled forest circle, weekends in a darker forest tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe."
+  },
+  {
+    "id": "c11-edit-cal-cooler-r1",
+    "prompt": "make it cooler: slate weekend tone kept readable, today stays filled in forest green",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c11-cal-large-month-r1",
+    "intent": "Cooler slate weekend tone at readable contrast, today still filled correctly."
+  }
+]

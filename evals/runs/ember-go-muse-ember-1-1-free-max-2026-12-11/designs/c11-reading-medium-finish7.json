@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "name": "Finishing this month",
+  "data": {
+    "books": [
+      {
+        "title": "Project Hail Mary",
+        "author": "Andy Weir"
+      },
+      {
+        "title": "The Midnight Library",
+        "author": "Matt Haig"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#201A15",
+    "muted": "#5F564C",
+    "accent": "#9A4A22"
+  },
+  "paletteDark": {
+    "ground": "#17130F",
+    "ink": "#F4EEE3",
+    "muted": "#B7AB9D",
+    "accent": "#E2A173"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.06,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(date.monthName) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 14,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 88
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.books) }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "books left",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "muted"
+            },
+            {
+              "type": "vstack",
+              "spacing": 14,
+              "alignment": "leading",
+              "frame": {
+                "width": 202
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.books",
+                  "child": {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 15,
+                          "weight": "semibold",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.8
+                      },
+                      {
+                        "type": "text",
+                        "value": "by {{ item.author }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

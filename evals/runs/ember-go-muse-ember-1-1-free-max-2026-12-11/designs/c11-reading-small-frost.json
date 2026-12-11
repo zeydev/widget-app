@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "name": "Morning line",
+  "data": {
+    "line": "frost remembers every footstep."
+  },
+  "palette": {
+    "ground": "#EFF4F2",
+    "ink": "#16323B",
+    "muted": "#526A70",
+    "accent": "#4E7D82"
+  },
+  "paletteDark": {
+    "ground": "#101E24",
+    "ink": "#EAF3F0",
+    "muted": "#9AB0B5",
+    "accent": "#8FB8BB"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "fill": "accent",
+          "radius": 1,
+          "frame": {
+            "width": 28,
+            "height": 2
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        }
+      ]
+    }
+  }
+}

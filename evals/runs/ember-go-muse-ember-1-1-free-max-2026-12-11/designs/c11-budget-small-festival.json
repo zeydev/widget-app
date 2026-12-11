@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "Festival fund",
+  "palette": {
+    "ground": "#FFF6EA",
+    "ink": "#1C1712",
+    "muted": "#665A4D",
+    "accent": "#B84A21",
+    "track": "#E6DAC6"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#FFF6EA",
+    "muted": "#CBBAA4",
+    "accent": "#EE9257",
+    "track": "#3C362F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Festival fund",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "$480",
+          "font": {
+            "size": 52,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 44,
+                "height": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "32% saved",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "text",
+              "value": "$1,500 goal",
+              "font": {
+                "size": 9,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

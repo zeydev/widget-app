@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "Today's date",
+  "palette": {
+    "ground": "#E7DEF6",
+    "ink": "#2A1E44",
+    "muted": "#5A4D7A",
+    "accent": "#4A2CA0"
+  },
+  "paletteDark": {
+    "ground": "#1C1533",
+    "ink": "#F1EBFF",
+    "muted": "#B8AAD6",
+    "accent": "#C9B8FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+          "font": {
+            "size": 36,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 13,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "accent",
+          "align": "center",
+          "tracking": 0.16,
+          "uppercase": true,
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

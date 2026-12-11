@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "name": "Boiler annual inspection countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-04-21T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#F6F1EA",
+    "ink": "#1A1714",
+    "muted": "#59524B",
+    "accent": "#96401D"
+  },
+  "paletteDark": {
+    "ground": "#161310",
+    "ink": "#F5EFE6",
+    "muted": "#B8AEA2",
+    "accent": "#E58A5C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Boiler annual inspection",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.12,
+          "uppercase": true,
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 56,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 16,
+                "weight": "medium"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "bottom": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "April 21, 2027",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

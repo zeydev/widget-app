@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "name": "Vinyasa flow done",
+  "data": {
+    "activity": "Vinyasa flow",
+    "minutes": 30
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#1A1C1A",
+    "muted": "#5C6058",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#131713",
+    "ink": "#F2F0E9",
+    "muted": "#A9B8A6",
+    "accent": "#9CCB86"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Done today",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 48
+        },
+        {
+          "type": "text",
+          "value": "{{ data.activity }}",
+          "font": {
+            "size": 17,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.minutes }} minutes",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

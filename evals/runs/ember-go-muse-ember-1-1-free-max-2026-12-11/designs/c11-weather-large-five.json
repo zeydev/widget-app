@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "name": "Stockholm five days",
+  "data": {
+    "place": "Stockholm",
+    "todayTemp": -2,
+    "todayCondition": "Sleet",
+    "todayNote": "Sleet at times",
+    "days": [
+      {
+        "label": "Sat 12 Dec",
+        "temp": 0,
+        "condition": "Sun"
+      },
+      {
+        "label": "Sun 13 Dec",
+        "temp": -1,
+        "condition": "Sleet"
+      },
+      {
+        "label": "Mon 14 Dec",
+        "temp": -4,
+        "condition": "Sun"
+      },
+      {
+        "label": "Tue 15 Dec",
+        "temp": 1,
+        "condition": "Sleet"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFF5",
+    "ink": "#0F1822",
+    "muted": "#465364",
+    "accent": "#1F4E9C",
+    "line": "#C6D2DE"
+  },
+  "paletteDark": {
+    "ground": "#0C1320",
+    "ink": "#F1F5FA",
+    "muted": "#A9B8C8",
+    "accent": "#9CC0FF",
+    "line": "#273446"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.todayTemp }}°",
+              "font": {
+                "size": 72,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "frame": {
+                "width": 140,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "cloud.snow.fill",
+                  "color": "accent",
+                  "fontSize": 30,
+                  "if": "data.todayCondition == \"Sleet\""
+                },
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 30,
+                  "if": "data.todayCondition == \"Sun\""
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.todayCondition }}",
+                  "font": {
+                    "size": 24,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.todayNote }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "NEXT FOUR DAYS",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "12 to 15 Dec",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 7
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 14,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 92,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "sun.max.fill",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "item.condition == \"Sun\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.snow.fill",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "item.condition == \"Sleet\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.condition }}",
+                "font": {
+                  "size": 15,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 64,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 16,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 44,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "value": "Sun breaks and sleet through Tuesday",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

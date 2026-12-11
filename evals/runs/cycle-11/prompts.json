@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c11-cal-small-date",
+    "prompt": "today's date in large serif with the weekday name under it, cool lilac paper, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings, complete and minimal."
+  },
+  {
+    "id": "c11-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled forest circle, weekends in a darker forest tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe."
+  },
+  {
+    "id": "c11-countdown-medium-exhibition",
+    "prompt": "countdown to the winter exhibition opening on February 6, 2027, days big on the left with the event named in full, the date and a small frame dot on the right, ink and ochre",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, and date all rendered across the full width."
+  },
+  {
+    "id": "c11-countdown-small-inspection",
+    "prompt": "days until the boiler annual inspection on April 21, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown texts with full qualifier, never a bare number."
+  },
+  {
+    "id": "c11-habits-medium-garage",
+    "prompt": "garage tidy: bikes hung, tools oiled, floor swept, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width, all unchecked."
+  },
+  {
+    "id": "c11-habits-small-journal",
+    "prompt": "journal entry written tonight, three pages, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with page count readable at small."
+  },
+  {
+    "id": "c11-budget-small-festival",
+    "prompt": "festival fund saved 480 of 1500 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "480 of 1500 visible with a proportional bar."
+  },
+  {
+    "id": "c11-budget-all-household",
+    "prompt": "household bills this quarter: council tax 640, heating 980, water 310, broadband 180, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four bills with amounts and a four-digit total in every size, composed differently per size."
+  },
+  {
+    "id": "c11-recipe-large-noodles",
+    "prompt": "sesame noodles tonight: wheat noodles, pak choi, sesame paste, spring onions, 18 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with a four-row list and a complete footer."
+  },
+  {
+    "id": "c11-recipe-small-pancake",
+    "prompt": "one recipe card: one banana pancake, 6 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small."
+  },
+  {
+    "id": "c11-training-medium-rows",
+    "prompt": "rowing week: Tuesday steady pieces, Thursday starts practice, Saturday time trial, rest days between, each session named in text, no invented split times",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width, rests clear."
+  },
+  {
+    "id": "c11-training-small-vinyasa",
+    "prompt": "vinyasa flow done today, 30 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with minutes readable at small."
+  },
+  {
+    "id": "c11-travel-large-market",
+    "prompt": "two days in the old town: day one the morning market and spice lanes, day two the hilltop castle at noon, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and a complete footer."
+  },
+  {
+    "id": "c11-travel-medium-marketkit",
+    "prompt": "market day kit: tote bag, list written, coins ready, camera charged, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width inside the 170pt height."
+  },
+  {
+    "id": "c11-reading-small-frost",
+    "prompt": "one line every morning: frost remembers every footstep. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered, no lost words."
+  },
+  {
+    "id": "c11-reading-medium-finish7",
+    "prompt": "finishing this month: two books left, Project Hail Mary by Andy Weir and The Midnight Library by Matt Haig, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium."
+  },
+  {
+    "id": "c11-weather-small-stockholm",
+    "prompt": "Stockholm right now, temperature only, sleet cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Stockholm named, decoration clear."
+  },
+  {
+    "id": "c11-weather-large-five",
+    "prompt": "Stockholm the next five days: today and the four days after, temperature and sun or sleet words for each, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions, footer inside, no claim contradicting the rows."
+  },
+  {
+    "id": "c11-progress-small-orchard",
+    "prompt": "orchard pruning today, 6 of 9 trees done, words and a ring two thirds full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "6 of 9 trees with a ring two thirds full at small."
+  },
+  {
+    "id": "c11-progress-all-week",
+    "prompt": "this week so far: 3 of 4 pottery classes attended and 150 of 200 Spanish words revised, ticks for pottery classes and a ring for words, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and distinct marks per measure."
+  },
+  {
+    "id": "c11-edit-cal-cooler",
+    "prompt": "make it cooler: slate weekend tone kept readable, today stays filled in forest green",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c11-cal-large-month",
+    "intent": "Cooler slate weekend tone at readable contrast, today still filled correctly."
+  },
+  {
+    "id": "c11-edit-countdown-frame",
+    "prompt": "add the words opening day under the count and keep the frame dot on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c11-countdown-medium-exhibition",
+    "intent": "Opening day words added under the count, layout, full event name, and date kept."
+  }
+]

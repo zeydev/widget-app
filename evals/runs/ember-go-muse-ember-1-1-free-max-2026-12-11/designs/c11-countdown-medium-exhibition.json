@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "name": "Winter exhibition opening countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-02-06T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#211D17",
+    "muted": "#5F594E",
+    "accent": "#9C6508"
+  },
+  "paletteDark": {
+    "ground": "#151310",
+    "ink": "#F3EEE3",
+    "muted": "#BDB3A4",
+    "accent": "#DDA93F"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 168
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 18,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Winter exhibition opening",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 168,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "trailing",
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 4,
+                  "stroke": "accent",
+                  "strokeWidth": 1.5,
+                  "frame": {
+                    "width": 26,
+                    "height": 26
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 10,
+                    "height": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Opens",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "uppercase": true,
+              "tracking": 0.13,
+              "align": "trailing"
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "align": "trailing"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

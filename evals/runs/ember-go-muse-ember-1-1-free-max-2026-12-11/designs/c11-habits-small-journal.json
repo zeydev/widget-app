@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "name": "Journal entry tonight",
+  "data": {
+    "entry": "Journal entry",
+    "pages": 3
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#211D18",
+    "muted": "#655C4F",
+    "accent": "#9A5B33"
+  },
+  "paletteDark": {
+    "ground": "#1C1915",
+    "ink": "#F2EBDD",
+    "muted": "#B8AE9E",
+    "accent": "#D99A67"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(data.entry) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.pages }}",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 18,
+              "padding": {
+                "bottom": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "pages tonight",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

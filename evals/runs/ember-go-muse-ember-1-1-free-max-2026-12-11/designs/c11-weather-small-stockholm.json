@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "name": "Stockholm temperature",
+  "data": {
+    "place": "Stockholm",
+    "temp": -1
+  },
+  "palette": {
+    "ground": "#D9E6EE",
+    "ink": "#0E1E28",
+    "muted": "#425B6B",
+    "accent": "#1B5E82"
+  },
+  "paletteDark": {
+    "ground": "#0F1B24",
+    "ink": "#EFF6F9",
+    "muted": "#ABC3D1",
+    "accent": "#8FC4E9"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(data.place) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 64,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Sleet",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 3,
+                "height": 12
+              },
+              "rotation": 22,
+              "opacity": 0.6
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 3,
+                "height": 18
+              },
+              "rotation": 22,
+              "opacity": 0.95
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 3,
+                "height": 14
+              },
+              "rotation": 22,
+              "opacity": 0.75
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

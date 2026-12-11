@@ -155,7 +155,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project Sill.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath .derivedData CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
-          grep -q "\*\* BUILD FOR TESTING SUCCEEDED \*\*" build.log
+          grep -E -q "\*\* (BUILD FOR TESTING|TEST BUILD) SUCCEEDED \*\*" build.log
       - name: Check the widget is embedded
         run: |
           APP=.derivedData/Build/Products/Debug-iphonesimulator/App.app

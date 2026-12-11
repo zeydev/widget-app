@@ -319,7 +319,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let lastText = "";
 
   try {
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       attempts = attempt;
       let emittedLength = 0;
       let streaming = "";
@@ -344,7 +344,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       const parsed = extractJsonObject(lastText);
       if (parsed === undefined) {
         const message = "The model did not return a complete JSON object.";
-        if (attempt === 1 && lastText.trim().length > 0) {
+        // A third attempt is spent only when no complete JSON object has been
+        // parsed yet. A parsed design still gets exactly one repair.
+        if (attempt < 3 && design === undefined && lastText.trim().length > 0) {
           const repairErrors: Issue[] = [
             { path: "$", code: "output-not-json", message: "Return exactly one complete JSON object with no prose or fences." },
           ];
@@ -378,6 +380,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         request = buildRepairRequest({ sizes, current: parsed, errors: checked.errors, now });
         continue;
       }
+      break;
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

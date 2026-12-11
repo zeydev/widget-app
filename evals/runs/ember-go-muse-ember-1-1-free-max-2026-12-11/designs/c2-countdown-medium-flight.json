@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "name": "Osaka flight countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-04-08T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#F7F3EE",
+    "ink": "#1A1A1C",
+    "muted": "#5E6167",
+    "accent": "#8A4B2F"
+  },
+  "paletteDark": {
+    "ground": "#141416",
+    "ink": "#F2EFE9",
+    "muted": "#A8A29E",
+    "accent": "#D99A73"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Flight to Osaka",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 72,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "bottom": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.targetLabel }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

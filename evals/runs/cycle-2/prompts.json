@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c2-cal-small-todaynum",
+    "prompt": "just today's date as one huge number on warm cream paper, the weekday small underneath, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One huge day numeral with weekday, minimal, no clutter."
+  },
+  {
+    "id": "c2-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled clay red circle, paper white, quiet editorial grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "A readable month grid with today marked by condition on the correct day."
+  },
+  {
+    "id": "c2-countdown-medium-flight",
+    "prompt": "countdown to our flight to Osaka, big calm number of days, the flight date small underneath, cool blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Day count as hero with the Osaka flight date named under it."
+  },
+  {
+    "id": "c2-countdown-small-birthday",
+    "prompt": "days until Mom's 60th birthday, playful rounded type, sunny yellow, confetti dot in the corner, one number only",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One playful day count, the birthday named, decoration clear of text."
+  },
+  {
+    "id": "c2-habits-medium-evening",
+    "prompt": "evening wind-down checklist: screens off, stretch, journal, lights low, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four named evening habits, all unchecked, with a count."
+  },
+  {
+    "id": "c2-habits-small-meditation",
+    "prompt": "meditation done today, a 12 day streak, one quiet sage tile, one check",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One habit done with a 12 day streak, readable at small."
+  },
+  {
+    "id": "c2-budget-small-savingsgoal",
+    "prompt": "saved 640 of 1000 dollars for a bike, one honest bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "640 of 1000 visible with a proportional bar."
+  },
+  {
+    "id": "c2-budget-all-spending",
+    "prompt": "where the money went this month: groceries 410, transit 90, eating out 160, phone 65, amounts for each, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four categories with amounts in every size, composed differently per size."
+  },
+  {
+    "id": "c2-recipe-large-sheetpan",
+    "prompt": "sheet pan dinner tonight: chicken thighs, sweet potato and broccoli, 35 minutes, serves three, list forward",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name, ingredients, time and servings readable at large."
+  },
+  {
+    "id": "c2-recipe-small-soup",
+    "prompt": "one recipe card: tomato lentil soup, 25 minutes, serves four, nothing else on the card",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings, no list clutter."
+  },
+  {
+    "id": "c2-training-medium-week",
+    "prompt": "this week's training: Tuesday easy run, Thursday intervals, Saturday long ride, rest days between, no made-up numbers",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three training days named correctly with rest days clear, no invented distances."
+  },
+  {
+    "id": "c2-training-small-run",
+    "prompt": "easy run done today, 5k, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One done run tile with 5k readable at small."
+  },
+  {
+    "id": "c2-travel-large-kyoto",
+    "prompt": "three days in Kyoto: day one temple gardens at dawn, day two market street food, day three bamboo grove, autumn mood",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Three days with named places and an autumn travel mood."
+  },
+  {
+    "id": "c2-travel-medium-packing",
+    "prompt": "packing for a snowy cabin weekend: wool socks, thermos, headlamp, paperback",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four packing items with a snow cue."
+  },
+  {
+    "id": "c2-reading-small-begin",
+    "prompt": "one line every morning: begin again, kindly. centered serif, still, lots of air",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One complete legible line, centered, literary type."
+  },
+  {
+    "id": "c2-reading-medium-currently",
+    "prompt": "currently reading two books: The Midnight Library by Matt Haig and Klara and the Sun by Kazuo Ishiguro, one short list",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two titles with authors, complete and readable at medium."
+  },
+  {
+    "id": "c2-weather-small-reykjavik",
+    "prompt": "Reykjavik right now, temperature only, wind cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Reykjavik named."
+  },
+  {
+    "id": "c2-weather-large-week",
+    "prompt": "Lisbon this week: today and the next four days, temperature and sun or rain words, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions."
+  },
+  {
+    "id": "c2-progress-small-focus",
+    "prompt": "deep work today, 40 of 90 minutes done, one quiet blue ring and the minutes inside",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "40 of 90 minutes inside or beside a ring near half full."
+  },
+  {
+    "id": "c2-progress-all-day",
+    "prompt": "today so far: 6 of 8 glasses of water and 7000 of 10000 steps, shown plainly, ticks for water and a ring for steps, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with distinct marks per measure."
+  },
+  {
+    "id": "c2-edit-budget-calmer",
+    "prompt": "make it calmer: drop any percentages, keep the amounts, warmer paper ground",
+    "sizes": ["small", "medium", "large"],
+    "mode": "edit",
+    "base": "c2-budget-all-spending",
+    "intent": "Calmer warmer version, amounts kept, percentages dropped, layout kept per size."
+  },
+  {
+    "id": "c2-edit-travel-dusk",
+    "prompt": "make it feel like dusk: deeper blue ground, keep all three days and places",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c2-travel-large-kyoto",
+    "intent": "Dusk mood with deeper blue ground, all three days kept."
+  }
+]

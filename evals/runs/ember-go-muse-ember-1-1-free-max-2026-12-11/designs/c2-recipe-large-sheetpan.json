@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "name": "Sheet pan dinner tonight",
+  "data": {
+    "ingredients": [
+      {
+        "name": "Chicken thighs",
+        "detail": "Skin on, patted dry",
+        "amount": "6 pieces"
+      },
+      {
+        "name": "Sweet potato",
+        "detail": "Cut into thick wedges",
+        "amount": "2 large"
+      },
+      {
+        "name": "Broccoli",
+        "detail": "Florets, small pieces",
+        "amount": "1 head"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FBF3E8",
+    "ink": "#241610",
+    "muted": "#6F5E4F",
+    "accent": "#A83E18",
+    "line": "#DFCDB6"
+  },
+  "paletteDark": {
+    "ground": "#1C1410",
+    "ink": "#FFF4E6",
+    "muted": "#CBB6A0",
+    "accent": "#F09A5A",
+    "line": "#3B2A1E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "TONIGHT",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Sheet pan dinner",
+              "font": {
+                "size": 30,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.8
+            },
+            {
+              "type": "text",
+              "value": "Chicken, sweet potato and broccoli.",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 8,
+                  "height": 8
+                }
+              },
+              {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 17,
+                      "weight": "semibold"
+                    },
+                    "color": "ink"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.detail }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "muted"
+                  }
+                ]
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 13,
+                  "weight": "medium"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "frame": {
+                  "width": 68,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "timer",
+              "color": "accent",
+              "fontSize": 16
+            },
+            {
+              "type": "text",
+              "value": "35 minutes at 220°C",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Serves three",
+              "font": {
+                "size": 13,
+                "weight": "medium"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

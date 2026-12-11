@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "name": "Meditation done",
+  "data": {
+    "streak": 12
+  },
+  "palette": {
+    "ground": "#E8EEE4",
+    "ink": "#22301F",
+    "muted": "#475C48",
+    "accent": "#4A6B4F"
+  },
+  "paletteDark": {
+    "ground": "#182118",
+    "ink": "#EEF3E8",
+    "muted": "#B7C2AF",
+    "accent": "#A9C4A1"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "MEDITATION",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 56
+        },
+        {
+          "type": "text",
+          "value": "Done today",
+          "font": {
+            "size": 14,
+            "weight": "medium"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.streak }} day streak",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,352 @@
+{
+  "version": 1,
+  "name": "Kyoto in autumn, three days",
+  "palette": {
+    "ground": "#2C3856",
+    "ink": "#F5EBDD",
+    "muted": "#C5CBD9",
+    "accent": "#F2A65A",
+    "line": "#4A5878"
+  },
+  "paletteDark": {
+    "ground": "#141E33",
+    "ink": "#F3E9D9",
+    "muted": "#B8C0D1",
+    "accent": "#FFB37A",
+    "line": "#2E3D5E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "KYOTO IN AUTUMN",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "3 DAYS",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Three quiet days",
+          "font": {
+            "size": 29,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 20,
+              "frame": {
+                "width": 26,
+                "height": 26,
+                "alignment": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Day one",
+                      "font": {
+                        "size": 10,
+                        "weight": "semibold",
+                        "design": "default"
+                      },
+                      "color": "accent",
+                      "tracking": 0.13,
+                      "uppercase": true
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "Dawn",
+                      "font": {
+                        "size": 11,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "muted"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "Temple gardens",
+                  "font": {
+                    "size": 20,
+                    "weight": "medium",
+                    "design": "serif"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "Maple colour and quiet paths, then tea.",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "bag.fill",
+              "color": "accent",
+              "fontSize": 20,
+              "frame": {
+                "width": 26,
+                "height": 26,
+                "alignment": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Day two",
+                      "font": {
+                        "size": 10,
+                        "weight": "semibold",
+                        "design": "default"
+                      },
+                      "color": "accent",
+                      "tracking": 0.13,
+                      "uppercase": true
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "Midday",
+                      "font": {
+                        "size": 11,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "muted"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "Market street food",
+                  "font": {
+                    "size": 20,
+                    "weight": "medium",
+                    "design": "serif"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "Graze Nishiki Market for lunch.",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 20,
+              "frame": {
+                "width": 26,
+                "height": 26,
+                "alignment": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Day three",
+                      "font": {
+                        "size": 10,
+                        "weight": "semibold",
+                        "design": "default"
+                      },
+                      "color": "accent",
+                      "tracking": 0.13,
+                      "uppercase": true
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "Afternoon",
+                      "font": {
+                        "size": 11,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "muted"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "Bamboo grove",
+                  "font": {
+                    "size": 20,
+                    "weight": "medium",
+                    "design": "serif"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "Late light through the stalks.",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Base in Gion. One area per day.",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

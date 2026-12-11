@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "name": "Mom's birthday countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-06-20T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#FFFBEB",
+    "ink": "#211B00",
+    "muted": "#665A33",
+    "accent": "#FFB800"
+  },
+  "paletteDark": {
+    "ground": "#1C1910",
+    "ink": "#FFFFFF",
+    "muted": "#D6CDB0",
+    "accent": "#FFC93C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 7,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 10,
+                "height": 10
+              }
+            },
+            {
+              "type": "text",
+              "value": "Mom's birthday",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "rounded"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 64,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }} to go",
+          "font": {
+            "size": 13,
+            "weight": "medium",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

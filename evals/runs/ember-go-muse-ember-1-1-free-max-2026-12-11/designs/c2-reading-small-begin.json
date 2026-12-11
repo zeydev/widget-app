@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "name": "Begin again, kindly",
+  "data": {
+    "line": "begin again, kindly."
+  },
+  "palette": {
+    "ground": "#F6F1E8",
+    "ink": "#201A15",
+    "muted": "#6E6558",
+    "accent": "#8F5228"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F3ECE1",
+    "muted": "#B6AA9A",
+    "accent": "#D8A679"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(date.weekdayName) }}",
+          "font": {
+            "size": 10,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 26,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 3
+        }
+      ]
+    }
+  }
+}

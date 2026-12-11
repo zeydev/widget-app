@@ -194,7 +194,7 @@ test("generateWidget verifies the requested sizes and repairs an extra layout", 
 });
 
 test("generateWidget reports a model that never returns JSON", async () => {
-  const provider = fakeProvider(["I cannot do that.", "Still no."]);
+  const provider = fakeProvider(["I cannot do that.", "Still no.", "No JSON at all."]);
   const { events, onEvent } = collect();
 
   const result = await generateWidget({
@@ -207,10 +207,33 @@ test("generateWidget reports a model that never returns JSON", async () => {
   });
 
   assert.equal(result.ok, false);
-  assert.equal(result.attempts, 2);
+  assert.equal(result.attempts, 3);
   assert.ok(events.some((event) => event.type === "repair"));
   const last = events.at(-1);
   assert.equal(last?.type, "error");
+});
+
+test("generateWidget spends a third attempt when no complete JSON was parsed", async () => {
+  const valid = smallDesign();
+  const provider = fakeProvider([
+    '{"layouts":{"small":',
+    "still not json",
+    JSON.stringify(valid),
+  ]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a small date",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 3);
+  assert.equal(events.filter((event) => event.type === "repair").length, 2);
 });
 
 test("generateWidget stops after one repair when the design still fails", async () => {

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "name": "Meditation streak",
+  "data": {
+    "streak": 12
+  },
+  "palette": {
+    "ground": "#E4ECDC",
+    "ink": "#1C2B20",
+    "muted": "#4A5E50",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#15231A",
+    "ink": "#EFF4E9",
+    "muted": "#AAC0AC",
+    "accent": "#A3CD8F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Meditation",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.streak }}",
+          "font": {
+            "size": 54,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "day streak",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Done today",
+              "font": {
+                "size": 12,
+                "weight": "medium"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

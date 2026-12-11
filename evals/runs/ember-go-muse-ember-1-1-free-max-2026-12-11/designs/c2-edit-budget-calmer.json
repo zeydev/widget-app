@@ -1,0 +1,1092 @@
+{
+  "version": 1,
+  "name": "December spending",
+  "data": {
+    "categories": [
+      {
+        "name": "Groceries",
+        "amount": 410
+      },
+      {
+        "name": "Eating out",
+        "amount": 160
+      },
+      {
+        "name": "Transit",
+        "amount": 90
+      },
+      {
+        "name": "Phone",
+        "amount": 65
+      }
+    ],
+    "groceries": 410,
+    "eatingOut": 160,
+    "transit": 90,
+    "phone": 65,
+    "total": 725,
+    "days": 11
+  },
+  "palette": {
+    "ground": "#F8EEDB",
+    "ink": "#1B1813",
+    "muted": "#5E594F",
+    "accent": "#9E3418",
+    "track": "#E2CBA8"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F6F0E7",
+    "muted": "#BDB3A4",
+    "accent": "#EE8F5B",
+    "track": "#39342C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS MONTH",
+              "font": {
+                "size": 9,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.02,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "December",
+              "font": {
+                "size": 10,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "align": "trailing"
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.categories",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "padding": {
+              "vertical": 3
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "${{ item.amount }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "align": "trailing"
+              }
+            ]
+          }
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Total",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "${{ data.total }}",
+              "font": {
+                "size": 15,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "align": "trailing",
+              "frame": {
+                "width": 60,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS MONTH",
+              "font": {
+                "size": 10,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "${{ data.total }}",
+              "font": {
+                "size": 52,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "Dec 1 to 11",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "${{ format(data.total / data.days, \"0\") }} a day",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 172
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "BY CATEGORY",
+              "font": {
+                "size": 10,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Groceries",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "${{ data.groceries }}",
+                      "font": {
+                        "size": 12,
+                        "weight": "semibold",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "align": "trailing"
+                    }
+                  ]
+                },
+                {
+                  "type": "zstack",
+                  "alignment": "leading",
+                  "frame": {
+                    "width": 172,
+                    "height": 5
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "track",
+                      "frame": {
+                        "width": 172,
+                        "height": 5
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "accent",
+                      "frame": {
+                        "width": 172,
+                        "height": 5
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Eating out",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "${{ data.eatingOut }}",
+                      "font": {
+                        "size": 12,
+                        "weight": "semibold",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "align": "trailing"
+                    }
+                  ]
+                },
+                {
+                  "type": "zstack",
+                  "alignment": "leading",
+                  "frame": {
+                    "width": 172,
+                    "height": 5
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "track",
+                      "frame": {
+                        "width": 172,
+                        "height": 5
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "accent",
+                      "frame": {
+                        "width": 67,
+                        "height": 5
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Transit",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "${{ data.transit }}",
+                      "font": {
+                        "size": 12,
+                        "weight": "semibold",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "align": "trailing"
+                    }
+                  ]
+                },
+                {
+                  "type": "zstack",
+                  "alignment": "leading",
+                  "frame": {
+                    "width": 172,
+                    "height": 5
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "track",
+                      "frame": {
+                        "width": 172,
+                        "height": 5
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "accent",
+                      "frame": {
+                        "width": 38,
+                        "height": 5
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Phone",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "${{ data.phone }}",
+                      "font": {
+                        "size": 12,
+                        "weight": "semibold",
+                        "design": "default"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "align": "trailing"
+                    }
+                  ]
+                },
+                {
+                  "type": "zstack",
+                  "alignment": "leading",
+                  "frame": {
+                    "width": 172,
+                    "height": 5
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "track",
+                      "frame": {
+                        "width": 172,
+                        "height": 5
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "accent",
+                      "frame": {
+                        "width": 27,
+                        "height": 5
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS MONTH",
+              "font": {
+                "size": 12,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Dec 2026",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "align": "trailing"
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "${{ data.total }}",
+              "font": {
+                "size": 80,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "padding": {
+                "bottom": 12
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "TOTAL SPENT",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "${{ format(data.total / data.days, \"0\") }} a day",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "Dec 1 to 11",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Groceries",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "${{ data.groceries }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "trailing",
+                  "frame": {
+                    "width": 56,
+                    "alignment": "trailing"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "zstack",
+              "alignment": "leading",
+              "frame": {
+                "width": 324,
+                "height": 6
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "track",
+                  "frame": {
+                    "width": 324,
+                    "height": 6
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 324,
+                    "height": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Eating out",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "${{ data.eatingOut }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "trailing",
+                  "frame": {
+                    "width": 56,
+                    "alignment": "trailing"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "zstack",
+              "alignment": "leading",
+              "frame": {
+                "width": 324,
+                "height": 6
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "track",
+                  "frame": {
+                    "width": 324,
+                    "height": 6
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 126,
+                    "height": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Transit",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "${{ data.transit }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "trailing",
+                  "frame": {
+                    "width": 56,
+                    "alignment": "trailing"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "zstack",
+              "alignment": "leading",
+              "frame": {
+                "width": 324,
+                "height": 6
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "track",
+                  "frame": {
+                    "width": 324,
+                    "height": 6
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 71,
+                    "height": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "frame": {
+                "maxWidth": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Phone",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "${{ data.phone }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "trailing",
+                  "frame": {
+                    "width": 56,
+                    "alignment": "trailing"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "zstack",
+              "alignment": "leading",
+              "frame": {
+                "width": 324,
+                "height": 6
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "track",
+                  "frame": {
+                    "width": 324,
+                    "height": 6
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 51,
+                    "height": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "text",
+          "value": "Groceries take up more than half.",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

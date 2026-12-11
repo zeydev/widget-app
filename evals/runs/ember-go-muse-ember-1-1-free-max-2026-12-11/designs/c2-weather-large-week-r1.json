@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "name": "Lisbon this week",
+  "data": {
+    "today": {
+      "label": "Fri 11",
+      "word": "Sunny spells",
+      "high": 18,
+      "low": 13
+    },
+    "nextDays": [
+      {
+        "label": "Sat 12",
+        "word": "Light rain",
+        "low": 11,
+        "high": 16
+      },
+      {
+        "label": "Sun 13",
+        "word": "Cloudy",
+        "low": 10,
+        "high": 15
+      },
+      {
+        "label": "Mon 14",
+        "word": "Sunny spells",
+        "low": 12,
+        "high": 17
+      },
+      {
+        "label": "Tue 15",
+        "word": "Showers",
+        "low": 11,
+        "high": 16
+      }
+    ],
+    "range": "Mild week, 10° to 18°."
+  },
+  "palette": {
+    "ground": "#EEF2F5",
+    "wash": "#DDE8F0",
+    "ink": "#101418",
+    "muted": "#4A5563",
+    "accent": "#1D5CBF",
+    "line": "#C6D2DD"
+  },
+  "paletteDark": {
+    "ground": "#0D1420",
+    "wash": "#18263C",
+    "ink": "#F4F7FA",
+    "muted": "#AAB6C4",
+    "accent": "#82B4FF",
+    "line": "#26374E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": {
+        "kind": "linear",
+        "angle": 165,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "wash",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "mappin.and.ellipse",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "Lisbon",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Dec 11 to 15",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.today.high }}°",
+              "font": {
+                "size": 72,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Today, {{ data.today.label }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.today.word }}",
+                  "font": {
+                    "size": 17,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "H {{ data.today.high }}° / L {{ data.today.low }}°",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "Next four days",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "foreach",
+          "items": "data.nextDays",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 7
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 14,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 68,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.word }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 120,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.low }}° / {{ item.high }}°",
+                "font": {
+                  "size": 14,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "align": "trailing",
+                "frame": {
+                  "width": 84,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ data.range }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "monospacedDigits": true,
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

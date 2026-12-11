@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c2-weather-large-week-r1",
+    "prompt": "Lisbon this week: today and the next four days, temperature and sun or rain words, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions."
+  },
+  {
+    "id": "c2-progress-all-day-r1",
+    "prompt": "today so far: 6 of 8 glasses of water and 7000 of 10000 steps, shown plainly, ticks for water and a ring for steps, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with distinct marks per measure."
+  }
+]

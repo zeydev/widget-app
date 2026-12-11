@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "name": "Evening wind-down",
+  "data": {
+    "routine": [
+      {
+        "name": "Dim the lights",
+        "done": false
+      },
+      {
+        "name": "Stretch",
+        "done": false
+      },
+      {
+        "name": "Journal",
+        "done": false
+      },
+      {
+        "name": "Screens off",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#ECE3EF",
+    "ink": "#231A33",
+    "muted": "#5E526F",
+    "accent": "#8A4416"
+  },
+  "paletteDark": {
+    "ground": "#191222",
+    "ink": "#F5EEF8",
+    "muted": "#B9AEC9",
+    "accent": "#EFA45E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "EVENING WIND DOWN",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "None done yet",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 24,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ count(data.routine, \"done\") }}",
+                  "font": {
+                    "size": 60,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ len(data.routine) }} tonight",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 16
+            },
+            {
+              "type": "vstack",
+              "spacing": 8,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.routine",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 9,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "symbol",
+                        "name": "circle",
+                        "color": "muted",
+                        "fontSize": 16
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

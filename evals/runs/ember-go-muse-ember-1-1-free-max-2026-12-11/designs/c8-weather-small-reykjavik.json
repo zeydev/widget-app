@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "name": "Reykjavik now",
+  "data": {
+    "place": "Reykjavik",
+    "temp": -2
+  },
+  "palette": {
+    "ground": "#E9EFF3",
+    "ink": "#0D1B26",
+    "muted": "#4A5D6C",
+    "accent": "#1D5C8A"
+  },
+  "paletteDark": {
+    "ground": "#0F1922",
+    "ink": "#EDF4F8",
+    "muted": "#A7B8C4",
+    "accent": "#84B9DC"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(data.place) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 62,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "trailing"
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "wind",
+              "color": "accent",
+              "fontSize": 20
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

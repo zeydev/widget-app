@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "name": "Morning stretch done",
+  "palette": {
+    "ground": "#F3F1E8",
+    "ink": "#1B1A15",
+    "muted": "#5F5B4F",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#151812",
+    "ink": "#F2F5EC",
+    "muted": "#B0BCA6",
+    "accent": "#A9D68F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Morning stretch",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 40
+        },
+        {
+          "type": "text",
+          "value": "10 minutes",
+          "font": {
+            "size": 20,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Done today",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

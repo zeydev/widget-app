@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "name": "Winter recital countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-02-14T19:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#722024",
+    "ink": "#FFF6E8",
+    "accent": "#EFC98F",
+    "muted": "#EAC9C9"
+  },
+  "paletteDark": {
+    "ground": "#2B0E12",
+    "ink": "#FFF6E8",
+    "accent": "#EFC98F",
+    "muted": "#D8B8B4"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "width": 165
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "recital day",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.08,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Winter recital",
+              "font": {
+                "size": 15,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "trailing",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 15,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "align": "trailing"
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 9,
+                "height": 9
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

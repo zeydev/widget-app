@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "name": "Thesis today",
+  "data": {
+    "words": 450,
+    "target": 900
+  },
+  "palette": {
+    "ground": "#FAF7F0",
+    "ink": "#1B1712",
+    "muted": "#655E52",
+    "accent": "#8C3A1F",
+    "track": "#E6DCCB"
+  },
+  "paletteDark": {
+    "ground": "#16130F",
+    "ink": "#F4EEE3",
+    "muted": "#BDB2A2",
+    "accent": "#E39A7A",
+    "track": "#3A332A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "THESIS TODAY",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 70,
+            "height": 70
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.words / data.target",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 70,
+                "height": 70
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ round(data.words / data.target * 100) }}%",
+              "font": {
+                "size": 19,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ format(data.words, \"#,##0\") }} of {{ format(data.target, \"#,##0\") }} words",
+          "font": {
+            "size": 14,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

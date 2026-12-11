@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c8-cal-small-date",
+    "prompt": "today's date in large serif with the weekday name small under it, warm stone paper, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings, complete and minimal."
+  },
+  {
+    "id": "c8-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled teal circle, weekends in a darker teal tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe."
+  },
+  {
+    "id": "c8-countdown-medium-recital",
+    "prompt": "countdown to the winter recital on February 14, 2027, days big on the left with the event named, the date and a small note dot on the right, deep red and cream",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, event, and date all rendered across the full width."
+  },
+  {
+    "id": "c8-countdown-small-passport",
+    "prompt": "days until the passport appointment on April 3, 2027, one steady number with the unit word and the date named, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown texts, never a bare number."
+  },
+  {
+    "id": "c8-habits-medium-garden",
+    "prompt": "garden jobs Sunday: prune the roses, turn the compost, sweep the path, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width, all unchecked."
+  },
+  {
+    "id": "c8-habits-small-stretch",
+    "prompt": "morning stretch done today, 10 minutes, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with minutes readable at small."
+  },
+  {
+    "id": "c8-budget-small-bike",
+    "prompt": "bike fund saved 215 of 600 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "215 of 600 visible with a proportional bar."
+  },
+  {
+    "id": "c8-budget-all-bills",
+    "prompt": "fixed costs this month: rent 950, power 85, water 40, internet 60, amounts for each, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts in every size, composed differently per size."
+  },
+  {
+    "id": "c8-recipe-large-curry",
+    "prompt": "red curry tonight: coconut milk, red paste, bell pepper, basil, 30 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with a four-row list and a complete footer."
+  },
+  {
+    "id": "c8-recipe-small-eggs",
+    "prompt": "one recipe card: soft scrambled eggs, 8 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small."
+  },
+  {
+    "id": "c8-training-medium-bouldering",
+    "prompt": "bouldering week: Tuesday slab problems, Thursday overhang drills, Sunday endurance circuits, rest days between, each session named in text, no made-up grades",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width, rests clear."
+  },
+  {
+    "id": "c8-training-small-row",
+    "prompt": "rowing machine done today, 2000 meters, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with meters readable at small."
+  },
+  {
+    "id": "c8-travel-large-ferry",
+    "prompt": "two days island hopping: day one the morning ferry to the harbour town, day two the cliff path at dusk, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named legs and a complete footer."
+  },
+  {
+    "id": "c8-travel-medium-ferrykit",
+    "prompt": "ferry day kit: ticket printed, windbreaker, water bottle, notebook, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width inside the 170pt height."
+  },
+  {
+    "id": "c8-reading-small-window",
+    "prompt": "one line every morning: frost on the inside of the window. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered, no lost words."
+  },
+  {
+    "id": "c8-reading-medium-finish4",
+    "prompt": "finishing this month: two books left, The Left Hand of Darkness by Ursula K. Le Guin and Braiding Sweetgrass by Robin Wall Kimmerer, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium."
+  },
+  {
+    "id": "c8-weather-small-reykjavik",
+    "prompt": "Reykjavik right now, temperature only, wind cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Reykjavik named, decoration clear."
+  },
+  {
+    "id": "c8-weather-large-five",
+    "prompt": "Porto the next five days: today and the four days after, temperature and sun or rain words for each, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions, footer inside."
+  },
+  {
+    "id": "c8-progress-small-papers",
+    "prompt": "thesis pages today, 450 of 900 words done, words and a ring half full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "450 of 900 words with a ring half full at small."
+  },
+  {
+    "id": "c8-progress-all-week",
+    "prompt": "this week so far: 4 of 5 runs done and 12 of 20 vocabulary sets reviewed, ticks for runs and a ring for sets, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with distinct marks per measure."
+  },
+  {
+    "id": "c8-edit-cal-warmer",
+    "prompt": "make it warmer: deeper teal today circle kept, weekend tone warmed but still readable at cell size",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c8-cal-large-month",
+    "intent": "Warmer weekend tone at readable contrast, today still filled correctly."
+  },
+  {
+    "id": "c8-edit-countdown-note",
+    "prompt": "add the words recital day under the count and keep the note dot on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c8-countdown-medium-recital",
+    "intent": "Recital day words added under the count, layout and date kept."
+  }
+]

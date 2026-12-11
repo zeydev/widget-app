@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "name": "Red curry tonight",
+  "data": {
+    "ingredients": [
+      {
+        "name": "Coconut milk",
+        "detail": "400 ml"
+      },
+      {
+        "name": "Red paste",
+        "detail": "3 tbsp"
+      },
+      {
+        "name": "Bell pepper",
+        "detail": "2, sliced"
+      },
+      {
+        "name": "Basil",
+        "detail": "1 bunch"
+      }
+    ],
+    "time": "30 minutes",
+    "servings": "Serves four"
+  },
+  "palette": {
+    "ground": "#FFF7ED",
+    "ink": "#211510",
+    "muted": "#66574B",
+    "accent": "#9C2B12",
+    "line": "#EBD9C3"
+  },
+  "paletteDark": {
+    "ground": "#180F0B",
+    "ink": "#FFF6EE",
+    "muted": "#CBB6A6",
+    "accent": "#FF8561",
+    "line": "#3A261C"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 24,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Red curry",
+          "font": {
+            "size": 42,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 36,
+            "height": 4
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 7
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 7,
+                  "height": 7
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 17,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "ink"
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.detail }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "muted"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.time }}",
+              "font": {
+                "size": 13,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.servings }}",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

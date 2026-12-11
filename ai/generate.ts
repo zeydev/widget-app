@@ -317,6 +317,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let design: unknown;
   let checked: CheckResult | undefined;
   let lastText = "";
+  let checkerRepairSpent = false;
   let fitRepairSpent = false;
 
   try {
@@ -345,9 +346,11 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       const parsed = extractJsonObject(lastText);
       if (parsed === undefined) {
         const message = "The model did not return a complete JSON object.";
-        // Extra attempts are spent only when no complete JSON object has been
-        // parsed yet. A parsed design still gets exactly one repair.
-        if (attempt < 4 && design === undefined && lastText.trim().length > 0) {
+        // Extra attempts are spent only while the latest reply produced no
+        // complete JSON object. A truncated repair reply restarts fresh
+        // below instead of ending the generation, even when an earlier
+        // attempt parsed. The four-attempt loop bound still applies.
+        if (attempt < 4 && lastText.trim().length > 0) {
           const repairErrors: Issue[] = [
             { path: "$", code: "output-not-json", message: "Return exactly one complete JSON object with no prose or fences." },
           ];
@@ -394,7 +397,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         return { design: parsed, attempts, ok: true, check: checked };
       }
 
-      if (attempt === 1) {
+      if (!checkerRepairSpent && attempt < 4) {
+        checkerRepairSpent = true;
         emit({ type: "repair", errors: checked.errors });
         request = buildRepairRequest({ sizes, current: parsed, errors: checked.errors, now });
         continue;

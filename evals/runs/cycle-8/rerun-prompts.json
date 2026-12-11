@@ -1,0 +1,23 @@
+[
+  {
+    "id": "c8-budget-all-bills-r1",
+    "prompt": "fixed costs this month: rent 950, power 85, water 40, internet 60, amounts for each, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts in every size, composed differently per size."
+  },
+  {
+    "id": "c8-edit-cal-warmer-r1",
+    "prompt": "make it warmer: deeper teal today circle kept, weekend tone warmed but still readable at cell size",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c8-cal-large-month",
+    "intent": "Warmer weekend tone at readable contrast, today still filled correctly."
+  }
+]

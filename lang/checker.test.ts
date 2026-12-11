@@ -332,6 +332,26 @@ test("overflow lint estimates serif text wider than default text", () => {
   assert.ok(result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
 });
 
+test("overflow lint warns when minimumScaleFactor cannot shrink text enough", () => {
+  const d = validDesign();
+  firstText(d).value = "A very long line of text that cannot fit in one line";
+  firstText(d).font.size = 20;
+  firstText(d).lineLimit = 1;
+  firstText(d).minimumScaleFactor = 0.9;
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
+});
+
+test("overflow lint stays quiet when minimumScaleFactor can shrink text enough", () => {
+  const d = validDesign();
+  firstText(d).value = "A very long line of text that cannot fit in one line";
+  firstText(d).font.size = 20;
+  firstText(d).lineLimit = 1;
+  firstText(d).minimumScaleFactor = 0.1;
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
+});
+
 test("overflow lint stays quiet for short text", () => {
   const result = check(validDesign());
   assert.ok(!result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));

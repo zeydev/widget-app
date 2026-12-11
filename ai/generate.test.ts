@@ -284,6 +284,50 @@ test("generateWidget retries a truncated reply from scratch without quoting it b
   assert.match(retryText, /compact/);
 });
 
+test("generateWidget recovers when the repair reply is truncated", async () => {
+  const valid = smallDesign();
+  const invalid = { ...smallDesign(), version: 2 };
+  const truncated = '{"layouts":{"small":{"type":"vstack","children":[{"type":"text","value":"TRUNCATEDMARKER"';
+  const provider = fakeProvider([JSON.stringify(invalid), truncated, JSON.stringify(valid)]);
+  const { onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a small date",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 3);
+  assert.match(provider.requests[1].system, /Repairing a Sill widget/);
+  const restartText = JSON.stringify(provider.requests[2]);
+  assert.doesNotMatch(restartText, /TRUNCATEDMARKER/);
+  assert.match(restartText, /compact/);
+});
+
+test("generateWidget gives a fresh restart after truncation its one checker repair", async () => {
+  const valid = smallDesign();
+  const invalid = { ...smallDesign(), version: 2 };
+  const truncated = '{"layouts":{"small":';
+  const provider = fakeProvider([truncated, JSON.stringify(invalid), JSON.stringify(valid)]);
+  const { onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a small date",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 3);
+});
+
 test("generateWidget stops after one repair when the design still fails", async () => {
   const invalid = { ...smallDesign(), version: 2 };
   const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid)]);

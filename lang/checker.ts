@@ -963,7 +963,7 @@ class Checker {
         if (scaleFactor !== null && availW > 0) {
           const charW = size * factor + tracking * size;
           const totalW = [...text.replace(/\n/g, " ")].length * charW;
-          const neededScale = totalW / (lineLimit * availW);
+          const neededScale = (lineLimit * availW) / totalW;
           if (neededScale >= scaleFactor) return;
         }
         this.warn(path, "text-overflow", `Estimated text needs ${lines} lines but lineLimit is ${lineLimit} at ${availW.toFixed(0)}pt wide.`);

@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "name": "Soft Scrambled Eggs",
+  "palette": {
+    "ground": "#FBF2E4",
+    "ink": "#2A1A10",
+    "muted": "#6F5B4A",
+    "accent": "#9C3D08"
+  },
+  "paletteDark": {
+    "ground": "#1C130D",
+    "ink": "#FFF4E3",
+    "muted": "#C9B09A",
+    "accent": "#E8A05C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Recipe",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 14,
+                "height": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Soft scrambled eggs",
+          "font": {
+            "size": 22,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 3
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "8 min",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "·",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "text",
+              "value": "Serves 2",
+              "font": {
+                "size": 9,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "name": "Berlin now",
+  "data": {
+    "place": "Berlin",
+    "temp": 4,
+    "condition": "Rain"
+  },
+  "palette": {
+    "ground": "#DFE8EE",
+    "ink": "#131A21",
+    "muted": "#4A5A68",
+    "accent": "#2F6390"
+  },
+  "paletteDark": {
+    "ground": "#10161D",
+    "ink": "#F0F5F8",
+    "muted": "#A9BBC8",
+    "accent": "#82B4D8"
+  },
+  "layouts": {
+    "small": {
+      "type": "hstack",
+      "spacing": 10,
+      "alignment": "top",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.temp }}°",
+              "font": {
+                "size": 64,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ data.condition }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "cloud.rain.fill",
+              "color": "accent",
+              "fontSize": 22
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 3,
+                "height": 16
+              },
+              "rotation": 20,
+              "opacity": 0.75
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 3,
+                "height": 16
+              },
+              "rotation": 20,
+              "opacity": 0.55
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 3,
+                "height": 16
+              },
+              "rotation": 20,
+              "opacity": 0.35
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

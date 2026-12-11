@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "name": "Finishing this month",
+  "data": {
+    "books": [
+      {
+        "title": "Klara and the Sun",
+        "author": "Kazuo Ishiguro"
+      },
+      {
+        "title": "The Name of the Wind",
+        "author": "Patrick Rothfuss"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F7F3EC",
+    "ink": "#1A1713",
+    "muted": "#625B4F",
+    "accent": "#9C4A2E",
+    "line": "#DDD3C2"
+  },
+  "paletteDark": {
+    "ground": "#171410",
+    "ink": "#F3EDE2",
+    "muted": "#A79C8D",
+    "accent": "#E59A76",
+    "line": "#332E26"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "width": 96
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "2",
+              "font": {
+                "size": 56,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "books left",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "by Dec 31",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "frame": {
+            "width": 194
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.books",
+              "child": {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "semibold",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 2
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.author }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

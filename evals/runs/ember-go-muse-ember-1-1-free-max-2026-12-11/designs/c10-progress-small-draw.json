@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "name": "Sketching today",
+  "data": {
+    "done": 3,
+    "total": 5,
+    "studies": [
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#211D18",
+    "accent": "#9E4A2A",
+    "muted": "#645B50",
+    "track": "#D9CDB4"
+  },
+  "paletteDark": {
+    "ground": "#1C1814",
+    "ink": "#F3EDE2",
+    "accent": "#E29A72",
+    "muted": "#C4B8A6",
+    "track": "#453C33"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Sketching today",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.6",
+              "lineWidth": 6,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 78,
+                "height": 78
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.done }}/{{ data.total }}",
+              "font": {
+                "size": 24,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.studies",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "if": "item.done",
+                    "frame": {
+                      "width": 12,
+                      "height": 12
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "track",
+                    "if": "!item.done",
+                    "frame": {
+                      "width": 12,
+                      "height": 12
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.done }} of {{ data.total }} studies done",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

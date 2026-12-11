@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c10-cal-small-date",
+    "prompt": "today's date in large serif with the month name under it, soft rose paper, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with month from bindings, complete and minimal."
+  },
+  {
+    "id": "c10-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled indigo circle, weekends in a darker indigo tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe."
+  },
+  {
+    "id": "c10-countdown-medium-launch",
+    "prompt": "countdown to the spring launch on March 20, 2027, days big on the left with the event named, the date and a small rocket dot on the right, violet and silver",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, event, and date all rendered across the full width."
+  },
+  {
+    "id": "c10-countdown-small-renewal",
+    "prompt": "days until the library card renewal on June 5, 2027, one steady number with the unit word and the date named, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown texts, never a bare number."
+  },
+  {
+    "id": "c10-habits-medium-bench",
+    "prompt": "workshop bench reset: chisels honed, offcuts stacked, bench swept, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width, all unchecked."
+  },
+  {
+    "id": "c10-habits-small-water",
+    "prompt": "plants watered today, all six pots, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with pot count readable at small."
+  },
+  {
+    "id": "c10-budget-small-course",
+    "prompt": "course fund saved 340 of 850 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "340 of 850 visible with a proportional bar."
+  },
+  {
+    "id": "c10-budget-all-electricity",
+    "prompt": "home costs since spring: heating 1120, electricity 380, broadband 240, insurance 520, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts and a four-digit total in every size, composed differently per size."
+  },
+  {
+    "id": "c10-recipe-large-risotto",
+    "prompt": "mushroom risotto tonight: arborio rice, chestnut mushrooms, parmesan, stock, 35 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with a four-row list and a complete footer."
+  },
+  {
+    "id": "c10-recipe-small-salad",
+    "prompt": "one recipe card: shaved fennel salad, 12 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small."
+  },
+  {
+    "id": "c10-training-medium-swimming",
+    "prompt": "swim training week: Monday technique drills, Wednesday interval sets, Saturday open-water session, rest days between, each session named in text, no invented times",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width, rests clear."
+  },
+  {
+    "id": "c10-training-small-walk",
+    "prompt": "evening walk done today, 3 kilometres, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with distance readable at small."
+  },
+  {
+    "id": "c10-travel-large-lakes",
+    "prompt": "two days lakeside: day one the south shore path and picnic lawns, day two the north jetty at sunrise, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and a complete footer."
+  },
+  {
+    "id": "c10-travel-medium-lakekit",
+    "prompt": "lakeside kit: binoculars, sun hat, flask, field guide, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width inside the 170pt height."
+  },
+  {
+    "id": "c10-reading-small-harbour",
+    "prompt": "one line every morning: boats knock softly against the harbour wall. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered, no lost words."
+  },
+  {
+    "id": "c10-reading-medium-finish6",
+    "prompt": "finishing this month: two books left, Klara and the Sun by Kazuo Ishiguro and The Name of the Wind by Patrick Rothfuss, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium."
+  },
+  {
+    "id": "c10-weather-small-berlin",
+    "prompt": "Berlin right now, temperature only, rain cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Berlin named, decoration clear."
+  },
+  {
+    "id": "c10-weather-large-five",
+    "prompt": "Berlin the next five days: today and the four days after, temperature and sun or rain words for each, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions, footer inside."
+  },
+  {
+    "id": "c10-progress-small-draw",
+    "prompt": "sketching today, 3 of 5 studies done, three filled ticks is fine, words and a ring three fifths full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "3 of 5 studies with a ring three fifths full at small."
+  },
+  {
+    "id": "c10-progress-all-week",
+    "prompt": "this week so far: 2 of 4 Spanish lessons done and 9 of 12 coding drills finished, ticks for lessons and a ring for drills, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with distinct marks per measure."
+  },
+  {
+    "id": "c10-edit-cal-warmer",
+    "prompt": "make it warmer: plum weekend tone kept readable, today stays filled in indigo",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c10-cal-large-month",
+    "intent": "Warmer plum weekend tone at readable contrast, today still filled correctly."
+  },
+  {
+    "id": "c10-edit-countdown-rocket",
+    "prompt": "add the words launch day under the count and keep the rocket dot on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c10-countdown-medium-launch",
+    "intent": "Launch day words added under the count, layout and date kept."
+  }
+]

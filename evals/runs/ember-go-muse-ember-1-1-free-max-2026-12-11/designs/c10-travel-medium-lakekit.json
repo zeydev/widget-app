@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "name": "Lakeside kit",
+  "data": {
+    "items": [
+      {
+        "name": "Binoculars",
+        "done": true
+      },
+      {
+        "name": "Sun hat",
+        "done": true
+      },
+      {
+        "name": "Flask",
+        "done": false
+      },
+      {
+        "name": "Field guide",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E3EDE6",
+    "ink": "#132019",
+    "muted": "#46584E",
+    "accent": "#1D5C46",
+    "hill": "#335C4B"
+  },
+  "paletteDark": {
+    "ground": "#101B17",
+    "ink": "#EFF6F0",
+    "muted": "#A9BDB1",
+    "accent": "#8FC7AB",
+    "hill": "#3D6654"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 176
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Lakeside kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 15,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 15,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 56,
+                "height": 56
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.08,
+                    0.52,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.88,
+                    1,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "hill",
+              "frame": {
+                "width": 122,
+                "height": 36
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.items, \"done\") }} of {{ len(data.items) }} packed",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "center",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

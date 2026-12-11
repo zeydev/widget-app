@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "name": "Workshop bench reset",
+  "data": {
+    "tasks": [
+      {
+        "name": "Chisels honed",
+        "done": false
+      },
+      {
+        "name": "Offcuts stacked",
+        "done": false
+      },
+      {
+        "name": "Bench swept",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F6F0E6",
+    "ink": "#211D19",
+    "muted": "#655E55",
+    "accent": "#9C4220",
+    "line": "#D8CBB8",
+    "wood": "#8A5A33"
+  },
+  "paletteDark": {
+    "ground": "#1A1714",
+    "ink": "#F6F0E6",
+    "muted": "#B9AFA2",
+    "accent": "#E0915F",
+    "line": "#3A332C",
+    "wood": "#A87C4F"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "top": 14,
+        "bottom": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Workshop bench reset",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.06,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 2,
+          "fill": "wood",
+          "frame": {
+            "height": 4,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 0,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.tasks",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "frame": {
+                  "height": 25
+                },
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 17
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "medium"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ pad(index + 1, 2) }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular",
+                      "design": "monospaced"
+                    },
+                    "color": "muted",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ count(data.tasks, \"done\") }} of {{ len(data.tasks) }} done",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "None done yet",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "c10-weather-large-five-r1",
+    "prompt": "Berlin the next five days: today and the four days after, temperature and sun or rain words for each, sample data",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions, footer inside."
+  },
+  {
+    "id": "c10-countdown-small-renewal-r1",
+    "prompt": "days until the library card renewal on June 5, 2027, one steady number with the unit word and the date named, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown texts, never a bare number."
+  }
+]

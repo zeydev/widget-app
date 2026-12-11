@@ -20,6 +20,7 @@ struct SillRootScreen: View {
         let showsSaved: Bool
     }
 
+    @AppStorage("sill.hasEverHadWidget") private var hasEverHadWidget = false
     @State private var path: [Route] = []
     @State private var widgets: [SavedWidget] = []
     @State private var problem: String?
@@ -35,6 +36,7 @@ struct SillRootScreen: View {
             SillLibraryScreen(
                 widgets: widgets,
                 problem: problem,
+                isFirstRun: !hasEverHadWidget,
                 onReload: reload,
                 onCreate: {
                     starter = $0
@@ -132,9 +134,10 @@ struct SillRootScreen: View {
     private func reload() {
         do {
             widgets = try library.savedWidgets()
+            if !widgets.isEmpty { hasEverHadWidget = true }
             problem = nil
         } catch {
-            problem = "Your widgets couldn’t be loaded. Try again."
+            problem = "Your widgets couldn't be loaded. Try again."
         }
     }
 
@@ -144,7 +147,7 @@ struct SillRootScreen: View {
 
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
         guard let design = decoded(widget) else {
-            failure = "This design couldn’t be opened for editing."
+            failure = "This design couldn't be opened for editing."
             return
         }
         session = SillChatSession(widget: widget, design: design, size: size, testOptions: testOptions)
@@ -153,7 +156,7 @@ struct SillRootScreen: View {
 
     private func openGuide(_ widget: SavedWidget, size: WidgetSize) {
         guard let design = decoded(widget) else {
-            failure = "This design couldn’t be opened."
+            failure = "This design couldn't be opened."
             return
         }
         install = Install(design: design, size: size, isNew: false, showsSaved: false)
@@ -175,7 +178,7 @@ struct SillRootScreen: View {
             returnToLibrary = true
             install = Install(design: design, size: size, isNew: !session.isEditing, showsSaved: true)
         } catch {
-            failure = "Your widget couldn’t be saved. Your draft is still open."
+            failure = "Your widget couldn't be saved. Your draft is still open."
         }
     }
 
@@ -195,7 +198,7 @@ struct SillRootScreen: View {
             path.removeAll()
             reload()
         } catch {
-            failure = "The widget couldn’t be deleted. Try again."
+            failure = "The widget couldn't be deleted. Try again."
         }
     }
 }

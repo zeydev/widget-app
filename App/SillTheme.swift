@@ -34,19 +34,23 @@ struct SillPrimaryButton: View {
     let title: String
     let action: () -> Void
 
+    @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.headline)
+                .font(theme.body(size: 17).weight(.semibold))
                 .multilineTextAlignment(.center)
                 .padding(.vertical, 15)
                 .padding(.horizontal, 18)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .foregroundStyle(.white)
-                .background(SillTheme().actionFill.opacity(isEnabled ? 1 : 0.5), in: Capsule())
-                .contentShape(Capsule())
+                .background(
+                    SillTheme().actionFill.opacity(isEnabled ? 1 : 0.5),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(SillPressStyle())
     }
@@ -62,7 +66,7 @@ struct SillRoundButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.body.weight(.semibold))
+                .font(theme.body(size: 17).weight(.semibold))
                 .frame(minWidth: 44, minHeight: 44)
                 .foregroundStyle(theme.text)
                 .background(theme.surface, in: Circle())

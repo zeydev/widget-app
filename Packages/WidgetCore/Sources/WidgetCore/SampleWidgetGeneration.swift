@@ -7,23 +7,35 @@ public enum SampleWidgetGeneration {
         public let reply: String
     }
 
-    public static func sampleID(for prompt: String) -> String {
+    /// The bundled sample a prompt maps to. The raw value is the sample
+    /// file name without its extension.
+    public enum SampleKind: String, Sendable, Equatable, CaseIterable {
+        case mountTam = "mount-tam"
+        case moon
+        case countdown
+        case weather
+        case sunsetScene = "sunset-scene"
+        case focus
+        case note
+    }
+
+    public static func sampleKind(for prompt: String) -> SampleKind {
         let words = prompt.lowercased()
         switch words {
         case let text where text.contains("sunrise") || text.contains("mount tam"):
-            return "mount-tam"
+            return .mountTam
         case let text where text.contains("moon"):
-            return "moon"
+            return .moon
         case let text where text.contains("countdown") || text.contains("weekend"):
-            return "countdown"
+            return .countdown
         case let text where text.contains("weather"):
-            return "weather"
+            return .weather
         case let text where text.contains("tide") || text.contains("sunset"):
-            return "sunset-scene"
+            return .sunsetScene
         case let text where text.contains("focus"):
-            return "focus"
+            return .focus
         default:
-            return "note"
+            return .note
         }
     }
 
@@ -36,14 +48,14 @@ public enum SampleWidgetGeneration {
         guard !sizes.isEmpty, design.layouts.count == sizes.count else { return nil }
 
         let prompt = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        switch sampleID(for: prompt) {
-        case "mount-tam":
-            return Result(design: design, reply: "Here’s a sunrise tile for Mount Tam with a sample forecast.")
-        case "countdown":
+        switch sampleKind(for: prompt) {
+        case .mountTam:
+            return Result(design: design, reply: "Here's a sunrise tile for Mount Tam with a sample forecast.")
+        case .countdown:
             let weekend = prompt.localizedCaseInsensitiveContains("weekend")
             let title = weekend ? "Weekend countdown" : "Countdown"
             let date = (weekend ? calendar.nextWeekend(startingAfter: now)?.start : nil)
-                ?? now.addingTimeInterval(7 * 86_400)
+                ?? calendar.date(byAdding: .day, value: 7, to: now) ?? now
             let formatter = ISO8601DateFormatter()
             design.name = title
             design.bindings = Bindings(countdown: CountdownBinding(target: formatter.string(from: date)))
@@ -54,9 +66,9 @@ public enum SampleWidgetGeneration {
             }
             return Result(
                 design: design,
-                reply: weekend ? "Here’s a countdown to the next weekend." : "Here’s a sample seven-day countdown."
+                reply: weekend ? "Here's a countdown to the next weekend." : "Here's a sample seven-day countdown."
             )
-        case "note":
+        case .note:
             let description = String(prompt.prefix(120))
             let isClass = prompt.localizedCaseInsensitiveContains("class")
             design.name = isClass ? "My next class" : "My note"
@@ -67,10 +79,10 @@ public enum SampleWidgetGeneration {
             ])
             return Result(
                 design: design,
-                reply: isClass ? "Here’s a sample card for your next class." : "I used your sentence to make a note widget."
+                reply: isClass ? "Here's a sample card for your next class." : "I used your sentence to make a note widget."
             )
         default:
-            return Result(design: design, reply: "Here’s a sample design for your Home Screen.")
+            return Result(design: design, reply: "Here's a sample design for your Home Screen.")
         }
     }
 

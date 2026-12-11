@@ -39,11 +39,11 @@ struct SillInstallSheet: View {
                     SillPrimaryButton(title: "Add to Home Screen") { showingGuide = true }
                         .accessibilityIdentifier("add-to-home-screen")
                     Button("Done") { dismiss() }
-                        .font(.headline)
+                        .font(theme.body(size: 17).weight(.semibold))
                         .padding(.vertical, 15)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .foregroundStyle(theme.accent)
-                        .background(theme.background, in: Capsule())
+                        .background(theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("dismiss-saved")
                 }
@@ -64,20 +64,20 @@ struct SillInstallSheet: View {
     private var saved: some View {
         VStack(spacing: 13) {
             Image(systemName: "checkmark")
-                .font(.title3.bold())
+                .font(theme.display(size: 20))
                 .foregroundStyle(theme.surface)
                 .frame(width: 52, height: 52)
                 .background(theme.positive, in: Circle())
                 .accessibilityHidden(true)
             Text(isNew ? "Saved" : "Changes saved")
-                .font(.title2.bold())
+                .font(theme.display(size: 22))
                 .foregroundStyle(theme.text)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("widget-saved")
             Text(isNew
                  ? "\(design.name) is in your widgets. Put it on your Home Screen next."
                  : "\(design.name) is updated in your library.")
-                .font(.subheadline)
+                .font(theme.body(size: 15))
                 .foregroundStyle(theme.textMuted)
                 .multilineTextAlignment(.center)
                 .padding(.bottom, 6)
@@ -91,17 +91,17 @@ struct SillInstallSheet: View {
         VStack(alignment: .leading, spacing: 21) {
             VStack(alignment: .leading, spacing: 7) {
                 Text("Add it to your Home Screen")
-                    .font(.title.bold())
+                    .font(theme.display(size: 28))
                     .accessibilityAddTraits(.isHeader)
                 Text("Place your widget in three steps.")
-                    .font(.subheadline)
+                    .font(theme.body(size: 15))
                     .foregroundStyle(theme.textMuted)
             }
             step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
                 HStack(spacing: 11) {
                     SillHomeIcons(rows: 1, iconWidth: 32)
                     Image(systemName: "hand.tap.fill")
-                        .font(.title2)
+                        .font(theme.display(size: 22))
                         .foregroundStyle(theme.accent)
                         .padding(8)
                 }
@@ -117,7 +117,7 @@ struct SillInstallSheet: View {
                     HStack { Text("Design"); Spacer(minLength: 12); Text(design.name).foregroundStyle(theme.accent) }
                     VStack(alignment: .leading, spacing: 5) { Text("Design"); Text(design.name).foregroundStyle(theme.accent) }
                 }
-                .font(.subheadline.weight(.medium))
+                .font(theme.body(size: 15).weight(.medium))
                 .padding(12)
                 .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
             }
@@ -131,13 +131,13 @@ struct SillInstallSheet: View {
     ) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Text(number.formatted())
-                .font(.subheadline.bold().monospacedDigit())
+                .font(theme.body(size: 15).weight(.bold).monospacedDigit())
                 .foregroundStyle(theme.accent)
                 .padding(7)
                 .background(theme.accent.opacity(0.10), in: Circle())
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(theme.textMuted)
+                Text(title).font(theme.body(size: 17).weight(.semibold))
+                Text(detail).font(theme.body(size: 15)).foregroundStyle(theme.textMuted)
                 illustration()
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(10)
@@ -151,7 +151,7 @@ struct SillInstallSheet: View {
 
     private func guideChip(_ label: String) -> some View {
         Text(label)
-            .font(.subheadline.weight(.semibold))
+            .font(theme.body(size: 15).weight(.semibold))
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
             .background(theme.surface, in: Capsule())

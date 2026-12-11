@@ -2,167 +2,142 @@ import Foundation
 import Observation
 import WidgetCore
 
-extension WidgetSize {
-    var title: String { rawValue.capitalized }
-}
-
-enum WidgetSizeChoice: String, CaseIterable, Identifiable {
-    case small, medium, large, all
-
-    var id: Self { self }
-    var title: String { self == .all ? "All three" : initialSize.title }
-    var sizes: [WidgetSize] {
-        self == .all ? WidgetSize.allCases : [initialSize]
-    }
-    var initialSize: WidgetSize {
-        switch self {
-        case .small: .small
-        case .large: .large
-        case .medium, .all: .medium
-        }
-    }
-}
-
-struct SillChatTurn: Identifiable, Codable, Equatable, Sendable {
-    let id: UUID
-    let prompt: String
-    var reply: String?
-
-    init(prompt: String) {
-        id = UUID()
-        self.prompt = prompt
-    }
-}
-
+/// Observable wrapper around `WidgetChatState`. This class owns the prompt
+/// binding, the generation task, and test-only failure and timing switches.
+/// Turn handling, retry and stop rules, and save eligibility live in
+/// `WidgetChatState` in WidgetCore, where they are unit tested.
 @MainActor
 @Observable
 final class SillChatSession {
     let widgetID: String?
     let size: WidgetSize
     private let sizes: [WidgetSize]
-    private let original: WidgetDesign?
     private let testOptions: SillUITestOptions
+    private let generator: any WidgetGenerating
     @ObservationIgnored private var shouldFailOnce: Bool
     @ObservationIgnored private var generation: Task<Void, Never>?
+    private var state: WidgetChatState
 
     var prompt: String
-    private(set) var turns: [SillChatTurn]
-    private(set) var design: WidgetDesign?
-    private(set) var isGenerating = false
-    private(set) var errorMessage: String?
+    var turns: [WidgetChatTurn] { state.turns }
+    var design: WidgetDesign? { state.design }
+    var isGenerating: Bool { state.isGenerating }
+    var errorMessage: String? { state.errorMessage }
 
     var isEditing: Bool { widgetID != nil }
     var title: String { design?.name ?? "New widget" }
     var sizeLabel: String { sizes.count == WidgetSize.allCases.count ? "All three" : size.title }
-    var hasChanges: Bool { design != nil && design != original }
-    var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
-    var completedTurns: [SillChatTurn] { turns.filter { $0.reply != nil } }
+    var hasChanges: Bool { state.hasChanges }
+    var canSave: Bool { state.canSave }
+    var completedTurns: [WidgetChatTurn] { state.completedTurns }
 
-    init(choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions) {
+    init(
+        choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions,
+        generator: (any WidgetGenerating)? = nil
+    ) {
         widgetID = nil
         size = choice.initialSize
         sizes = choice.sizes
-        original = nil
-        design = nil
+        state = WidgetChatState()
         self.prompt = prompt ?? ""
-        turns = []
         self.testOptions = testOptions
         shouldFailOnce = testOptions.failOnce
+        self.generator = generator ?? Self.sampleGenerator()
     }
 
-    init(widget: SavedWidget, design: WidgetDesign, size: WidgetSize, testOptions: SillUITestOptions) {
+    init(
+        widget: SavedWidget, design: WidgetDesign, size: WidgetSize,
+        testOptions: SillUITestOptions,
+        generator: (any WidgetGenerating)? = nil
+    ) {
         widgetID = widget.id
-        original = design
-        self.design = design
+        state = WidgetChatState(original: design, turns: widget.chat ?? [])
         self.size = size
         sizes = WidgetSize.allCases.filter { design.layout(for: $0) != nil }
         prompt = ""
-        turns = widget.chat ?? []
         self.testOptions = testOptions
         shouldFailOnce = testOptions.failOnce
+        self.generator = generator ?? Self.sampleGenerator()
+    }
+
+    private static func sampleGenerator() -> SampleGenerationService {
+        SampleGenerationService(sampleProvider: { kind in
+            ExampleLibrary.design(id: kind.rawValue)
+        })
     }
 
     func send() {
-        let sentence = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !isGenerating, !sentence.isEmpty else { return }
-        if errorMessage != nil { removeUnfinishedTurn() }
-        turns.append(SillChatTurn(prompt: String(sentence.prefix(500))))
+        guard let turn = state.send(prompt) else { return }
         prompt = ""
-        generate()
+        generate(turn)
     }
 
     func retry() {
-        guard errorMessage != nil else { return }
-        generate()
+        guard let turn = state.retry() else { return }
+        generate(turn)
     }
 
     func editFailedPrompt() {
-        guard errorMessage != nil else { return }
-        if let sentence = removeUnfinishedTurn() { prompt = sentence }
-        errorMessage = nil
+        if let sentence = state.editFailedPrompt() { prompt = sentence }
     }
 
     func stop() {
-        guard isGenerating else { return }
+        guard state.isGenerating else { return }
         generation?.cancel()
         generation = nil
-        isGenerating = false
-        if let sentence = removeUnfinishedTurn() { prompt = sentence }
+        if let sentence = state.stop() { prompt = sentence }
     }
 
-    @discardableResult
-    private func removeUnfinishedTurn() -> String? {
-        guard let last = turns.last, last.reply == nil else { return nil }
-        return turns.removeLast().prompt
-    }
-
-    private func generate() {
-        guard let turn = turns.last, turn.reply == nil else { return }
-        isGenerating = true
-        errorMessage = nil
+    private func generate(_ turn: WidgetChatTurn) {
+        state.begin(turn)
         let delay: Duration = testOptions.slowGeneration ? .seconds(5) : .milliseconds(700)
         generation = Task { [weak self] in
+            guard let self else { return }
             do {
                 try await Task.sleep(for: delay)
                 try Task.checkCancellation()
-                self?.complete(turn)
+                await deliver(turn)
             } catch {}
         }
     }
 
-    private func complete(_ turn: SillChatTurn) {
-        guard turns.last?.id == turn.id else { return }
-        defer {
-            isGenerating = false
-            generation = nil
-        }
-
+    /// Streams the reply word by word, then lands the design. Until the
+    /// design lands the previous design stays on screen, and saving stays
+    /// off because `isGenerating` is still true.
+    private func deliver(_ turn: WidgetChatTurn) async {
+        guard state.inFlightTurnID == turn.id else { return }
         if shouldFailOnce {
             shouldFailOnce = false
-            errorMessage = "The sample build was interrupted. Your sentence is kept, so you can try again."
+            state.fail(ChatCompletion.interruptedMessage)
+            generation = nil
             return
         }
 
-        let result: SampleWidgetGeneration.Result?
-        if let design {
-            result = SampleWidgetGeneration.refine(design, prompt: turn.prompt)
-        } else {
-            let id = SampleWidgetGeneration.sampleID(for: turn.prompt)
-            if let sample = ExampleLibrary.load().first(where: { $0.id == id }) {
-                result = SampleWidgetGeneration.build(
-                    prompt: turn.prompt, sample: sample.design, sizes: sizes,
-                    now: .now, calendar: .current
-                )
-            } else {
-                result = nil
-            }
-        }
-        guard let result else {
-            errorMessage = "Sill couldn’t load this sample. Your sentence is kept."
+        guard let result = generator.generate(
+            prompt: turn.prompt, sizes: sizes, existing: state.design,
+            now: .now, calendar: .current
+        ) else {
+            state.fail(ChatCompletion.missingSampleMessage)
+            generation = nil
             return
         }
-        design = result.design
-        turns[turns.count - 1].reply = result.reply
+
+        var streamed = ""
+        for word in result.reply.split(separator: " ") {
+            streamed = streamed.isEmpty ? String(word) : "\(streamed) \(word)"
+            guard state.inFlightTurnID == turn.id else { return }
+            state.setStreamingReply(streamed, to: turn.id)
+            do {
+                try await Task.sleep(for: .milliseconds(35))
+                try Task.checkCancellation()
+            } catch {
+                return
+            }
+        }
+
+        guard state.inFlightTurnID == turn.id else { return }
+        state.complete(turn.id, result: result)
+        generation = nil
     }
 }
 

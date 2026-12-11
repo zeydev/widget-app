@@ -34,7 +34,7 @@ struct SillPreviewScreen: View {
             ScrollView {
                 VStack(spacing: 8) {
                     Text("Preview on your Home Screen")
-                        .font(.footnote)
+                        .font(theme.body(size: 13))
                         .foregroundStyle(theme.textMuted)
                         .multilineTextAlignment(.center)
                     SillHomeScreenMock(design: design, size: size, isDark: isDark)
@@ -51,7 +51,8 @@ struct SillPreviewScreen: View {
             controls
         }
         .background(theme.background)
-        .environment(\.colorScheme, isDark ? .dark : .light)
+        // The appearance toggle restyles the mock and the widget inside it.
+        // Screen chrome keeps the system appearance.
         .navigationTitle(design.name)
         .navigationBarTitleDisplayMode(.inline)
     }

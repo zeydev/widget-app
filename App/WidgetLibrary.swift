@@ -16,7 +16,7 @@ struct SavedWidget: SyncRecord, Equatable {
     var designJSON: String
     var updatedAt: Date
     /// Older library rows have no transcript.
-    var chat: [SillChatTurn]? = nil
+    var chat: [WidgetChatTurn]? = nil
 }
 
 /// One point in a widget's undo history. `update` and `revert` append here.
@@ -72,7 +72,7 @@ final class WidgetLibrary {
     // MARK: Writes
 
     @discardableResult
-    func save(design: String, name: String, chat: [SillChatTurn]? = nil) throws -> SavedWidget {
+    func save(design: String, name: String, chat: [WidgetChatTurn]? = nil) throws -> SavedWidget {
         let now = Date.now
         let widget = SavedWidget(
             id: UUID().uuidString.lowercased(),
@@ -95,7 +95,7 @@ final class WidgetLibrary {
     /// The edit path. The previous design stays in the version list, so undo does
     /// not need a copy of the widget.
     func update(
-        id: String, design: String, note: String, name: String? = nil, chat: [SillChatTurn]? = nil
+        id: String, design: String, note: String, name: String? = nil, chat: [WidgetChatTurn]? = nil
     ) throws {
         guard var widget = try self.widget(id: id) else { throw LibraryError.widgetMissing }
         let now = Date.now

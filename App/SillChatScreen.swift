@@ -134,7 +134,7 @@ struct SillChatScreen: View {
                         .foregroundStyle(theme.background)
                         .padding(.horizontal, 18)
                         .frame(height: 44)
-                        .background(theme.accent, in: Capsule())
+                        .background(theme.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .accessibilityLabel("Save widget")
                 .accessibilityIdentifier("save-chat-widget")
@@ -241,7 +241,7 @@ struct SillChatScreen: View {
 
     // MARK: Turns
 
-    private func turnView(_ turn: SillChatTurn) -> some View {
+    private func turnView(_ turn: WidgetChatTurn) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 0) {
                 Spacer(minLength: 56)
@@ -327,12 +327,7 @@ struct SillChatScreen: View {
             }
         }
         .padding(12)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(theme.rule, lineWidth: 1)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .sillCardChrome()
     }
 
     /// First build, before any design exists. The header and outline match
@@ -363,51 +358,54 @@ struct SillChatScreen: View {
             .frame(height: session.size == .large ? 240 : 170)
         }
         .padding(12)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(theme.rule, lineWidth: 1)
+        .sillCardChrome()
+    }
+
+    /// Live design at the top of an edit chat. While an edit generates, the
+    /// card is not a button, so a stale design cannot be previewed mid-build.
+    @ViewBuilder
+    private func pinnedDesignCard(_ design: WidgetDesign) -> some View {
+        if session.isGenerating {
+            pinnedDesignContent(design)
+                .opacity(0.55)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(designName(design)) preview unavailable while updating")
+        } else {
+            Button { onPreview() } label: {
+                pinnedDesignContent(design)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Preview \(designName(design))")
+            .accessibilityIdentifier("open-preview")
         }
     }
 
-    /// Live design at the top of an edit chat. It keeps showing the current
-    /// design while a later edit generates. Preview sits in its footer.
-    private func pinnedDesignCard(_ design: WidgetDesign) -> some View {
-        Button { onPreview() } label: {
-            VStack(spacing: 0) {
-                SillWidgetTile(design: design, size: session.size)
-                    .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
+    private func pinnedDesignContent(_ design: WidgetDesign) -> some View {
+        VStack(spacing: 0) {
+            SillWidgetTile(design: design, size: session.size)
+                .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
 
-                HStack(spacing: 6) {
-                    Text(designName(design))
-                        .font(theme.body(size: 13))
-                        .foregroundStyle(theme.textMuted)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text("Preview")
-                        .font(theme.body(size: 13).weight(.medium))
-                        .foregroundStyle(theme.accent)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(theme.accent)
-                        .accessibilityHidden(true)
-                }
-                .padding(.top, 10)
+            HStack(spacing: 6) {
+                Text(designName(design))
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Text(session.isGenerating ? "Updating" : "Preview")
+                    .font(theme.body(size: 13).weight(.medium))
+                    .foregroundStyle(session.isGenerating ? theme.textMuted : theme.accent)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(session.isGenerating ? theme.textMuted : theme.accent)
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 14)
-            .padding(.bottom, 10)
-            .background(theme.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .stroke(theme.rule, lineWidth: 1)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .padding(.top, 10)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview \(designName(design))")
-        .accessibilityIdentifier("open-preview")
+        .padding(.horizontal, 12)
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+        .sillCardChrome(radius: 28)
     }
 
     // MARK: Loading and error
@@ -457,21 +455,17 @@ struct SillChatScreen: View {
             .padding(.leading, 32)
         }
         .padding(16)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(theme.rule, lineWidth: 1)
-        }
+        .sillCardChrome()
     }
 
     @ViewBuilder private var recoveryActions: some View {
         Button { session.retry() } label: {
             Label("Try again", systemImage: "arrow.clockwise")
-                .font(.subheadline.weight(.semibold))
+                .font(theme.body(size: 15).weight(.semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(SillTheme().actionFill, in: Capsule())
+                .background(SillTheme().actionFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("retry-generation")
@@ -481,11 +475,11 @@ struct SillChatScreen: View {
             composerFocused = true
         } label: {
             Text("Edit sentence")
-                .font(.subheadline.weight(.medium))
+                .font(theme.body(size: 15).weight(.medium))
                 .foregroundStyle(theme.text)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(fillColor, in: Capsule())
+                .background(fillColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -592,6 +586,30 @@ struct SillChatScreen: View {
             .accessibilityLabel("Send prompt")
             .accessibilityIdentifier("send-prompt")
         }
+    }
+}
+
+// MARK: - Card chrome
+
+/// The surface, hairline stroke, and hit shape every chat card shares.
+private struct SillCardChrome: ViewModifier {
+    let radius: CGFloat
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(theme.rule, lineWidth: 1)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+private extension View {
+    func sillCardChrome(radius: CGFloat = 24) -> some View {
+        modifier(SillCardChrome(radius: radius))
     }
 }
 

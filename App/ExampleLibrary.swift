@@ -16,11 +16,7 @@ enum ExampleLibrary {
     /// Reads every decodable design in the bundled `Examples` folder. Undecodable
     /// files are skipped rather than crashing the debug screen.
     static func load(bundle: Bundle = .main) -> [ExampleWidget] {
-        let examplesAndSamples = examplesURLs(in: bundle)
-            + [bundle.url(forResource: "mount-tam", withExtension: "json")].compactMap { $0 }
-        let urls = examplesAndSamples.reduce(into: [URL]()) { urls, url in
-            if !urls.contains(url) { urls.append(url) }
-        }
+        let urls = examplesURLs(in: bundle)
         let examples: [ExampleWidget] = urls.compactMap { url in
             guard let data = try? Data(contentsOf: url),
                   let design = try? JSONDecoder().decode(WidgetDesign.self, from: data),
@@ -36,6 +32,19 @@ enum ExampleLibrary {
         return examples.sorted {
             $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
+    }
+
+    /// One sample design by file name, for chat generation. Mount Tam is a
+    /// bundled sample rather than an A2 example, so it is loaded here on its
+    /// own and stays out of the debug example list above.
+    static func design(id: String, bundle: Bundle = .main) -> WidgetDesign? {
+        if id == "mount-tam",
+           let url = bundle.url(forResource: "mount-tam", withExtension: "json"),
+           let data = try? Data(contentsOf: url),
+           let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
+            return design
+        }
+        return load(bundle: bundle).first(where: { $0.id == id })?.design
     }
 
     private static func examplesURLs(in bundle: Bundle) -> [URL] {

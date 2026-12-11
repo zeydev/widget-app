@@ -1,0 +1,306 @@
+import DesignKit
+import Foundation
+import SwiftUI
+import WidgetCore
+
+// MARK: - Widget detail
+
+struct SillWidgetDetail: View {
+    let widget: SavedWidget
+    let createdAt: Date?
+    let onEdit: (WidgetSize) -> Void
+    let onPreview: (WidgetSize) -> Void
+    let onGuide: (WidgetSize) -> Void
+    let onDelete: () -> Void
+
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var design: WidgetDesign?
+    @State private var selectedSize: WidgetSize?
+    @State private var showDeleteConfirmation = false
+
+    private var availableSizes: [WidgetSize] {
+        guard let design else { return [] }
+        return SillWidgetSizes.available(in: design)
+    }
+
+    private var size: WidgetSize {
+        if let selectedSize, availableSizes.contains(selectedSize) {
+            return selectedSize
+        }
+        if let design {
+            return SillWidgetSizes.preferred(in: design)
+        }
+        return .medium
+    }
+
+    var body: some View {
+        // The parent owns navigation. It pushes this view, so the system back
+        // button and the inline title come from the navigation stack.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                preview
+                if availableSizes.count > 1 {
+                    sizePicker
+                        .padding(.top, 16)
+                }
+                actions
+                    .padding(.top, 20)
+                Text("Edits reach your Home Screen after you save.")
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+                    .padding(.top, 10)
+                metaCard
+                    .padding(.top, 16)
+                deleteRow
+                    .padding(.top, 20)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(theme.background)
+        .navigationTitle(widget.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { reloadDesign() }
+        .onChange(of: widget.id) { _, _ in
+            selectedSize = nil
+            reloadDesign()
+        }
+        .onChange(of: widget.designJSON) { _, _ in
+            reloadDesign()
+        }
+        .alert(
+            "Delete \(widget.name)?",
+            isPresented: $showDeleteConfirmation
+        ) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) { onDelete() }
+                .accessibilityIdentifier("confirm-delete-widget")
+        } message: {
+            Text(
+                "This deletes the widget and its chat for good. "
+                    + "You cannot undo it. If it is on your Home Screen, "
+                    + "that spot will say the widget was removed."
+            )
+        }
+    }
+
+    // MARK: Preview
+
+    @ViewBuilder
+    private var preview: some View {
+        if let design, design.layout(for: size) != nil {
+            SillWidgetTile(design: design, size: size)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: size == .small ? 220 : .infinity)
+                .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(widget.name) preview, \(size.title)")
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("This widget could not be drawn.")
+                    .font(theme.body(size: 16))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.text)
+                Text("Its saved design no longer decodes. You can delete it below, or edit it to replace the design.")
+                    .font(theme.body(size: 15))
+                    .foregroundStyle(theme.textMuted)
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+    }
+
+    private var sizePicker: some View {
+        Picker("Widget size", selection: sizeBinding) {
+            ForEach(availableSizes, id: \.rawValue) { available in
+                Text(available.title).tag(available as WidgetSize?)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .accessibilityIdentifier("detail-size")
+        .accessibilityLabel("Widget size")
+        .frame(maxWidth: 340)
+        .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    private var sizeBinding: Binding<WidgetSize?> {
+        Binding(
+            get: { size },
+            set: { newValue in
+                withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
+                    selectedSize = newValue
+                }
+            }
+        )
+    }
+
+    // MARK: Actions
+
+    private var actions: some View {
+        VStack(spacing: 0) {
+            actionRow(
+                symbol: "pencil",
+                title: "Edit in chat",
+                identifier: "edit-widget"
+            ) { onEdit(size) }
+            divider
+            actionRow(
+                symbol: "iphone",
+                title: "Preview on Home Screen",
+                identifier: "open-preview"
+            ) { onPreview(size) }
+            divider
+            actionRow(
+                symbol: "plus.app",
+                title: "Add to Home Screen",
+                identifier: "add-to-home-screen"
+            ) { onGuide(size) }
+        }
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+    }
+
+    private func actionRow(
+        symbol: String, title: String, identifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(theme.body(size: 17))
+                    .foregroundStyle(theme.accent)
+                    .frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(theme.body(size: 17))
+                    .foregroundStyle(theme.text)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(theme.body(size: 13))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.textMuted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+    }
+
+    // MARK: Meta and delete
+
+    private var metaCard: some View {
+        VStack(spacing: 0) {
+            metaRow(title: "Created", value: createdText)
+            divider
+            metaRow(title: "Last edited", value: lastEditedText)
+        }
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+    }
+
+    private func metaRow(title: String, value: String) -> some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.text)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.textMuted)
+                .multilineTextAlignment(.trailing)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var deleteRow: some View {
+        Button { showDeleteConfirmation = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "trash")
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
+                Text("Delete widget")
+                    .font(theme.body(size: 17))
+                    .foregroundStyle(theme.danger)
+                Spacer(minLength: 8)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("delete-widget")
+        .accessibilityHint("Asks you to confirm before deleting")
+    }
+
+    private var divider: some View {
+        Divider()
+            .background(theme.rule)
+            .padding(.leading, 16)
+    }
+
+    // MARK: Dates
+
+    private var createdText: String {
+        guard let createdAt else { return "Unknown" }
+        return monthDay(createdAt)
+    }
+
+    private var lastEditedText: String {
+        let date = widget.updatedAt
+        if Calendar.current.isDateInToday(date) {
+            return "Today, \(time(date))"
+        }
+        if Calendar.current.isDateInYesterday(date) {
+            return "Yesterday, \(time(date))"
+        }
+        return "\(monthDay(date)), \(time(date))"
+    }
+
+    private func monthDay(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        let template = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
+            ? "MMMd"
+            : "MMMd yyyy"
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        return formatter.string(from: date)
+    }
+
+    private func time(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("jmm")
+        return formatter.string(from: date)
+    }
+
+    private func reloadDesign() {
+        design = try? JSONDecoder().decode(
+            WidgetDesign.self, from: Data(widget.designJSON.utf8)
+        )
+        if let selectedSize, !availableSizes.contains(selectedSize) {
+            self.selectedSize = nil
+        }
+    }
+}

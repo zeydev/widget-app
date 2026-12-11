@@ -22,6 +22,28 @@ private struct ShapeV2: SyncRecord {
 }
 
 final class LocalStoreTests: XCTestCase {
+  func testRelatedRecordsCommitAndTombstoneTogetherUnderCurrentOwner() throws {
+    let store = try LocalStore(path: nil)
+    let note = Note(id: "note", title: "private note")
+    let related = ShapeV1(id: "version", a: "private version")
+    try store.save(note, alongside: related)
+    try store.setOwner("other")
+    try store.save(Note(id: "note", title: "other note"), alongside: ShapeV1(id: "version", a: "other version"))
+    try store.setOwner(nil)
+    XCTAssertEqual(try store.fetchAll(Note.self).map(\.title), ["private note"])
+    XCTAssertEqual(try store.fetchAll(ShapeV1.self).map(\.a), ["private version"])
+    try store.delete(Note.self, id: note.id, alongside: ShapeV1.self, ids: [related.id])
+    XCTAssertTrue(try store.fetchAll(Note.self).isEmpty)
+    XCTAssertTrue(try store.fetchAll(ShapeV1.self).isEmpty)
+    let tombstones = try store.dirtyRows(kind: Note.kind, owner: LocalStore.localOwner)
+        + store.dirtyRows(kind: ShapeV1.kind, owner: LocalStore.localOwner)
+    XCTAssertEqual(tombstones.count, 2)
+    XCTAssertTrue(tombstones.allSatisfy { $0.deleted_at != nil && $0.payload == .object([:]) })
+    try store.setOwner("other")
+    XCTAssertEqual(try store.fetchAll(Note.self).map(\.title), ["other note"])
+    XCTAssertEqual(try store.fetchAll(ShapeV1.self).map(\.a), ["other version"])
+  }
+
   func testSignedOutRowsAreAdoptedOnceTheServerIsKnownEmpty() throws {
     let store = try LocalStore(path: nil)
     try store.save(Note(id: "a", title: "draft"))

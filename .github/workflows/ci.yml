@@ -173,6 +173,7 @@ jobs:
             -scheme App \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
             -destination-timeout 120 \
+            -parallel-testing-enabled NO \
             -derivedDataPath build \
             -resultBundlePath build/TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO \
@@ -194,6 +195,7 @@ jobs:
             -scheme App \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
             -destination-timeout 120 \
+            -parallel-testing-enabled NO \
             -derivedDataPath build \
             -resultBundlePath build/DarkResults.xcresult \
             -only-testing:SillUITests/SillScreenshotTests/testPreviewScreenshotDark \
@@ -217,6 +219,7 @@ jobs:
             -scheme App \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
             -destination-timeout 120 \
+            -parallel-testing-enabled NO \
             -derivedDataPath build \
             -resultBundlePath build/AccessibilityResults.xcresult \
             -only-testing:SillUITests/SillScreenshotTests/testPreviewScreenshotAccessibility \
@@ -253,23 +256,28 @@ jobs:
               (
                   Path("build/TestResults.xcresult"),
                   Path("build/Attachments"),
-                  [("widget-preview", True), ("generation-loading", False)],
+                  [(name, True) for name in [
+                      "library-empty", "size-picker", "chat-empty", "chat-built", "widget-preview",
+                      "saved-confirmation", "library-saved", "home-screen-guide", "widget-detail",
+                      "chat-edit", "delete-confirmation", "generation-error", "generation-loading",
+                  ]],
               ),
               (
                   Path("build/DarkResults.xcresult"),
                   Path("build/Attachments-dark"),
-                  [("widget-preview-dark", False)],
+                  [("widget-preview-dark", True)],
               ),
               (
                   Path("build/AccessibilityResults.xcresult"),
                   Path("build/Attachments-accessibility"),
-                  [("widget-preview-accessibility", False)],
+                  [("widget-preview-accessibility", True), ("chat-empty-accessibility", True)],
               ),
           ]
           missing = []
           for bundle, out_dir, wanted_list in jobs:
               if not bundle.exists():
                   print(f"Skipping {bundle}: not present")
+                  missing.extend(name for name, required in wanted_list if required)
                   continue
               out_dir.mkdir(parents=True, exist_ok=True)
               subprocess.run(
@@ -282,6 +290,7 @@ jobs:
               manifest = out_dir / "manifest.json"
               if not manifest.exists():
                   print(f"Warning: no manifest.json in {out_dir}", file=sys.stderr)
+                  missing.extend(name for name, required in wanted_list if required)
                   continue
               candidates = load_attachments(manifest)
               for wanted, required in wanted_list:
@@ -322,10 +331,7 @@ jobs:
             build/Attachments/manifest.json
             build/Attachments-dark/manifest.json
             build/Attachments-accessibility/manifest.json
-            build/Screenshots/widget-preview.png
-            build/Screenshots/widget-preview-dark.png
-            build/Screenshots/widget-preview-accessibility.png
-            build/Screenshots/generation-loading.png
+            build/Screenshots/*.png
             uitest.log
             uitest-dark.log
             uitest-accessibility.log

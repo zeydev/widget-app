@@ -26,6 +26,7 @@ final class SillUITests: XCTestCase {
             sillIsPresent(app, SillID.savedWidget),
             "A fresh test library should not contain a saved widget"
         )
+        sillAttachScreenshot("library-empty")
     }
 
     /// Tapping a size and continuing lands on the chat prompt field.
@@ -34,10 +35,12 @@ final class SillUITests: XCTestCase {
 
         sillTap(app, SillID.createWidget)
         sillTap(app, SillID.sizeLarge)
+        sillAttachScreenshot("size-picker")
         sillTap(app, SillID.continueSize)
 
         sillWaitFor(app, SillID.widgetPrompt)
         XCTAssertTrue(sillIsPresent(app, SillID.sendPrompt))
+        sillAttachScreenshot("chat-empty")
     }
 
     /// Sending a prompt generates a preview that can be opened.
@@ -45,7 +48,9 @@ final class SillUITests: XCTestCase {
         let app = sillLaunchApp()
 
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
-        sillSendPrompt(app, "a quiet evening countdown")
+        sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
+        sillWaitForPreviewReady(app)
+        sillAttachScreenshot("chat-built")
         sillOpenPreview(app)
 
         XCTAssertTrue(
@@ -65,9 +70,11 @@ final class SillUITests: XCTestCase {
 
         sillCreateAndSave(app)
         XCTAssertTrue(sillIsPresent(app, SillID.widgetSaved))
+        sillAttachScreenshot("saved-confirmation")
 
         sillDismissSavedIfPresent(app)
         sillWaitFor(app, SillID.savedWidget)
+        sillAttachScreenshot("library-saved")
     }
 
     /// After saving, the add-to-home-screen guide can be walked and
@@ -96,13 +103,18 @@ final class SillUITests: XCTestCase {
         sillWaitFor(relaunched, SillID.savedWidget)
 
         sillTap(relaunched, SillID.savedWidget)
+        sillWaitFor(relaunched, SillID.editWidget)
+        sillAttachScreenshot("widget-detail")
         sillTap(relaunched, SillID.editWidget)
+        sillWaitFor(relaunched, SillID.widgetPrompt)
+        XCTAssertTrue(relaunched.staticTexts["A sunrise forecast for Mount Tam, with the next few hours."].exists)
+        sillAttachScreenshot("chat-edit")
         sillSendPrompt(relaunched, "make it darker")
         sillOpenPreview(relaunched)
         sillSaveCurrentPreview(relaunched)
 
         sillDismissSavedIfPresent(relaunched)
-        sillWaitFor(relaunched, SillID.savedWidget)
+        sillWaitFor(relaunched, SillID.editWidget)
     }
 
     /// The widget menu deletes the widget after confirmation, and the
@@ -114,12 +126,10 @@ final class SillUITests: XCTestCase {
         sillDismissSavedIfPresent(app)
         sillWaitFor(app, SillID.savedWidget)
 
-        // The menu may sit on the row itself or on the detail screen.
-        if sillHittable(app, SillID.widgetMenu) == nil {
-            sillTap(app, SillID.savedWidget)
-        }
-        sillTap(app, SillID.widgetMenu)
+        sillTap(app, SillID.savedWidget)
         sillTap(app, SillID.deleteWidget)
+        sillWaitFor(app, SillID.confirmDeleteWidget)
+        sillAttachScreenshot("delete-confirmation")
         sillTap(app, SillID.confirmDeleteWidget)
 
         sillWaitGone(app, SillID.savedWidget)
@@ -135,6 +145,7 @@ final class SillUITests: XCTestCase {
         sillSendPrompt(app, "a quiet evening countdown")
 
         sillWaitFor(app, SillID.generationError, timeout: 30)
+        sillAttachScreenshot("generation-error")
         sillTap(app, SillID.retryGeneration)
 
         sillOpenPreview(app)

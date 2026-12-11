@@ -71,7 +71,7 @@ extension XCTestCase {
     // MARK: - Lookup and waits
 
     func sillElement(_ app: XCUIApplication, _ id: String) -> XCUIElement {
-        app.descendants(matching: .any)[id]
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
     func sillIsPresent(_ app: XCUIApplication, _ id: String) -> Bool {
@@ -226,9 +226,7 @@ extension XCTestCase {
 
     func sillOpenPreview(_ app: XCUIApplication) {
         sillWaitForPreviewReady(app)
-        if sillHittable(app, SillID.openPreview) != nil {
-            sillTap(app, SillID.openPreview)
-        }
+        sillTap(app, SillID.openPreview)
         sillWaitFor(app, SillID.widgetPreview)
     }
 
@@ -248,7 +246,7 @@ extension XCTestCase {
     func sillCreateAndSave(
         _ app: XCUIApplication,
         sizeID: String = SillID.sizeMedium,
-        prompt: String = "a quiet evening countdown"
+        prompt: String = "A sunrise forecast for Mount Tam, with the next few hours."
     ) {
         sillDriveToPrompt(app, sizeID: sizeID)
         sillSendPrompt(app, prompt)
@@ -269,6 +267,7 @@ extension XCTestCase {
             sillTap(app, SillID.addToHomeScreen)
         }
         sillWaitFor(app, SillID.finishGuide)
+        sillAttachScreenshot("home-screen-guide")
         sillTap(app, SillID.finishGuide)
     }
 

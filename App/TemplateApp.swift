@@ -2,41 +2,41 @@ import AccountKit
 import AppConfigKit
 import BillingKit
 import DataKit
+import DesignKit
 import SharedStore
 import SwiftUI
 import TelemetryKit
 
-/// The app shell for phase A4. It opens the local store, wires the widget
-/// library, and shows the debug screen. Track A builds no product screens, so
-/// onboarding, the paywall, Settings, What's New and the developer menu stay as
-/// source files but are not reachable until Track B wires them.
-///
-/// Online services are only built when their keys are present. A fresh install
-/// or a CI build with an empty `Config.xcconfig` must still launch.
 @main
+@MainActor
 struct TemplateApp: App {
     private let library: WidgetLibrary?
     private let setupProblem: String?
+    private let testOptions: SillUITestOptions
 
     @State private var account: AccountService?
     @State private var billing: BillingService?
 
     init() {
+        let testOptions = SillUITestOptions()
+        self.testOptions = testOptions
         let store: LocalStore?
         do {
-            store = try Self.openStore()
+            let opened = try Self.openStore(name: testOptions.enabled ? "sill-ui-tests.sqlite" : "app.sqlite")
+            if testOptions.enabled && !testOptions.keepLibrary {
+                try opened.deleteAll(owner: LocalStore.localOwner)
+            }
+            store = opened
             setupProblem = nil
         } catch {
             store = nil
             setupProblem = "The local store could not be opened: \(error.localizedDescription)"
         }
 
-        let appGroup = Bundle.main.appGroupID
+        let appGroup = testOptions.enabled ? nil : Bundle.main.appGroupID
         library = store.map { WidgetLibrary(store: $0, appGroup: appGroup) }
 
-        // A missing or placeholder config is normal before launch. Only build the
-        // services whose keys are real, so the debug screen never depends on them.
-        if let config = try? AppConfig.load() {
+        if !testOptions.enabled, let config = try? AppConfig.load() {
             _account = State(initialValue: AccountService(config: AccountConfig(
                 supabaseURL: config.supabaseURL,
                 anonKey: config.supabaseAnonKey,
@@ -54,19 +54,37 @@ struct TemplateApp: App {
     var body: some Scene {
         WindowGroup {
             if let library {
-                DebugScreen(library: library)
+                libraryRoot(library)
+                    .environment(\.theme, SillTheme())
+                    .tint(SillTheme().accent)
             } else {
-                Text(setupProblem ?? "The local store could not be opened.")
-                    .padding()
+                ContentUnavailableView(
+                    "Library unavailable",
+                    systemImage: "square.stack",
+                    description: Text(setupProblem ?? "The local store could not be opened.")
+                )
             }
         }
+    }
+
+    @ViewBuilder
+    private func libraryRoot(_ library: WidgetLibrary) -> some View {
+        #if DEBUG
+        if !testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-debug") {
+            DebugScreen(library: library)
+        } else {
+            SillRootScreen(library: library, testOptions: testOptions)
+        }
+        #else
+        SillRootScreen(library: library, testOptions: testOptions)
+        #endif
     }
 
     /// Opens the local database, moving a corrupt file aside once instead of
     /// crashing on every launch. If the move fails, the reopen retries the same
     /// file in place instead of discarding it.
-    private static func openStore() throws -> LocalStore {
-        let url = URL.applicationSupportDirectory.appending(path: "app.sqlite")
+    private static func openStore(name: String) throws -> LocalStore {
+        let url = URL.applicationSupportDirectory.appending(path: name)
         try? FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
         if let store = try? LocalStore(path: url.path) { return store }
         let aside = url.appendingPathExtension("corrupt")

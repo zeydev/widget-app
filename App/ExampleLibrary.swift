@@ -16,7 +16,11 @@ enum ExampleLibrary {
     /// Reads every decodable design in the bundled `Examples` folder. Undecodable
     /// files are skipped rather than crashing the debug screen.
     static func load(bundle: Bundle = .main) -> [ExampleWidget] {
-        let urls = examplesURLs(in: bundle)
+        let examplesAndSamples = examplesURLs(in: bundle)
+            + [bundle.url(forResource: "mount-tam", withExtension: "json")].compactMap { $0 }
+        let urls = examplesAndSamples.reduce(into: [URL]()) { urls, url in
+            if !urls.contains(url) { urls.append(url) }
+        }
         let examples: [ExampleWidget] = urls.compactMap { url in
             guard let data = try? Data(contentsOf: url),
                   let design = try? JSONDecoder().decode(WidgetDesign.self, from: data),

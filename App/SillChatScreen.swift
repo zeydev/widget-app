@@ -95,14 +95,12 @@ struct SillChatScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
-            chatContent
-                .navigationBarTitleDisplayMode(.inline)
-                .navigationBarBackButtonHidden(true)
-                .toolbar { toolbarItems }
-                .toolbarBackground(theme.background, for: .navigationBar)
-                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
-        }
+        chatContent
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
+            .toolbar { toolbarItems }
+            .toolbarBackground(theme.surface, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
     }
 
     // MARK: Toolbar
@@ -156,7 +154,7 @@ struct SillChatScreen: View {
                     transcript(proxyHeight: proxy.size.height)
                 }
                 .scrollIndicators(.hidden)
-                .background(theme.background.ignoresSafeArea())
+                .background(theme.surface.ignoresSafeArea())
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     composerArea
                 }
@@ -529,7 +527,7 @@ struct SillChatScreen: View {
                             .font(theme.body(size: 15))
                             .foregroundStyle(theme.text)
                             .padding(.horizontal, 14)
-                            .frame(height: 44)
+                            .frame(minHeight: 44)
                             .background(fillColor, in: Capsule())
                             .contentShape(Capsule())
                     }
@@ -578,7 +576,10 @@ struct SillChatScreen: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Stop generating")
         } else {
-            Button { session.send() } label: {
+            Button {
+                composerFocused = false
+                session.send()
+            } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(canSend ? theme.background : theme.textMuted)

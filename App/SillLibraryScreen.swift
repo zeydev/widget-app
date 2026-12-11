@@ -46,7 +46,8 @@ struct SillLibraryScreen: View {
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(theme.background)
+        .background(theme.background.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if widgets.isEmpty {
                 SillPrimaryButton(title: "Make a widget") { onCreate(nil) }
@@ -69,25 +70,22 @@ struct SillLibraryScreen: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Spacer()
+                SillRoundButton(symbol: "plus", label: "Create a widget") { onCreate(nil) }
+                    .accessibilityIdentifier(widgets.isEmpty ? "create-widget-top-empty" : "create-widget")
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text("Widgets")
-                    .font(theme.display(size: 34))
-                    .fontWeight(.semibold)
+                    .font(.largeTitle.bold())
                     .foregroundStyle(theme.text)
+                    .accessibilityAddTraits(.isHeader)
                 if !widgets.isEmpty {
                     Text("\(widgets.count) saved")
                         .font(theme.body(size: 15))
                         .foregroundStyle(theme.textMuted)
                 }
-            }
-            Spacer(minLength: 12)
-            if widgets.isEmpty {
-                SillRoundButton(symbol: "plus", label: "Create a widget") { onCreate(nil) }
-                    .accessibilityIdentifier("create-widget-top-empty")
-            } else {
-                SillRoundButton(symbol: "plus", label: "Create a widget") { onCreate(nil) }
-                    .accessibilityIdentifier("create-widget")
             }
         }
         .frame(minHeight: 44)
@@ -115,13 +113,13 @@ struct SillLibraryScreen: View {
     private var emptyContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             emptyHero
-                .padding(.top, 36)
+                .padding(.top, 70)
             Text("No widgets yet")
                 .font(theme.body(size: 17))
                 .fontWeight(.semibold)
                 .foregroundStyle(theme.text)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.top, 28)
+                .padding(.top, 22)
             Text("Describe one in a sentence. Sill builds it while you watch.")
                 .font(theme.body(size: 16))
                 .foregroundStyle(theme.textMuted)
@@ -130,7 +128,7 @@ struct SillLibraryScreen: View {
                 .padding(.top, 4)
                 .padding(.horizontal, 24)
 
-            Spacer(minLength: 48)
+            Spacer(minLength: 112)
 
             Text("Try one of these")
                 .font(theme.body(size: 15))
@@ -158,16 +156,16 @@ struct SillLibraryScreen: View {
         ZStack {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .strokeBorder(theme.textMuted.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
-                .frame(width: 150, height: 150)
-                .offset(x: -44)
+                .frame(width: 122, height: 106)
+                .offset(x: -38, y: 10)
             if let sampleDesign {
                 SillWidgetTile(design: sampleDesign, size: .small)
-                    .frame(width: 150)
-                    .offset(x: 46)
+                    .frame(width: 102)
+                    .offset(x: 49, y: -8)
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 170)
+        .frame(height: 128)
         .accessibilityHidden(true)
     }
 
@@ -290,7 +288,7 @@ struct SillLibraryScreen: View {
         guard sampleDesign == nil else { return }
         let examples = ExampleLibrary.load()
         sampleDesign =
-            examples.first(where: { $0.id == "weather" })?.design
+            examples.first(where: { $0.id == "mount-tam" })?.design
             ?? examples.first(where: { $0.design.layout(for: .small) != nil })?.design
     }
 
@@ -354,7 +352,6 @@ struct SillSizePicker: View {
 
                 SillPrimaryButton(title: "Continue") {
                     let chosen = selection
-                    dismiss()
                     onContinue(chosen)
                 }
                 .accessibilityIdentifier("continue-size")
@@ -826,7 +823,10 @@ private struct FlowLayout: Layout {
         var current: [CGSize] = []
         var currentWidth: CGFloat = 0
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            let ideal = subview.sizeThatFits(.unspecified)
+            let size = ideal.width > maxWidth
+                ? subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+                : ideal
             let needed = current.isEmpty ? size.width : currentWidth + spacing + size.width
             if needed <= maxWidth || current.isEmpty {
                 current.append(size)

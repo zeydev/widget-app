@@ -43,11 +43,12 @@ final class SillScreenshotTests: XCTestCase {
     private func capturePreview(named name: String) {
         let app = sillLaunchApp()
 
-        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
-        sillSendPrompt(app, "a quiet evening countdown")
+        sillDriveToPrompt(app, sizeID: name == "widget-preview-dark" ? "size-large" : SillID.sizeMedium)
+        if name == "widget-preview-accessibility" { sillAttachScreenshot("chat-empty-accessibility") }
+        sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillOpenPreview(app)
 
-        let preview = sillWaitFor(app, SillID.widgetPreview)
-        sillAttachScreenshot(name, element: preview)
+        sillWaitFor(app, SillID.widgetPreview)
+        sillAttachScreenshot(name)
     }
 }

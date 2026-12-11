@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "name": "December calendar",
+  "data": {
+    "weekdays": [
+      "SUN",
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT"
+    ],
+    "weeks": [
+      [
+        0,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      [
+        27,
+        28,
+        29,
+        30,
+        31,
+        0,
+        0
+      ]
+    ]
+  },
+  "palette": {
+    "ground": "#FAF7F2",
+    "ink": "#211D1A",
+    "muted": "#6E675F",
+    "accent": "#A84E2B",
+    "weekend": "#8A3A1D",
+    "onAccent": "#FFFFFF",
+    "line": "#E6DDD3"
+  },
+  "paletteDark": {
+    "ground": "#1B1714",
+    "ink": "#F5EFE8",
+    "muted": "#B8AEA2",
+    "accent": "#A84E2B",
+    "weekend": "#CD7A52",
+    "onAccent": "#FFFFFF",
+    "line": "#3A332E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMMM\") }} {{ date.year }}",
+              "font": {
+                "size": 22,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(date.weekdayName) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.weekdays",
+              "child": {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold"
+                },
+                "color": "muted",
+                "tracking": 0.06,
+                "align": "center",
+                "uppercase": true,
+                "frame": {
+                  "width": 46,
+                  "alignment": "center"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.weeks",
+              "child": {
+                "type": "hstack",
+                "spacing": 0,
+                "alignment": "center",
+                "frame": {
+                  "maxWidth": "infinity"
+                },
+                "children": [
+                  {
+                    "type": "foreach",
+                    "items": "item",
+                    "child": {
+                      "type": "zstack",
+                      "alignment": "center",
+                      "frame": {
+                        "width": 46,
+                        "height": 44
+                      },
+                      "children": [
+                        {
+                          "type": "shape",
+                          "shape": "circle",
+                          "fill": "accent",
+                          "frame": {
+                            "width": 34,
+                            "height": 34
+                          },
+                          "if": "item == date.day"
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item }}",
+                          "font": {
+                            "size": 15,
+                            "weight": "semibold"
+                          },
+                          "color": "onAccent",
+                          "align": "center",
+                          "monospacedDigits": true,
+                          "frame": {
+                            "width": 34,
+                            "height": 34,
+                            "alignment": "center"
+                          },
+                          "if": "item == date.day"
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item }}",
+                          "font": {
+                            "size": 15,
+                            "weight": "regular"
+                          },
+                          "color": "ink",
+                          "align": "center",
+                          "monospacedDigits": true,
+                          "frame": {
+                            "width": 46,
+                            "alignment": "center"
+                          },
+                          "if": "item != 0 && item != date.day && index > 0 && index < 6"
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item }}",
+                          "font": {
+                            "size": 15,
+                            "weight": "regular"
+                          },
+                          "color": "weekend",
+                          "align": "center",
+                          "monospacedDigits": true,
+                          "frame": {
+                            "width": 46,
+                            "alignment": "center"
+                          },
+                          "if": "item != 0 && item != date.day && (index == 0 || index == 6)"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}, {{ date.monthName }} {{ date.day }}, {{ date.year }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "monospacedDigits": true
+        }
+      ]
+    }
+  }
+}

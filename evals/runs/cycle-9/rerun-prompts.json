@@ -1,0 +1,11 @@
+[
+  {
+    "id": "c9-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled rust circle, weekends in a darker rust tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe."
+  }
+]

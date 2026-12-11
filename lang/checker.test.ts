@@ -352,6 +352,68 @@ test("overflow lint stays quiet when minimumScaleFactor can shrink text enough",
   assert.ok(!result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
 });
 
+test("nested foreach over array-of-arrays resolves the inner item as an array", () => {
+  const d = validDesign();
+  d.data.weeks = [[0, 1, 2], [3, 4, 5]];
+  d.layouts.small.children = [
+    {
+      type: "foreach",
+      items: "data.weeks",
+      child: {
+        type: "hstack",
+        spacing: 4,
+        children: [
+          {
+            type: "foreach",
+            items: "item",
+            child: {
+              type: "text",
+              value: "{{ item }}",
+              font: { size: 14, weight: "regular" },
+              color: "ink",
+              lineLimit: 1,
+            },
+          },
+        ],
+      },
+    },
+  ];
+  const result = check(d);
+  assert.ok(!result.errors.some((e) => e.code === "foreach-non-array"), formatIssues(result));
+  assert.equal(result.ok, true, formatIssues(result));
+});
+
+test("nested foreach over week objects still resolves item.days", () => {
+  const d = validDesign();
+  d.data.weeks = [{ days: [0, 1, 2] }, { days: [3, 4, 5] }];
+  d.layouts.small.children = [
+    {
+      type: "foreach",
+      items: "data.weeks",
+      child: {
+        type: "hstack",
+        spacing: 4,
+        children: [
+          {
+            type: "foreach",
+            items: "item.days",
+            child: {
+              type: "text",
+              value: "{{ item }}",
+              font: { size: 14, weight: "regular" },
+              color: "ink",
+              lineLimit: 1,
+            },
+          },
+        ],
+      },
+    },
+  ];
+  const result = check(d);
+  assert.ok(!result.errors.some((e) => e.code === "foreach-non-array"), formatIssues(result));
+  assert.equal(result.ok, true, formatIssues(result));
+});
+
 test("overflow lint stays quiet for short text", () => {
   const result = check(validDesign());
   assert.ok(!result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));

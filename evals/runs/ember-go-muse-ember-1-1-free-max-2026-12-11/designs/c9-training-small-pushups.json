@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "name": "Push-ups today",
+  "data": {
+    "reps": 40
+  },
+  "palette": {
+    "ground": "#FAF6EE",
+    "ink": "#161310",
+    "muted": "#655F56",
+    "accent": "#A63F1F"
+  },
+  "paletteDark": {
+    "ground": "#141110",
+    "ink": "#F7F2E9",
+    "muted": "#B0A69C",
+    "accent": "#E58E68"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 24
+        },
+        {
+          "type": "text",
+          "value": "{{ data.reps }}",
+          "font": {
+            "size": 64,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "push-ups done today",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

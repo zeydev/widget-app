@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "Meditation done today",
+  "data": {
+    "minutes": 15
+  },
+  "palette": {
+    "ground": "#EFE9E0",
+    "ink": "#1E2420",
+    "muted": "#5C665E",
+    "accent": "#2F6B4F"
+  },
+  "paletteDark": {
+    "ground": "#101613",
+    "ink": "#EDF2EE",
+    "muted": "#A9B5AD",
+    "accent": "#9AC7A6"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 16
+            },
+            {
+              "type": "text",
+              "value": "MEDITATION",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.minutes }}",
+          "font": {
+            "size": 60,
+            "weight": "light",
+            "design": "serif"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "minutes done today",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "name": "Swim today",
+  "data": {
+    "done": 14,
+    "goal": 20
+  },
+  "palette": {
+    "ground": "#EAF4F6",
+    "ink": "#0A2A33",
+    "accent": "#095E6B",
+    "muted": "#46626C",
+    "track": "#C3DCE2"
+  },
+  "paletteDark": {
+    "ground": "#0B1D22",
+    "ink": "#F2F9FA",
+    "accent": "#6FC7D4",
+    "muted": "#A9C0C6",
+    "track": "#24444C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 12,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Swim today",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.7",
+              "lineWidth": 10,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 84,
+                "height": 84
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.done }}",
+              "font": {
+                "size": 42,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "of {{ data.goal }} lengths done",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

@@ -739,27 +739,27 @@ class Checker {
     }
   }
 
-  itemFieldsFor(itemsSrc: string, scope: Scope): { fields: string[] | null; nonArray: boolean; count: number } {
+  itemFieldsFor(itemsSrc: string, scope: Scope): { fields: string[] | null; nonArray: boolean; count: number; sampleItem: unknown } {
     let value: unknown = null;
     try {
       const before = this.sampleCtx;
       const ctx = scope.inForeach
-        ? { ...before, item: { ...(before["data"] as object) }, index: 0 }
+        ? { ...before, item: scope.itemValue, index: 0 }
         : before;
       value = evaluate(itemsSrc.trim(), ctx);
     } catch {
-      return { fields: null, nonArray: false, count: 0 };
+      return { fields: null, nonArray: false, count: 0, sampleItem: undefined };
     }
-    if (value === null || value === undefined) return { fields: null, nonArray: false, count: 0 };
-    if (!Array.isArray(value)) return { fields: null, nonArray: true, count: 0 };
-    if (value.length === 0) return { fields: null, nonArray: false, count: 0 };
+    if (value === null || value === undefined) return { fields: null, nonArray: false, count: 0, sampleItem: undefined };
+    if (!Array.isArray(value)) return { fields: null, nonArray: true, count: 0, sampleItem: undefined };
+    if (value.length === 0) return { fields: null, nonArray: false, count: 0, sampleItem: undefined };
     const keys = new Set<string>();
     let allObjects = true;
     for (const item of value as unknown[]) {
       if (isObj(item)) for (const k of Object.keys(item)) keys.add(k);
       else allObjects = false;
     }
-    return { fields: allObjects ? [...keys].sort() : [], nonArray: false, count: (value as unknown[]).length };
+    return { fields: allObjects ? [...keys].sort() : [], nonArray: false, count: (value as unknown[]).length, sampleItem: (value as unknown[])[0] };
   }
 
   walkExpressions(node: unknown, path: string, scope: Scope): void {
@@ -797,7 +797,7 @@ class Checker {
       if (info.count > MAX_LIST_ITEMS) {
         this.error(`${path}.items`, "limit-list-items", `foreach would render ${info.count} items. The limit is ${MAX_LIST_ITEMS}.`);
       }
-      childScope = { ...scope, inForeach: true, itemFields: info.fields };
+      childScope = { ...scope, inForeach: true, itemFields: info.fields, itemValue: info.sampleItem };
       if (node["child"] !== undefined) this.walkExpressions(node["child"], `${path}.child`, childScope);
     }
     if (Array.isArray(node["children"])) {

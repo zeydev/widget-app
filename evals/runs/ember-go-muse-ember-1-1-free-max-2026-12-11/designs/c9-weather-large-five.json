@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "name": "Vienna next five days",
+  "data": {
+    "place": "Vienna",
+    "note": "today through Tuesday",
+    "days": [
+      {
+        "day": "Today",
+        "date": "Dec 11",
+        "temp": 3,
+        "word": "Snow showers",
+        "kind": "snow",
+        "today": true
+      },
+      {
+        "day": "Sat",
+        "date": "Dec 12",
+        "temp": 4,
+        "word": "Pale sun",
+        "kind": "sun",
+        "today": false
+      },
+      {
+        "day": "Sun",
+        "date": "Dec 13",
+        "temp": 2,
+        "word": "Light snow",
+        "kind": "snow",
+        "today": false
+      },
+      {
+        "day": "Mon",
+        "date": "Dec 14",
+        "temp": 5,
+        "word": "Bright sun",
+        "kind": "sun",
+        "today": false
+      },
+      {
+        "day": "Tue",
+        "date": "Dec 15",
+        "temp": 1,
+        "word": "Snow",
+        "kind": "snow",
+        "today": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EEF2F5",
+    "ink": "#16202A",
+    "muted": "#4B5A6A",
+    "accent": "#9A3412",
+    "line": "#D3DCE3"
+  },
+  "paletteDark": {
+    "ground": "#0F151C",
+    "ink": "#F2F6F9",
+    "muted": "#A7B5C2",
+    "accent": "#FBBF24",
+    "line": "#283644"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 28,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "accent",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 50,
+                  "alignment": "leading"
+                },
+                "if": "item.today"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 50,
+                  "alignment": "leading"
+                },
+                "if": "!item.today"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.date }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 54,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 22,
+                  "weight": "medium",
+                  "design": "default"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "minimumScaleFactor": 0.7,
+                "frame": {
+                  "width": 44,
+                  "alignment": "trailing"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.snow.fill",
+                "color": "muted",
+                "fontSize": 18,
+                "if": "item.kind == \"snow\""
+              },
+              {
+                "type": "symbol",
+                "name": "sun.max.fill",
+                "color": "accent",
+                "fontSize": 18,
+                "if": "item.kind == \"sun\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.word }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 100,
+                  "alignment": "leading"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "{{ len(data.days) }} days · {{ data.note }}",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

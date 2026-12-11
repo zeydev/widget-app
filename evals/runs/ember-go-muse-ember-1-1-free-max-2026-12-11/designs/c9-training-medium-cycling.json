@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "name": "Cycling week",
+  "data": {
+    "title": "Cycling week",
+    "days": [
+      {
+        "day": "Tue",
+        "name": "Hill repeats",
+        "ride": true
+      },
+      {
+        "day": "Wed/Thu",
+        "name": "Rest",
+        "ride": false
+      },
+      {
+        "day": "Fri",
+        "name": "Easy spin",
+        "ride": true
+      },
+      {
+        "day": "Sat",
+        "name": "Rest",
+        "ride": false
+      },
+      {
+        "day": "Sun",
+        "name": "Long ride",
+        "ride": true
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F7F3EC",
+    "ink": "#18211A",
+    "muted": "#596158",
+    "accent": "#A64B1F",
+    "line": "#DDD5C6"
+  },
+  "paletteDark": {
+    "ground": "#111711",
+    "ink": "#F3F1E7",
+    "muted": "#A9B4A8",
+    "accent": "#EE9A5F",
+    "line": "#2D3A2E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 16,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 110
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.title) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.days, \"ride\") }}",
+              "font": {
+                "size": 58,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "rides this week",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Rest days between",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 186
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.days",
+              "child": {
+                "type": "hstack",
+                "spacing": 4,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 52
+                    },
+                    "if": "item.ride"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 52
+                    },
+                    "if": "!item.ride"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular",
+                      "design": "default"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "if": "item.ride"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular",
+                      "design": "default"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "if": "!item.ride"
+                  },
+                  {
+                    "type": "text",
+                    "value": "Today",
+                    "font": {
+                      "size": 9,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "accent",
+                    "tracking": 0,
+                    "uppercase": true,
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 36
+                    },
+                    "if": "date.weekday == 6"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

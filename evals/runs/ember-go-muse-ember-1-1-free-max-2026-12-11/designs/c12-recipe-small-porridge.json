@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "name": "Overnight oats",
+  "data": {
+    "title": "Overnight oats",
+    "time": "5 minutes",
+    "serves": "Serves one"
+  },
+  "palette": {
+    "ground": "#FAF3E8",
+    "ink": "#201A15",
+    "muted": "#63584C",
+    "accent": "#8A4B08"
+  },
+  "paletteDark": {
+    "ground": "#1D1915",
+    "ink": "#F5EDE2",
+    "muted": "#B8A999",
+    "accent": "#E3A94E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 36,
+            "height": 4
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ data.title }}",
+          "font": {
+            "size": 23,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ data.time }}",
+          "font": {
+            "size": 14,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.serves }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

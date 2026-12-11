@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "name": "Morning jog",
+  "data": {
+    "distanceKm": 5
+  },
+  "palette": {
+    "ground": "#EEF3E6",
+    "ink": "#142018",
+    "accent": "#2E6B3E",
+    "muted": "#4F5D4E"
+  },
+  "paletteDark": {
+    "ground": "#0F1A12",
+    "ink": "#F2F5EC",
+    "accent": "#9CCB86",
+    "muted": "#A9B8A1"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 16
+            },
+            {
+              "type": "text",
+              "value": "Morning jog",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.distanceKm }}",
+          "font": {
+            "size": 68,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "kilometres today",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

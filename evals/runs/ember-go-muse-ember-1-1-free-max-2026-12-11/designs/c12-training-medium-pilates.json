@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "name": "Pilates week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Monday",
+        "name": "Reformer class",
+        "rest": ""
+      },
+      {
+        "day": "Wednesday",
+        "name": "Mat essentials",
+        "rest": "Rest Tue"
+      },
+      {
+        "day": "Saturday",
+        "name": "Stretch and release",
+        "rest": "Rest Thu-Fri"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F4F0E9",
+    "ink": "#1D2A24",
+    "muted": "#4F5F57",
+    "accent": "#8A3E25",
+    "line": "#DAD3C6"
+  },
+  "paletteDark": {
+    "ground": "#14201B",
+    "ink": "#F2EFE7",
+    "muted": "#A9B8AF",
+    "accent": "#E39A76",
+    "line": "#3A5045"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Pilates week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "hstack",
+                "spacing": 9,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 70,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 142,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.rest }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ len(data.sessions) }} sessions",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Rest days between sessions",
+              "font": {
+                "size": 9,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

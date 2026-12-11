@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "name": "Morning ember",
+  "data": {
+    "line": "an ember keeps the room honest."
+  },
+  "palette": {
+    "ground": "#F7F0E6",
+    "ink": "#211713",
+    "accent": "#C25E3A",
+    "muted": "#77685C"
+  },
+  "paletteDark": {
+    "ground": "#17100D",
+    "ink": "#F7EEE2",
+    "accent": "#EE8A5F",
+    "muted": "#B3A294"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 2
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        }
+      ]
+    }
+  }
+}

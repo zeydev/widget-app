@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "name": "Finishing this month",
+  "data": {
+    "books": [
+      {
+        "title": "The Silent Patient",
+        "author": "Alex Michaelides"
+      },
+      {
+        "title": "Educated",
+        "author": "Tara Westover"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FAF5EC",
+    "ink": "#1C1917",
+    "muted": "#5F564D",
+    "accent": "#8C3A1F"
+  },
+  "paletteDark": {
+    "ground": "#1A1512",
+    "ink": "#F3EDE3",
+    "muted": "#B9AFA1",
+    "accent": "#E19A6B"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 24,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "width": 96
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ len(data.books) }}",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "books left",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink"
+            },
+            {
+              "type": "text",
+              "value": "{{ date.monthName }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 198
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.books",
+              "child": {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "medium",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "by {{ item.author }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

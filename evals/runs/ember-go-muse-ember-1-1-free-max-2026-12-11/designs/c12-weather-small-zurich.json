@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "name": "Zurich now",
+  "data": {
+    "place": "Zurich",
+    "temp": 3
+  },
+  "palette": {
+    "ground": "#E8ECEE",
+    "ink": "#14181B",
+    "muted": "#525E66",
+    "accent": "#5B7183"
+  },
+  "paletteDark": {
+    "ground": "#111619",
+    "ink": "#F2F4F5",
+    "muted": "#A7B2B8",
+    "accent": "#8AA0B0"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 14,
+        "leading": 16,
+        "bottom": 14,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ data.place }} now",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 60,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 3,
+              "opacity": 0.85,
+              "frame": {
+                "width": 96,
+                "height": 5
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 3,
+              "opacity": 0.5,
+              "offset": {
+                "x": 24,
+                "y": 0
+              },
+              "frame": {
+                "width": 64,
+                "height": 5
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 3,
+              "opacity": 0.28,
+              "offset": {
+                "x": 10,
+                "y": 0
+              },
+              "frame": {
+                "width": 112,
+                "height": 5
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

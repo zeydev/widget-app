@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c12-cal-small-date",
+    "prompt": "today's date in large serif with the year under it, warm amber paper, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with year from bindings, complete and minimal."
+  },
+  {
+    "id": "c12-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled crimson circle, weekends in a darker crimson tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid in week rows with aligned weekday header, today by condition inside its cell, weekend tone contrast-safe."
+  },
+  {
+    "id": "c12-countdown-medium-recital",
+    "prompt": "countdown to the winter piano recital on February 21, 2027, days big on the left with the full event named, the date and a small key dot on the right, burgundy and gold",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, and date all rendered across the full width."
+  },
+  {
+    "id": "c12-countdown-small-agm",
+    "prompt": "days until the allotment association AGM on March 9, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown texts with full qualifier, never a bare number."
+  },
+  {
+    "id": "c12-habits-medium-balcony",
+    "prompt": "balcony reset: pots repotted, railing wiped, cushions aired, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width, all unchecked."
+  },
+  {
+    "id": "c12-habits-small-jog",
+    "prompt": "morning jog done today, 5 kilometres, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with distance readable at small."
+  },
+  {
+    "id": "c12-budget-small-tools",
+    "prompt": "tool fund saved 260 of 700 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "260 of 700 visible with a proportional bar."
+  },
+  {
+    "id": "c12-budget-all-cafe",
+    "prompt": "cafe costs last month: beans 420, milk 260, cups 150, rent share 1150, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts and a four-digit total in every size, composed differently per size."
+  },
+  {
+    "id": "c12-recipe-large-dahl",
+    "prompt": "red lentil dahl tonight: red lentils, coconut milk, turmeric, spinach, 25 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with a four-row list and a complete footer."
+  },
+  {
+    "id": "c12-recipe-small-porridge",
+    "prompt": "one recipe card: overnight oats, 5 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small."
+  },
+  {
+    "id": "c12-training-medium-pilates",
+    "prompt": "pilates week: Monday reformer class, Wednesday mat essentials, Saturday stretch and release, rest days between, each session named in text, no invented levels",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width, rests clear."
+  },
+  {
+    "id": "c12-training-small-cycling",
+    "prompt": "stationary bike done today, 12 kilometres, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with distance readable at small."
+  },
+  {
+    "id": "c12-travel-large-canal",
+    "prompt": "two days by the canal: day one the towpath to the watermill, day two the lock flight at midday, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and a complete footer."
+  },
+  {
+    "id": "c12-travel-medium-canalkit",
+    "prompt": "canal walk kit: dried mango, water bottle, notebook, binoculars, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width inside the 170pt height."
+  },
+  {
+    "id": "c12-reading-small-ember",
+    "prompt": "one line every morning: an ember keeps the room honest. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered, no lost words."
+  },
+  {
+    "id": "c12-reading-medium-finish8",
+    "prompt": "finishing this month: two books left, The Silent Patient by Alex Michaelides and Educated by Tara Westover, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium."
+  },
+  {
+    "id": "c12-weather-small-zurich",
+    "prompt": "Zurich right now, temperature only, fog cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Zurich named, decoration clear."
+  },
+  {
+    "id": "c12-weather-large-five",
+    "prompt": "Zurich the next five days: today and the four days after, temperature and sun or fog words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions, footer inside, no claim contradicting the rows."
+  },
+  {
+    "id": "c12-progress-small-bees",
+    "prompt": "hive inspection today, 2 of 3 hives checked, words and a ring two thirds full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "2 of 3 hives with a ring two thirds full at small."
+  },
+  {
+    "id": "c12-progress-all-week",
+    "prompt": "this week so far: 4 of 6 choir rehearsals sung and 18 of 24 piano scales practised, ticks for rehearsals and a ring for scales, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and distinct marks per measure."
+  },
+  {
+    "id": "c12-edit-cal-warmer",
+    "prompt": "make it warmer: plum weekend tone kept readable, today stays filled in crimson",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c12-cal-large-month",
+    "intent": "Warmer plum weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c12-edit-countdown-key",
+    "prompt": "add the words recital day under the count and keep the key dot on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c12-countdown-medium-recital",
+    "intent": "Recital day words added under the count, layout, full event name, and date kept."
+  }
+]

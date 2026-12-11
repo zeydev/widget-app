@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "name": "Allotment association AGM countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-03-09T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#F4F0E6",
+    "ink": "#1E2A18",
+    "muted": "#59624E",
+    "accent": "#38602A"
+  },
+  "paletteDark": {
+    "ground": "#10150E",
+    "ink": "#EFF3E6",
+    "muted": "#ACB59E",
+    "accent": "#A8D18D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "allotment association AGM",
+          "font": {
+            "size": 13,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 52,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "bottom": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.targetLabel }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

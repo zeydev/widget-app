@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "name": "Tool fund",
+  "data": {
+    "saved": 260,
+    "goal": 700
+  },
+  "palette": {
+    "ground": "#FAF6EF",
+    "ink": "#191512",
+    "muted": "#5E574E",
+    "accent": "#9A4A0F",
+    "track": "#D9CDB8"
+  },
+  "paletteDark": {
+    "ground": "#16130F",
+    "ink": "#F7F1E6",
+    "muted": "#B0A69A",
+    "accent": "#F0A35E",
+    "track": "#3D372E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Tool fund",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "${{ data.saved }}",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "of {{ data.goal }} dollars",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "width": 138,
+            "height": 12
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "track",
+              "radius": 6,
+              "frame": {
+                "width": 138,
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 6,
+              "frame": {
+                "width": 51,
+                "height": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.goal - data.saved }} dollars to go",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

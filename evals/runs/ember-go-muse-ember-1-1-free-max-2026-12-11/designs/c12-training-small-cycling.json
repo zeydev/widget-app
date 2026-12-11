@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "name": "Stationary bike done",
+  "palette": {
+    "ground": "#F6F1E9",
+    "ink": "#1C241E",
+    "muted": "#5A665E",
+    "accent": "#256B3E"
+  },
+  "paletteDark": {
+    "ground": "#101812",
+    "ink": "#F2F5EE",
+    "muted": "#A9B8AC",
+    "accent": "#7FBE8E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 18
+            },
+            {
+              "type": "text",
+              "value": "Done today",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "text",
+              "value": "12",
+              "font": {
+                "size": 56,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "km",
+              "font": {
+                "size": 18,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "padding": {
+                "top": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Stationary bike",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "name": "Zurich five days",
+  "data": {
+    "todayTemp": 2,
+    "todayWord": "Fog",
+    "days": [
+      {
+        "label": "Sat 12",
+        "temp": 3,
+        "word": "Fog"
+      },
+      {
+        "label": "Sun 13",
+        "temp": 5,
+        "word": "Sun"
+      },
+      {
+        "label": "Mon 14",
+        "temp": 6,
+        "word": "Sun"
+      },
+      {
+        "label": "Tue 15",
+        "temp": 4,
+        "word": "Fog"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F7F2E9",
+    "ink": "#17202B",
+    "muted": "#4F5A66",
+    "accent": "#8F4210",
+    "line": "#DCD2BE"
+  },
+  "paletteDark": {
+    "ground": "#10141B",
+    "ink": "#F4F1EA",
+    "muted": "#ADB7C2",
+    "accent": "#E9A86B",
+    "line": "#2A3542"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "ZURICH",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "11 to 15 Dec",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.todayTemp }}°",
+              "font": {
+                "size": 64,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Today",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "cloud.fill",
+                      "color": "muted",
+                      "fontSize": 22
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ data.todayWord }}",
+                      "font": {
+                        "size": 30,
+                        "weight": "medium"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "{{ date.weekdayName }}, {{ dateFormat(date.now, \"MMM d\") }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 9
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 15,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 78,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "sun.max.fill",
+                "color": "accent",
+                "fontSize": 18,
+                "if": "item.word == \"Sun\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.fill",
+                "color": "muted",
+                "fontSize": 18,
+                "if": "item.word == \"Fog\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.word }}",
+                "font": {
+                  "size": 15,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 54,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 18,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "align": "trailing",
+                "frame": {
+                  "width": 54,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "2° to 6° over five days",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

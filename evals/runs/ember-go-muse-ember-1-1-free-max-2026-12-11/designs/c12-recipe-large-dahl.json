@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "name": "Red lentil dahl tonight",
+  "data": {
+    "ingredients": [
+      "Red lentils",
+      "Coconut milk",
+      "Turmeric",
+      "Spinach"
+    ],
+    "minutes": 25,
+    "servings": "four"
+  },
+  "palette": {
+    "ground": "#FFF8EE",
+    "ink": "#211712",
+    "muted": "#6E5E4E",
+    "accent": "#95400B",
+    "line": "#E9DAC2"
+  },
+  "paletteDark": {
+    "ground": "#1A130E",
+    "ink": "#FFF4E6",
+    "muted": "#CBB59D",
+    "accent": "#E8A15C",
+    "line": "#3D2E21"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Red lentil dahl",
+          "font": {
+            "size": 32,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 2,
+          "fill": "accent",
+          "frame": {
+            "width": 36,
+            "height": 3
+          }
+        },
+        {
+          "type": "text",
+          "value": "Ingredients",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "padding": {
+            "top": 10
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "vstack",
+            "spacing": 0,
+            "alignment": "leading",
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 7
+                },
+                "frame": {
+                  "maxWidth": "infinity",
+                  "alignment": "leading"
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 17,
+                      "weight": "medium"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "timer",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "{{ data.minutes }} minutes",
+              "font": {
+                "size": 13,
+                "weight": "medium"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Serves {{ data.servings }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

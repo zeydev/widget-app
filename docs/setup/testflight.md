@@ -44,7 +44,7 @@ Replace `AuthKey_X.p8` with the real file name. Copy the one long line it prints
 Automatic signing can create a bundle ID and a provisioning profile. It cannot create the app record in App Store Connect, and the upload fails without one. The preflight step in the workflow checks for the record and stops with the same instructions below if it is missing.
 
 1. Open https://appstoreconnect.apple.com/apps and choose + then New App.
-2. Platform: iOS. Name: Sill. Primary language: English.
+2. Platform: iOS. Name: Sill - AI Widget Studio. The plain name Sill is already taken in App Store Connect. Primary language: English (U.S.).
 3. Bundle ID: `com.zeydev.sill`. SKU: `com.zeydev.sill`.
 4. Save. You do not need screenshots, pricing, or review details yet. TestFlight only needs the record to exist.
 

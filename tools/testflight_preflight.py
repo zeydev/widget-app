@@ -140,7 +140,7 @@ def manual_app_record_step():
         "No App Store Connect app record exists for "
         f"{BUNDLE_ID}. The API cannot create an app record, so create it once by hand:\n"
         "1. Open https://appstoreconnect.apple.com/apps and choose + then New App.\n"
-        "2. Platform: iOS. Name: Sill. Primary language: English.\n"
+        "2. Platform: iOS. Name: Sill - AI Widget Studio (plain Sill is taken). Primary language: English (U.S.).\n"
         f"3. Bundle ID: {BUNDLE_ID}. SKU: {BUNDLE_ID}.\n"
         "4. Save, then run the TestFlight workflow again."
     )

@@ -13,10 +13,18 @@ permissions:
 jobs:
   testflight:
     name: Upload to TestFlight
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+
+      # Uploads now require an iOS 26 SDK build. The default Xcode on the
+      # macos-15 image ships the iOS 18.5 SDK, which validation rejects.
+      - name: Select Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Check required secrets
         env:

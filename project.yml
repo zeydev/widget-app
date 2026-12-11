@@ -48,6 +48,18 @@ targets:
       properties:
         CFBundleDisplayName: Sill
         ITSAppUsesNonExemptEncryption: false
+        # App Store Connect validation requires orientations for iPad
+        # multitasking. The upload rejects a bundle with none specified.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UILaunchScreen:
           UIColorName: LaunchBackground
         SUPABASE_URL: $(SUPABASE_URL)

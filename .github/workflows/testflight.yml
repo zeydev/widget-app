@@ -119,6 +119,16 @@ jobs:
             -skipPackagePluginValidation -skipMacroValidation \
             2>&1 | tee archive.log
 
+      - name: Print bundle versions
+        if: always()
+        run: |
+          find "$RUNNER_TEMP/Sill.xcarchive" -name Info.plist -print0 | while IFS= read -r -d '' plist; do
+            bid=$(plutil -extract CFBundleIdentifier raw "$plist" 2>/dev/null || echo "?")
+            ver=$(plutil -extract CFBundleVersion raw "$plist" 2>/dev/null || echo "?")
+            echo "$bid $ver"
+          done
+          grep -A1 CFBundleVersion App/Info.generated.plist Widget/Info.generated.plist || true
+
       - name: Save SwiftPM and DerivedData cache
         if: success() && github.ref == 'refs/heads/main' && steps.tf-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6

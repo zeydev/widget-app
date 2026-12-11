@@ -475,7 +475,12 @@ private struct HomeIconImage: View {
         .clipShape(RoundedRectangle(cornerRadius: width * 0.225, style: .continuous))
         .rotationEffect(.degrees(jiggleAngle))
         .onAppear {
-            guard !reduceMotion else { return }
+            // UI tests wait for the app to go idle before tapping, and a
+            // repeat-forever animation never idles. The uneven static pose
+            // still shows in captures; only the motion is gated.
+            guard !reduceMotion,
+                  !ProcessInfo.processInfo.arguments.contains("-sill-ui-testing")
+            else { return }
             withAnimation(
                 .easeInOut(duration: 0.17)
                     .repeatForever(autoreverses: true)

@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "name": "Saturday declutter",
+  "data": {
+    "tasks": [
+      {
+        "name": "Donation box out",
+        "place": "Hallway",
+        "done": false
+      },
+      {
+        "name": "Paper tray cleared",
+        "place": "Desk",
+        "done": false
+      },
+      {
+        "name": "One drawer sorted",
+        "place": "Kitchen",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F4EFE6",
+    "ink": "#1B1D19",
+    "muted": "#5B6058",
+    "accent": "#8A4A24",
+    "line": "#D8CFBB"
+  },
+  "paletteDark": {
+    "ground": "#161712",
+    "ink": "#EFEBDD",
+    "muted": "#ABAFA3",
+    "accent": "#E3B07F",
+    "line": "#34362C"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Saturday",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Declutter",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 9,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.tasks",
+              "child": {
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "center",
+                "frame": {
+                  "maxWidth": "infinity"
+                },
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 18,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 18,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 16,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.place }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ count(data.tasks, \"done\") == 0 ? \"None done yet\" : \"In progress\" }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.tasks, \"done\") }} of {{ len(data.tasks) }} done",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

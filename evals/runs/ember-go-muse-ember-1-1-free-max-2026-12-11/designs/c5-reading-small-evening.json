@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "name": "Evening line",
+  "data": {
+    "line": "the house settles, soft and slow."
+  },
+  "palette": {
+    "ground": "#F6EFE3",
+    "ink": "#2E2118",
+    "muted": "#6E5D4D",
+    "accent": "#7A3E21"
+  },
+  "paletteDark": {
+    "ground": "#191310",
+    "ink": "#F5EAD9",
+    "muted": "#BFAE9D",
+    "accent": "#E3B08A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 5
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 18,
+            "height": 2
+          }
+        },
+        {
+          "type": "text",
+          "value": "Evening",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "align": "center",
+          "tracking": 0.13,
+          "uppercase": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "name": "Rainy market kit",
+  "palette": {
+    "ground": "#E3EDF4",
+    "ink": "#122635",
+    "muted": "#475B6E",
+    "accent": "#2F6390",
+    "line": "#B7C9D8"
+  },
+  "paletteDark": {
+    "ground": "#0E1E2B",
+    "ink": "#F0F6FA",
+    "muted": "#A9BFD0",
+    "accent": "#8FC0E6",
+    "line": "#294357"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Everyday kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 14,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 20,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "center",
+                  "frame": {
+                    "width": 152,
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "umbrella",
+                      "color": "accent",
+                      "fontSize": 20
+                    },
+                    {
+                      "type": "text",
+                      "value": "Umbrella",
+                      "font": {
+                        "size": 16,
+                        "weight": "semibold",
+                        "design": "rounded"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "center",
+                  "frame": {
+                    "width": 152,
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "bag.fill",
+                      "color": "accent",
+                      "fontSize": 20
+                    },
+                    {
+                      "type": "text",
+                      "value": "Tote bag",
+                      "font": {
+                        "size": 16,
+                        "weight": "semibold",
+                        "design": "rounded"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 20,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "center",
+                  "frame": {
+                    "width": 152,
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "book.fill",
+                      "color": "accent",
+                      "fontSize": 20
+                    },
+                    {
+                      "type": "text",
+                      "value": "Notebook",
+                      "font": {
+                        "size": 16,
+                        "weight": "semibold",
+                        "design": "rounded"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "center",
+                  "frame": {
+                    "width": 152,
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "drop.fill",
+                      "color": "accent",
+                      "fontSize": 20
+                    },
+                    {
+                      "type": "text",
+                      "value": "Water bottle",
+                      "font": {
+                        "size": 16,
+                        "weight": "semibold",
+                        "design": "rounded"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "4 items packed for the market",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

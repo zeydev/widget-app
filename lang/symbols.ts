@@ -87,6 +87,8 @@ export const SYMBOLS: Record<string, string> = {
     '<path d="M20.5 3.5C11 3.5 4 7.6 4 14.1a6 6 0 0 0 6 6c6.5 0 10.5-7.1 10.5-16.6Z" fill="currentColor"/>',
   "umbrella.fill":
     '<path d="M12 2.6C6.8 2.6 2.6 6.5 2.1 11.5h19.8C21.4 6.5 17.2 2.6 12 2.6Z" fill="currentColor"/><path d="M12 11.5v6.2a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  umbrella:
+    '<path d="M12 2.6C6.8 2.6 2.6 6.5 2.1 11.5h19.8C21.4 6.5 17.2 2.6 12 2.6Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11.5v6.2a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   "figure.walk":
     '<circle cx="13.2" cy="4.6" r="2" fill="currentColor"/><path d="m10.6 21 1.7-5.4-2.6-2.8.9-4.4 3.1 1.4 2.5 2.6 2.2.8M8.4 12.3l2.2-4.5 3.2-1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   "lungs.fill":

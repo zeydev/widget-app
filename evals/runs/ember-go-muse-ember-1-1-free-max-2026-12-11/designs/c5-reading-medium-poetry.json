@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "name": "Poetry to finish this month",
+  "palette": {
+    "ground": "#F7F1E6",
+    "ink": "#211D18",
+    "muted": "#61584C",
+    "accent": "#8C3A26",
+    "line": "#D9CBB2"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F4EDE0",
+    "muted": "#B7AB99",
+    "accent": "#E39A76",
+    "line": "#3A332A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Poetry to finish",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ daysUntil(\"2026-12-31\") }} {{ plural(daysUntil(\"2026-12-31\"), \"day left\", \"days left\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 14,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "text",
+              "value": "01",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "monospaced"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "top": 4
+              },
+              "frame": {
+                "width": 22
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Devotions",
+                  "font": {
+                    "size": 19,
+                    "weight": "medium",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "by Mary Oliver",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 14,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "text",
+              "value": "02",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "monospaced"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "top": 4
+              },
+              "frame": {
+                "width": 22
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Call Us What We Carry",
+                  "font": {
+                    "size": 19,
+                    "weight": "medium",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "by Amanda Gorman",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

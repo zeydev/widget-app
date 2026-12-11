@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "name": "Tofu stir fry tonight",
+  "data": {
+    "time": "20 minutes",
+    "servings": "Serves two",
+    "ingredients": [
+      {
+        "name": "Tofu",
+        "prep": "firm, cubed"
+      },
+      {
+        "name": "Peppers",
+        "prep": "sliced"
+      },
+      {
+        "name": "Snap peas",
+        "prep": "trimmed"
+      },
+      {
+        "name": "Ginger",
+        "prep": "grated"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FAF1E6",
+    "ink": "#21150D",
+    "muted": "#66584B",
+    "accent": "#A8431B",
+    "line": "#E6D3BC"
+  },
+  "paletteDark": {
+    "ground": "#191210",
+    "ink": "#FFF3E6",
+    "muted": "#C9B09A",
+    "accent": "#EE8A4E",
+    "line": "#3B2A1F"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 7,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "flame.fill",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "Dinner",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Stir fry tonight",
+          "font": {
+            "size": 30,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 10
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 7,
+                  "height": 7
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 18,
+                  "weight": "medium",
+                  "design": "rounded"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.prep }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 12
+        },
+        {
+          "type": "text",
+          "value": "{{ data.time }} · {{ data.servings }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "monospacedDigits": true
+        }
+      ]
+    }
+  }
+}

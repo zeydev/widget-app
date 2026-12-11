@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c5-cal-small-todayserif",
+    "prompt": "today's date in serif with the weekday under it, pale grey paper, calm, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Date and weekday complete in serif from bindings, minimal."
+  },
+  {
+    "id": "c5-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled slate blue circle, weekends in a darker slate tone readable at cell size, quiet grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe at cell size."
+  },
+  {
+    "id": "c5-countdown-medium-baby",
+    "prompt": "countdown to the baby due date on May 3, 2027, days big on the left with the event named, the date and one small heart dot on the right, soft rose",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Day count with unit and event named, date and motif on the right across the full width."
+  },
+  {
+    "id": "c5-countdown-small-visa",
+    "prompt": "days until my visa appointment on February 11, 2027, one steady number with the unit word and the date named, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Count, unit, event, and date all rendered, never a bare number."
+  },
+  {
+    "id": "c5-habits-medium-declutter",
+    "prompt": "declutter Saturday: donation box out, paper tray cleared, one drawer sorted, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width, all unchecked."
+  },
+  {
+    "id": "c5-habits-small-stretch",
+    "prompt": "stretching done today, 10 minutes, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with minutes readable at small."
+  },
+  {
+    "id": "c5-budget-small-giftfund",
+    "prompt": "gift fund saved 120 of 200 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "120 of 200 visible with a proportional bar."
+  },
+  {
+    "id": "c5-budget-all-bills",
+    "prompt": "monthly bills: rent 900, power 110, water 45, internet 60, amounts for each, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four bills with amounts in every size, composed differently per size."
+  },
+  {
+    "id": "c5-recipe-large-stirfry",
+    "prompt": "stir fry tonight: tofu, peppers, snap peas, ginger, 20 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with a four-row list and a complete footer."
+  },
+  {
+    "id": "c5-recipe-small-eggs",
+    "prompt": "one recipe card: soft scrambled eggs on toast, 8 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small, no clutter."
+  },
+  {
+    "id": "c5-training-medium-rowing",
+    "prompt": "rowing week: Monday steady row, Wednesday intervals, Saturday long row, rest days between, each session named in text, no made-up splits",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width, rests clear."
+  },
+  {
+    "id": "c5-training-small-squats",
+    "prompt": "squats done today, 50 reps, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with rep count readable at small."
+  },
+  {
+    "id": "c5-travel-large-ferry",
+    "prompt": "two days of island ferries: day one the morning crossing to the outer island, day two the evening return at sunset, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named crossings and a complete footer."
+  },
+  {
+    "id": "c5-travel-medium-kit",
+    "prompt": "everyday kit for a rainy market day: umbrella, tote bag, notebook, water bottle, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width inside the 170pt height."
+  },
+  {
+    "id": "c5-reading-small-evening",
+    "prompt": "one line every evening: the house settles, soft and slow. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered, no lost words."
+  },
+  {
+    "id": "c5-reading-medium-poetry",
+    "prompt": "poetry to finish this month: Devotions by Mary Oliver and Call Us What We Carry by Amanda Gorman, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium."
+  },
+  {
+    "id": "c5-weather-small-bergen",
+    "prompt": "Bergen right now, temperature only, rain cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Bergen named, decoration clear."
+  },
+  {
+    "id": "c5-weather-large-weekend",
+    "prompt": "Lisbon this weekend: Saturday and Sunday only, temperature and sun or rain words for each, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two day rows with temperatures and conditions, footer inside."
+  },
+  {
+    "id": "c5-progress-small-rounds",
+    "prompt": "inbox sprint today, 3 of 5 rounds done, three filled ticks and two empty ticks, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "3 of 5 rounds with matching ticks at small."
+  },
+  {
+    "id": "c5-progress-all-week",
+    "prompt": "this week so far: 2 of 4 runs done and 12 of 20 pages read, ticks for runs and a ring for pages, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with distinct marks per measure."
+  },
+  {
+    "id": "c5-edit-cal-softer",
+    "prompt": "make it softer: lighter weekend tone that still reads clearly, keep today filled in slate blue",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c5-cal-large-month",
+    "intent": "Softer weekend tone at readable contrast, today still filled correctly."
+  },
+  {
+    "id": "c5-edit-countdown-due",
+    "prompt": "add the words due date under the count and keep the heart dot on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c5-countdown-medium-baby",
+    "intent": "Due date words added under the count, layout and date kept."
+  }
+]

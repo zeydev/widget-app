@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "name": "Lisbon this weekend",
+  "data": {
+    "place": "Lisbon",
+    "saturday": {
+      "day": "Saturday",
+      "date": "Dec 12",
+      "temp": 18,
+      "word": "Sunny",
+      "detail": "Clear skies, light breeze"
+    },
+    "sunday": {
+      "day": "Sunday",
+      "date": "Dec 13",
+      "temp": 15,
+      "word": "Rain",
+      "detail": "Showers from midday"
+    },
+    "note": "Sunshine Saturday. Umbrella handy on Sunday."
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#1B1813",
+    "muted": "#5A564E",
+    "accent": "#B7541E",
+    "line": "#DCD2BE"
+  },
+  "paletteDark": {
+    "ground": "#161310",
+    "ink": "#F4EFE6",
+    "muted": "#B7AFA2",
+    "accent": "#E79A5B",
+    "line": "#38312A"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "This weekend",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "topLeading"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 145,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.saturday.day }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "tracking": 0.12,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.saturday.date }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 32
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.saturday.temp }}°",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.7
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.saturday.word }}",
+                  "font": {
+                    "size": 21,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.saturday.detail }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "align": "leading"
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "line",
+              "frame": {
+                "width": 1,
+                "height": 230
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 145,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.sunday.day }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "tracking": 0.12,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.sunday.date }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "symbol",
+                  "name": "cloud.rain.fill",
+                  "color": "muted",
+                  "fontSize": 32
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.sunday.temp }}°",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.7
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.sunday.word }}",
+                  "font": {
+                    "size": 21,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.sunday.detail }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "align": "leading"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "{{ data.note }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

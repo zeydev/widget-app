@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "name": "Gift fund",
+  "data": {
+    "saved": 120,
+    "goal": 200,
+    "remaining": 80
+  },
+  "palette": {
+    "ground": "#FBF6EE",
+    "ink": "#201A15",
+    "muted": "#615853",
+    "accent": "#2F6B4F",
+    "track": "#E7DFD0"
+  },
+  "paletteDark": {
+    "ground": "#141613",
+    "ink": "#F6F1E7",
+    "muted": "#B9B2A4",
+    "accent": "#86C9A3",
+    "track": "#30362F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Gift fund",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "${{ data.saved }}",
+          "font": {
+            "size": 48,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "saved of ${{ data.goal }}",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 14
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 85,
+                "height": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "${{ data.remaining }} to go",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

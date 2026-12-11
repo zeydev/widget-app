@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "name": "Soft scrambled eggs on toast",
+  "palette": {
+    "ground": "#FFF7EC",
+    "ink": "#2A1D13",
+    "muted": "#66584A",
+    "accent": "#9C4415"
+  },
+  "paletteDark": {
+    "ground": "#1D1712",
+    "ink": "#FFF6E9",
+    "muted": "#CBB59E",
+    "accent": "#E9A86B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Recipe",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "vstack",
+          "spacing": 1,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Soft",
+              "font": {
+                "size": 18,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "scrambled",
+              "font": {
+                "size": 18,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "eggs",
+              "font": {
+                "size": 18,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "on toast",
+              "font": {
+                "size": 18,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "text",
+          "value": "8 minutes · Serves one",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "name": "Bergen now",
+  "data": {
+    "place": "Bergen",
+    "temp": 4
+  },
+  "palette": {
+    "ground": "#DCE7EF",
+    "ink": "#0F1D27",
+    "muted": "#3E5566",
+    "accent": "#21648F"
+  },
+  "paletteDark": {
+    "ground": "#0B141C",
+    "ink": "#F0F6FA",
+    "muted": "#A9BFCC",
+    "accent": "#8CC0E4"
+  },
+  "layouts": {
+    "small": {
+      "type": "hstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.temp }}°",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "cloud.rain.fill",
+              "color": "accent",
+              "fontSize": 26
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.25,
+                    0.05
+                  ]
+                },
+                {
+                  "line": [
+                    0.12,
+                    0.3
+                  ]
+                },
+                {
+                  "move": [
+                    0.6,
+                    0
+                  ]
+                },
+                {
+                  "line": [
+                    0.47,
+                    0.25
+                  ]
+                },
+                {
+                  "move": [
+                    0.9,
+                    0.08
+                  ]
+                },
+                {
+                  "line": [
+                    0.77,
+                    0.33
+                  ]
+                },
+                {
+                  "move": [
+                    0.35,
+                    0.42
+                  ]
+                },
+                {
+                  "line": [
+                    0.22,
+                    0.67
+                  ]
+                },
+                {
+                  "move": [
+                    0.68,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    0.55,
+                    0.63
+                  ]
+                },
+                {
+                  "move": [
+                    0.95,
+                    0.5
+                  ]
+                },
+                {
+                  "line": [
+                    0.82,
+                    0.75
+                  ]
+                },
+                {
+                  "move": [
+                    0.45,
+                    0.72
+                  ]
+                },
+                {
+                  "line": [
+                    0.32,
+                    0.95
+                  ]
+                },
+                {
+                  "move": [
+                    0.78,
+                    0.7
+                  ]
+                },
+                {
+                  "line": [
+                    0.65,
+                    0.95
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 2.5,
+              "opacity": 0.75,
+              "frame": {
+                "width": 36,
+                "height": 84
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

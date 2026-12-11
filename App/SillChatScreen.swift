@@ -3,11 +3,8 @@ import SwiftUI
 import WidgetCore
 
 /// B1 create and chat-first edit screen. Layout and local UI state only: the
-/// parent owns the session, generation, sample designs, persistence, and how
-/// this screen is presented. A fresh chat is opened full-screen, so the root
-/// is a `NavigationStack` and the screen works standalone there. Editing an
-/// existing widget is pushed through navigation by the parent. The leading
-/// round button closes either way through `@Environment(\.dismiss)`.
+/// root owns the session and pushes either chat entry point on its navigation
+/// stack. The leading button returns to the previous screen.
 ///
 /// The session is the source of truth for the conversation. This view calls
 /// `send()`, `retry()`, `editFailedPrompt()`, and `stop()` from closures and

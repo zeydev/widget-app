@@ -14,7 +14,7 @@ struct SillLibraryScreen: View {
     let problem: String?
     /// True only before the first widget is ever saved. After the last
     /// widget is deleted the empty library shows its own copy instead.
-    let isFirstRun: Bool = true
+    var isFirstRun: Bool = true
     let onReload: () -> Void
     let onCreate: (String?) -> Void
     let onOpen: (String) -> Void

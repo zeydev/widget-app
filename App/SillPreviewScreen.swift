@@ -183,14 +183,17 @@ private struct SillHomeScreenMock: View {
                 Spacer(minLength: 0)
                 // The reference frames show plain Search text on the
                 // wallpaper, with no pill behind it.
-                Label("Search", systemImage: "magnifyingglass")
-                    .font(.system(size: width * 0.036, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
-                    .accessibilityHidden(true)
+                HStack(spacing: width * 0.012) {
+                    Image(systemName: "magnifyingglass")
+                    Text("Search")
+                }
+                .font(.system(size: width * 0.036, weight: .semibold))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+                .accessibilityHidden(true)
                 SillHomeIcons.Dock(iconWidth: width * 0.184)
                     .padding(width * 0.043)
-                    .sillGlass(in: RoundedRectangle(cornerRadius: width * 0.11, style: .continuous))
+                    .sillGlass(in: RoundedRectangle(cornerRadius: width * 0.11, style: .continuous), clear: true)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, inset)
@@ -200,11 +203,20 @@ private struct SillHomeScreenMock: View {
             .background(wallpaper)
             .clipShape(RoundedRectangle(cornerRadius: width * 0.142, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: width * 0.142, style: .continuous)
-                    .stroke(Color.white.opacity(0.35), lineWidth: 0.5)
+                ZStack {
+                    // Black bezel ring like the reference device frame,
+                    // under a hairline highlight on the glass edge.
+                    RoundedRectangle(cornerRadius: width * 0.142, style: .continuous)
+                        .stroke(.black, lineWidth: width * 0.03)
+                    RoundedRectangle(cornerRadius: width * 0.142, style: .continuous)
+                        .stroke(Color.white.opacity(0.35), lineWidth: 0.5)
+                }
             }
         }
         .aspectRatio(0.46, contentMode: .fit)
+        // The dock glass follows the mock appearance toggle, not the
+        // system appearance.
+        .environment(\.colorScheme, isDark ? .dark : .light)
         .accessibilityElement(children: .contain)
     }
 
@@ -295,6 +307,7 @@ struct SillHomeIcons: View {
                                 Text(icon.title)
                                     .font(.system(size: iconWidth * 0.19, weight: .medium))
                                     .foregroundStyle(.white)
+                                    .shadow(color: .black.opacity(0.22), radius: 1.5, y: 0.5)
                                     .lineLimit(1)
                             }
                         }
@@ -416,8 +429,14 @@ private struct HomeIconImage: View {
         }
     }
 
+    private var isUITesting: Bool {
+        ProcessInfo.processInfo.arguments.contains("-sill-ui-testing")
+    }
+
     private var jiggleAngle: Double {
-        baseAngle + (reduceMotion ? 0 : (jigglePhase ? 1.25 : -1.25))
+        // Gated states render the centered base pose instead of sitting at
+        // one extreme of the wiggle.
+        baseAngle + ((reduceMotion || isUITesting) ? 0 : (jigglePhase ? 1.25 : -1.25))
     }
 
     init(_ icon: HomeIcon, width: CGFloat) {
@@ -478,9 +497,7 @@ private struct HomeIconImage: View {
             // UI tests wait for the app to go idle before tapping, and a
             // repeat-forever animation never idles. The uneven static pose
             // still shows in captures; only the motion is gated.
-            guard !reduceMotion,
-                  !ProcessInfo.processInfo.arguments.contains("-sill-ui-testing")
-            else { return }
+            guard !reduceMotion, !isUITesting else { return }
             withAnimation(
                 .easeInOut(duration: 0.17)
                     .repeatForever(autoreverses: true)
@@ -538,7 +555,7 @@ private struct HomeIconImage: View {
                 .font(.system(size: width * 0.20, weight: .semibold))
                 .foregroundStyle(Color(hex: 0xE31B23))
             Text("\(day)")
-                .font(.system(size: width * 0.46, weight: .semibold))
+                .font(.system(size: width * 0.46, weight: .regular))
                 .foregroundStyle(.black)
                 .lineLimit(1)
         }

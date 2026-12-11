@@ -161,6 +161,30 @@ final class SillUITests: XCTestCase {
         XCTAssertFalse(sillIsPresent(app, SillID.generationError))
     }
 
+    /// Edit sentence after a failed generation restores the prompt and
+    /// raises the keyboard. The transcript tap-to-dismiss handler also
+    /// fires for that tap and must not steal the focus back.
+    func testEditSentenceRaisesKeyboard() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-fail-once"])
+
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+
+        sillWaitFor(app, SillID.generationError, timeout: 30)
+        let edit = app.buttons["Edit sentence"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        edit.tap()
+
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(
+            keyboard.waitForExistence(timeout: 10),
+            "Keyboard should rise after Edit sentence"
+        )
+        let prompt = sillElement(app, SillID.widgetPrompt)
+        XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+        XCTAssertEqual(prompt.value as? String, "a quiet evening countdown")
+    }
+
     /// With `-sill-ui-slow-generation` the loading status is visible
     /// right after sending, a screenshot of it is kept, and generation
     /// still finishes at the preview.

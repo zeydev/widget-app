@@ -202,15 +202,13 @@ struct SillChatScreen: View {
                 .scrollIndicators(.hidden)
                 // Dragging the chat dismisses the keyboard, and so does
                 // tapping anywhere in the transcript. The tap gesture is
-                // simultaneous so card buttons keep working. While an
-                // error card is up it owns focus handling (Edit sentence
-                // raises the keyboard), so taps leave focus alone then.
+                // simultaneous so card buttons keep working. Edit sentence
+                // re-raises focus on the next runloop so it wins over this
+                // handler regardless of action ordering.
                 .scrollDismissesKeyboard(.interactively)
                 .simultaneousGesture(
                     TapGesture().onEnded {
-                        if session.errorMessage == nil {
-                            composerFocused = false
-                        }
+                        composerFocused = false
                     }
                 )
                 .background(theme.background.ignoresSafeArea())
@@ -545,7 +543,7 @@ struct SillChatScreen: View {
 
         Button {
             session.editFailedPrompt()
-            composerFocused = true
+            DispatchQueue.main.async { composerFocused = true }
         } label: {
             Text("Edit sentence")
                 .font(theme.body(size: 15).weight(.medium))

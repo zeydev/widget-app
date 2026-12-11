@@ -105,6 +105,9 @@ struct SillRoundButton: View {
 private struct SillGlassModifier<S: Shape>: ViewModifier {
     let shape: S
     let interactive: Bool
+    /// Clear glass shows more of what is behind it. The dock sits over
+    /// saturated wallpaper and reads too pale with regular glass.
+    var clear: Bool = false
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -112,6 +115,8 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
         if #available(iOS 26, *) {
             if interactive {
                 content.glassEffect(.regular.interactive(), in: shape)
+            } else if clear {
+                content.glassEffect(.clear, in: shape)
             } else {
                 content.glassEffect(.regular, in: shape)
             }
@@ -121,6 +126,14 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
                 .overlay {
                     shape.stroke(theme.rule, lineWidth: 0.5)
                 }
+        } else if clear {
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .background(Color(hex: 0x2E6FF2).opacity(0.16), in: shape)
+                .overlay {
+                    shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
+                }
+                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
         } else {
             content
                 .background(.ultraThinMaterial, in: shape)
@@ -133,8 +146,8 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
 }
 
 extension View {
-    func sillGlass<S: Shape>(in shape: S, interactive: Bool = false) -> some View {
-        modifier(SillGlassModifier(shape: shape, interactive: interactive))
+    func sillGlass<S: Shape>(in shape: S, interactive: Bool = false, clear: Bool = false) -> some View {
+        modifier(SillGlassModifier(shape: shape, interactive: interactive, clear: clear))
     }
 }
 

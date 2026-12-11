@@ -102,6 +102,14 @@ jobs:
         run: |
           set -o pipefail
           AUTH_KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          # XcodeGen bakes CFBundleVersion into the generated plists as a
+          # literal resolved from project.yml (currently 1). A command line
+          # CURRENT_PROJECT_VERSION cannot change that literal, so set the
+          # generated plists directly. The Print bundle versions step below
+          # verifies the result on every run.
+          BUILD_NUMBER="${{ github.run_id }}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" App/Info.generated.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" Widget/Info.generated.plist
           xcodebuild archive \
             -project Sill.xcodeproj \
             -scheme App \

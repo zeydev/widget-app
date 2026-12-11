@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -57,6 +57,17 @@ jobs:
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
           xcodebuild -version
+      - name: Restore SwiftPM and DerivedData cache
+        id: pkg-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+            Packages/${{ matrix.pkg }}/.derivedData
+          key: ${{ runner.os }}-xcode26-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode26-spm-${{ matrix.pkg }}-
       - name: Build and test
         working-directory: Packages/${{ matrix.pkg }}
         run: |
@@ -90,8 +101,17 @@ jobs:
           if xcodebuild -list 2>/dev/null | grep -q "${{ matrix.pkg }}-Package"; then SCHEME="${{ matrix.pkg }}-Package"; fi
           if [ -d Tests ]; then ACTION=test; else ACTION=build; fi
           echo "xcodebuild $ACTION -scheme $SCHEME on $SIM"
-          xcodebuild $ACTION -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 120 -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|concurrency)|Test Suite|Executed|passed|failed|\*\* (BUILD|TEST)" || true
+          xcodebuild $ACTION -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 120 -derivedDataPath .derivedData -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|concurrency)|Test Suite|Executed|passed|failed|\*\* (BUILD|TEST)" || true
           grep -q "\*\* \(BUILD\|TEST\) SUCCEEDED \*\*" build.log
+      - name: Save SwiftPM and DerivedData cache
+        if: github.ref == 'refs/heads/main' && steps.pkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+            Packages/${{ matrix.pkg }}/.derivedData
+          key: ${{ runner.os }}-xcode26-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v7
@@ -101,33 +121,93 @@ jobs:
           if-no-files-found: ignore
 
   app:
-    name: App
+    name: App (${{ matrix.variant }})
     runs-on: macos-26
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: main
+            result_bundle: build/TestResults.xcresult
+            log_file: uitest.log
+            only_testing: ""
+            screenshot_env: ""
+            appearance: light
+            content_size: large
+            wanted: "library-empty size-picker chat-empty chat-built widget-preview saved-confirmation library-saved home-screen-guide widget-detail chat-edit delete-confirmation generation-error generation-loading"
+          - variant: dark
+            result_bundle: build/DarkResults.xcresult
+            log_file: uitest-dark.log
+            only_testing: "SillUITests/SillScreenshotTests/testPreviewScreenshotDark"
+            screenshot_env: dark
+            appearance: dark
+            content_size: large
+            wanted: "widget-preview-dark"
+          - variant: accessibility
+            result_bundle: build/AccessibilityResults.xcresult
+            log_file: uitest-accessibility.log
+            only_testing: "SillUITests/SillScreenshotTests/testPreviewScreenshotAccessibility"
+            screenshot_env: accessibility
+            appearance: light
+            content_size: accessibility-extra-extra-extra-large
+            wanted: "widget-preview-accessibility chat-empty-accessibility"
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode 26
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
           xcodebuild -version
+      - name: Restore SwiftPM and DerivedData cache
+        id: app-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+            .derivedData
+          key: ${{ runner.os }}-xcode26-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode26-app-
       - name: Generate project
         run: |
-          brew install xcodegen
+          curl -L --fail --silent --show-error "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" -o "$RUNNER_TEMP/xcodegen.zip"
+          unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          xcodegen --version
           cp App/Config.example.xcconfig App/Config.xcconfig
           xcodegen
-      - name: Build
+          if [ -f Package.resolved ]; then
+            mkdir -p Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+            cp Package.resolved Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          fi
+      - name: Build for testing
         run: |
           set -o pipefail
-          xcodebuild build -project Sill.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath build CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
-          grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
+          xcodebuild build-for-testing -project Sill.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath .derivedData CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
+          grep -E -q "\*\* (BUILD FOR TESTING|TEST BUILD) SUCCEEDED \*\*" build.log
       - name: Check the widget is embedded
         run: |
-          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          APP=.derivedData/Build/Products/Debug-iphonesimulator/App.app
           test -d "$APP"
           ls "$APP/PlugIns"
           test -d "$APP/PlugIns/WidgetExtension.appex"
           plutil -extract NSExtension.NSExtensionPointIdentifier raw \
             "$APP/PlugIns/WidgetExtension.appex/Info.plist" | grep -q '^com.apple.widgetkit-extension$'
+      - name: Resolve test bundle
+        id: xctestrun
+        run: |
+          XCTESTRUN=$(find .derivedData/Build/Products -name '*.xctestrun' | head -n 1)
+          test -n "$XCTESTRUN"
+          echo "Test bundle: $XCTESTRUN"
+          echo "path=$XCTESTRUN" >> "$GITHUB_OUTPUT"
+      - name: Upload resolved dependencies
+        if: always() && matrix.variant == 'main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-resolved
+          path: Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          if-no-files-found: ignore
       - name: Select simulator
         id: sim
         run: |
@@ -171,75 +251,32 @@ jobs:
           echo "Selected simulator: $SIM"
           echo "id=$SIM" >> "$GITHUB_OUTPUT"
           echo "SIM_ID=$SIM" >> "$GITHUB_ENV"
-      - name: UI tests
+      - name: UI tests (${{ matrix.variant }})
+        env:
+          TEST_RUNNER_SILL_SCREENSHOT_VARIANT: ${{ matrix.screenshot_env }}
         run: |
           xcrun simctl bootstatus "$SIM_ID" -b
+          xcrun simctl ui "$SIM_ID" appearance ${{ matrix.appearance }}
+          xcrun simctl ui "$SIM_ID" content_size ${{ matrix.content_size }}
           mkdir -p build
-          rm -rf build/TestResults.xcresult
+          rm -rf ${{ matrix.result_bundle }}
+          ONLY=()
+          if [ -n "${{ matrix.only_testing }}" ]; then
+            ONLY=(-only-testing:${{ matrix.only_testing }})
+          fi
           status=0
-          xcodebuild test \
-            -project Sill.xcodeproj \
-            -scheme App \
+          xcodebuild test-without-building \
+            -xctestrun "${{ steps.xctestrun.outputs.path }}" \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
             -destination-timeout 120 \
             -parallel-testing-enabled NO \
-            -derivedDataPath build \
-            -resultBundlePath build/TestResults.xcresult \
+            -resultBundlePath ${{ matrix.result_bundle }} \
+            "${ONLY[@]}" \
             CODE_SIGNING_ALLOWED=NO \
             -skipPackagePluginValidation \
-            -skipMacroValidation > uitest.log 2>&1 || status=$?
-          grep -E -A 3 "xcodebuild: error:" uitest.log || true
-          grep -E "error:|Test Case|Test Suite|Executed|\*\* TEST" uitest.log || true
-          exit "$status"
-      - name: Dark preview screenshot
-        if: always()
-        env:
-          TEST_RUNNER_SILL_SCREENSHOT_VARIANT: dark
-        run: |
-          xcrun simctl bootstatus "$SIM_ID" -b
-          xcrun simctl ui "$SIM_ID" appearance dark
-          xcrun simctl ui "$SIM_ID" content_size large
-          rm -rf build/DarkResults.xcresult
-          status=0
-          xcodebuild test \
-            -project Sill.xcodeproj \
-            -scheme App \
-            -destination "platform=iOS Simulator,id=$SIM_ID" \
-            -destination-timeout 120 \
-            -parallel-testing-enabled NO \
-            -derivedDataPath build \
-            -resultBundlePath build/DarkResults.xcresult \
-            -only-testing:SillUITests/SillScreenshotTests/testPreviewScreenshotDark \
-            CODE_SIGNING_ALLOWED=NO \
-            -skipPackagePluginValidation \
-            -skipMacroValidation > uitest-dark.log 2>&1 || status=$?
-          grep -E "error:|Test Case|Test Suite|Executed|\*\* TEST" uitest-dark.log || true
-          xcrun simctl ui "$SIM_ID" appearance light || true
-          exit "$status"
-      - name: Accessibility preview screenshot
-        if: always()
-        env:
-          TEST_RUNNER_SILL_SCREENSHOT_VARIANT: accessibility
-        run: |
-          xcrun simctl bootstatus "$SIM_ID" -b
-          xcrun simctl ui "$SIM_ID" appearance light
-          xcrun simctl ui "$SIM_ID" content_size accessibility-extra-extra-extra-large
-          rm -rf build/AccessibilityResults.xcresult
-          status=0
-          xcodebuild test \
-            -project Sill.xcodeproj \
-            -scheme App \
-            -destination "platform=iOS Simulator,id=$SIM_ID" \
-            -destination-timeout 120 \
-            -parallel-testing-enabled NO \
-            -derivedDataPath build \
-            -resultBundlePath build/AccessibilityResults.xcresult \
-            -only-testing:SillUITests/SillScreenshotTests/testPreviewScreenshotAccessibility \
-            CODE_SIGNING_ALLOWED=NO \
-            -skipPackagePluginValidation \
-            -skipMacroValidation > uitest-accessibility.log 2>&1 || status=$?
-          grep -E "error:|Test Case|Test Suite|Executed|\*\* TEST" uitest-accessibility.log || true
-          xcrun simctl ui "$SIM_ID" content_size large || true
+            -skipMacroValidation > ${{ matrix.log_file }} 2>&1 || status=$?
+          grep -E -A 3 "xcodebuild: error:" ${{ matrix.log_file }} || true
+          grep -E "error:|Test Case|Test Suite|Executed|\*\* TEST" ${{ matrix.log_file }} || true
           exit "$status"
       - name: Export screenshot attachments
         if: always()
@@ -266,23 +303,9 @@ jobs:
 
           jobs = [
               (
-                  Path("build/TestResults.xcresult"),
-                  Path("build/Attachments"),
-                  [(name, True) for name in [
-                      "library-empty", "size-picker", "chat-empty", "chat-built", "widget-preview",
-                      "saved-confirmation", "library-saved", "home-screen-guide", "widget-detail",
-                      "chat-edit", "delete-confirmation", "generation-error", "generation-loading",
-                  ]],
-              ),
-              (
-                  Path("build/DarkResults.xcresult"),
-                  Path("build/Attachments-dark"),
-                  [("widget-preview-dark", True)],
-              ),
-              (
-                  Path("build/AccessibilityResults.xcresult"),
-                  Path("build/Attachments-accessibility"),
-                  [("widget-preview-accessibility", True), ("chat-empty-accessibility", True)],
+                  Path("${{ matrix.result_bundle }}"),
+                  Path("build/Attachments-${{ matrix.variant }}"),
+                  [(name, True) for name in "${{ matrix.wanted }}".split()],
               ),
           ]
           missing = []
@@ -335,23 +358,26 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: sill-ui-test-results
+          name: sill-ui-test-results-${{ matrix.variant }}
           path: |
-            build/TestResults.xcresult
-            build/DarkResults.xcresult
-            build/AccessibilityResults.xcresult
-            build/Attachments/manifest.json
-            build/Attachments-dark/manifest.json
-            build/Attachments-accessibility/manifest.json
+            ${{ matrix.result_bundle }}
+            build/Attachments-${{ matrix.variant }}/manifest.json
             build/Screenshots/*.png
-            uitest.log
-            uitest-dark.log
-            uitest-accessibility.log
+            ${{ matrix.log_file }}
           if-no-files-found: ignore
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: build-log-app
+          name: build-log-app-${{ matrix.variant }}
           path: build.log
           if-no-files-found: ignore
+      - name: Save SwiftPM and DerivedData cache
+        if: success() && matrix.variant == 'main' && github.ref == 'refs/heads/main' && steps.app-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+            .derivedData
+          key: ${{ runner.os }}-xcode26-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}

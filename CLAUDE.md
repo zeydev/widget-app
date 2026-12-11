@@ -43,6 +43,15 @@ Replace the placeholders when you create the Xcode project.
 - Backend tests: `supabase test db`
 - Local backend: `supabase start`
 
+## CI speed
+
+- App variants (main, dark, accessibility) run as parallel matrix jobs. Do not serialize them back into one job.
+- Each App job builds once with `build-for-testing`, then runs `test-without-building`. Keep it that way.
+- Cache keys must include `project.yml`, the package manifests, and `Package.resolved` when present. Do not drop manifest inputs from a key.
+- DerivedData caches restore on every run and save only from main. Pull request runs restore only, so they do not evict the main cache.
+- Keep the `simctl bootstatus` wait. It was added after cold runners stalled. Remove it only after repeated clean runs without it.
+- Do not skip package jobs by path unless the dependency graph is encoded too. A package change can affect its dependents.
+
 ## Rules
 
 - Keep UI in `App/`. Put pure logic in a package so it can be tested.

@@ -310,6 +310,9 @@ extension XCTestCase {
     /// attachments from the `.xcresult` bundle and renames the file whose
     /// suggested name starts with `name` to a stable `<name>.png`.
     func sillAttachScreenshot(_ name: String, element: XCUIElement? = nil) {
+        // Let entrance and fade animations settle so captures show the
+        // steady state, not a mid-transition composite frame.
+        Thread.sleep(forTimeInterval: 0.4)
         let screenshot = element?.screenshot() ?? XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name

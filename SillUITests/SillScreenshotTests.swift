@@ -43,7 +43,7 @@ final class SillScreenshotTests: XCTestCase {
     private func capturePreview(named name: String) {
         let app = sillLaunchApp()
 
-        sillDriveToPrompt(app, sizeID: name == "widget-preview-accessibility" ? SillID.sizeMedium : "size-all")
+        sillDriveToPrompt(app, sizeID: "size-all")
         if name == "widget-preview-accessibility" { sillAttachScreenshot("chat-empty-accessibility") }
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillOpenPreview(app)

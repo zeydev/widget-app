@@ -251,9 +251,10 @@ struct SillChatScreen: View {
                 errorCard
             }
 
-            // The building card already carries the center spinner. The row
-            // stays for edits, where no card shows the progress.
-            if session.isGenerating && (session.isEditing || session.design != nil) {
+            // Cards carry their own progress (center spinner on a first
+            // build, header spinner while refining). The row is only for
+            // edits, where the pinned card shows no spinner.
+            if session.isGenerating && session.isEditing {
                 loadingRow
             }
 
@@ -281,10 +282,12 @@ struct SillChatScreen: View {
         VStack(spacing: 16) {
             SillChatMarkView()
             Text("Tell me what you want on your Home Screen. A sentence is enough.")
-                .font(theme.body(size: 20).weight(.semibold))
+                // One step down at accessibility sizes so the whole hero
+                // fits above the suggestion row without scrolling.
+                .font(theme.body(size: textSize.isAccessibilitySize ? 17 : 20).weight(.semibold))
                 .foregroundStyle(theme.text)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 320)
+                .frame(maxWidth: textSize.isAccessibilitySize ? 340 : 320)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 16)
@@ -410,6 +413,11 @@ struct SillChatScreen: View {
             .frame(height: session.size == .large ? 240 : 170)
         }
         .padding(12)
+        // The loading identifier lives here during a first build and on the
+        // loading row during an edit. The two never show at the same time.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Building your widget")
+        .accessibilityIdentifier("generation-loading")
         .sillCardChrome()
     }
 
@@ -589,33 +597,50 @@ struct SillChatScreen: View {
     }
 
     private var composerInner: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            SillRoundButton(symbol: "plus", label: "Focus message box") {
-                composerFocused = true
+        // At accessibility sizes the field text is several times larger, so
+        // the plus button stacks above the field and the field gets the
+        // full width instead of truncating the placeholder sooner.
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                composerPlusButton
+                composerField
             }
-            .accessibilityIdentifier("composer-plus")
-
+        } else {
             HStack(alignment: .bottom, spacing: 8) {
-                TextField(
-                    placeholderText, text: $session.prompt,
-                    prompt: Text(placeholderText).foregroundStyle(placeholderColor),
-                    axis: .vertical
-                )
-                    .focused($composerFocused)
-                    .font(theme.body(size: 17))
-                    .foregroundStyle(theme.text)
-                    .lineLimit(1...5)
-                    .padding(.leading, 16)
-                    .padding(.vertical, 12)
-                    .accessibilityLabel(placeholderText)
-                    .accessibilityIdentifier("widget-prompt")
-
-                trailingButton
-                    .padding(.trailing, 4)
-                    .padding(.bottom, 4)
+                composerPlusButton
+                composerField
             }
-            .sillGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
+    }
+
+    private var composerPlusButton: some View {
+        SillRoundButton(symbol: "plus", label: "Focus message box") {
+            composerFocused = true
+        }
+        .accessibilityIdentifier("composer-plus")
+    }
+
+    private var composerField: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            TextField(
+                placeholderText, text: $session.prompt,
+                prompt: Text(placeholderText).foregroundStyle(placeholderColor),
+                axis: .vertical
+            )
+                .focused($composerFocused)
+                .font(theme.body(size: 17))
+                .foregroundStyle(theme.text)
+                .lineLimit(1...5)
+                .padding(.leading, 16)
+                .padding(.vertical, 12)
+                .accessibilityLabel(placeholderText)
+                .accessibilityIdentifier("widget-prompt")
+
+            trailingButton
+                .padding(.trailing, 4)
+                .padding(.bottom, 4)
+        }
+        .sillGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     @ViewBuilder private var trailingButton: some View {

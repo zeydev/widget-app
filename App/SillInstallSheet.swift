@@ -57,7 +57,11 @@ struct SillInstallSheet: View {
         .presentationBackground(theme.surface)
         .presentationDragIndicator(.visible)
         .presentationDetents(
-            showingGuide ? [.medium, .large]
+            // The guide fits one fitted detent at default sizes (all three
+            // steps plus the button zone). Accessibility sizes keep large
+            // and scroll inside it.
+            showingGuide
+                ? (textSize.isAccessibilitySize ? [.large] : [.height(640), .large])
                 : (size == .large || textSize.isAccessibilitySize ? [.large] : [.height(500), .large])
         )
     }

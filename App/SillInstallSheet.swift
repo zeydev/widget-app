@@ -43,7 +43,7 @@ struct SillInstallSheet: View {
                         .padding(.vertical, 15)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .foregroundStyle(theme.accent)
-                        .background(theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(theme.background, in: Capsule())
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("dismiss-saved")
                 }

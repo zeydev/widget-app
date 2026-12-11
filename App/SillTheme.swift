@@ -48,9 +48,9 @@ struct SillPrimaryButton: View {
                 .foregroundStyle(.white)
                 .background(
                     SillTheme().actionFill.opacity(isEnabled ? 1 : 0.5),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    in: Capsule()
                 )
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(Capsule())
         }
         .buttonStyle(SillPressStyle())
     }
@@ -66,10 +66,11 @@ struct SillRoundButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(theme.body(size: 17).weight(.semibold))
-                .frame(minWidth: 44, minHeight: 44)
+                .font(theme.body(size: 16).weight(.semibold))
+                .frame(width: 40, height: 40)
                 .foregroundStyle(theme.text)
-                .background(theme.surface, in: Circle())
+                .sillGlass(in: Circle())
+                .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
         .buttonStyle(SillPressStyle())
@@ -84,6 +85,29 @@ private struct SillPressStyle: ButtonStyle {
         configuration.label
             .opacity(configuration.isPressed ? Motion.pressOpacity : 1)
             .animation(Motion.out(Motion.Duration.press, reduceMotion: reduceMotion), value: configuration.isPressed)
+    }
+}
+
+/// Translucent material fill with a light edge and a soft shadow. This is
+/// the liquid glass look from the Doop component frames, expressed with
+/// materials so it works on every supported iOS version.
+private struct SillGlassModifier<S: Shape>: ViewModifier {
+    let shape: S
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .background(.ultraThinMaterial, in: shape)
+            .overlay {
+                shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
+            }
+            .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+    }
+}
+
+extension View {
+    func sillGlass<S: Shape>(in shape: S) -> some View {
+        modifier(SillGlassModifier(shape: shape))
     }
 }
 

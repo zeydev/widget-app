@@ -92,28 +92,22 @@ struct SillChatScreen: View {
     }
 
     var body: some View {
-        chatContent
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden(true)
-            .toolbar { toolbarItems }
-            .toolbarBackground(theme.surface, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+        // A custom header, not a system toolbar. On iOS 26 the system groups
+        // leading and trailing bar items into glass pills that can overlap
+        // the centered title. The Doop frames use plain glass circles and a
+        // solid capsule Save button with the title centered between them.
+        VStack(spacing: 0) {
+            headerBar
+            chatContent
+        }
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     // MARK: Toolbar
 
-    @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            SillRoundButton(
-                symbol: session.isEditing ? "chevron.left" : "xmark",
-                label: session.isEditing ? "Back" : "Close"
-            ) {
-                dismiss()
-            }
-        }
-
-        ToolbarItem(placement: .principal) {
-            VStack(spacing: 0) {
+    private var headerBar: some View {
+        ZStack {
+            VStack(spacing: 1) {
                 Text(titleText)
                     .font(theme.body(size: 17).weight(.semibold))
                     .foregroundStyle(theme.text)
@@ -124,22 +118,39 @@ struct SillChatScreen: View {
                     .lineLimit(1)
             }
             .accessibilityElement(children: .combine)
-        }
+            .padding(.horizontal, 104)
 
-        if session.canSave {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { onSave() } label: {
-                    Text("Save")
-                        .font(theme.body(size: 17).weight(.semibold))
-                        .foregroundStyle(theme.background)
-                        .padding(.horizontal, 18)
-                        .frame(height: 44)
-                        .background(theme.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            HStack(alignment: .center, spacing: 12) {
+                SillRoundButton(
+                    symbol: session.isEditing ? "chevron.left" : "xmark",
+                    label: session.isEditing ? "Back" : "Close"
+                ) {
+                    dismiss()
                 }
-                .accessibilityLabel("Save widget")
-                .accessibilityIdentifier("save-chat-widget")
+                Spacer(minLength: 0)
+                if session.canSave {
+                    saveButton
+                }
             }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(theme.surface)
+    }
+
+    private var saveButton: some View {
+        Button { onSave() } label: {
+            Text("Save")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .frame(height: 36)
+                .background(SillTheme().actionFill, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Save widget")
+        .accessibilityIdentifier("save-chat-widget")
     }
 
     // MARK: Transcript
@@ -465,7 +476,7 @@ struct SillChatScreen: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(SillTheme().actionFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(SillTheme().actionFill, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("retry-generation")
@@ -479,7 +490,7 @@ struct SillChatScreen: View {
                 .foregroundStyle(theme.text)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(fillColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(fillColor, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -529,29 +540,32 @@ struct SillChatScreen: View {
     }
 
     private var composerRow: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            TextField(
-                placeholderText, text: $session.prompt,
-                prompt: Text(placeholderText).foregroundStyle(theme.textMuted),
-                axis: .vertical
-            )
-                .focused($composerFocused)
-                .font(theme.body(size: 17))
-                .foregroundStyle(theme.text)
-                .lineLimit(1...5)
-                .padding(.leading, 16)
-                .padding(.vertical, 10)
-                .accessibilityLabel(placeholderText)
-                .accessibilityIdentifier("widget-prompt")
+        HStack(alignment: .center, spacing: 8) {
+            SillRoundButton(symbol: "plus", label: "Add details") {
+                composerFocused = true
+            }
+            .accessibilityHint("Focuses the message box")
+            .accessibilityIdentifier("composer-plus")
 
-            trailingButton
-                .padding(.trailing, 4)
-                .padding(.bottom, 4)
-        }
-        .background(fillColor, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(theme.rule.opacity(0.6), lineWidth: 1)
+            HStack(alignment: .center, spacing: 8) {
+                TextField(
+                    placeholderText, text: $session.prompt,
+                    prompt: Text(placeholderText).foregroundStyle(theme.textMuted),
+                    axis: .vertical
+                )
+                    .focused($composerFocused)
+                    .font(theme.body(size: 17))
+                    .foregroundStyle(theme.text)
+                    .lineLimit(1...5)
+                    .padding(.leading, 18)
+                    .padding(.vertical, 12)
+                    .accessibilityLabel(placeholderText)
+                    .accessibilityIdentifier("widget-prompt")
+
+                trailingButton
+                    .padding(.trailing, 6)
+            }
+            .sillGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
     }
 
@@ -574,10 +588,10 @@ struct SillChatScreen: View {
                 session.send()
             } label: {
                 Image(systemName: "arrow.up")
-                    .font(theme.body(size: 17).weight(.bold))
-                    .foregroundStyle(canSend ? theme.background : theme.textMuted)
+                    .font(theme.body(size: 15).weight(.bold))
+                    .foregroundStyle(canSend ? Color.white : theme.textMuted)
                     .frame(width: 36, height: 36)
-                    .background(canSend ? theme.accent : Color.clear, in: Circle())
+                    .background(canSend ? SillTheme().actionFill : theme.text.opacity(0.10), in: Circle())
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }

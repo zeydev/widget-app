@@ -91,6 +91,9 @@ jobs:
             cp Package.resolved Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           fi
 
+      # Build number uses run_id, not run_number. Run numbers restart per
+      # branch context, so a main run can collide with a branch upload.
+      # Run ids are unique across the workflow and always increase.
       - name: Archive
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -112,7 +115,7 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CURRENT_PROJECT_VERSION=${{ github.run_id }} \
             -skipPackagePluginValidation -skipMacroValidation \
             2>&1 | tee archive.log
 

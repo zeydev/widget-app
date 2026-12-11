@@ -13,12 +13,22 @@ weather, progress. Sizes rotate across small, medium, large, and all.
 Countdown prompts state target dates and require the event named in text.
 The all-size budget prompt carries a four-digit total (1,020) in every size.
 
-Every rendered output was scored by the coordinator against the strict rubric:
-validity, fit, prompt fidelity, size parity, visual quality, edit behavior.
-A P0 defect fails the item. Renders use the fixed 2026-12-10 context in
-`scripts/render-one.ts`, while generation ran on 2026-12-11, so date-derived
-counts and sample labels can differ by one day between generation and render.
-Those snapshot effects are noted per item and are not scored defects.
+Scoring was redone blind after this report was first committed. Four fresh
+subagents scored the 22 items in parallel subsets (6, 6, 6, 4), each with
+only its item prompts, the light and dark render paths at every claimed
+size, and the rubric: validity, fit, prompt fidelity, size parity, visual
+quality, edit behavior, with a P0 defect failing the item. They received no
+prior cycle results, defect history, fixes, coordinator scores, or stop-bar
+expectations, and scored only. The coordinator then verified every claimed
+P0 directly against the renders. Those verified verdicts are the scoring of
+record below; coordinator reads served as verification, not as scores.
+
+Renders use the fixed 2026-12-10 context in `scripts/render-one.ts`, while
+generation ran on 2026-12-11, so date-derived counts and sample labels can
+differ by one day between generation and render. That generation/render
+offset is the documented harness snapshot effect and is not scored. A
+disagreement inside one render is scored on the sample rows themselves
+being sequential and consistent, per the verification notes below.
 
 ## Cycle 9 scores, original batch
 
@@ -38,16 +48,48 @@ Generation failure (1 item):
   at 150pt). See Fixes below: rendered directly, this design draws a
   fully correct month grid, so the error is a checker false positive.
 
-Rendered outputs: all 21 produced designs pass visual scoring with zero
-P0 defects, including the cooler edit and both all-size designs at every
-size. The medium spending total (1,020) fits its half-width column with
-no truncation, the first in-batch evidence for the cycle 8 prompt rule.
-Fit warnings at runtime: zero on every valid item. Fit-clean creates:
-19 of 20, meeting the numeric threshold, with validity as the only
-failing element. Minor notes: the cycling medium combines Wednesday and
-Thursday rests and omits Monday, which precedes the first session. The
-ridge hike invents distances around its two named days. Weather rows
-carry generation-date labels under the render-date header.
+Rendered outputs, blind scored: 20 of 22 items pass outright. One further
+item passes after P0 verification (weather, below). One item carries a
+verified P0 (progress all week, small size). The calendar create passes
+visual scoring but remains invalid on generation validity. The medium
+spending total (1,020) fits its half-width column with no truncation, the
+first in-batch evidence for the cycle 8 prompt rule. Fit warnings at
+runtime: zero on every valid item. Fit-clean creates: 19 of 20, meeting
+the numeric threshold. Minor notes: the cycling medium combines Wednesday
+and Thursday rests and omits Monday, which precedes the first session. The
+ridge hike invents distances around its two named days. Weather rows carry
+generation-date labels under the render-date header (see verification).
+
+## Blind scoring results and P0 verification
+
+Subset verdicts (light and dark at every claimed size): subset A (calendar
+small, calendar large, both countdowns, both habits) 6 PASS, no P0. Subset
+B (both budgets, both recipes, both training) 6 PASS, no P0. Subset C
+(travel, reading, weather small) 5 PASS; weather large FAIL with a claimed
+P0. Subset D (swim, progress all week, both edits) swim and both edits
+PASS; progress all week FAIL at small only, medium and large PASS.
+
+Verified P0 (counted): `c9-progress-all-week` at small. Both small renders
+show "6/7" over "sessions" with no visible word "yoga" anywhere, while
+medium and large read "yoga sessions done". The prompt names yoga sessions
+as the measure, so the small size loses required fidelity content its
+sibling sizes carry. Coordinator re-read both small renders and confirmed
+the absence directly. This is the one scored visual defect of the batch,
+and it is a defect the coordinator's own earlier pass missed.
+
+Rejected P0 (recorded, not counted): `c9-weather-large-five`, claimed
+because the header reads "Thu, Dec 10" while the first row reads "Today
+Dec 11". Coordinator verified both texts in both renders. Rejected under
+the standing snapshot rule: the header is a date binding rendered at the
+fixed December 10 context, and the sample rows were authored at generation
+on December 11. The rows run sequentially December 11 to 15 with no
+internal break. The one-day offset is the documented harness snapshot
+effect, not a design defect. The blind FAIL verdict stands on record
+beside this disposition.
+
+`c9-cal-large-month` blind-scored PASS on its render (correct grid, today
+filled on 10, readable weekends, footer in agreement). Its batch failure
+is generation validity only, from the checker false positive fixed below.
 
 Harness note: the cooler edit succeeded at attempt three even though its
 base create was invalid, because the eval runner saved the parsed design
@@ -97,14 +139,19 @@ design in batch. Focused reruns do not count toward the batch score.
   unit test at its own layer.
 - An edit can recover a parsed-but-invalid base. Batch scoring still
   counts the base create as failed, correctly.
+- Blind scoring caught a small-size fidelity loss (the missing "yoga"
+  qualifier) that coordinator self-scoring had passed. Independent
+  scorers without investment in the batch outcome apply size parity
+  more strictly. Blind scoring is now the standing protocol.
 
 ## Stop bar status
 
-Cycle 9 fails the stop bar on validity alone: 21 of 22 valid finals
-against the 100 percent target. Fit-clean creates meet the numeric
-threshold at 19 of 20, and no rendered output carries a P0 defect.
-Clean-batch counter: 0. Cycle 10 is the next fresh batch and can become
-clean batch one. Targets are not lowered mid-loop.
+Cycle 9 fails the stop bar on validity and on one verified P0 defect:
+21 of 22 valid finals against the 100 percent target, and the small
+progress layout losing its named measure. Fit-clean creates meet the
+numeric threshold at 19 of 20. Clean-batch counter: 0. Cycle 10 is the
+next fresh batch and can become clean batch one. Targets are not lowered
+mid-loop.
 
 Artifacts: `evals/runs/ember-go-muse-ember-1-1-free-max-2026-12-11/designs/`
 (cycle 9 designs plus `-r1` rerun), `results.json`, prompts at

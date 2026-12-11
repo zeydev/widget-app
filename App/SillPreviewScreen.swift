@@ -236,19 +236,30 @@ private struct SillHomeScreenMock: View {
 
     private func statusBar(width: CGFloat) -> some View {
         ZStack {
-            if UIImage(named: "statusbar-iphone") != nil {
-                // Official Apple kit status bar (Doop frame
-                // "Status bar - iPhone", 402pt wide), exported at 4x and
-                // converted from black on white to white on transparent
-                // so the wallpaper shows behind the glyphs. The frame
-                // height crops the export padding above and below the
-                // glyph band. Hand drawing this bar gave the time and
-                // battery the wrong shapes and proportions.
-                Image("statusbar-iphone")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: width, height: width * 0.09)
-                    .clipped()
+            if UIImage(named: "statusbar-levels") != nil {
+                // The Doop phone mockups compose the kit "Status bar -
+                // iPhone" component (402pt wide): SF Pro 17pt weight 590
+                // for the time, SVG glyphs for the levels cluster. The
+                // levels keep the exported kit glyphs (white on
+                // transparent, crop of the same 4x export). The time
+                // renders as native SF text, because an exported PNG
+                // bakes in whatever fallback font the Doop renderer
+                // substitutes for SF Pro.
+                HStack(spacing: 0) {
+                    Text("9:41")
+                        .font(.system(size: width * 17 / 402, weight: .semibold))
+                        .frame(width: width * 0.368)
+                    Spacer(minLength: 0)
+                    Image("statusbar-levels")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: width * 0.224)
+                        .frame(width: width * 0.297, alignment: .trailing)
+                    Color.clear
+                        .frame(width: width * 0.073)
+                }
+                .foregroundStyle(.white)
+                .frame(width: width, height: width * 0.09)
             } else {
                 HStack(alignment: .center, spacing: 0) {
                     Text("9:41")
@@ -306,6 +317,10 @@ struct SillHomeIcons: View {
     /// Labels are white for the wallpaper. Reuse on a light surface (the
     /// install guide) turns them off instead of drawing invisible text.
     var showsLabels: Bool = true
+    /// Edit mode jiggle. Off in the preview, where the reference Home
+    /// Screen sits straight. On in the install guide step that shows
+    /// the long press until apps jiggle.
+    var jiggles: Bool = false
 
     private static let order: [HomeIcon] = [
         .facetime, .calendar, .photos, .camera,
@@ -321,7 +336,7 @@ struct SillHomeIcons: View {
                     ForEach(0..<4, id: \.self) { column in
                         let icon = Self.order[row * 4 + column]
                         VStack(spacing: 3) {
-                            HomeIconImage(icon, width: iconWidth)
+                            HomeIconImage(icon, width: iconWidth, jiggles: jiggles)
                             if showsLabels {
                                 Text(icon.title)
                                     .font(.system(size: iconWidth * 0.19, weight: .medium))
@@ -417,12 +432,16 @@ private enum HomeIcon {
 private struct HomeIconImage: View {
     let icon: HomeIcon
     let width: CGFloat
+    let jiggles: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var jigglePhase = false
 
-    /// Home Screen edit mode: every icon sits at its own uneven angle and
-    /// wiggles around it. Reduce Motion keeps the uneven pose, statically.
+    /// Home Screen edit mode pose: each icon sits at its own uneven
+    /// angle and wiggles around it. Only applied when `jiggles` is on
+    /// (the install guide long press illustration). The preview keeps
+    /// every icon straight at zero degrees. Reduce Motion keeps the
+    /// uneven pose, statically.
     private var baseAngle: Double {
         switch icon {
         case .facetime: -1.7
@@ -453,14 +472,17 @@ private struct HomeIconImage: View {
     }
 
     private var jiggleAngle: Double {
-        // Gated states render the centered base pose instead of sitting at
+        // Straight unless the caller asks for edit mode jiggle. Gated
+        // states render the centered base pose instead of sitting at
         // one extreme of the wiggle.
-        baseAngle + ((reduceMotion || isUITesting) ? 0 : (jigglePhase ? 1.25 : -1.25))
+        guard jiggles else { return 0 }
+        return baseAngle + ((reduceMotion || isUITesting) ? 0 : (jigglePhase ? 1.25 : -1.25))
     }
 
-    init(_ icon: HomeIcon, width: CGFloat) {
+    init(_ icon: HomeIcon, width: CGFloat, jiggles: Bool = false) {
         self.icon = icon
         self.width = width
+        self.jiggles = jiggles
     }
 
     var body: some View {
@@ -516,7 +538,7 @@ private struct HomeIconImage: View {
             // UI tests wait for the app to go idle before tapping, and a
             // repeat-forever animation never idles. The uneven static pose
             // still shows in captures; only the motion is gated.
-            guard !reduceMotion, !isUITesting else { return }
+            guard jiggles, !reduceMotion, !isUITesting else { return }
             withAnimation(
                 .easeInOut(duration: 0.17)
                     .repeatForever(autoreverses: true)

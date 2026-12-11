@@ -104,7 +104,7 @@ struct SillInstallSheet: View {
             }
             step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
                 HStack(spacing: 11) {
-                    SillHomeIcons(rows: 1, iconWidth: 32, showsLabels: false)
+                    SillHomeIcons(rows: 1, iconWidth: 32, showsLabels: false, jiggles: true)
                     Image(systemName: "hand.tap.fill")
                         .font(theme.display(size: 22))
                         .foregroundStyle(theme.accent)

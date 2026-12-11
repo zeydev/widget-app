@@ -43,7 +43,9 @@ concurrency:
 jobs:
   packages:
     name: ${{ matrix.pkg }}
-    runs-on: macos-15
+    # Xcode 26 is required here: posthog-ios 4.x declares swift-tools 6.2,
+    # which Xcode 16.4 on macos-15 cannot resolve.
+    runs-on: macos-26
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -51,6 +53,10 @@ jobs:
         pkg: [DesignKit, AccountKit, DataKit, BillingKit, TelemetryKit, NotifyKit, UXKit, SharedStore, AppConfigKit, ShellKit, WidgetCore]
     steps:
       - uses: actions/checkout@v7
+      - name: Select Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
+          xcodebuild -version
       - name: Build and test
         working-directory: Packages/${{ matrix.pkg }}
         run: |
@@ -96,10 +102,14 @@ jobs:
 
   app:
     name: App
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+      - name: Select Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
+          xcodebuild -version
       - name: Generate project
         run: |
           brew install xcodegen

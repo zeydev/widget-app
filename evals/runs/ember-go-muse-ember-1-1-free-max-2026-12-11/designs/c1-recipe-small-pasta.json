@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "name": "Lemon pasta",
+  "data": {
+    "title": "Lemon pasta",
+    "time": "20 minutes",
+    "serves": "two"
+  },
+  "palette": {
+    "ground": "#FFF7E3",
+    "ink": "#211A0F",
+    "muted": "#645737",
+    "accent": "#D9930D",
+    "soft": "#F9E7B2"
+  },
+  "paletteDark": {
+    "ground": "#1E1A10",
+    "ink": "#FFF8E6",
+    "muted": "#D8CBA8",
+    "accent": "#F2B134",
+    "soft": "#4A3A12"
+  },
+  "layouts": {
+    "small": {
+      "type": "zstack",
+      "alignment": "topTrailing",
+      "background": "ground",
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topTrailing"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 84,
+            "height": 84
+          },
+          "offset": {
+            "x": 30,
+            "y": -30
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 84,
+                "height": 84
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "soft",
+              "frame": {
+                "width": 54,
+                "height": 54
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 22,
+                "height": 22
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "bottomLeading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 5
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.title }}",
+              "font": {
+                "size": 38,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "minimumScaleFactor": 0.8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.time }} · serves {{ data.serves }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.85
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

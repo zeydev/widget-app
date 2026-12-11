@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "name": "Six books in 2026",
+  "data": {
+    "books": [
+      {
+        "title": "Piranesi",
+        "author": "Clarke"
+      },
+      {
+        "title": "The Left Hand of Darkness",
+        "author": "Le Guin"
+      },
+      {
+        "title": "A Field Guide to Getting Lost",
+        "author": "Solnit"
+      },
+      {
+        "title": "The Making of Prince of Persia",
+        "author": "Mechner"
+      },
+      {
+        "title": "Normal People",
+        "author": "Rooney"
+      },
+      {
+        "title": "Braiding Sweetgrass",
+        "author": "Kimmerer"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F7F2E7",
+    "ink": "#1C1914",
+    "muted": "#655E51",
+    "accent": "#9C4A22",
+    "line": "#DDD2BC"
+  },
+  "paletteDark": {
+    "ground": "#161310",
+    "ink": "#F2EBDD",
+    "muted": "#A79D8D",
+    "accent": "#DE8A56",
+    "line": "#332E26"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 24,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "A year of reading",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "medium"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.books",
+          "child": {
+            "type": "vstack",
+            "spacing": 5,
+            "alignment": "leading",
+            "padding": {
+              "vertical": 3
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ pad(index + 1, 2) }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold",
+                      "design": "monospaced"
+                    },
+                    "color": "muted",
+                    "monospacedDigits": true,
+                    "frame": {
+                      "width": 26,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 16,
+                      "weight": "medium",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "minimumScaleFactor": 0.6
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.author }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line",
+                "if": "index < 5"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "6",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "accent",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "books",
+                  "font": {
+                    "size": 21,
+                    "weight": "medium",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "finished in 2026",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "book.fill",
+              "color": "muted",
+              "fontSize": 22
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

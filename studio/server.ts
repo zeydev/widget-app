@@ -210,6 +210,10 @@ type SessionRecord = {
   check: CheckResult | undefined;
   error: string | undefined;
   timings: { firstDeltaMs: number | null; totalMs: number };
+  variantRequested?: string | null;
+  variantObserved?: string | null;
+  providerIDObserved?: string | null;
+  modelIDObserved?: string | null;
 };
 
 export function createStudioServer(options: StudioOptions = {}): StudioServer {
@@ -345,6 +349,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     res.socket?.setNoDelay(true);
 
     let result: Awaited<ReturnType<typeof generateWidget>> | undefined;
+    let capturedRunInfo: { variantRequested: string | null; variantObserved: string | null; providerIDObserved: string | null; modelIDObserved: string | null } | undefined;
     try {
       const provider = await providerFor(parsed.model);
       result = await generateWidget({
@@ -363,6 +368,10 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           sendEvent(res, event);
         },
       });
+      const infoFn = (provider as { lastRunInfo?: unknown }).lastRunInfo;
+      if (typeof infoFn === "function") {
+        capturedRunInfo = (infoFn as () => typeof capturedRunInfo).call(provider);
+      }
     } catch (error) {
       const message = messageOf(error);
       sendEvent(res, { type: "error", message });
@@ -378,11 +387,16 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       return;
     }
 
+    const runInfo = capturedRunInfo;
     const record: SessionRecord = {
       createdAt: startedAt.toISOString(),
       prompt: parsed.prompt,
       mode: parsed.mode,
       model: parsed.model,
+      variantRequested: runInfo?.variantRequested ?? null,
+      variantObserved: runInfo?.variantObserved ?? null,
+      providerIDObserved: runInfo?.providerIDObserved ?? null,
+      modelIDObserved: runInfo?.modelIDObserved ?? null,
       sizes: parsed.sizes,
       attempts: result.attempts,
       ok: result.ok,

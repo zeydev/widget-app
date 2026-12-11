@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "name": "Water today",
+  "data": {
+    "glasses": [
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EDF4F7",
+    "ink": "#102A36",
+    "muted": "#45606E",
+    "accent": "#1463C5",
+    "track": "#8FB0C0"
+  },
+  "paletteDark": {
+    "ground": "#0B1D27",
+    "ink": "#EBF5F8",
+    "muted": "#A9C2CD",
+    "accent": "#6CB0FF",
+    "track": "#33566A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Water today",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ count(data.glasses, \"done\") }}",
+              "font": {
+                "size": 52,
+                "weight": "regular",
+                "design": "rounded"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "of {{ len(data.glasses) }} glasses",
+              "font": {
+                "size": 18,
+                "weight": "regular",
+                "design": "rounded"
+              },
+              "color": "muted",
+              "padding": {
+                "bottom": 7
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.glasses",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 28,
+                  "height": 12
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 6,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 28,
+                      "height": 12
+                    },
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 6,
+                    "fill": "track",
+                    "frame": {
+                      "width": 28,
+                      "height": 12
+                    },
+                    "if": "!item.done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ len(data.glasses) - count(data.glasses, \"done\") }} glasses to go",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "name": "Lemon pasta",
+  "palette": {
+    "ground": "#FFF7D6",
+    "ink": "#202417",
+    "muted": "#595C4A",
+    "accent": "#755E00",
+    "lemon": "#E3B505"
+  },
+  "paletteDark": {
+    "ground": "#171A0E",
+    "ink": "#FFF6D8",
+    "muted": "#BDBFA8",
+    "accent": "#EFC65C",
+    "lemon": "#E3B505"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "RECIPE",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "lemon",
+              "frame": {
+                "width": 18,
+                "height": 18
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Lemon Pasta",
+          "font": {
+            "size": 30,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading"
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "20 minutes",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 6,
+                "height": 6
+              }
+            },
+            {
+              "type": "text",
+              "value": "Serves two",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

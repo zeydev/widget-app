@@ -1,0 +1,393 @@
+{
+  "version": 1,
+  "name": "Porto in two days",
+  "data": {
+    "place": "Porto",
+    "dayOne": [
+      {
+        "title": "Ribeira",
+        "detail": "Old lanes and coloured riverfront houses"
+      },
+      {
+        "title": "River walk",
+        "detail": "Along the Douro after lunch, downstream"
+      }
+    ],
+    "dayTwo": [
+      {
+        "title": "Bakery morning",
+        "detail": "Warm bread and coffee, taken slowly"
+      },
+      {
+        "title": "Dom Luís Bridge",
+        "detail": "Sunset from the upper deck"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FAF4E9",
+    "ink": "#211915",
+    "muted": "#66584C",
+    "accent": "#9A3B1E",
+    "line": "#E2D3BE"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F7EEE3",
+    "muted": "#C9B6A2",
+    "accent": "#F0A37E",
+    "line": "#3B2E25"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 7,
+                "height": 7
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Douro River",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 0,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Ribeira first,",
+              "font": {
+                "size": 31,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Bridge at sunset",
+              "font": {
+                "size": 31,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 8,
+              "alignment": "leading",
+              "frame": {
+                "width": 154,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Day one",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.dayOne",
+                  "child": {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "padding": {
+                      "bottom": 7
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 16,
+                          "weight": "medium",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.detail }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 2
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 8,
+              "alignment": "leading",
+              "frame": {
+                "width": 154,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Day two",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.dayTwo",
+                  "child": {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "padding": {
+                      "bottom": 7
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 16,
+                          "weight": "medium",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.detail }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 2
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 188,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "One river throughout",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "Four stops, two days",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 104,
+                "height": 34,
+                "alignment": "center"
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0,
+                        0.82
+                      ]
+                    },
+                    {
+                      "line": [
+                        0,
+                        0.44
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.16,
+                        0.44
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.5,
+                        0.06,
+                        0.84,
+                        0.44
+                      ]
+                    },
+                    {
+                      "line": [
+                        1,
+                        0.44
+                      ]
+                    },
+                    {
+                      "line": [
+                        1,
+                        0.82
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.84,
+                        0.82
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.5,
+                        0.42,
+                        0.16,
+                        0.82
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "ink",
+                  "opacity": 0.16,
+                  "frame": {
+                    "width": 104,
+                    "height": 34
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 14,
+                    "height": 14
+                  },
+                  "offset": {
+                    "x": 26,
+                    "y": -10
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

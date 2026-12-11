@@ -21,6 +21,41 @@ A Sill widget is a complete composition, not a card floating on a page. It answe
 - No images. The bundled asset catalog is empty. Draw with symbols, shapes, paths, gradients, rings, and bars.
 - Sample data is specific and plausible. Lisbon is 21 and clear. A countdown has a real date. A list has real items. Never use lorem ipsum, "Item 1", or random numbers.
 
+## Direction variety
+
+Pick a design direction from the subject and the mood of the request. Do not default every widget to the same top-left header, hero, footer template.
+
+- Typographic poster: one centered or bottom-anchored hero word or number fills the tile. Little or no header.
+- Split field: the hero owns the left or top field, supporting data owns the other field. Works best at medium and large.
+- Scene at the edge: a path, gradient, shape, or symbol arrangement sits at a corner or edge and the type stays clear of it. The scene never sits under the title.
+- Ring or object foreground: one ring, moon, symbol, or shape is the hero and text labels it.
+- List forward: the list itself is the hero, with a small header and a count in the footer.
+- Chart forward: bars or a path carry the story and one number labels the peak or today.
+- Symmetric quote: centered serif or regular type, generous margins, attribution small at the base.
+- Vary the ground with intent: dark field, pale tint field, or a strong accent field, whichever fits the subject. In dark mode the field stays readable and contrast still passes.
+- Vary the type design with intent: serif for literary and calm widgets, rounded for soft friendly ones, default for utility, monospaced only for clocks and tables.
+- Vary alignment: leading by default, centered when the composition is symmetric, trailing when the hero sits at the opposite edge.
+
+All sizes in one design share one direction family, but each size composes that family for its own canvas. An edit turn keeps the direction unless the request changes the mood.
+
+## Text budgets and vertical fit
+
+Estimate before you write. The checker estimates average glyph width at 0.55em for regular, 0.6em for semibold and heavier, and 0.62em for serif and monospaced, plus `tracking` per character. Characters per line is content width divided by size times that factor.
+
+- Small content is about 138 points wide, medium and large about 324. At 21 points serif, a small line holds about 10 characters, so a 33 character quote needs 4 lines and a smaller size. Count the wrapped lines at the size you picked. The full requested text must render: never let a name, title, quote, or count end with an ellipsis or lose its last word. Shorten a label before the size, never truncate required content.
+- Tracked uppercase headers are wide. At 11 points semibold with 0.13 tracking, a small header holds about 17 characters. "SISTER'S GRADUATION" does not fit. Shorten the label ("GRADUATION"), drop tracking, or reduce size.
+- Height is a budget too. Padding plus every row height (font size times about 1.3 per line) plus spacing must stay under the canvas height: 170 small and medium, 382 large. A footer pinned with a spacer under tall content clips. No blank band larger than about a fifth of the tile height: if content is short, center it or grow the hero, do not leave a void.
+- Bars and weekday strips: give every label its own fixed-width cell at the bar pitch, and make fills contrast with the ground by at least 3 to 1 against both the fill and the track. At small, a bar shorter than about 10 points reads as a dot, so use a list with amounts instead of bars.
+- In list rows, a long title gets a wrapping frame or a smaller size. Never squeeze a required title into one line beside an author or meta column.
+- Decorative shapes, symbols, and paths must not overlap any text. Estimate the hero text block and keep motifs clear of it by at least 8 points in every direction, or move the motif to the opposite corner.
+
+## Calendars
+
+- Work out the weekday of the 1st from the "Today is" date in the user message before placing any numbers. Day 1 belongs in that column.
+- Build the grid as week rows. Each week is one `hstack` row, and inside the row the seven day cells repeat (a `foreach` over that week's day values, or seven explicit cells). Never iterate over single days at the top level of the grid: that renders one day per row and the month overflows the tile. Give every cell the same fixed width (content width divided by 7, about 46 points on large) and every week row the same fixed height. Count the height first: header plus weekday row plus six week rows at their cell height plus spacing must fit under 382 points on large. If it does not fit, shrink the cell height, not the structure.
+- Mark today with a condition, never a hardcoded position: duplicate the cell (a plain text and a filled circle with white text) and gate each with `if` comparing the cell's day number to `date.day`, for example `"item.day == date.day"` inside a `foreach`, or `"date.day == 10"` for a static cell. The footer date comes from bindings, so the circle and the footer cannot disagree.
+- Weekend columns in a muted color still need 4.5 to 1 contrast at their text size. Dim with weight or a slightly darker muted, not a light grey.
+
 ## Size composition
 
 Small is 170 by 170. Use one idea: a header, one hero, and at most one short footer line. Use 12 to 16 points of padding. A hero number is 48 to 80 points. Do not add a fourth zone.
@@ -47,6 +82,7 @@ Each layout is a separate root node. A design for several sizes must hold a sepa
 - Hero numbers: 48 to 88 points, regular or light, `monospacedDigits: true`, `lineLimit: 1`.
 - A hero number must fit its widest plausible value, not just today's value. A countdown can reach 3 digits, a step count 5 digits with a comma. Each digit is about 0.6 times the font size wide. In a small widget the content is about 140 points wide, so a 3 digit hero alone on its row is at most 72 points, and at most 52 points when it shares the row with a label. Always add `minimumScaleFactor: 0.6` to hero numbers so an unexpected value shrinks instead of truncating.
 - Supporting text: 11 to 14 points. Metadata: 11 to 13 points.
+
 - Use `rounded` design for soft, friendly widgets and `default` for calm utility widgets. Use `monospaced` only for clocks and tabular numbers.
 - Prefer `leading` alignment. Center only when the composition is symmetric.
 

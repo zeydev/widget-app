@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "name": "Winter solstice countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2026-12-21T20:50:00"
+    }
+  },
+  "palette": {
+    "ground": "#F3EBDD",
+    "glow": "#FBF6EC",
+    "ink": "#191410",
+    "muted": "#5C554B",
+    "accent": "#8F4B0E"
+  },
+  "paletteDark": {
+    "ground": "#0C1120",
+    "glow": "#1A2642",
+    "ink": "#F5EFE3",
+    "muted": "#A9B2C2",
+    "accent": "#EDA94E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": {
+        "kind": "radial",
+        "center": {
+          "x": 0.5,
+          "y": 0.45
+        },
+        "radius": 0.85,
+        "stops": [
+          {
+            "color": "glow",
+            "at": 0
+          },
+          {
+            "color": "ground",
+            "at": 1
+          }
+        ]
+      },
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Winter solstice · {{ countdown.targetLabel }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.7
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "align": "center",
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "days",
+              "font": {
+                "size": 14,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "bottom": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ pad(countdown.hours, 2) }}h",
+              "font": {
+                "size": 14,
+                "weight": "semibold",
+                "design": "monospaced"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "·",
+              "font": {
+                "size": 14,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ pad(countdown.minutes, 2) }}m",
+              "font": {
+                "size": 14,
+                "weight": "semibold",
+                "design": "monospaced"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -139,6 +139,34 @@ test("generateWidget repairs one invalid design", async () => {
   if (done?.type === "done") assert.equal(done.ok, true);
 });
 
+test("generateWidget spends the repair turn on fit warnings in a valid design", async () => {
+  const clean = smallDesign();
+  const warned = structuredClone(clean) as { layouts: { small: { children: { [key: string]: unknown }[] } } };
+  const header = warned.layouts.small.children[0];
+  header["value"] = "A very long event name for graduation day";
+  header["lineLimit"] = 1;
+  const provider = fakeProvider([JSON.stringify(warned), JSON.stringify(clean)]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  const repair = events.find((event) => event.type === "repair");
+  assert.ok(repair !== undefined && repair.type === "repair");
+  if (repair?.type === "repair") {
+    assert.ok(repair.errors.some((issue) => issue.code === "text-overflow"));
+  }
+  assert.equal(result.check?.warnings.length ?? 0, 0);
+});
+
 test("generateWidget verifies the requested sizes and repairs an extra layout", async () => {
   const valid = smallDesign();
   const full = readExample("countdown.json");

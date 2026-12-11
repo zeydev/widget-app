@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "Pushups today",
+  "data": {
+    "done": 28,
+    "goal": 40
+  },
+  "palette": {
+    "ground": "#FFF7EE",
+    "ink": "#201612",
+    "muted": "#665045",
+    "accent": "#C2410C",
+    "track": "#EDDCC8"
+  },
+  "paletteDark": {
+    "ground": "#191210",
+    "ink": "#FFF6EC",
+    "muted": "#D8BFAE",
+    "accent": "#FF8A4D",
+    "track": "#3D2C22"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Pushups today",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 108,
+            "height": 108
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.done / data.goal",
+              "lineWidth": 10,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 108,
+                "height": 108
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.done }}",
+                  "font": {
+                    "size": 48,
+                    "weight": "regular",
+                    "design": "rounded"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6,
+                  "align": "center"
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.goal }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular",
+                    "design": "rounded"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.goal - data.done }} to go",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

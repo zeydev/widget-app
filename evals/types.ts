@@ -52,6 +52,11 @@ export type ItemResult = {
   timeToFirstDeltaMs: number | null;
   totalMs: number;
   tokens: TokenUsage | null;
+  model?: string;
+  variantRequested?: string | null;
+  variantObserved?: string | null;
+  providerIDObserved?: string | null;
+  modelIDObserved?: string | null;
   error?: string;
   design?: unknown;
 };

@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "Lisbon now",
+  "palette": {
+    "ground": "#FFF6E8",
+    "ink": "#211912",
+    "muted": "#6E6455",
+    "accent": "#DE8A12"
+  },
+  "paletteDark": {
+    "ground": "#151119",
+    "ink": "#FFF9EF",
+    "muted": "#C0B5A4",
+    "accent": "#F2B35C"
+  },
+  "layouts": {
+    "small": {
+      "type": "zstack",
+      "alignment": "center",
+      "background": "ground",
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "clip": true,
+      "children": [
+        {
+          "type": "shape",
+          "shape": "circle",
+          "fill": "accent",
+          "frame": {
+            "width": 60,
+            "height": 60
+          },
+          "offset": {
+            "x": 64,
+            "y": -42
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(weather.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 12
+            },
+            {
+              "type": "text",
+              "value": "{{ weather.temp }}°",
+              "font": {
+                "size": 72,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.65
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

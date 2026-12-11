@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c1-cal-small-serif-date",
+    "prompt": "just today's date, big and calm, serif type, lots of empty paper",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A large serif date with weekday and month, minimal, no clutter."
+  },
+  {
+    "id": "c1-cal-large-december",
+    "prompt": "a December month calendar on paper white, today marked with a clay red circle",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "A readable December grid with today clearly marked."
+  },
+  {
+    "id": "c1-countdown-small-centered",
+    "prompt": "days until my sister graduates, centered and quiet, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One centered day count, the event named, no extra zones."
+  },
+  {
+    "id": "c1-countdown-medium-solstice",
+    "prompt": "countdown to the winter solstice with hours and minutes under the days",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Days as hero with an hours and minutes line, event named."
+  },
+  {
+    "id": "c1-habits-medium-morning",
+    "prompt": "my morning checklist: make the bed, water, sunlight, read, write, five items, morning made the bed and water done",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Five named habits with done states and a count."
+  },
+  {
+    "id": "c1-habits-small-three-done",
+    "prompt": "three quiet habits done today, sage checks, one small tile",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Three habits with check marks and a done count, readable at small."
+  },
+  {
+    "id": "c1-budget-small-bar",
+    "prompt": "I have spent 214 of my 400 monthly budget, one honest bar",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "214 of 400 visible with a proportional bar or ring."
+  },
+  {
+    "id": "c1-budget-all-breakdown",
+    "prompt": "where my money went this month: food 320, rent 900, travel 180, fun 95, bars for each",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four categories with amounts, composed differently per size."
+  },
+  {
+    "id": "c1-recipe-medium-miso",
+    "prompt": "tonight's recipe: miso soup for two, 15 minutes, tofu and greens",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Recipe name, servings, time and ingredients readable."
+  },
+  {
+    "id": "c1-recipe-small-pasta",
+    "prompt": "one recipe card only: lemon pasta, 20 minutes, serves two, nothing more",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings, no list clutter."
+  },
+  {
+    "id": "c1-training-large-week",
+    "prompt": "my training week: Monday run, Tuesday lift, Wednesday rest, Thursday run, Friday lift, Saturday long ride",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Six day rows with correct activities and a rest day."
+  },
+  {
+    "id": "c1-training-small-pushups",
+    "prompt": "pushups today, 28 of 40, a ring that is most of the way round",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "28 of 40 with a mostly full ring and the pushups label."
+  },
+  {
+    "id": "c1-travel-large-porto",
+    "prompt": "two days in Porto: day one Ribeira and a river walk, day two a bakery morning and the Dom Luis bridge at sunset",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and a travel mood."
+  },
+  {
+    "id": "c1-travel-medium-packing",
+    "prompt": "a packing list for a rainy weekend in Bergen: rain shell, boots, warm layer, book",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four packing items with a wet weather cue."
+  },
+  {
+    "id": "c1-reading-large-finished",
+    "prompt": "six books I finished this year: Piranesi, The Left Hand of Darkness, A Field Guide to Getting Lost, The Making of Prince of Persia, Normal People, Braiding Sweetgrass",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Six readable titles in a list, no symbol covering a title."
+  },
+  {
+    "id": "c1-reading-small-poemline",
+    "prompt": "one line I want every morning: the afternoon breaks like a wave, centered, serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One legible poem line, centered, literary type."
+  },
+  {
+    "id": "c1-weather-small-temp",
+    "prompt": "Lisbon right now, temperature only, sun cue at the edge",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Lisbon named."
+  },
+  {
+    "id": "c1-weather-medium-hours",
+    "prompt": "Lisbon weather, the next few hours as a strip of temps",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Current temp plus a short hourly strip with values."
+  },
+  {
+    "id": "c1-ring-small-steps",
+    "prompt": "steps today, 8432 of 10000, one ring and the number inside it",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Step count inside or beside a ring near four fifths full."
+  },
+  {
+    "id": "c1-ring-medium-water",
+    "prompt": "water today, five of eight glasses done, eight ticks in a row",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Eight ticks with five marked done and a 5 of 8 count."
+  },
+  {
+    "id": "c1-edit-countdown-warmer",
+    "prompt": "make it warmer and add her name, Ana, under the count",
+    "sizes": ["small"],
+    "mode": "edit",
+    "base": "c1-countdown-small-centered",
+    "intent": "Warmer palette, Ana named, day count and layout kept."
+  },
+  {
+    "id": "c1-edit-habits-add",
+    "prompt": "add stretch as a sixth habit, still not done",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c1-habits-medium-morning",
+    "intent": "Six habits including stretch, the other five unchanged."
+  }
+]

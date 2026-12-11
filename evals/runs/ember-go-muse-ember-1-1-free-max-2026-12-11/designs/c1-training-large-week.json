@@ -1,0 +1,402 @@
+{
+  "version": 1,
+  "name": "Training week",
+  "data": {
+    "minutes": [
+      32,
+      48,
+      20,
+      40,
+      48,
+      95
+    ],
+    "week": [
+      {
+        "day": "MON",
+        "session": "Run",
+        "detail": "6 km · 32 min"
+      },
+      {
+        "day": "TUE",
+        "session": "Lift",
+        "detail": "Upper body · 48 min"
+      },
+      {
+        "day": "WED",
+        "session": "Rest",
+        "detail": "Walk · 20 min"
+      },
+      {
+        "day": "THU",
+        "session": "Run",
+        "detail": "7 km · 40 min"
+      },
+      {
+        "day": "FRI",
+        "session": "Lift",
+        "detail": "Lower body · 48 min"
+      },
+      {
+        "day": "SAT",
+        "session": "Long ride",
+        "detail": "42 km · 95 min"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FFF8F0",
+    "ink": "#191D1B",
+    "muted": "#5C6663",
+    "accent": "#B73E0B",
+    "track": "#D8D0BF",
+    "line": "#E5DED1"
+  },
+  "paletteDark": {
+    "ground": "#131613",
+    "ink": "#F4F6F1",
+    "muted": "#A9B4AD",
+    "accent": "#FF8A4D",
+    "track": "#303834",
+    "line": "#2B332F"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "TRAINING WEEK",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "5",
+                  "font": {
+                    "size": 64,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 1,
+                  "alignment": "leading",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "active",
+                      "font": {
+                        "size": 13,
+                        "weight": "medium"
+                      },
+                      "color": "muted"
+                    },
+                    {
+                      "type": "text",
+                      "value": "sessions",
+                      "font": {
+                        "size": 13,
+                        "weight": "medium"
+                      },
+                      "color": "muted"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 12
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "trailing",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "PEAK · SATURDAY",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "text",
+                  "value": "Long ride",
+                  "font": {
+                    "size": 24,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "42 km · 95 min",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "bars",
+              "values": "data.minutes",
+              "color": "track",
+              "highlightIndex": 5,
+              "gap": 6,
+              "radius": 5,
+              "frame": {
+                "height": 42,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 0,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "M",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "T",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "W",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "T",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "F",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "S",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "align": "center",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "center"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.week",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 2
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 18
+                },
+                "if": "index == 5"
+              },
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "track",
+                "frame": {
+                  "width": 3,
+                  "height": 18
+                },
+                "if": "index < 5"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 38,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.session }}",
+                "font": {
+                  "size": 14,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.detail }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "value": "283 minutes planned",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "monospacedDigits": true
+        }
+      ]
+    }
+  }
+}

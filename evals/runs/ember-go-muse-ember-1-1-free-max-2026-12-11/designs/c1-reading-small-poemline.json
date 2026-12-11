@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "The afternoon breaks like a wave",
+  "palette": {
+    "ground": "#F6F1E8",
+    "ink": "#1E2A33",
+    "muted": "#55686E",
+    "accent": "#2E6F6E"
+  },
+  "paletteDark": {
+    "ground": "#141E22",
+    "ink": "#F2EDE3",
+    "muted": "#A9B8BC",
+    "accent": "#7FB8B5"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 26,
+            "height": 3
+          }
+        },
+        {
+          "type": "text",
+          "value": "The afternoon breaks like a wave",
+          "font": {
+            "size": 21,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 10,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        }
+      ]
+    }
+  }
+}

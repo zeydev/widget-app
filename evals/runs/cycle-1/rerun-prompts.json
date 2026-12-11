@@ -1,0 +1,73 @@
+[
+  {
+    "id": "c1-cal-large-december-r1",
+    "prompt": "a December month calendar on paper white, today marked with a clay red circle",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "A readable December grid with today clearly marked."
+  },
+  {
+    "id": "c1-countdown-small-centered-r1",
+    "prompt": "days until my sister graduates, centered and quiet, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One centered day count, the event named, no extra zones."
+  },
+  {
+    "id": "c1-recipe-small-pasta-r1",
+    "prompt": "one recipe card only: lemon pasta, 20 minutes, serves two, nothing more",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings, no list clutter."
+  },
+  {
+    "id": "c1-reading-small-poemline-r1",
+    "prompt": "one line I want every morning: the afternoon breaks like a wave, centered, serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One legible poem line, centered, literary type."
+  },
+  {
+    "id": "c1-reading-large-finished-r1",
+    "prompt": "six books I finished this year: Piranesi, The Left Hand of Darkness, A Field Guide to Getting Lost, The Making of Prince of Persia, Normal People, Braiding Sweetgrass",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Six readable titles in a list, no symbol covering a title."
+  },
+  {
+    "id": "c1-travel-large-porto-r1",
+    "prompt": "two days in Porto: day one Ribeira and a river walk, day two a bakery morning and the Dom Luis bridge at sunset",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and a travel mood."
+  },
+  {
+    "id": "c1-training-large-week-r1",
+    "prompt": "my training week: Monday run, Tuesday lift, Wednesday rest, Thursday run, Friday lift, Saturday long ride",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Six day rows with correct activities and a rest day."
+  },
+  {
+    "id": "c1-ring-medium-water-r1",
+    "prompt": "water today, five of eight glasses done, eight ticks in a row",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Eight ticks with five marked done and a 5 of 8 count."
+  },
+  {
+    "id": "c1-budget-all-breakdown-r1",
+    "prompt": "where my money went this month: food 320, rent 900, travel 180, fun 95, bars for each",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four categories with amounts, composed differently per size."
+  },
+  {
+    "id": "c1-edit-countdown-warmer-r1",
+    "prompt": "make it warmer and add her name, Ana, under the count",
+    "sizes": ["small"],
+    "mode": "edit",
+    "base": "c1-countdown-small-centered",
+    "intent": "Warmer palette, Ana named, day count and layout kept."
+  }
+]

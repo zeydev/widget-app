@@ -361,6 +361,14 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       emit({ type: "checked", result: checked });
 
       if (checked.ok) {
+        const fitIssues = checked.warnings.filter(
+          (issue) => issue.code === "text-overflow" || issue.code.startsWith("contrast"),
+        );
+        if (attempt === 1 && fitIssues.length > 0) {
+          emit({ type: "repair", errors: fitIssues });
+          request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now });
+          continue;
+        }
         emit({ type: "done", design: parsed, attempts, ok: true });
         return { design: parsed, attempts, ok: true, check: checked };
       }

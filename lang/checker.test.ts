@@ -322,6 +322,16 @@ test("overflow lint warns when text exceeds its line limit", () => {
   assert.ok(result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
 });
 
+test("overflow lint estimates serif text wider than default text", () => {
+  const d = validDesign();
+  firstText(d).value = "Twelve chars";
+  firstText(d).font.size = 20;
+  firstText(d).font.design = "serif";
+  firstText(d).lineLimit = 1;
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
+});
+
 test("overflow lint stays quiet for short text", () => {
   const result = check(validDesign());
   assert.ok(!result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));

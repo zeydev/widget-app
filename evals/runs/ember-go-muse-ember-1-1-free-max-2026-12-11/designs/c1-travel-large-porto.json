@@ -1,0 +1,355 @@
+{
+  "version": 1,
+  "name": "Porto in two days",
+  "data": {
+    "days": [
+      {
+        "num": "01",
+        "label": "Day one",
+        "title": "Ribeira and the river",
+        "morning": "Morning · Ribeira before the crowds",
+        "afternoon": "Afternoon · River walk west to Foz"
+      },
+      {
+        "num": "02",
+        "label": "Day two",
+        "title": "Bakery then the bridge",
+        "morning": "Morning · Nata at Confeitaria do Bolhão",
+        "afternoon": "Sunset · Dom Luís I Bridge to Gaia"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FAF4EC",
+    "ink": "#17202E",
+    "muted": "#5A6373",
+    "accent": "#A84324",
+    "line": "#E1D1BC"
+  },
+  "paletteDark": {
+    "ground": "#11161F",
+    "ink": "#F6EFE3",
+    "muted": "#AEB5C1",
+    "accent": "#E99067",
+    "line": "#2B3543"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "mappin.and.ellipse",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Porto",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "2 days",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Two days in Porto",
+              "font": {
+                "size": 34,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.75
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "vstack",
+            "spacing": 8,
+            "alignment": "leading",
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 16,
+                "alignment": "top",
+                "children": [
+                  {
+                    "type": "vstack",
+                    "spacing": 1,
+                    "alignment": "leading",
+                    "frame": {
+                      "width": 62,
+                      "alignment": "leading"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.num }}",
+                        "font": {
+                          "size": 30,
+                          "weight": "semibold",
+                          "design": "serif"
+                        },
+                        "color": "accent",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.7
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.label }}",
+                        "font": {
+                          "size": 10,
+                          "weight": "semibold"
+                        },
+                        "color": "muted",
+                        "tracking": 0.13,
+                        "uppercase": true,
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.7
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 5,
+                    "alignment": "leading",
+                    "frame": {
+                      "maxWidth": "infinity",
+                      "alignment": "leading"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 18,
+                          "weight": "semibold",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.75
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.morning }}",
+                        "font": {
+                          "size": 13,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.75
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.afternoon }}",
+                        "font": {
+                          "size": 13,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.75
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line",
+                "if": "index == 0"
+              },
+              {
+                "type": "spacer",
+                "minLength": 10,
+                "if": "index == 0"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.28
+              ]
+            },
+            {
+              "line": [
+                1,
+                0.28
+              ]
+            },
+            {
+              "move": [
+                0.03,
+                0.92
+              ]
+            },
+            {
+              "quad": [
+                0.27,
+                0.28,
+                0.5,
+                0.28
+              ]
+            },
+            {
+              "quad": [
+                0.73,
+                0.28,
+                0.97,
+                0.92
+              ]
+            },
+            {
+              "move": [
+                0.25,
+                0.28
+              ]
+            },
+            {
+              "line": [
+                0.25,
+                0.55
+              ]
+            },
+            {
+              "move": [
+                0.5,
+                0.28
+              ]
+            },
+            {
+              "line": [
+                0.5,
+                0.36
+              ]
+            },
+            {
+              "move": [
+                0.75,
+                0.28
+              ]
+            },
+            {
+              "line": [
+                0.75,
+                0.55
+              ]
+            },
+            {
+              "move": [
+                0.03,
+                0.92
+              ]
+            },
+            {
+              "line": [
+                0.03,
+                0.28
+              ]
+            },
+            {
+              "move": [
+                0.97,
+                0.92
+              ]
+            },
+            {
+              "line": [
+                0.97,
+                0.28
+              ]
+            }
+          ],
+          "stroke": "accent",
+          "strokeWidth": 2,
+          "opacity": 0.85,
+          "frame": {
+            "height": 30,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "text",
+          "value": "Ribeira · Foz · Vila Nova de Gaia",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.1,
+          "uppercase": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.75
+        }
+      ]
+    }
+  }
+}

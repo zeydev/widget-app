@@ -8,8 +8,8 @@
 //
 // Contrast and overflow are lints reported as warnings. The overflow
 // estimate is deliberately simple: average advance 0.55 em for regular
-// text, 0.6 em for semibold and heavier, 0.62 em for monospaced design,
-// plus tracking per character, wrapped greedily by words at the width
+// text, 0.6 em for semibold and heavier, 0.62 em for monospaced and serif
+// designs, plus tracking per character, wrapped greedily by words at the width
 // left by frames, padding, and stack siblings on the reference canvas.
 
 import { buildContext } from "./context.ts";
@@ -952,7 +952,7 @@ class Checker {
     if (node["uppercase"] === true) text = text.toUpperCase();
     const weight = typeof font["weight"] === "string" ? (font["weight"] as string) : "regular";
     let factor = 0.55;
-    if (font["design"] === "monospaced") factor = 0.62;
+    if (font["design"] === "monospaced" || font["design"] === "serif") factor = 0.62;
     else if (["semibold", "bold", "heavy", "black"].includes(weight)) factor = 0.6;
     const tracking = isNum(node["tracking"]) ? (node["tracking"] as number) : 0;
     const lines = this.wrapLines(text, size, factor, tracking, availW);

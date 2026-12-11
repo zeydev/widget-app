@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "name": "Every morning",
+  "palette": {
+    "ground": "#F7F2E9",
+    "ink": "#1C1E22",
+    "muted": "#50565F",
+    "accent": "#46707F"
+  },
+  "paletteDark": {
+    "ground": "#101216",
+    "ink": "#F3EFE6",
+    "muted": "#A9AFB8",
+    "accent": "#8FB6C4"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the afternoon breaks like a wave",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 4,
+          "align": "center"
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 2
+          }
+        }
+      ]
+    }
+  }
+}

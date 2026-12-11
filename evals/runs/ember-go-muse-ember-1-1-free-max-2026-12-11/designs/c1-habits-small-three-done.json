@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "name": "Three quiet habits",
+  "data": {
+    "habits": [
+      {
+        "name": "Read ten pages",
+        "done": true
+      },
+      {
+        "name": "Water plants",
+        "done": true
+      },
+      {
+        "name": "Evening walk",
+        "done": true
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EDF2E6",
+    "ink": "#162117",
+    "muted": "#4B5747",
+    "accent": "#2E5A3C"
+  },
+  "paletteDark": {
+    "ground": "#111711",
+    "ink": "#EEF4E8",
+    "muted": "#A7B5A0",
+    "accent": "#9FCB8E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(date.weekdayName) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "foreach",
+          "items": "data.habits",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "frame": {
+              "width": 132,
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "symbol",
+                "name": "checkmark.circle.fill",
+                "color": "accent",
+                "fontSize": 16
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular",
+                  "design": "rounded"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.habits, \"done\") }} of {{ len(data.habits) }} done",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

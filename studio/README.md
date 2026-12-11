@@ -57,7 +57,7 @@ The record has the prompt, mode, model, sizes, design, checker result, timings
 
 Type a model in the Model field. It is passed to the provider for each request.
 The field is prefilled from `SILL_MODEL`, or the default
-`opencode-go/deepseek-v4.1-flash`.
+`ember-go/muse-ember-1.1-free#max`.
 
 To change the default for a session:
 

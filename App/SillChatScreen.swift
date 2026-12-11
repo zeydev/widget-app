@@ -596,7 +596,7 @@ struct SillChatScreen: View {
         }
     }
 
-    private var composerInner: some View {
+    @ViewBuilder private var composerInner: some View {
         // At accessibility sizes the field text is several times larger, so
         // the plus button stacks above the field and the field gets the
         // full width instead of truncating the placeholder sooner.

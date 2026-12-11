@@ -2,8 +2,10 @@
 
 ## Simulator
 
-The App job in GitHub Actions runs XCUITest and exports whole-screen PNGs under
-`Screenshots/` in the `sill-ui-test-results` artifact. The tests use their own
+The App jobs in GitHub Actions run XCUITest and export whole-screen PNGs under
+`Screenshots/` in the per-variant `sill-ui-test-results-main`,
+`sill-ui-test-results-dark`, and `sill-ui-test-results-accessibility` artifacts.
+The tests use their own
 database and launch without an App Group. The new-widget flow can run without
 an account or network. Chat uses deterministic, bundled sample designs.
 

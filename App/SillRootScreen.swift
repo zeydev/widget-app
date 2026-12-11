@@ -107,8 +107,17 @@ struct SillRootScreen: View {
             }
         case .draftPreview:
             if let session, let design = session.design {
-                SillPreviewScreen(design: design, initialSize: session.size, actionTitle: "Save widget") {
-                    save(session, size: $0)
+                let isDraft = session.hasChanges || !session.isEditing
+                SillPreviewScreen(
+                    design: design, initialSize: session.size,
+                    actionTitle: isDraft ? "Save widget" : "Add to Home Screen",
+                    actionEnabled: isDraft ? session.canSave : !session.isGenerating
+                ) { size in
+                    if isDraft {
+                        save(session, size: size)
+                    } else {
+                        install = Install(design: design, size: size, isNew: false, showsSaved: false)
+                    }
                 }
             }
         case let .libraryPreview(id, size):

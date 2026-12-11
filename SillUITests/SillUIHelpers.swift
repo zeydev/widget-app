@@ -82,11 +82,11 @@ extension XCTestCase {
     /// real buttons win over generic containers with the same identifier.
     func sillHittable(_ app: XCUIApplication, _ id: String) -> XCUIElement? {
         let button = app.buttons[id]
-        if button.exists && button.isHittable {
+        if button.exists && button.isEnabled && button.isHittable {
             return button
         }
         let element = sillElement(app, id)
-        if element.exists && element.isHittable {
+        if element.exists && element.isEnabled && element.isHittable {
             return element
         }
         return nil

@@ -323,6 +323,7 @@ struct SillSizePicker: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var selection: WidgetSizeChoice = .medium
 
     var body: some View {
@@ -332,37 +333,39 @@ struct SillSizePicker: View {
                     .accessibilityIdentifier("close-size-picker")
 
                 Text("What size should it be?")
-                    .font(theme.display(size: 26))
-                    .fontWeight(.semibold)
+                    .font(.title3.bold())
                     .foregroundStyle(theme.text)
-                    .padding(.top, 18)
-                Text("You can switch sizes later in the preview.")
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 12)
+                Text("Choose All three to switch sizes in the preview.")
                     .font(theme.body(size: 16))
                     .foregroundStyle(theme.textMuted)
                     .padding(.top, 6)
 
                 LazyVGrid(
-                    columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : 2),
                     spacing: 12
                 ) {
                     ForEach(WidgetSizeChoice.allCases) { choice in
                         sizeCard(choice)
                     }
                 }
-                .padding(.top, 20)
-
-                SillPrimaryButton(title: "Continue") {
-                    let chosen = selection
-                    onContinue(chosen)
-                }
-                .accessibilityIdentifier("continue-size")
-                .padding(.top, 20)
+                .padding(.top, 16)
             }
             .padding(20)
+            .padding(.bottom, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(theme.surface)
-        .presentationDetents([.height(520), .large])
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SillPrimaryButton(title: "Continue") { onContinue(selection) }
+                .accessibilityIdentifier("continue-size")
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(theme.background)
+        }
+        .presentationBackground(theme.background)
+        .presentationCornerRadius(34)
+        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(520), .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -375,21 +378,21 @@ struct SillSizePicker: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 sizeDiagram(choice)
-                    .frame(height: 64, alignment: .leading)
+                    .frame(height: 54, alignment: .leading)
                 Text(choice.title)
                     .font(theme.body(size: 17))
                     .fontWeight(.semibold)
                     .foregroundStyle(theme.text)
-                    .padding(.top, 10)
+                    .padding(.top, 7)
                 Text(subtitle(for: choice))
                     .font(theme.body(size: 14))
                     .foregroundStyle(theme.textMuted)
                     .padding(.top, 2)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 156, alignment: .leading)
+            .padding(11)
+            .frame(maxWidth: .infinity, minHeight: 126, alignment: .leading)
             .background(
-                (isSelected ? theme.accent.opacity(0.08) : theme.surface),
+                (isSelected ? theme.accent.opacity(0.11) : theme.surface),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {
@@ -430,17 +433,17 @@ struct SillSizePicker: View {
 
     @ViewBuilder
     private func sizeDiagram(_ choice: WidgetSizeChoice) -> some View {
-        let fill = theme.textMuted.opacity(0.28)
+        let fill = theme.textMuted.opacity(0.13)
         switch choice {
         case .small, .large:
-            let side: CGFloat = choice == .small ? 44 : 58
+            let side: CGFloat = choice == .small ? 32 : 54
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(isSelected(choice) ? theme.accent.opacity(0.85) : fill)
                 .frame(width: side, height: side)
         case .medium:
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(isSelected(choice) ? theme.accent : fill)
-                .frame(width: 78, height: 34)
+                .frame(width: 69, height: 32)
         case .all:
             HStack(alignment: .bottom, spacing: 6) {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)

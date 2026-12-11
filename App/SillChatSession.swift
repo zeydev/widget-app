@@ -54,7 +54,8 @@ final class SillChatSession {
     var isEditing: Bool { widgetID != nil }
     var title: String { design?.name ?? "New widget" }
     var sizeLabel: String { sizes.count == WidgetSize.allCases.count ? "All three" : size.title }
-    var canSave: Bool { design != nil && design != original && !isGenerating && errorMessage == nil }
+    var hasChanges: Bool { design != nil && design != original }
+    var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
     var completedTurns: [SillChatTurn] { turns.filter { $0.reply != nil } }
 
     init(choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions) {

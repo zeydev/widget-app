@@ -5,6 +5,7 @@ import WidgetCore
 struct SillPreviewScreen: View {
     let design: WidgetDesign
     let actionTitle: String
+    let actionEnabled: Bool
     let action: (WidgetSize) -> Void
 
     @Environment(\.theme) private var theme
@@ -16,10 +17,11 @@ struct SillPreviewScreen: View {
 
     init(
         design: WidgetDesign, initialSize: WidgetSize,
-        actionTitle: String, action: @escaping (WidgetSize) -> Void
+        actionTitle: String, actionEnabled: Bool = true, action: @escaping (WidgetSize) -> Void
     ) {
         self.design = design
         self.actionTitle = actionTitle
+        self.actionEnabled = actionEnabled
         self.action = action
         _size = State(initialValue: initialSize)
     }
@@ -36,7 +38,7 @@ struct SillPreviewScreen: View {
                         .foregroundStyle(theme.textMuted)
                         .multilineTextAlignment(.center)
                     SillHomeScreenMock(design: design, size: size, isDark: isDark)
-                        .frame(width: min(280, proxy.size.width - 32, max(135, proxy.size.height - 30) * 0.46))
+                        .frame(width: min(320, proxy.size.width * 0.69, max(135, proxy.size.height - 30) * 0.46))
                         .accessibilityIdentifier("widget-preview")
                 }
                 .frame(maxWidth: .infinity)
@@ -98,6 +100,7 @@ struct SillPreviewScreen: View {
 
     private var saveButton: some View {
         SillPrimaryButton(title: actionTitle) { action(size) }
+            .disabled(!actionEnabled)
             .accessibilityIdentifier(actionTitle == "Save widget" ? "save-widget" : "add-to-home-screen")
     }
 }
@@ -186,7 +189,7 @@ struct SillHomeIcons: View {
 
     private static let symbols: [(String, String, Color)] = [
         ("video.fill", "FaceTime", .green), ("calendar", "Calendar", .red),
-        ("flower.fill", "Photos", .pink), ("camera.fill", "Camera", .gray),
+        ("camera.aperture", "Photos", .pink), ("camera.fill", "Camera", .gray),
         ("envelope.fill", "Mail", .blue), ("note.text", "Notes", .orange),
         ("checklist", "Reminders", .indigo), ("clock.fill", "Clock", .black),
         ("newspaper.fill", "News", .red), ("play.tv.fill", "TV", .black),

@@ -43,12 +43,18 @@ final class SillScreenshotTests: XCTestCase {
     private func capturePreview(named name: String) {
         let app = sillLaunchApp()
 
-        sillDriveToPrompt(app, sizeID: name == "widget-preview-dark" ? "size-large" : SillID.sizeMedium)
+        sillDriveToPrompt(app, sizeID: name == "widget-preview-accessibility" ? SillID.sizeMedium : "size-all")
         if name == "widget-preview-accessibility" { sillAttachScreenshot("chat-empty-accessibility") }
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillOpenPreview(app)
 
         sillWaitFor(app, SillID.widgetPreview)
+        if name == "widget-preview-dark" {
+            let large = app.segmentedControls.buttons["Large"]
+            XCTAssertTrue(large.waitForExistence(timeout: 5))
+            large.tap()
+            XCTAssertTrue(large.isSelected)
+        }
         sillAttachScreenshot(name)
     }
 }

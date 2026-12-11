@@ -36,9 +36,9 @@ struct SillChatScreen: View {
 
     /// Shown after a first build, as follow-up edits.
     private static let editStarters = [
-        "Make it simpler",
-        "Add more detail",
-        "Make the text larger",
+        "Warmer sky",
+        "Make it darker",
+        "Make the accent blue",
     ]
 
     private var titleText: String {
@@ -439,6 +439,8 @@ struct SillChatScreen: View {
                     Text("Sill could not finish this widget")
                         .font(theme.body(size: 17).weight(.semibold))
                         .foregroundStyle(theme.text)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("generation-error")
                     if let message = session.errorMessage {
                         Text(message)
                             .font(theme.body(size: 15))
@@ -447,34 +449,10 @@ struct SillChatScreen: View {
                 }
             }
 
-            HStack(spacing: 8) {
-                Button { session.retry() } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 14, weight: .semibold))
-                            .accessibilityHidden(true)
-                        Text("Try again")
-                    }
-                    .font(theme.body(size: 15).weight(.semibold))
-                    .foregroundStyle(theme.background)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
-                    .background(theme.accent, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Try again")
-                .accessibilityIdentifier("retry-generation")
-
-                Button { beginEditingFailedPrompt() } label: {
-                    Text("Edit sentence")
-                        .font(theme.body(size: 15).weight(.medium))
-                        .foregroundStyle(theme.text)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 44)
-                        .background(fillColor, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Edit sentence")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { recoveryActions }
+                    .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 8) { recoveryActions }
             }
             .padding(.leading, 32)
         }
@@ -484,12 +462,32 @@ struct SillChatScreen: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .stroke(theme.rule, lineWidth: 1)
         }
-        .accessibilityIdentifier("generation-error")
     }
 
-    private func beginEditingFailedPrompt() {
-        session.editFailedPrompt()
-        composerFocused = true
+    @ViewBuilder private var recoveryActions: some View {
+        Button { session.retry() } label: {
+            Label("Try again", systemImage: "arrow.clockwise")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(SillTheme().actionFill, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("retry-generation")
+
+        Button {
+            session.editFailedPrompt()
+            composerFocused = true
+        } label: {
+            Text("Edit sentence")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(theme.text)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(fillColor, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Composer
@@ -505,7 +503,7 @@ struct SillChatScreen: View {
         }
         .padding(.top, 10)
         .padding(.bottom, 8)
-        .background(theme.background)
+        .background(theme.surface)
         .animation(
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
             value: suggestions.isEmpty
@@ -538,7 +536,11 @@ struct SillChatScreen: View {
 
     private var composerRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField(placeholderText, text: $session.prompt, axis: .vertical)
+            TextField(
+                placeholderText, text: $session.prompt,
+                prompt: Text(placeholderText).foregroundStyle(theme.textMuted),
+                axis: .vertical
+            )
                 .focused($composerFocused)
                 .font(theme.body(size: 17))
                 .foregroundStyle(theme.text)

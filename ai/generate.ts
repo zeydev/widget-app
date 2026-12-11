@@ -317,6 +317,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let design: unknown;
   let checked: CheckResult | undefined;
   let lastText = "";
+  let fitRepairSpent = false;
 
   try {
     for (let attempt = 1; attempt <= 3; attempt++) {
@@ -366,7 +367,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         const fitIssues = checked.warnings.filter(
           (issue) => issue.code === "text-overflow" || issue.code.startsWith("contrast"),
         );
-        if (attempt === 1 && fitIssues.length > 0) {
+        // The fit repair may land on attempt two when attempt one was spent
+        // repairing checker errors. One fit repair per generation.
+        if (!fitRepairSpent && attempt < 3 && fitIssues.length > 0) {
+          fitRepairSpent = true;
           emit({ type: "repair", errors: fitIssues });
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now });
           continue;

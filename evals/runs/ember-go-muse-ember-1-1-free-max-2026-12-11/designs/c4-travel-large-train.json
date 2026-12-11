@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "name": "Slow train through the Alps",
+  "bindings": {
+    "countdown": {
+      "target": "2026-12-13T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#17202E",
+    "muted": "#55606E",
+    "accent": "#B54426",
+    "line": "#D9CFBE"
+  },
+  "paletteDark": {
+    "ground": "#11151D",
+    "ink": "#F3EFE6",
+    "muted": "#ADB4C0",
+    "accent": "#E8835A",
+    "line": "#2B323F"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "ALPS · SLOW TRAIN",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ daysUntil(\"2026-12-13\") }}",
+              "font": {
+                "size": 76,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ plural(daysUntil(\"2026-12-13\"), \"day to go\", \"days to go\") }}",
+                  "font": {
+                    "size": 20,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "Slow train through the Alps",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 14,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "top",
+              "frame": {
+                "maxWidth": "infinity"
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "muted",
+                  "frame": {
+                    "width": 12,
+                    "height": 12
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "09:00",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "monospaced"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 50,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 2,
+                  "alignment": "leading",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Day 1",
+                      "font": {
+                        "size": 11,
+                        "weight": "semibold"
+                      },
+                      "color": "accent",
+                      "tracking": 0.12,
+                      "uppercase": true,
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "Valley lakes",
+                      "font": {
+                        "size": 19,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "By the lakes, all morning",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "top",
+              "frame": {
+                "maxWidth": "infinity"
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 12,
+                    "height": 12
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "12:00",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "monospaced"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 50,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 2,
+                  "alignment": "leading",
+                  "frame": {
+                    "maxWidth": "infinity",
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Day 2",
+                      "font": {
+                        "size": 11,
+                        "weight": "semibold"
+                      },
+                      "color": "accent",
+                      "tracking": 0.12,
+                      "uppercase": true,
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "The pass at noon",
+                      "font": {
+                        "size": 19,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "High crossing, lunch on top",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "clock.fill",
+              "color": "muted",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }} · Departs 09:00",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

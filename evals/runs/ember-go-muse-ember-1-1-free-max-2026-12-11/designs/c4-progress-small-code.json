@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "name": "Coding practice today",
+  "data": {
+    "problems": [
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F6F3EE",
+    "ink": "#191713",
+    "muted": "#5E5C56",
+    "accent": "#1F4ED8"
+  },
+  "paletteDark": {
+    "ground": "#12141A",
+    "ink": "#F4F1E9",
+    "muted": "#B9BFCB",
+    "accent": "#93A7FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Coding practice",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ count(data.problems, \"done\") }}",
+              "font": {
+                "size": 56,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "of {{ len(data.problems) }}",
+              "font": {
+                "size": 19,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 7,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.problems",
+              "child": {
+                "type": "hstack",
+                "spacing": 0,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 20,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 20,
+                    "if": "!item.done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Three done, two to go",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

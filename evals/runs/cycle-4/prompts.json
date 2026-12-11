@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c4-cal-small-monthday",
+    "prompt": "just today's date, the number huge in serif, the month name small under it from bindings, warm paper, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Huge day numeral with bound month name, complete and minimal."
+  },
+  {
+    "id": "c4-cal-large-month",
+    "prompt": "a December month calendar with weekend numbers in clay red, today in a filled circle, quiet editorial grid on paper white",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend color kept readable."
+  },
+  {
+    "id": "c4-countdown-medium-move",
+    "prompt": "countdown to moving day on April 2, 2027, days big on the left, the date and a boxes count on the right, calm cardboard brown",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Day count to the stated date, hero left and support right across the full width."
+  },
+  {
+    "id": "c4-countdown-small-train",
+    "prompt": "days until the train trip on January 19, 2027, one deep green number, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One centered count to the stated trip date, no extra zones."
+  },
+  {
+    "id": "c4-habits-medium-kitchen",
+    "prompt": "kitchen reset tonight: counters clear, dishwasher on, floor swept, tomorrow planned, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four named kitchen jobs across the width, all unchecked."
+  },
+  {
+    "id": "c4-habits-small-plant",
+    "prompt": "watered the plant today, one small green check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One done habit tile readable at small."
+  },
+  {
+    "id": "c4-budget-small-phonebill",
+    "prompt": "phone bill due in 4 days, 58 dollars, one plain reminder line and a small bar",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Amount and day reminder complete with a readable bar at small."
+  },
+  {
+    "id": "c4-budget-all-weeks",
+    "prompt": "spending by week this month: week one 210, week two 160, week three 240, week four 130, amounts for each, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four weekly amounts correct in every size, composed differently per size."
+  },
+  {
+    "id": "c4-recipe-large-sauce",
+    "prompt": "Sunday sauce: tomatoes, basil, garlic, parmesan, 45 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with a four-row ingredient list and a complete footer."
+  },
+  {
+    "id": "c4-recipe-small-salad",
+    "prompt": "one recipe card: shaved fennel salad, 10 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings, no clutter at small."
+  },
+  {
+    "id": "c4-training-medium-climb",
+    "prompt": "climbing this week: Tuesday bouldering, Thursday top rope, Sunday long session, rest days between, no made-up grades, each session named in text",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three climbing days named in text across the width, rests clear."
+  },
+  {
+    "id": "c4-training-small-walk",
+    "prompt": "walk done today, 7000 steps, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One done walk tile with step count readable at small."
+  },
+  {
+    "id": "c4-travel-large-train",
+    "prompt": "slow train through the alps in two days: day one valley lakes, day two the pass at noon, timetable mood, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named stops and a complete footer."
+  },
+  {
+    "id": "c4-travel-medium-pack",
+    "prompt": "cabin weekend pack list: warm boots, lantern, soup pot, wool blanket, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four pack items named across the medium width."
+  },
+  {
+    "id": "c4-reading-small-returns",
+    "prompt": "one line every morning: the light returns slowly. centered serif, still, lots of air",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered, no lost words."
+  },
+  {
+    "id": "c4-reading-medium-finish",
+    "prompt": "finishing this month: two books left, The Remains of the Day by Kazuo Ishiguro and Persuasion by Jane Austen, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium."
+  },
+  {
+    "id": "c4-weather-small-oslo",
+    "prompt": "Oslo right now, temperature only, snow cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oslo named, decoration clear."
+  },
+  {
+    "id": "c4-weather-large-days",
+    "prompt": "Lisbon the next three days: today, tomorrow, and the day after, temperature and sun or rain words for each, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Three day rows with temperatures and conditions, footer inside the canvas."
+  },
+  {
+    "id": "c4-progress-small-code",
+    "prompt": "coding practice today, 3 of 5 problems done, three filled ticks and two empty ticks, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "3 of 5 problems with five ticks, three filled, readable at small."
+  },
+  {
+    "id": "c4-progress-all-week",
+    "prompt": "this week so far: 4 of 5 workouts done and 26 of 40 pages read, ticks for workouts and a ring for pages, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with distinct marks per measure."
+  },
+  {
+    "id": "c4-edit-cal-quiet",
+    "prompt": "make it quieter: drop the weekend color, keep today circled, more air around the grid",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c4-cal-large-month",
+    "intent": "Quieter grid, weekend color dropped, today still circled correctly."
+  },
+  {
+    "id": "c4-edit-travel-winter",
+    "prompt": "make it feel like winter dusk: pale blue ground, keep both days and the train stops",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c4-travel-large-train",
+    "intent": "Pale blue winter dusk ground, both days kept."
+  }
+]

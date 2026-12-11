@@ -1,0 +1,29 @@
+[
+  {
+    "id": "c4-cal-large-month-r1",
+    "prompt": "a December month calendar with weekend numbers in clay red, today in a filled circle, quiet editorial grid on paper white",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend color kept readable."
+  },
+  {
+    "id": "c4-countdown-small-train-r1",
+    "prompt": "days until the train trip on January 19, 2027, one deep green number, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "One centered count to the stated trip date, no extra zones."
+  },
+  {
+    "id": "c4-travel-medium-pack-r1",
+    "prompt": "cabin weekend pack list: warm boots, lantern, soup pot, wool blanket, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four pack items named across the medium width."
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "name": "Train trip countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-01-19T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#14261A",
+    "muted": "#5A6B5E",
+    "accent": "#174D31"
+  },
+  "paletteDark": {
+    "ground": "#0D1710",
+    "ink": "#EAF2EA",
+    "muted": "#9CAF9F",
+    "accent": "#8FD0A6"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 0,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 72,
+            "weight": "regular"
+          },
+          "color": "accent",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.6
+        }
+      ]
+    }
+  }
+}

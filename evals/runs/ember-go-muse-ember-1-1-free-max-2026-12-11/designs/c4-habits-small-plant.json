@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "name": "Plant watered today",
+  "palette": {
+    "ground": "#EEF3E6",
+    "ink": "#1A2E1F",
+    "muted": "#5A6B5A",
+    "accent": "#256D2E"
+  },
+  "paletteDark": {
+    "ground": "#0F1710",
+    "ink": "#EFF5E8",
+    "muted": "#A9BFA5",
+    "accent": "#8FD18B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 40
+        },
+        {
+          "type": "text",
+          "value": "Watered today",
+          "font": {
+            "size": 13,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

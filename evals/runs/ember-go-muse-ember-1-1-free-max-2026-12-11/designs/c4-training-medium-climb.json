@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "name": "Climbing this week",
+  "palette": {
+    "ground": "#F4EFE6",
+    "ink": "#1B1712",
+    "muted": "#5F594F",
+    "accent": "#9C3A1E",
+    "line": "#D8CDBB",
+    "track": "#C9BCA3"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F4EEE3",
+    "muted": "#B3A996",
+    "accent": "#E07A52",
+    "line": "#383126",
+    "track": "#4A4133"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Climbing this week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "3 sessions",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "trailing",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "ink",
+              "frame": {
+                "width": 9,
+                "height": 9
+              }
+            },
+            {
+              "type": "text",
+              "value": "Tuesday",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "frame": {
+                "width": 84
+              }
+            },
+            {
+              "type": "text",
+              "value": "Bouldering",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "padding": {
+            "leading": 21
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "track",
+              "frame": {
+                "width": 7,
+                "height": 7
+              }
+            },
+            {
+              "type": "text",
+              "value": "Wednesday rest",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "ink",
+              "frame": {
+                "width": 9,
+                "height": 9
+              }
+            },
+            {
+              "type": "text",
+              "value": "Thursday",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "frame": {
+                "width": 84
+              }
+            },
+            {
+              "type": "text",
+              "value": "Top rope",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "padding": {
+            "leading": 21
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "track",
+              "frame": {
+                "width": 7,
+                "height": 7
+              }
+            },
+            {
+              "type": "text",
+              "value": "Friday and Saturday rest",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 9,
+                "height": 9
+              }
+            },
+            {
+              "type": "text",
+              "value": "Sunday",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "frame": {
+                "width": 84
+              }
+            },
+            {
+              "type": "text",
+              "value": "Long session",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

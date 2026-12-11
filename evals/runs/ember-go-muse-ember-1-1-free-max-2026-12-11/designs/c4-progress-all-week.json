@@ -1,0 +1,564 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "workouts": [
+      {
+        "name": "Run",
+        "done": true
+      },
+      {
+        "name": "Strength",
+        "done": true
+      },
+      {
+        "name": "Swim",
+        "done": true
+      },
+      {
+        "name": "Yoga",
+        "done": true
+      },
+      {
+        "name": "Cycle",
+        "done": false
+      }
+    ],
+    "pagesRead": 26,
+    "pagesGoal": 40
+  },
+  "palette": {
+    "ground": "#F6F1E8",
+    "ink": "#171A18",
+    "muted": "#555B54",
+    "accent": "#2E6B4F",
+    "track": "#DDD6C6",
+    "line": "#D8D0BE"
+  },
+  "paletteDark": {
+    "ground": "#111613",
+    "ink": "#F0F3EE",
+    "muted": "#AAB5AB",
+    "accent": "#8AC6A5",
+    "track": "#26322B",
+    "line": "#2E3B33"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "ring",
+          "progress": "data.pagesRead / data.pagesGoal",
+          "lineWidth": 8,
+          "color": "accent",
+          "track": "track",
+          "frame": {
+            "width": 60,
+            "height": 60
+          },
+          "overlay": {
+            "type": "text",
+            "value": "{{ data.pagesRead }}/{{ data.pagesGoal }}",
+            "font": {
+              "size": 12,
+              "weight": "semibold"
+            },
+            "color": "ink",
+            "align": "center",
+            "monospacedDigits": true,
+            "lineLimit": 1
+          }
+        },
+        {
+          "type": "hstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.workouts",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "padding": {
+                  "horizontal": 5,
+                  "vertical": 1
+                },
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 15,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 15,
+                    "if": "!item.done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.pagesRead }} of {{ data.pagesGoal }} pages read",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.workouts, \"done\") }} of {{ len(data.workouts) }} workouts done",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "center",
+          "frame": {
+            "width": 118
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "ring",
+              "progress": "data.pagesRead / data.pagesGoal",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 86,
+                "height": 86
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ data.pagesRead }}/{{ data.pagesGoal }}",
+                "font": {
+                  "size": 14,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            },
+            {
+              "type": "text",
+              "value": "pages read",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "center",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 164
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Workouts",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ count(data.workouts, \"done\") }} of {{ len(data.workouts) }} done",
+                  "font": {
+                    "size": 10,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "monospacedDigits": true
+                }
+              ]
+            },
+            {
+              "type": "foreach",
+              "items": "data.workouts",
+              "child": {
+                "type": "hstack",
+                "spacing": 9,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 1
+                },
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 13,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 13,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.workouts[4].name }} still to go",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.pagesRead / data.pagesGoal",
+              "lineWidth": 10,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 122,
+                "height": 122
+              },
+              "overlay": {
+                "type": "vstack",
+                "spacing": 1,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ data.pagesRead }} of {{ data.pagesGoal }}",
+                    "font": {
+                      "size": 17,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "lineLimit": 1,
+                    "monospacedDigits": true
+                  },
+                  {
+                    "type": "text",
+                    "value": "pages read",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "align": "center",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 184
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Still to read",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.pagesGoal - data.pagesRead }}",
+                  "font": {
+                    "size": 48,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "monospacedDigits": true,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(data.pagesGoal - data.pagesRead, \"page\", \"pages\") }} to go",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Workouts",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.workouts, \"done\") }} of {{ len(data.workouts) }} done",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.workouts",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 3
+            },
+            "children": [
+              {
+                "type": "symbol",
+                "name": "checkmark.circle.fill",
+                "color": "accent",
+                "fontSize": 17,
+                "if": "item.done"
+              },
+              {
+                "type": "symbol",
+                "name": "circle",
+                "color": "muted",
+                "fontSize": 17,
+                "if": "!item.done"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.done ? \"Done\" : \"To do\" }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ data.workouts[4].name }} is still to come.",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

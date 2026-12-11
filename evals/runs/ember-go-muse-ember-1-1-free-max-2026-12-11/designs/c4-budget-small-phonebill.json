@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "name": "Phone bill due",
+  "bindings": {
+    "countdown": {
+      "target": "2026-12-15"
+    }
+  },
+  "palette": {
+    "ground": "#F8F4EF",
+    "ink": "#16130F",
+    "muted": "#5C554D",
+    "accent": "#A63F1B",
+    "track": "#D9D1C6"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#FFFFFF",
+    "muted": "#B7AEA3",
+    "accent": "#E58A5C",
+    "track": "#3D362F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Phone bill",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "$58",
+          "font": {
+            "size": 54,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "Due in {{ countdown.days }} {{ plural(countdown.days, \"day\", \"days\") }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 8,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "height": 8,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 38,
+                "height": 8
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

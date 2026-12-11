@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "name": "Walk done today",
+  "data": {
+    "steps": 7000
+  },
+  "palette": {
+    "ground": "#F4F0E4",
+    "ink": "#171613",
+    "muted": "#5F5B52",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#11140F",
+    "ink": "#F2F0E4",
+    "muted": "#A9AD9C",
+    "accent": "#A8D08D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 17
+            },
+            {
+              "type": "text",
+              "value": "Walk done",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ format(data.steps, \"#,##0\") }}",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "steps today",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

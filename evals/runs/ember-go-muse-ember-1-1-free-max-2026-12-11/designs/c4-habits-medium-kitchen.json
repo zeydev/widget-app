@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "name": "Kitchen reset tonight",
+  "data": {
+    "tasks": [
+      {
+        "name": "Counters clear",
+        "done": false
+      },
+      {
+        "name": "Dishwasher on",
+        "done": false
+      },
+      {
+        "name": "Floor swept",
+        "done": false
+      },
+      {
+        "name": "Tomorrow planned",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FBF4EC",
+    "ink": "#211915",
+    "muted": "#75645A",
+    "accent": "#A63F1F",
+    "line": "#E7D9CB"
+  },
+  "paletteDark": {
+    "ground": "#1E1713",
+    "ink": "#FAF0E6",
+    "muted": "#C4AEA1",
+    "accent": "#EE9B6A",
+    "line": "#3A2E26"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "KITCHEN RESET",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "rounded"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "rounded"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 16,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 9,
+                  "alignment": "center",
+                  "frame": {
+                    "width": 154,
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "circle",
+                      "color": "muted",
+                      "fontSize": 18
+                    },
+                    {
+                      "type": "text",
+                      "value": "Counters clear",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular",
+                        "design": "rounded"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 9,
+                  "alignment": "center",
+                  "frame": {
+                    "width": 154,
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "circle",
+                      "color": "muted",
+                      "fontSize": 18
+                    },
+                    {
+                      "type": "text",
+                      "value": "Dishwasher on",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular",
+                        "design": "rounded"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 16,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 9,
+                  "alignment": "center",
+                  "frame": {
+                    "width": 154,
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "circle",
+                      "color": "muted",
+                      "fontSize": 18
+                    },
+                    {
+                      "type": "text",
+                      "value": "Floor swept",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular",
+                        "design": "rounded"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 9,
+                  "alignment": "center",
+                  "frame": {
+                    "width": 154,
+                    "alignment": "leading"
+                  },
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "circle",
+                      "color": "muted",
+                      "fontSize": 18
+                    },
+                    {
+                      "type": "text",
+                      "value": "Tomorrow planned",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular",
+                        "design": "rounded"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.tasks, \"done\") }} of {{ len(data.tasks) }} done, nothing started yet",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

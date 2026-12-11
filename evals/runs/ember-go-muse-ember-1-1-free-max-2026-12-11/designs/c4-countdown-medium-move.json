@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "name": "Moving day countdown",
+  "data": {
+    "boxesPacked": 18,
+    "boxesTotal": 24
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-04-02T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#F4EEE3",
+    "ink": "#33271E",
+    "muted": "#6E5F52",
+    "accent": "#7A4A2C",
+    "line": "#D8C9B0"
+  },
+  "paletteDark": {
+    "ground": "#1C1510",
+    "ink": "#F4EEE3",
+    "muted": "#BFAE9D",
+    "accent": "#D29A6B",
+    "line": "#3A2E24"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Moving day",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.05,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "width": 110,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 64,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "days to go",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.boxesPacked }}",
+                  "font": {
+                    "size": 32,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "boxes",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 4
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.boxesTotal - data.boxesPacked }} still to pack",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

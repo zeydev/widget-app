@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "name": "Cabin weekend pack list",
+  "data": {
+    "items": [
+      "Warm boots",
+      "Lantern",
+      "Soup pot",
+      "Wool blanket"
+    ],
+    "count": 4
+  },
+  "palette": {
+    "ground": "#F8F1E5",
+    "ink": "#201A15",
+    "muted": "#6E6256",
+    "accent": "#9A4A2F",
+    "line": "#DCC7A8"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F4EBDD",
+    "muted": "#B9A894",
+    "accent": "#E08A63",
+    "line": "#3A2F27"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 180
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "CABIN WEEKEND",
+                  "font": {
+                    "size": 9,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.02,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.count }} items",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 3
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "padding": {
+                  "bottom": 8
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "Pack light for the cabin",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "width": 76
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "bag.fill",
+              "color": "accent",
+              "fontSize": 56
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

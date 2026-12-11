@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "name": "Cabin weekend pack list",
+  "data": {
+    "rowOne": [
+      "Warm boots",
+      "Lantern"
+    ],
+    "rowTwo": [
+      "Soup pot",
+      "Wool blanket"
+    ],
+    "nights": 2
+  },
+  "palette": {
+    "ground": "#F4EAD9",
+    "ink": "#2A1E14",
+    "muted": "#6F5B47",
+    "accent": "#9C4221",
+    "line": "#DCC9AD"
+  },
+  "paletteDark": {
+    "ground": "#1D140E",
+    "ink": "#FBF3E4",
+    "muted": "#C7B299",
+    "accent": "#E89B6A",
+    "line": "#403022"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 14,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Cabin weekend",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 24,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.rowOne",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "frame": {
+                      "width": 150,
+                      "alignment": "leading"
+                    },
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 5,
+                        "stroke": "accent",
+                        "strokeWidth": 1.5,
+                        "frame": {
+                          "width": 18,
+                          "height": 18
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item }}",
+                        "font": {
+                          "size": 18,
+                          "weight": "regular",
+                          "design": "rounded"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.75
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 24,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.rowTwo",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "frame": {
+                      "width": 150,
+                      "alignment": "leading"
+                    },
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 5,
+                        "stroke": "accent",
+                        "strokeWidth": 1.5,
+                        "frame": {
+                          "width": 18,
+                          "height": 18
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item }}",
+                        "font": {
+                          "size": 18,
+                          "weight": "regular",
+                          "design": "rounded"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.75
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.rowOne) + len(data.rowTwo) }} essentials · {{ data.nights }} nights",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

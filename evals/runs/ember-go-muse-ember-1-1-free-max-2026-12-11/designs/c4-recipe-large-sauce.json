@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "name": "Sunday sauce",
+  "data": {
+    "time": "45 minutes",
+    "servings": "Serves four",
+    "ingredients": [
+      {
+        "name": "Tomatoes",
+        "detail": "crushed"
+      },
+      {
+        "name": "Basil",
+        "detail": "torn"
+      },
+      {
+        "name": "Garlic",
+        "detail": "thinly sliced"
+      },
+      {
+        "name": "Parmesan",
+        "detail": "finely grated"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FAF3EA",
+    "ink": "#261A13",
+    "muted": "#66574B",
+    "accent": "#A9341C"
+  },
+  "paletteDark": {
+    "ground": "#1E140F",
+    "ink": "#F8EFE4",
+    "muted": "#C9B4A2",
+    "accent": "#FF8F66"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 0,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Sunday",
+              "font": {
+                "size": 48,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "sauce",
+              "font": {
+                "size": 48,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "accent"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ pad(index + 1, 2) }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "accent",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 24,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 17,
+                  "weight": "medium",
+                  "design": "default"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.detail }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.time }}",
+              "font": {
+                "size": 13,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.servings }}",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

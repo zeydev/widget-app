@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "name": "The kettle sings",
+  "palette": {
+    "ground": "#F6F1E8",
+    "ink": "#221D18",
+    "muted": "#6E6459",
+    "accent": "#9A5B33"
+  },
+  "paletteDark": {
+    "ground": "#1C1A18",
+    "ink": "#F2ECE3",
+    "muted": "#B8ADA0",
+    "accent": "#D99A6B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Morning",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 2
+          }
+        },
+        {
+          "type": "text",
+          "value": "the kettle sings, the day begins.",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        }
+      ]
+    }
+  }
+}

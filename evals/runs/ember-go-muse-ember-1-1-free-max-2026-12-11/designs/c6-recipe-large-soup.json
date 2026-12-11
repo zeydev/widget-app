@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "name": "Winter soup tonight",
+  "data": {
+    "ingredients": [
+      {
+        "name": "White beans",
+        "note": "2 cans, drained"
+      },
+      {
+        "name": "Kale",
+        "note": "1 bunch, chopped"
+      },
+      {
+        "name": "Lemon",
+        "note": "Zest and juice"
+      },
+      {
+        "name": "Garlic",
+        "note": "3 cloves, sliced"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FAF3E7",
+    "ink": "#211A12",
+    "muted": "#6A5F4E",
+    "accent": "#3E6225",
+    "line": "#E4D8C3"
+  },
+  "paletteDark": {
+    "ground": "#191613",
+    "ink": "#F4EDDE",
+    "muted": "#BEB29D",
+    "accent": "#B0D08F",
+    "line": "#332E26"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Tonight",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Winter soup",
+          "font": {
+            "size": 40,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 2,
+          "fill": "accent",
+          "frame": {
+            "width": 36,
+            "height": 4
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 8
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ pad(index + 1, 2) }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "accent",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 22,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 17,
+                  "weight": "medium",
+                  "design": "default"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.note }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "clock",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "35 minutes",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "person.fill",
+              "color": "accent",
+              "fontSize": 12
+            },
+            {
+              "type": "text",
+              "value": "Serves three",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

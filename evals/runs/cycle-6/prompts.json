@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c6-cal-small-date",
+    "prompt": "just today's date in large serif with the weekday small under it, cool grey paper, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Date and weekday complete from bindings, minimal."
+  },
+  {
+    "id": "c6-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled deep green circle, weekends in a darker green tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe."
+  },
+  {
+    "id": "c6-countdown-medium-marathon",
+    "prompt": "countdown to the spring marathon on April 19, 2027, days big on the left with the event named, the date and a runner dot on the right, energetic orange",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, event, and date all rendered across the full width."
+  },
+  {
+    "id": "c6-countdown-small-lease",
+    "prompt": "days until the lease signing on January 8, 2027, one steady number with the unit word and the date named, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown texts, never a bare number."
+  },
+  {
+    "id": "c6-habits-medium-balcony",
+    "prompt": "balcony jobs Saturday morning: repot the herbs, sweep the tiles, water the fern, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width, all unchecked."
+  },
+  {
+    "id": "c6-habits-small-floss",
+    "prompt": "flossed tonight, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One done habit tile readable at small."
+  },
+  {
+    "id": "c6-budget-small-emergency",
+    "prompt": "emergency fund saved 1580 of 3000 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "1580 of 3000 visible with a proportional bar."
+  },
+  {
+    "id": "c6-budget-all-trips",
+    "prompt": "trip spending this year: trains 320, stays 540, food 260, tickets 90, amounts for each, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four categories with amounts in every size, composed differently per size."
+  },
+  {
+    "id": "c6-recipe-large-soup",
+    "prompt": "winter soup tonight: white beans, kale, lemon, garlic, 35 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with a four-row list and a complete footer."
+  },
+  {
+    "id": "c6-recipe-small-gnocchi",
+    "prompt": "one recipe card: brown butter gnocchi, 15 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small."
+  },
+  {
+    "id": "c6-training-medium-tennis",
+    "prompt": "tennis week: Monday practice serves, Wednesday match play, Saturday clinic, rest days between, each session named in text, no made-up scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width, rests clear."
+  },
+  {
+    "id": "c6-training-small-steps",
+    "prompt": "steps done today, 6200 steps, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with step count readable at small."
+  },
+  {
+    "id": "c6-travel-large-coast",
+    "prompt": "two days on the coastal path: day one cliff villages in the morning, day two the lighthouse at sunset, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and a complete footer."
+  },
+  {
+    "id": "c6-travel-medium-trainpack",
+    "prompt": "train trip kit: paperback, headphones, water bottle, apple, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width inside the 170pt height."
+  },
+  {
+    "id": "c6-reading-small-morning",
+    "prompt": "one line every morning: the kettle sings, the day begins. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered, no lost words."
+  },
+  {
+    "id": "c6-reading-medium-finish2",
+    "prompt": "finishing this month: two books left, A Gentleman in Moscow by Amor Towles and Normal People by Sally Rooney, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium."
+  },
+  {
+    "id": "c6-weather-small-tromsoe",
+    "prompt": "Tromsoe right now, temperature only, aurora cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, place named, decoration clear."
+  },
+  {
+    "id": "c6-weather-large-days",
+    "prompt": "Lisbon the next four days: today and the three days after, temperature and sun or rain words for each, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Four day rows with temperatures and conditions, footer inside."
+  },
+  {
+    "id": "c6-progress-small-laps",
+    "prompt": "pool laps today, 12 of 20 laps done, twelve filled ticks is too many so show 12 of 20 in words with a ring near half full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "12 of 20 laps in words with a ring near half full at small."
+  },
+  {
+    "id": "c6-progress-all-week",
+    "prompt": "this week so far: 3 of 6 bike rides done and 18 of 30 pages read, ticks for rides and a ring for pages, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with distinct marks per measure."
+  },
+  {
+    "id": "c6-edit-cal-warmer",
+    "prompt": "make it warmer: deeper green today circle kept, weekend tone warmed but still readable at cell size",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c6-cal-large-month",
+    "intent": "Warmer weekend tone at readable contrast, today still filled correctly."
+  },
+  {
+    "id": "c6-edit-countdown-time",
+    "prompt": "add the words race day under the count and keep the runner dot on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c6-countdown-medium-marathon",
+    "intent": "Race day words added under the count, layout and date kept."
+  }
+]

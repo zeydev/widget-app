@@ -320,7 +320,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let fitRepairSpent = false;
 
   try {
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 4; attempt++) {
       attempts = attempt;
       let emittedLength = 0;
       let streaming = "";
@@ -345,9 +345,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       const parsed = extractJsonObject(lastText);
       if (parsed === undefined) {
         const message = "The model did not return a complete JSON object.";
-        // A third attempt is spent only when no complete JSON object has been
+        // Extra attempts are spent only when no complete JSON object has been
         // parsed yet. A parsed design still gets exactly one repair.
-        if (attempt < 3 && design === undefined && lastText.trim().length > 0) {
+        if (attempt < 4 && design === undefined && lastText.trim().length > 0) {
           const repairErrors: Issue[] = [
             { path: "$", code: "output-not-json", message: "Return exactly one complete JSON object with no prose or fences." },
           ];
@@ -369,7 +369,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         );
         // The fit repair may land on attempt two when attempt one was spent
         // repairing checker errors. One fit repair per generation.
-        if (!fitRepairSpent && attempt < 3 && fitIssues.length > 0) {
+        if (!fitRepairSpent && attempt < 4 && fitIssues.length > 0) {
           fitRepairSpent = true;
           emit({ type: "repair", errors: fitIssues });
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now });

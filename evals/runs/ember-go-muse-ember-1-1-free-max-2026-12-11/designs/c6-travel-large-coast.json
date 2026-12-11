@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "name": "Two days on the coastal path",
+  "data": {
+    "range": "Sat 12 to Sun 13 Dec",
+    "days": [
+      {
+        "label": "Day one",
+        "date": "Sat 12 Dec",
+        "time": "Morning",
+        "title": "Cliff villages",
+        "detail": "Mullion to Coverack along the cliffs"
+      },
+      {
+        "label": "Day two",
+        "date": "Sun 13 Dec",
+        "time": "Sunset",
+        "title": "The lighthouse",
+        "detail": "Lizard Point as the light fades"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F3EAD8",
+    "ink": "#191D27",
+    "muted": "#5B5F6D",
+    "accent": "#9C4526",
+    "ridge": "#C9B79C",
+    "hill": "#222836"
+  },
+  "paletteDark": {
+    "ground": "#131722",
+    "ink": "#F3EDE0",
+    "muted": "#A9AFBC",
+    "accent": "#E8A173",
+    "ridge": "#39435A",
+    "hill": "#070A10"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Coastal path",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Cornwall",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Cliffs to light",
+          "font": {
+            "size": 24,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 82
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 50,
+                "height": 50
+              },
+              "offset": {
+                "x": 74,
+                "y": -26
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.6
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.08,
+                    0.55,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.68,
+                    1,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridge",
+              "frame": {
+                "height": 46,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.75
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.18,
+                    0.62,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.82,
+                    1,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "hill",
+              "frame": {
+                "height": 32,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.22,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.38,
+                    0.34
+                  ]
+                },
+                {
+                  "line": [
+                    0.3,
+                    0.34
+                  ]
+                },
+                {
+                  "line": [
+                    0.3,
+                    0.2
+                  ]
+                },
+                {
+                  "line": [
+                    0.5,
+                    0.04
+                  ]
+                },
+                {
+                  "line": [
+                    0.7,
+                    0.2
+                  ]
+                },
+                {
+                  "line": [
+                    0.7,
+                    0.34
+                  ]
+                },
+                {
+                  "line": [
+                    0.62,
+                    0.34
+                  ]
+                },
+                {
+                  "line": [
+                    0.78,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "hill",
+              "frame": {
+                "width": 32,
+                "height": 60
+              },
+              "offset": {
+                "x": 108,
+                "y": -14
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 7,
+                "height": 7
+              },
+              "offset": {
+                "x": 108,
+                "y": -55
+              }
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "vstack",
+            "spacing": 3,
+            "alignment": "leading",
+            "padding": {
+              "bottom": 8
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "frame": {
+                  "maxWidth": "infinity"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.date }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.time }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "{{ item.title }}",
+                "font": {
+                  "size": 19,
+                  "weight": "semibold",
+                  "design": "serif"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "text",
+                "value": "{{ item.detail }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 2
+              }
+            ]
+          }
+        },
+        {
+          "type": "divider",
+          "color": "muted",
+          "opacity": 0.35
+        },
+        {
+          "type": "text",
+          "value": "{{ data.range }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "monospacedDigits": true,
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

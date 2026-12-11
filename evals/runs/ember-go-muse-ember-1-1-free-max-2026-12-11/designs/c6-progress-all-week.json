@@ -1,0 +1,641 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "pagesRead": 18,
+    "pagesGoal": 30,
+    "rides": [
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": false
+      },
+      {
+        "done": true
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#17211A",
+    "muted": "#4E5C52",
+    "accent": "#1F6B3A",
+    "track": "#D9D2BE"
+  },
+  "paletteDark": {
+    "ground": "#111713",
+    "ink": "#F0F4EC",
+    "muted": "#AAB8AD",
+    "accent": "#8BD69E",
+    "track": "#28332B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.pagesRead / data.pagesGoal",
+              "lineWidth": 7,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 56,
+                "height": 56
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ format(data.pagesRead / data.pagesGoal * 100, \"0\") }}%",
+                "font": {
+                  "size": 13,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center",
+                "monospacedDigits": true,
+                "minimumScaleFactor": 0.6
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.pagesRead }} of {{ data.pagesGoal }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "monospacedDigits": true,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "pages read",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.rides",
+              "child": {
+                "type": "hstack",
+                "spacing": 0,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 17,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 17,
+                    "if": "!item.done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.rides, \"done\") }} of {{ len(data.rides) }} bike rides",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "This week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 20,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.pagesRead / data.pagesGoal",
+                  "lineWidth": 9,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 88,
+                    "height": 88
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ format(data.pagesRead / data.pagesGoal * 100, \"0\") }}%",
+                    "font": {
+                      "size": 17,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true,
+                    "minimumScaleFactor": 0.6
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.pagesRead }} of {{ data.pagesGoal }} pages",
+                  "font": {
+                    "size": 12,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "align": "center",
+                  "monospacedDigits": true
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Bike rides",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ count(data.rides, \"done\") }}",
+                      "font": {
+                        "size": 52,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "minimumScaleFactor": 0.6
+                    },
+                    {
+                      "type": "vstack",
+                      "spacing": 1,
+                      "alignment": "leading",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "of {{ len(data.rides) }}",
+                          "font": {
+                            "size": 13,
+                            "weight": "semibold"
+                          },
+                          "color": "ink"
+                        },
+                        {
+                          "type": "text",
+                          "value": "rides done",
+                          "font": {
+                            "size": 12,
+                            "weight": "regular"
+                          },
+                          "color": "muted"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.rides",
+                      "child": {
+                        "type": "hstack",
+                        "spacing": 0,
+                        "alignment": "center",
+                        "children": [
+                          {
+                            "type": "symbol",
+                            "name": "checkmark.circle.fill",
+                            "color": "accent",
+                            "fontSize": 20,
+                            "if": "item.done"
+                          },
+                          {
+                            "type": "symbol",
+                            "name": "circle",
+                            "color": "muted",
+                            "fontSize": 20,
+                            "if": "!item.done"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 16,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 24,
+        "vertical": 20
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "This week",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 32,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.pagesRead / data.pagesGoal",
+                  "lineWidth": 11,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 128,
+                    "height": 128
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ format(data.pagesRead / data.pagesGoal * 100, \"0\") }}%",
+                    "font": {
+                      "size": 22,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true,
+                    "minimumScaleFactor": 0.6
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.pagesRead }} of {{ data.pagesGoal }}",
+                  "font": {
+                    "size": 22,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "align": "center",
+                  "monospacedDigits": true,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "pages read",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "align": "center"
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 10,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Bike rides",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ count(data.rides, \"done\") }}",
+                      "font": {
+                        "size": 64,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "minimumScaleFactor": 0.6
+                    },
+                    {
+                      "type": "vstack",
+                      "spacing": 2,
+                      "alignment": "leading",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "of {{ len(data.rides) }}",
+                          "font": {
+                            "size": 16,
+                            "weight": "semibold"
+                          },
+                          "color": "ink"
+                        },
+                        {
+                          "type": "text",
+                          "value": "rides done",
+                          "font": {
+                            "size": 13,
+                            "weight": "regular"
+                          },
+                          "color": "muted"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.rides",
+                      "child": {
+                        "type": "hstack",
+                        "spacing": 0,
+                        "alignment": "center",
+                        "children": [
+                          {
+                            "type": "symbol",
+                            "name": "checkmark.circle.fill",
+                            "color": "accent",
+                            "fontSize": 20,
+                            "if": "item.done"
+                          },
+                          {
+                            "type": "symbol",
+                            "name": "circle",
+                            "color": "muted",
+                            "fontSize": 20,
+                            "if": "!item.done"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 20,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 148,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.pagesGoal - data.pagesRead }}",
+                  "font": {
+                    "size": 34,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "pages still to go",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 148,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.rides) - count(data.rides, \"done\") }}",
+                  "font": {
+                    "size": 34,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "rides still to go",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "name": "Tromsø right now",
+  "data": {
+    "place": "Tromsø",
+    "temp": -4
+  },
+  "palette": {
+    "ground": "#122A44",
+    "ink": "#F5F9FF",
+    "muted": "#BCD0E4",
+    "accent": "#7CEBC0",
+    "aurora": "#5FB8FF"
+  },
+  "paletteDark": {
+    "ground": "#08182C",
+    "ink": "#F5F9FF",
+    "muted": "#AEC6DB",
+    "accent": "#8FF2C9",
+    "aurora": "#74C8FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Now",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 64,
+            "weight": "light"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.35
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0,
+                0.5,
+                0.3
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.6,
+                1,
+                0.15
+              ]
+            },
+            {
+              "line": [
+                1,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                1,
+                0.5,
+                0.7
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.4,
+                0,
+                0.75
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": {
+            "kind": "linear",
+            "angle": 0,
+            "stops": [
+              {
+                "color": "accent",
+                "at": 0
+              },
+              {
+                "color": "aurora",
+                "at": 1
+              }
+            ]
+          },
+          "opacity": 0.95,
+          "frame": {
+            "height": 18,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

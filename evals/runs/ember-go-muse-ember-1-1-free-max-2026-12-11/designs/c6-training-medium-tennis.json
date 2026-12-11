@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "name": "Tennis week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Monday",
+        "name": "Practice serves"
+      },
+      {
+        "day": "Wednesday",
+        "name": "Match play"
+      },
+      {
+        "day": "Saturday",
+        "name": "Clinic"
+      }
+    ],
+    "week": [
+      {
+        "label": "Mon",
+        "training": true
+      },
+      {
+        "label": "Tue",
+        "training": false
+      },
+      {
+        "label": "Wed",
+        "training": true
+      },
+      {
+        "label": "Thu",
+        "training": false
+      },
+      {
+        "label": "Fri",
+        "training": false
+      },
+      {
+        "label": "Sat",
+        "training": true
+      },
+      {
+        "label": "Sun",
+        "training": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F8F4EC",
+    "ink": "#17130E",
+    "muted": "#5E564B",
+    "accent": "#9E3D16",
+    "track": "#8A7965"
+  },
+  "paletteDark": {
+    "ground": "#17120E",
+    "ink": "#F8F2E7",
+    "muted": "#B9A892",
+    "accent": "#E8834F",
+    "track": "#776857"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Tennis week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Rest days between",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 9,
+                      "height": 9
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 72,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.week",
+              "child": {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "center",
+                "frame": {
+                  "width": 46
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "align": "center"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "item.training"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "track",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "!item.training"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

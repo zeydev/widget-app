@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "name": "Flossed tonight",
+  "palette": {
+    "ground": "#F6F3EC",
+    "ink": "#17201A",
+    "muted": "#5F6A62",
+    "accent": "#2E7D4F"
+  },
+  "paletteDark": {
+    "ground": "#101613",
+    "ink": "#F3F6F1",
+    "muted": "#A9B5AD",
+    "accent": "#7FCB9B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 48
+        },
+        {
+          "type": "text",
+          "value": "Flossed tonight",
+          "font": {
+            "size": 14,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

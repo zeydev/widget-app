@@ -232,7 +232,7 @@ test("generateWidget reports a model that never returns JSON", async () => {
   });
 
   assert.equal(result.ok, false);
-  assert.equal(result.attempts, 3);
+  assert.equal(result.attempts, 4);
   assert.ok(events.some((event) => event.type === "repair"));
   const last = events.at(-1);
   assert.equal(last?.type, "error");

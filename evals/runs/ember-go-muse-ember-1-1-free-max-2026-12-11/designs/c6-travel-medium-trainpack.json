@@ -1,0 +1,305 @@
+{
+  "version": 1,
+  "name": "Train trip kit",
+  "palette": {
+    "ground": "#F6F0E6",
+    "ink": "#211A13",
+    "muted": "#5F574C",
+    "accent": "#9A3F10",
+    "line": "#D8CDBB"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F6F0E6",
+    "muted": "#BEB2A2",
+    "accent": "#EDA65F",
+    "line": "#383027"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "bag.fill",
+              "color": "accent",
+              "fontSize": 13,
+              "frame": {
+                "width": 16,
+                "height": 16,
+                "alignment": "center"
+              }
+            },
+            {
+              "type": "text",
+              "value": "Train trip kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 18,
+              "alignment": "leading",
+              "frame": {
+                "width": 154
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "book.fill",
+                      "color": "accent",
+                      "fontSize": 20,
+                      "frame": {
+                        "width": 26,
+                        "height": 26,
+                        "alignment": "center"
+                      }
+                    },
+                    {
+                      "type": "vstack",
+                      "spacing": 2,
+                      "alignment": "leading",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Paperback",
+                          "font": {
+                            "size": 15,
+                            "weight": "semibold",
+                            "design": "default"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "text",
+                          "value": "A good novel",
+                          "font": {
+                            "size": 11,
+                            "weight": "regular",
+                            "design": "default"
+                          },
+                          "color": "muted",
+                          "lineLimit": 1
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "drop.fill",
+                      "color": "accent",
+                      "fontSize": 20,
+                      "frame": {
+                        "width": 26,
+                        "height": 26,
+                        "alignment": "center"
+                      }
+                    },
+                    {
+                      "type": "vstack",
+                      "spacing": 2,
+                      "alignment": "leading",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Water bottle",
+                          "font": {
+                            "size": 15,
+                            "weight": "semibold",
+                            "design": "default"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "text",
+                          "value": "Full bottle",
+                          "font": {
+                            "size": 11,
+                            "weight": "regular",
+                            "design": "default"
+                          },
+                          "color": "muted",
+                          "lineLimit": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 18,
+              "alignment": "leading",
+              "frame": {
+                "width": 154
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "music.note",
+                      "color": "accent",
+                      "fontSize": 20,
+                      "frame": {
+                        "width": 26,
+                        "height": 26,
+                        "alignment": "center"
+                      }
+                    },
+                    {
+                      "type": "vstack",
+                      "spacing": 2,
+                      "alignment": "leading",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Headphones",
+                          "font": {
+                            "size": 15,
+                            "weight": "semibold",
+                            "design": "default"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "text",
+                          "value": "On the playlist",
+                          "font": {
+                            "size": 11,
+                            "weight": "regular",
+                            "design": "default"
+                          },
+                          "color": "muted",
+                          "lineLimit": 1
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "leaf.fill",
+                      "color": "accent",
+                      "fontSize": 20,
+                      "frame": {
+                        "width": 26,
+                        "height": 26,
+                        "alignment": "center"
+                      }
+                    },
+                    {
+                      "type": "vstack",
+                      "spacing": 2,
+                      "alignment": "leading",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Apple",
+                          "font": {
+                            "size": 15,
+                            "weight": "semibold",
+                            "design": "default"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "text",
+                          "value": "Crisp and ready",
+                          "font": {
+                            "size": 11,
+                            "weight": "regular",
+                            "design": "default"
+                          },
+                          "color": "muted",
+                          "lineLimit": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "c6-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled deep green circle, weekends in a darker green tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe."
+  },
+  {
+    "id": "c6-habits-medium-balcony-r1",
+    "prompt": "balcony jobs Saturday morning: repot the herbs, sweep the tiles, water the fern, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named jobs across the width, all unchecked."
+  },
+  {
+    "id": "c6-edit-cal-warmer-r1",
+    "prompt": "make it warmer: deeper green today circle kept, weekend tone warmed but still readable at cell size",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c6-cal-large-month-r1",
+    "intent": "Warmer weekend tone at readable contrast, today still filled correctly."
+  }
+]

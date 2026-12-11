@@ -78,16 +78,25 @@ extension XCTestCase {
         sillElement(app, id).exists
     }
 
-    /// The first hittable element for `id`, preferring the button query so
-    /// real buttons win over generic containers with the same identifier.
+    /// The first hittable element for `id`, preferring buttons so real
+    /// buttons win over generic containers with the same identifier.
+    /// System alerts nest the button inside a container button with the
+    /// same identifier, so a single element query traps on two matches.
+    /// Enumerate bound elements instead and return the first hittable.
     func sillHittable(_ app: XCUIApplication, _ id: String) -> XCUIElement? {
-        let button = app.buttons[id]
-        if button.exists && button.isEnabled && button.isHittable {
-            return button
+        let buttonQuery = app.buttons.matching(identifier: id)
+        for index in 0..<buttonQuery.count {
+            let button = buttonQuery.element(boundBy: index)
+            if button.exists && button.isEnabled && button.isHittable {
+                return button
+            }
         }
-        let element = sillElement(app, id)
-        if element.exists && element.isEnabled && element.isHittable {
-            return element
+        let elementQuery = app.descendants(matching: .any).matching(identifier: id)
+        for index in 0..<elementQuery.count {
+            let element = elementQuery.element(boundBy: index)
+            if element.exists && element.isEnabled && element.isHittable {
+                return element
+            }
         }
         return nil
     }

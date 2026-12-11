@@ -182,6 +182,7 @@ jobs:
           grep -E "error:|Test Case|Test Suite|Executed|\*\* TEST" uitest.log || true
           exit "$status"
       - name: Dark preview screenshot
+        if: always()
         env:
           TEST_RUNNER_SILL_SCREENSHOT_VARIANT: dark
         run: |
@@ -206,6 +207,7 @@ jobs:
           xcrun simctl ui "$SIM_ID" appearance light || true
           exit "$status"
       - name: Accessibility preview screenshot
+        if: always()
         env:
           TEST_RUNNER_SILL_SCREENSHOT_VARIANT: accessibility
         run: |

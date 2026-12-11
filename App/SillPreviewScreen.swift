@@ -167,6 +167,7 @@ private struct SillHomeScreenMock: View {
             let width = proxy.size.width
             let inset = width * 0.056
             VStack(spacing: width * 0.035) {
+                statusBar(width: width)
                 VStack(alignment: .leading, spacing: width * 0.015) {
                     SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light)
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
@@ -180,23 +181,20 @@ private struct SillHomeScreenMock: View {
                 SillHomeIcons(rows: size == .large ? 2 : 4, iconWidth: width * 0.184)
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
+                // The reference frames show plain Search text on the
+                // wallpaper, with no pill behind it.
                 Label("Search", systemImage: "magnifyingglass")
-                    .font(.system(size: width * 0.032, weight: .semibold))
+                    .font(.system(size: width * 0.036, weight: .semibold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(.white.opacity(0.2), in: Capsule())
-                    .overlay {
-                        Capsule().stroke(Color.white.opacity(0.35), lineWidth: 0.5)
-                    }
+                    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
                     .accessibilityHidden(true)
                 SillHomeIcons.Dock(iconWidth: width * 0.184)
                     .padding(width * 0.043)
-                    .background(.white.opacity(0.19), in: RoundedRectangle(cornerRadius: width * 0.11, style: .continuous))
+                    .sillGlass(in: RoundedRectangle(cornerRadius: width * 0.11, style: .continuous))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, inset)
-            .padding(.top, width * 0.18)
+            .padding(.top, width * 0.035)
             .padding(.bottom, width * 0.03)
             .frame(width: width, height: proxy.size.height, alignment: .top)
             .background(wallpaper)
@@ -210,32 +208,60 @@ private struct SillHomeScreenMock: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// The Apple wallpaper artwork from the Doop kit, bundled in
+    /// Assets.xcassets/HomeIcons. The drawn ellipses it replaced only
+    /// approximated this image.
     private var wallpaper: some View {
         ZStack {
-            LinearGradient(
-                colors: [.init(hex: 0xB9E8E9), .init(hex: 0x529CA9), .init(hex: 0x063075)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            )
-            GeometryReader { proxy in
-                Ellipse()
-                    .fill(LinearGradient(
-                        colors: [.init(hex: 0x020B27), .init(hex: 0x16368B), .init(hex: 0x62C6F0)],
-                        startPoint: .top, endPoint: .bottom
-                    ))
-                    .frame(width: proxy.size.width * 1.35, height: proxy.size.height * 0.77)
-                    .rotationEffect(.degrees(-35))
-                    .offset(x: proxy.size.width * 0.44, y: -proxy.size.height * 0.13)
-                Ellipse()
-                    .fill(LinearGradient(
-                        colors: [.init(hex: 0xD2F1D4), .init(hex: 0x27A7AC), .init(hex: 0x075598)],
-                        startPoint: .topTrailing, endPoint: .bottomLeading
-                    ))
-                    .frame(width: proxy.size.width * 1.48, height: proxy.size.height * 0.48)
-                    .rotationEffect(.degrees(-38))
-                    .offset(x: -proxy.size.width * 0.54, y: proxy.size.height * 0.42)
-            }
+            Image("wallpaper")
+                .resizable()
+                .scaledToFill()
             if isDark { Color.black.opacity(0.42) }
         }
+        .accessibilityHidden(true)
+    }
+
+    private func statusBar(width: CGFloat) -> some View {
+        HStack(alignment: .center, spacing: 0) {
+            Text("9:41")
+                .font(.system(size: width * 0.042, weight: .semibold))
+                .frame(width: width * 0.24, alignment: .leading)
+                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+            Spacer(minLength: 0)
+            Capsule()
+                .fill(.black)
+                .frame(width: width * 0.26, height: width * 0.075)
+                .overlay(alignment: .trailing) {
+                    Circle()
+                        .fill(Color(hex: 0x1C1C30))
+                        .frame(width: width * 0.04, height: width * 0.04)
+                        .padding(.trailing, width * 0.035)
+                }
+            Spacer(minLength: 0)
+            HStack(alignment: .center, spacing: width * 0.014) {
+                HStack(alignment: .bottom, spacing: width * 0.005) {
+                    ForEach([0.35, 0.55, 0.75, 1.0], id: \.self) { fraction in
+                        Capsule()
+                            .frame(width: width * 0.011, height: width * 0.045 * fraction)
+                    }
+                }
+                Image(systemName: "wifi")
+                    .font(.system(size: width * 0.04, weight: .semibold))
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: width * 0.011, style: .continuous)
+                        .stroke(.white.opacity(0.65), lineWidth: 1)
+                        .frame(width: width * 0.072, height: width * 0.036)
+                    RoundedRectangle(cornerRadius: width * 0.006, style: .continuous)
+                        .fill(.white)
+                        .frame(width: width * 0.052, height: width * 0.026)
+                        .padding(.leading, width * 0.004)
+                }
+            }
+            .frame(width: width * 0.24, alignment: .trailing)
+            .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+        }
+        .foregroundStyle(.white)
+        .frame(height: width * 0.09)
         .accessibilityHidden(true)
     }
 }
@@ -360,6 +386,40 @@ private struct HomeIconImage: View {
     let icon: HomeIcon
     let width: CGFloat
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var jigglePhase = false
+
+    /// Home Screen edit mode: every icon sits at its own uneven angle and
+    /// wiggles around it. Reduce Motion keeps the uneven pose, statically.
+    private var baseAngle: Double {
+        switch icon {
+        case .facetime: -1.7
+        case .calendar: 1.3
+        case .photos: -0.9
+        case .camera: 1.9
+        case .mail: 0.8
+        case .notes: -1.4
+        case .reminders: 1.6
+        case .clock: -1.1
+        case .news: 1.8
+        case .tv: -0.7
+        case .games: 1.4
+        case .appStore: -1.9
+        case .maps: 1.0
+        case .health: -1.2
+        case .wallet: 1.7
+        case .settings: -0.8
+        case .phone: -1.5
+        case .safari: 1.2
+        case .messages: -1.0
+        case .music: 1.6
+        }
+    }
+
+    private var jiggleAngle: Double {
+        baseAngle + (reduceMotion ? 0 : (jigglePhase ? 1.25 : -1.25))
+    }
+
     init(_ icon: HomeIcon, width: CGFloat) {
         self.icon = icon
         self.width = width
@@ -413,6 +473,17 @@ private struct HomeIconImage: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: width * 0.225, style: .continuous))
+        .rotationEffect(.degrees(jiggleAngle))
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(
+                .easeInOut(duration: 0.17)
+                    .repeatForever(autoreverses: true)
+                    .delay(abs(baseAngle) * 0.06)
+            ) {
+                jigglePhase.toggle()
+            }
+        }
         .accessibilityHidden(true)
     }
 

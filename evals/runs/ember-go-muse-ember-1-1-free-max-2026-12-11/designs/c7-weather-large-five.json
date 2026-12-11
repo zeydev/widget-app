@@ -1,0 +1,323 @@
+{
+  "version": 1,
+  "name": "Lisbon next five days",
+  "data": {
+    "forecast": [
+      {
+        "day": "Fri",
+        "date": "Dec 11",
+        "temp": 18,
+        "low": 11,
+        "word": "Sunny",
+        "sun": true
+      },
+      {
+        "day": "Sat",
+        "date": "Dec 12",
+        "temp": 17,
+        "low": 10,
+        "word": "Light rain",
+        "sun": false
+      },
+      {
+        "day": "Sun",
+        "date": "Dec 13",
+        "temp": 16,
+        "low": 9,
+        "word": "Showers",
+        "sun": false
+      },
+      {
+        "day": "Mon",
+        "date": "Dec 14",
+        "temp": 18,
+        "low": 10,
+        "word": "Partly sunny",
+        "sun": true
+      },
+      {
+        "day": "Tue",
+        "date": "Dec 15",
+        "temp": 19,
+        "low": 11,
+        "word": "Sunny",
+        "sun": true
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FBF3E6",
+    "ink": "#201A15",
+    "muted": "#5C554B",
+    "accent": "#B34A0A",
+    "line": "#DDCBAE"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F7EFE3",
+    "muted": "#B8AB98",
+    "accent": "#F2A65A",
+    "line": "#40382C"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "mappin.and.ellipse",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Lisbon",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.forecast[0].temp }}°",
+              "font": {
+                "size": 68,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Today",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.forecast[0].word }}",
+                  "font": {
+                    "size": 22,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "H {{ data.forecast[0].temp }}° · L {{ data.forecast[0].low }}°",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.forecast",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ index == 0 ? \"Today\" : item.day }}",
+                "font": {
+                  "size": 13,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 46,
+                  "alignment": "leading"
+                },
+                "lineLimit": 1
+              },
+              {
+                "type": "text",
+                "value": "{{ item.date }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "frame": {
+                  "width": 48,
+                  "alignment": "leading"
+                },
+                "lineLimit": 1
+              },
+              {
+                "type": "symbol",
+                "name": "sun.max.fill",
+                "color": "accent",
+                "fontSize": 18,
+                "frame": {
+                  "width": 20,
+                  "alignment": "center"
+                },
+                "if": "item.sun && item.word != \"Partly sunny\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.sun.fill",
+                "color": "accent",
+                "fontSize": 18,
+                "frame": {
+                  "width": 20,
+                  "alignment": "center"
+                },
+                "if": "item.word == \"Partly sunny\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.rain.fill",
+                "color": "muted",
+                "fontSize": 18,
+                "frame": {
+                  "width": 20,
+                  "alignment": "center"
+                },
+                "if": "!item.sun"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.word }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "frame": {
+                  "maxWidth": "infinity",
+                  "alignment": "leading"
+                },
+                "lineLimit": 1
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "align": "trailing",
+                "frame": {
+                  "width": 40,
+                  "alignment": "trailing"
+                },
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Daytime highs",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Dec 11 to Dec 15",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

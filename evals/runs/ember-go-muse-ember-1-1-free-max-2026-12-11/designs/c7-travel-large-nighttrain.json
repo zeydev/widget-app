@@ -1,0 +1,288 @@
+{
+  "version": 1,
+  "name": "Night train, two days",
+  "palette": {
+    "ground": "#F2EBDD",
+    "ink": "#1C1A24",
+    "muted": "#4E475E",
+    "accent": "#8A4B12",
+    "line": "#D8CDB8",
+    "hill": "#453C57"
+  },
+  "paletteDark": {
+    "ground": "#10101E",
+    "ink": "#F5EFE6",
+    "muted": "#B8B2C6",
+    "accent": "#E8A05C",
+    "line": "#2E2A44",
+    "hill": "#2A2440"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Night train",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Dusk to mountains",
+          "font": {
+            "size": 28,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "top",
+          "padding": {
+            "top": 2,
+            "bottom": 2
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "moon.fill",
+              "color": "accent",
+              "fontSize": 20,
+              "frame": {
+                "width": 28,
+                "height": 28,
+                "alignment": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Day one · 17:20",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "text",
+                  "value": "Boarding at dusk",
+                  "font": {
+                    "size": 20,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.85
+                },
+                {
+                  "type": "text",
+                  "value": "Sky going indigo over the fields",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.85
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "top",
+          "padding": {
+            "top": 2,
+            "bottom": 2
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 20,
+              "frame": {
+                "width": 28,
+                "height": 28,
+                "alignment": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Day two · 06:15",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "text",
+                  "value": "Waking in the mountains",
+                  "font": {
+                    "size": 20,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.85
+                },
+                {
+                  "type": "text",
+                  "value": "Pines, pale light and first coffee",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.85
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.65
+              ]
+            },
+            {
+              "line": [
+                0.18,
+                0.35
+              ]
+            },
+            {
+              "line": [
+                0.32,
+                0.55
+              ]
+            },
+            {
+              "line": [
+                0.48,
+                0.25
+              ]
+            },
+            {
+              "line": [
+                0.62,
+                0.52
+              ]
+            },
+            {
+              "line": [
+                0.78,
+                0.3
+              ]
+            },
+            {
+              "line": [
+                1,
+                0.6
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "hill",
+          "frame": {
+            "height": 72,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "text",
+          "value": "One night between them.",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "name": "Morning line",
+  "palette": {
+    "ground": "#F3F0E7",
+    "ink": "#1C2420",
+    "muted": "#5C655E",
+    "accent": "#245C4F"
+  },
+  "paletteDark": {
+    "ground": "#101614",
+    "ink": "#F0EEE3",
+    "muted": "#A9B3A8",
+    "accent": "#8FBFA8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 18,
+        "bottom": 18,
+        "leading": 20,
+        "trailing": 20
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the river keeps its own time.",
+          "font": {
+            "size": 19,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

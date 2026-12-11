@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "name": "December 11",
+  "palette": {
+    "ground": "#DCE9F8",
+    "ink": "#1B2A4A",
+    "muted": "#556B8A",
+    "accent": "#2E5CA8"
+  },
+  "paletteDark": {
+    "ground": "#101A2E",
+    "ink": "#EDF2FB",
+    "muted": "#9AA8C2",
+    "accent": "#A8C3E8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 72,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.6,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "{{ date.monthName }}",
+          "font": {
+            "size": 21,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

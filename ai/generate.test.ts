@@ -238,7 +238,7 @@ test("generateWidget reports a model that never returns JSON", async () => {
   assert.equal(last?.type, "error");
 });
 
-test("generateWidget spends a third attempt when no complete JSON was parsed", async () => {
+test("generateWidget spends extra attempts when no complete JSON was parsed", async () => {
   const valid = smallDesign();
   const provider = fakeProvider([
     '{"layouts":{"small":',
@@ -259,6 +259,29 @@ test("generateWidget spends a third attempt when no complete JSON was parsed", a
   assert.equal(result.ok, true);
   assert.equal(result.attempts, 3);
   assert.equal(events.filter((event) => event.type === "repair").length, 2);
+});
+
+test("generateWidget retries a truncated reply from scratch without quoting it back", async () => {
+  const valid = smallDesign();
+  const truncated = '{"layouts":{"small":{"type":"vstack","children":[{"type":"text","value":"TRUNCATEDMARKER"';
+  const provider = fakeProvider([truncated, JSON.stringify(valid)]);
+  const { onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a small date",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  const retryText = JSON.stringify(provider.requests[1]);
+  assert.doesNotMatch(retryText, /TRUNCATEDMARKER/);
+  assert.match(retryText, /truncated/);
+  assert.match(retryText, /compact/);
 });
 
 test("generateWidget stops after one repair when the design still fails", async () => {

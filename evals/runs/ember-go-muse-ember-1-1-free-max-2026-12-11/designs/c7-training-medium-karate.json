@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "name": "Karate week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Monday",
+        "title": "Basics"
+      },
+      {
+        "day": "Wednesday",
+        "title": "Sparring drills"
+      },
+      {
+        "day": "Saturday",
+        "title": "Grading practice"
+      }
+    ],
+    "restDays": "Rest Tue, Thu, Fri, Sun"
+  },
+  "palette": {
+    "ground": "#F7F2E9",
+    "ink": "#1C1712",
+    "muted": "#5F574E",
+    "accent": "#A83A28"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F7F2E9",
+    "muted": "#BFB5A8",
+    "accent": "#E88B6A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Karate week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.sessions) }} sessions",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.08,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 3,
+                      "height": 22
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 88
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "minimumScaleFactor": 0.7
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.restDays }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.7
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

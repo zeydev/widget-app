@@ -1,0 +1,21 @@
+[
+  {
+    "id": "c7-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled plum circle, weekends in a darker plum tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe."
+  },
+  {
+    "id": "c7-edit-cal-cooler-r1",
+    "prompt": "make it cooler: slate weekend tone kept readable, today stays filled in plum",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c7-cal-large-month-r1",
+    "intent": "Cooler slate weekend tone at readable contrast, today still filled correctly."
+  }
+]

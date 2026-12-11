@@ -1,0 +1,496 @@
+{
+  "version": 1,
+  "name": "Year to date giving",
+  "data": {
+    "total": 400,
+    "causes": [
+      {
+        "name": "Library",
+        "amount": 50
+      },
+      {
+        "name": "Food bank",
+        "amount": 120
+      },
+      {
+        "name": "Choir",
+        "amount": 30
+      },
+      {
+        "name": "Animal shelter",
+        "amount": 200
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FBF6EC",
+    "ink": "#1C1712",
+    "muted": "#655B4F",
+    "accent": "#9C3D1E",
+    "line": "#E2D5BE"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F5EFE4",
+    "muted": "#B9AB99",
+    "accent": "#E8835A",
+    "line": "#393027"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 12,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "YEAR TO DATE",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "foreach",
+          "items": "data.causes",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "padding": {
+              "vertical": 1
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "align": "trailing"
+              }
+            ]
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "TOTAL",
+              "font": {
+                "size": 10,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 24,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "YEAR TO DATE",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "total given",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 148
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "BY CAUSE",
+              "font": {
+                "size": 10,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.causes",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 2
+                },
+                "frame": {
+                  "maxWidth": "infinity",
+                  "alignment": "leading"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular",
+                      "design": "default"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 6
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.amount }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true,
+                    "lineLimit": 1,
+                    "align": "trailing"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "YEAR TO DATE",
+              "font": {
+                "size": 12,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "2026",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 14,
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 72,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "padding": {
+                "bottom": 10
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "total given",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "Jan 1 to {{ dateFormat(date.now, \"MMM d\") }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.causes",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 4
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 16,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 170,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 6
+              },
+              {
+                "type": "text",
+                "value": "{{ format(item.amount / data.total * 100, \"0.0\") }}%",
+                "font": {
+                  "size": 13,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "align": "trailing",
+                "frame": {
+                  "width": 56,
+                  "alignment": "trailing"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 16,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "align": "trailing",
+                "frame": {
+                  "width": 48,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Counted through {{ dateFormat(date.now, \"EEE, MMM d\") }}",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

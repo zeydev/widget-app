@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "name": "Porto right now",
+  "data": {
+    "place": "Porto",
+    "temp": 17
+  },
+  "palette": {
+    "ground": "#E9F1ED",
+    "ink": "#102227",
+    "accent": "#0B6A5B",
+    "muted": "#49616A"
+  },
+  "paletteDark": {
+    "ground": "#0B1518",
+    "ink": "#F0F7F4",
+    "accent": "#80D2C1",
+    "muted": "#A9BFC6"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 16,
+        "leading": 16,
+        "bottom": 10,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }} NOW",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "wind",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 62,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.17,
+                0,
+                0.33,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.5,
+                1,
+                0.67,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.83,
+                0,
+                1,
+                0.5
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 24,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

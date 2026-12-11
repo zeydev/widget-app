@@ -1,0 +1,308 @@
+{
+  "version": 1,
+  "name": "Harvest stew tonight",
+  "palette": {
+    "ground": "#F6EEE1",
+    "ink": "#2A2018",
+    "muted": "#635343",
+    "accent": "#9C4A1E",
+    "line": "#D8C3A0"
+  },
+  "paletteDark": {
+    "ground": "#1E1812",
+    "ink": "#F3EAD9",
+    "muted": "#C7B299",
+    "accent": "#E9A267",
+    "line": "#57422C"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "TONIGHT",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Harvest stew",
+          "font": {
+            "size": 40,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 2,
+          "fill": "accent",
+          "frame": {
+            "width": 38,
+            "height": 4
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 0,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "center",
+              "padding": {
+                "vertical": 11
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Barley",
+                  "font": {
+                    "size": 18,
+                    "weight": "medium",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 92,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "1 cup, rinsed",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "center",
+              "padding": {
+                "vertical": 11
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Carrots",
+                  "font": {
+                    "size": 18,
+                    "weight": "medium",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 92,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "cut into rounds",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "center",
+              "padding": {
+                "vertical": 11
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Thyme",
+                  "font": {
+                    "size": 18,
+                    "weight": "medium",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 92,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "a few sprigs",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "center",
+              "padding": {
+                "vertical": 11
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Cream",
+                  "font": {
+                    "size": 18,
+                    "weight": "medium",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 92,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "stirred in at the end",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "40 minutes",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Serves four",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "align": "trailing"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

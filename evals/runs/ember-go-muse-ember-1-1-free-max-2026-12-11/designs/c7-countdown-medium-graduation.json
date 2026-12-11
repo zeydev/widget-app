@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "name": "Graduation countdown",
+  "data": {
+    "event": "Graduation",
+    "classYear": "Class of 2027"
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-06-12T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#13294B",
+    "ink": "#FFFFFF",
+    "muted": "#B9C4DC",
+    "accent": "#E3B341"
+  },
+  "paletteDark": {
+    "ground": "#0A1930",
+    "ink": "#FFFFFF",
+    "muted": "#9FB0CC",
+    "accent": "#F2C94C"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.event) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 68,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "trailing",
+          "frame": {
+            "width": 134
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 12,
+                "height": 12
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "align": "trailing"
+            },
+            {
+              "type": "text",
+              "value": "{{ data.classYear }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "align": "trailing"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

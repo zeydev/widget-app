@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c7-cal-small-date",
+    "prompt": "today's date big in serif with the month name under it, soft blue paper, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with month from bindings, complete and minimal."
+  },
+  {
+    "id": "c7-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled plum circle, weekends in a darker plum tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid in week rows, today by condition, weekend tone contrast-safe."
+  },
+  {
+    "id": "c7-countdown-medium-graduation",
+    "prompt": "countdown to graduation on June 12, 2027, days big on the left with the event named, the date and a small cap dot on the right, navy and gold",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, event, and date all rendered across the full width."
+  },
+  {
+    "id": "c7-countdown-small-visa",
+    "prompt": "days until the visa renewal on March 2, 2027, one steady number with the unit word and the date named, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown texts, never a bare number."
+  },
+  {
+    "id": "c7-habits-medium-studio",
+    "prompt": "studio reset: sketches filed, brushes washed, desk cleared, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width, all unchecked."
+  },
+  {
+    "id": "c7-habits-small-piano",
+    "prompt": "piano practice done today, 25 minutes, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with minutes readable at small."
+  },
+  {
+    "id": "c7-budget-small-carfund",
+    "prompt": "car repair fund saved 430 of 900 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "430 of 900 visible with a proportional bar."
+  },
+  {
+    "id": "c7-budget-all-giving",
+    "prompt": "year to date giving: library 50, food bank 120, choir 30, animal shelter 200, amounts for each, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four gifts with amounts in every size, composed differently per size."
+  },
+  {
+    "id": "c7-recipe-large-stew",
+    "prompt": "harvest stew tonight: barley, carrots, thyme, cream, 40 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with a four-row list and a complete footer."
+  },
+  {
+    "id": "c7-recipe-small-toast",
+    "prompt": "one recipe card: lemon ricotta toast, 10 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small."
+  },
+  {
+    "id": "c7-training-medium-karate",
+    "prompt": "karate week: Monday basics, Wednesday sparring drills, Saturday grading practice, rest days between, each session named in text, no made-up grades",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width, rests clear."
+  },
+  {
+    "id": "c7-training-small-plank",
+    "prompt": "plank done today, 90 seconds, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with seconds readable at small."
+  },
+  {
+    "id": "c7-travel-large-nighttrain",
+    "prompt": "two days on the night train: day one boarding at dusk, day two waking in the mountains, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named legs and a complete footer."
+  },
+  {
+    "id": "c7-travel-medium-trainv2",
+    "prompt": "overnight train kit: earplugs, eye mask, paperback, thermos, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width inside the 170pt height."
+  },
+  {
+    "id": "c7-reading-small-river",
+    "prompt": "one line every morning: the river keeps its own time. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered, no lost words."
+  },
+  {
+    "id": "c7-reading-medium-finish3",
+    "prompt": "finishing this month: two books left, Pachinko by Min Jin Lee and Circe by Madeline Miller, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium."
+  },
+  {
+    "id": "c7-weather-small-porto",
+    "prompt": "Porto right now, temperature only, sea breeze cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Porto named, decoration clear."
+  },
+  {
+    "id": "c7-weather-large-five",
+    "prompt": "Lisbon the next five days: today and the four days after, temperature and sun or rain words for each, sample data",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions, footer inside."
+  },
+  {
+    "id": "c7-progress-small-knit",
+    "prompt": "knitting today, 8 of 12 rows done, words and a ring about two thirds full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "8 of 12 rows with a ring near two thirds full at small."
+  },
+  {
+    "id": "c7-progress-all-week",
+    "prompt": "this week so far: 5 of 7 walks done and 30 of 50 pages read, ticks for walks and a ring for pages, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with distinct marks per measure."
+  },
+  {
+    "id": "c7-edit-cal-cooler",
+    "prompt": "make it cooler: slate weekend tone kept readable, today stays filled in plum",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c7-cal-large-month",
+    "intent": "Cooler slate weekend tone at readable contrast, today still filled correctly."
+  },
+  {
+    "id": "c7-edit-countdown-cap",
+    "prompt": "add the words graduation day under the count and keep the cap dot on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c7-countdown-medium-graduation",
+    "intent": "Graduation day words added under the count, layout and date kept."
+  }
+]

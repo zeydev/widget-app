@@ -352,7 +352,22 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
             { path: "$", code: "output-not-json", message: "Return exactly one complete JSON object with no prose or fences." },
           ];
           emit({ type: "repair", errors: repairErrors });
-          request = buildRepairRequest({ sizes, current: design ?? lastText, errors: repairErrors, now });
+          // A truncated reply carries no design to repair, and quoting it back
+          // invites the model to repeat the same over-long output. Restart
+          // from the original request with a compactness instruction instead.
+          const fresh = buildRequest({
+            mode: options.mode,
+            prompt: options.prompt,
+            sizes,
+            current: options.current,
+            now,
+          });
+          fresh.messages.push({
+            role: "user",
+            content:
+              "Your previous reply was not one complete JSON object, most likely because it was truncated. Regenerate the complete design from scratch in a compact form: put repeated values in data arrays, render them with foreach, define each repeated node once, and drop optional decoration before dropping required content. Return exactly one complete JSON object.",
+          });
+          request = fresh;
           continue;
         }
         emit({ type: "error", message });

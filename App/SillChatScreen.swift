@@ -319,7 +319,7 @@ struct SillChatScreen: View {
                         .foregroundStyle(theme.accent)
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(theme.body(size: 13).weight(.semibold))
                         .foregroundStyle(theme.accent)
                         .accessibilityHidden(true)
                 }
@@ -396,7 +396,7 @@ struct SillChatScreen: View {
                     .font(theme.body(size: 13).weight(.medium))
                     .foregroundStyle(session.isGenerating ? theme.textMuted : theme.accent)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(theme.body(size: 11).weight(.semibold))
                     .foregroundStyle(session.isGenerating ? theme.textMuted : theme.accent)
                     .accessibilityHidden(true)
             }
@@ -429,7 +429,7 @@ struct SillChatScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(theme.body(size: 20).weight(.semibold))
                     .foregroundStyle(theme.danger)
                     .accessibilityHidden(true)
 
@@ -559,7 +559,7 @@ struct SillChatScreen: View {
         if session.isGenerating {
             Button { session.stop() } label: {
                 Image(systemName: "square.fill")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(theme.body(size: 12).weight(.bold))
                     .foregroundStyle(theme.background)
                     .frame(width: 36, height: 36)
                     .background(theme.text, in: Circle())
@@ -574,7 +574,7 @@ struct SillChatScreen: View {
                 session.send()
             } label: {
                 Image(systemName: "arrow.up")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(theme.body(size: 17).weight(.bold))
                     .foregroundStyle(canSend ? theme.background : theme.textMuted)
                     .frame(width: 36, height: 36)
                     .background(canSend ? theme.accent : Color.clear, in: Circle())

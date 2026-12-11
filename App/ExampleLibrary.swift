@@ -37,14 +37,14 @@ enum ExampleLibrary {
     /// One sample design by file name, for chat generation. Mount Tam is a
     /// bundled sample rather than an A2 example, so it is loaded here on its
     /// own and stays out of the debug example list above.
-    static func design(id: String, bundle: Bundle = .main) -> WidgetDesign? {
-        if id == "mount-tam",
+    static func design(kind: SampleWidgetGeneration.SampleKind, bundle: Bundle = .main) -> WidgetDesign? {
+        if kind == .mountTam,
            let url = bundle.url(forResource: "mount-tam", withExtension: "json"),
            let data = try? Data(contentsOf: url),
            let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
             return design
         }
-        return load(bundle: bundle).first(where: { $0.id == id })?.design
+        return load(bundle: bundle).first(where: { $0.id == kind.rawValue })?.design
     }
 
     private static func examplesURLs(in bundle: Bundle) -> [URL] {

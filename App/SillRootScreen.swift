@@ -20,6 +20,8 @@ struct SillRootScreen: View {
         let showsSaved: Bool
     }
 
+    // B1 is local-only with no account switching, so one device-wide flag
+    // is correct here. Scope it by owner when accounts land.
     @AppStorage("sill.hasEverHadWidget") private var hasEverHadWidget = false
     @State private var path: [Route] = []
     @State private var widgets: [SavedWidget] = []

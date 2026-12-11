@@ -294,7 +294,7 @@ struct SillLibraryScreen: View {
         guard sampleDesign == nil else { return }
         let examples = ExampleLibrary.load()
         sampleDesign =
-            ExampleLibrary.design(id: "mount-tam")
+            ExampleLibrary.design(kind: .mountTam)
             ?? examples.first(where: { $0.design.layout(for: .small) != nil })?.design
     }
 

@@ -62,7 +62,7 @@ final class SillChatSession {
 
     private static func sampleGenerator() -> SampleGenerationService {
         SampleGenerationService(sampleProvider: { kind in
-            ExampleLibrary.design(id: kind.rawValue)
+            ExampleLibrary.design(kind: kind)
         })
     }
 

@@ -127,7 +127,15 @@ final class SillUITests: XCTestCase {
         sillWaitFor(app, SillID.savedWidget)
 
         sillTap(app, SillID.savedWidget)
-        sillTap(app, SillID.deleteWidget)
+        sillWaitFor(app, SillID.editWidget)
+        // A tap synthesized while the detail push is still settling can
+        // land without presenting the alert, so retry until it appears.
+        for _ in 0..<3 {
+            sillTap(app, SillID.deleteWidget)
+            if sillWaitForAny(app, [SillID.confirmDeleteWidget], timeout: 6) != nil {
+                break
+            }
+        }
         sillWaitFor(app, SillID.confirmDeleteWidget)
         sillAttachScreenshot("delete-confirmation")
         sillTap(app, SillID.confirmDeleteWidget)

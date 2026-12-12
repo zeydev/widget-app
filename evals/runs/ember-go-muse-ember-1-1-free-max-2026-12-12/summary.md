@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1215.
+Run date: 2026-12-12. Prompts: 1238.
 
 ## Pass rates
 
-- Valid on the first try: 1016/1215 (83.6%)
-- Valid after one repair: 118/1215 (9.7%)
-- Valid final: 1171/1215 (96.4%)
+- Valid on the first try: 1038/1238 (83.8%)
+- Valid after one repair: 119/1238 (9.6%)
+- Valid final: 1194/1238 (96.4%)
 
 ## Automatic rubric
 
-- Renders: 1174/1215 (96.6%)
-- Fits: 1114/1215 (91.7%)
+- Renders: 1197/1238 (96.7%)
+- Fits: 1135/1238 (91.7%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1215.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 585 | 593 | 98.7% |
-| medium | 428 | 435 | 98.4% |
-| large | 388 | 423 | 91.7% |
+| small | 597 | 605 | 98.7% |
+| medium | 436 | 443 | 98.4% |
+| large | 395 | 430 | 91.9% |
 
 ## Failures by checker error code
 
@@ -91,10 +91,10 @@ Run date: 2026-12-12. Prompts: 1215.
 
 | Code | Count |
 |---|---|
-| contrast-low | 53 |
+| contrast-low | 55 |
 | text-overflow | 21 |
+| scene-stripes | 10 |
 | path-jagged | 9 |
-| scene-stripes | 8 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
 
@@ -1317,6 +1317,29 @@ Run date: 2026-12-12. Prompts: 1215.
 | c63-edit-countdown-lambingday | pass | 1 | - |
 | c63-countdown-small-hedgelaying-r1 | pass | 1 | - |
 | c63-habits-medium-bakeryglaze-r2 | pass | 2 | - |
+| c64-cal-small-orchardpath | pass | 1 | scene-stripes |
+| c64-cal-large-month | pass | 1 | contrast-low |
+| c64-countdown-medium-frostfair | pass | 1 | - |
+| c64-countdown-small-orchardpruning | pass | 1 | - |
+| c64-habits-medium-quaymarket | pass | 1 | - |
+| c64-habits-small-quinces | pass | 1 | - |
+| c64-budget-small-cello | pass | 1 | - |
+| c64-budget-all-orchardcosts | pass | 1 | - |
+| c64-recipe-large-leekpotatosoup | pass | 1 | - |
+| c64-recipe-small-oatcakes | pass | 1 | - |
+| c64-training-medium-orienteering | pass | 1 | - |
+| c64-training-small-situps2 | pass | 1 | - |
+| c64-travel-large-harbourtown2 | pass | 1 | - |
+| c64-travel-medium-fishingkit | pass | 1 | - |
+| c64-reading-small-valleylight | pass | 1 | - |
+| c64-reading-medium-finish60 | pass | 2 | - |
+| c64-weather-small-kuopio | pass | 1 | - |
+| c64-weather-large-five | pass | 1 | - |
+| c64-progress-small-damsonsstoned | pass | 1 | - |
+| c64-progress-all-tomatoplants | pass | 1 | - |
+| c64-edit-cal-slate | pass | 1 | contrast-low |
+| c64-edit-countdown-frostfair | pass | 1 | - |
+| c64-cal-small-orchardpath-r1 | pass | 1 | scene-stripes |
 
 ## First look
 

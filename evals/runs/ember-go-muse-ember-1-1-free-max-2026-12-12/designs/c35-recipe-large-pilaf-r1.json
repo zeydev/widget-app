@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "name": "Mushroom pilaf tonight",
+  "data": {
+    "ingredients": [
+      "Basmati rice",
+      "Chestnut mushrooms",
+      "Shallots",
+      "Thyme"
+    ]
+  },
+  "palette": {
+    "ground": "#F2EBDD",
+    "ink": "#241C13",
+    "muted": "#6E6252",
+    "accent": "#3F6128",
+    "line": "#D8CCB4"
+  },
+  "paletteDark": {
+    "ground": "#1C1E17",
+    "ink": "#F0E9DA",
+    "muted": "#B4AC99",
+    "accent": "#9DC184",
+    "line": "#3A3E2E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 24,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Mushroom pilaf",
+          "font": {
+            "size": 33,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 7,
+                  "height": 7
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 19,
+                  "weight": "regular",
+                  "design": "serif"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 12
+        },
+        {
+          "type": "text",
+          "value": "30 minutes · Serves three",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

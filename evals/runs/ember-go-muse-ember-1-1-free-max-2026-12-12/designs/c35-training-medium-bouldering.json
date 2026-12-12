@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "name": "Bouldering week",
+  "data": {
+    "sessions": [
+      {
+        "weekday": "Tuesday",
+        "name": "Slab circuits",
+        "tag": "Slab"
+      },
+      {
+        "weekday": "Thursday",
+        "name": "Roof problems",
+        "tag": "Roof"
+      },
+      {
+        "weekday": "Saturday",
+        "name": "Outdoor session",
+        "tag": "Outdoor"
+      }
+    ],
+    "week": [
+      {
+        "d": "Mon",
+        "active": false
+      },
+      {
+        "d": "Tue",
+        "active": true
+      },
+      {
+        "d": "Wed",
+        "active": false
+      },
+      {
+        "d": "Thu",
+        "active": true
+      },
+      {
+        "d": "Fri",
+        "active": false
+      },
+      {
+        "d": "Sat",
+        "active": true
+      },
+      {
+        "d": "Sun",
+        "active": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E8EBE4",
+    "ink": "#17211B",
+    "muted": "#556259",
+    "accent": "#C24A24",
+    "track": "#D2D8CC"
+  },
+  "paletteDark": {
+    "ground": "#111714",
+    "ink": "#EEF2EC",
+    "muted": "#A7B3A8",
+    "accent": "#FF7A45",
+    "track": "#2A352E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Bouldering week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Rest between",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.08,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "frame": {
+                  "maxWidth": "infinity"
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 10,
+                      "height": 10
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.weekday }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 72,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "minimumScaleFactor": 0.85
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 6
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.tag }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "lineLimit": 1,
+                    "align": "trailing",
+                    "frame": {
+                      "width": 76,
+                      "alignment": "trailing"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.week",
+              "child": {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "center",
+                "frame": {
+                  "width": 40
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 3,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 40,
+                      "height": 7
+                    },
+                    "if": "item.active"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 3,
+                    "fill": "track",
+                    "frame": {
+                      "width": 40,
+                      "height": 7
+                    },
+                    "if": "!item.active"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.d }}",
+                    "font": {
+                      "size": 9,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "align": "center",
+                    "frame": {
+                      "width": 40,
+                      "alignment": "center"
+                    },
+                    "if": "item.active"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.d }}",
+                    "font": {
+                      "size": 9,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "align": "center",
+                    "frame": {
+                      "width": 40,
+                      "alignment": "center"
+                    },
+                    "if": "!item.active"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

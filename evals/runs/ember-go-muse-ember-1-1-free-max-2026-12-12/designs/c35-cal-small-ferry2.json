@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "name": "Pier morning date",
+  "palette": {
+    "ground": "#E8F0F1",
+    "ink": "#142A33",
+    "muted": "#425F6B",
+    "accent": "#8A5216",
+    "water": "#6F98A4",
+    "pier": "#2E4752"
+  },
+  "paletteDark": {
+    "ground": "#0E1D24",
+    "ink": "#EFF6F1",
+    "muted": "#ADC5C8",
+    "accent": "#E6AA5E",
+    "water": "#7FA9B4",
+    "pier": "#415E6B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 2,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "leading": 16,
+        "bottom": 10,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(date.monthName) }} {{ date.year }}",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center",
+          "frame": {
+            "height": 13,
+            "maxWidth": "infinity",
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 58,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.7,
+          "frame": {
+            "height": 76,
+            "maxWidth": "infinity",
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 15,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "accent",
+          "tracking": 0.02,
+          "lineLimit": 1,
+          "align": "center",
+          "frame": {
+            "height": 20,
+            "maxWidth": "infinity",
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "bottom",
+          "frame": {
+            "height": 22,
+            "maxWidth": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "fill": "water",
+                  "radius": 1.5,
+                  "frame": {
+                    "width": 34,
+                    "height": 3
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "fill": "water",
+                  "radius": 1.5,
+                  "frame": {
+                    "width": 22,
+                    "height": 3
+                  }
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 6
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "trailing",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 10,
+                    "height": 10
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0,
+                        0.18
+                      ]
+                    },
+                    {
+                      "line": [
+                        1,
+                        0.18
+                      ]
+                    },
+                    {
+                      "line": [
+                        1,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.88,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.88,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.81,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.81,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.62,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.62,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.55,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.55,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.36,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.36,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.29,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.29,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        0,
+                        0.45
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "pier",
+                  "frame": {
+                    "width": 66,
+                    "height": 11
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

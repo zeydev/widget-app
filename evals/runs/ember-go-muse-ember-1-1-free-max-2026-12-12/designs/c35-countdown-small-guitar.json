@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "name": "Guitar service countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-09-09"
+    }
+  },
+  "palette": {
+    "ground": "#14202B",
+    "ink": "#F7F3EA",
+    "muted": "#B9C0C8",
+    "accent": "#E8A33D"
+  },
+  "paletteDark": {
+    "ground": "#0B1117",
+    "ink": "#F7F3EA",
+    "muted": "#ADB8C2",
+    "accent": "#F2B45C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Guitar service",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 56,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+          "font": {
+            "size": 15,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "September 9, 2027",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

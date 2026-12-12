@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "name": "Climbing kit",
+  "data": {
+    "items": [
+      "Rope coil",
+      "Quickdraws",
+      "Chalk bag",
+      "Approach shoes"
+    ]
+  },
+  "palette": {
+    "ground": "#E2E5E2",
+    "ink": "#16191B",
+    "muted": "#4D545D",
+    "accent": "#9E3F0D"
+  },
+  "paletteDark": {
+    "ground": "#131618",
+    "ink": "#EEF0EC",
+    "muted": "#ABB2B7",
+    "accent": "#E78A4B"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 182
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Climbing kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 28,
+                "height": 3
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 7,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.items",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 6
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "width": 108
+          },
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 108,
+                "height": 104
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "stroke": "accent",
+                  "strokeWidth": 9,
+                  "frame": {
+                    "width": 102,
+                    "height": 102
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "stroke": "accent",
+                  "strokeWidth": 8,
+                  "frame": {
+                    "width": 76,
+                    "height": 76
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "stroke": "accent",
+                  "strokeWidth": 7,
+                  "frame": {
+                    "width": 50,
+                    "height": 50
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "ink",
+                  "frame": {
+                    "width": 14,
+                    "height": 14
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} items",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

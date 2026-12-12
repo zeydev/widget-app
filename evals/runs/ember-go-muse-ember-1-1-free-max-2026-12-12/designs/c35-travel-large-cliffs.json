@@ -1,0 +1,309 @@
+{
+  "version": 1,
+  "name": "Two days on the cliff path",
+  "data": {
+    "days": [
+      {
+        "label": "Day one",
+        "title": "Chalk stacks at dawn"
+      },
+      {
+        "label": "Day two",
+        "title": "Harbour steps at dusk"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFF0",
+    "ink": "#14222B",
+    "muted": "#435663",
+    "accent": "#9C4A2A",
+    "sea": "#3F6E7E",
+    "cliff": "#F4F0E6",
+    "deep": "#22343E"
+  },
+  "paletteDark": {
+    "ground": "#111E27",
+    "ink": "#F1F5F6",
+    "muted": "#A7B8BF",
+    "accent": "#E79A72",
+    "sea": "#356273",
+    "cliff": "#B7C5CB",
+    "deep": "#060C11"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Cliff path",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Two days",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Two days on the cliff path",
+          "font": {
+            "size": 27,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "divider",
+          "color": "muted",
+          "opacity": 0.35
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "vstack",
+            "spacing": 3,
+            "alignment": "leading",
+            "padding": {
+              "bottom": 10
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold"
+                },
+                "color": "accent",
+                "tracking": 0.13,
+                "uppercase": true
+              },
+              {
+                "type": "text",
+                "value": "{{ item.title }}",
+                "font": {
+                  "size": 22,
+                  "weight": "medium",
+                  "design": "serif"
+                },
+                "color": "ink"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottomLeading",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 78,
+            "alignment": "bottomLeading"
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.24,
+                    0.58,
+                    0.4
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.52,
+                    1,
+                    0.36
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sea",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 68,
+                "alignment": "bottomLeading"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.09,
+                    0.06,
+                    0.18,
+                    0.54
+                  ]
+                },
+                {
+                  "quad": [
+                    0.24,
+                    0.02,
+                    0.34,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.55,
+                    0.36,
+                    0.74,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.87,
+                    0.56,
+                    1,
+                    0.42
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "cliff",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 54,
+                "alignment": "bottomLeading"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.36,
+                    0.58,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.62,
+                    1,
+                    0.5
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "deep",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 36,
+                "alignment": "bottomLeading"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "name": "Sweater ribs today",
+  "data": {
+    "ribs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "palette": {
+    "ground": "#F5EFE4",
+    "ink": "#241A12",
+    "muted": "#6B5E52",
+    "accent": "#AE4F28",
+    "track": "#C7B299"
+  },
+  "paletteDark": {
+    "ground": "#211914",
+    "ink": "#F6F0E7",
+    "muted": "#BAA99A",
+    "accent": "#E2935F",
+    "track": "#4A3B2E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "SWEATER RIBS",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 68,
+                "height": 68
+              }
+            },
+            {
+              "type": "text",
+              "value": "6/12",
+              "font": {
+                "size": 18,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.7,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.ribs",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "if": "item == 1",
+                    "frame": {
+                      "width": 5,
+                      "height": 12
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "if": "item == 0",
+                    "frame": {
+                      "width": 5,
+                      "height": 12
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "6 of 12 ribs done",
+          "font": {
+            "size": 13,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Halfway · knitted today",
+          "font": {
+            "size": 10,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

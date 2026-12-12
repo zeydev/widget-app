@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c35-cal-small-ferry2",
+    "prompt": "today's date in large serif numerals with the weekday under it, pier morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c35-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled navy circle, weekends in a darker navy tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit navy family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c35-countdown-medium-icefest",
+    "prompt": "countdown to the ice festival on February 6, 2027, days big on the left with the full event named, the date and a small ice-crystal-line motif on the right, ice blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit ice blue palette with ice-crystal-line motif."
+  },
+  {
+    "id": "c35-countdown-small-guitar",
+    "prompt": "days until the guitar service on September 9, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c35-habits-medium-orchard2",
+    "prompt": "orchard jobs Monday: thin the apples, repair the ladders, stack the crates, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c35-habits-small-bottles",
+    "prompt": "juice bottles filled today, all ten bottles, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c35-budget-small-banjo",
+    "prompt": "banjo fund saved 265 of 530 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "265 of 530 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c35-budget-all-farmshop",
+    "prompt": "farm shop costs this month: feed 320, fencing 210, fuel 95, repairs 140, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 765 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c35-recipe-large-pilaf",
+    "prompt": "mushroom pilaf tonight: basmati rice, chestnut mushrooms, shallots, thyme, 30 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c35-recipe-small-smoothie",
+    "prompt": "one recipe card: mango smoothie, 5 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c35-training-medium-bouldering",
+    "prompt": "bouldering week: Tuesday slab circuits, Thursday roof problems, Saturday outdoor session, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c35-training-small-breathwork2",
+    "prompt": "breathwork done today, 10 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the session and minutes at small; done-state text rule retest."
+  },
+  {
+    "id": "c35-travel-large-cliffs",
+    "prompt": "two days on the cliff path: day one the chalk stacks at dawn, day two the harbour steps at dusk, both days named in text, layered cliff scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide cliff band retests smooth path drawing."
+  },
+  {
+    "id": "c35-travel-medium-climbingkit",
+    "prompt": "climbing kit: rope coil, quickdraws, chalk bag, approach shoes, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c35-reading-small-cliffs",
+    "prompt": "one line every morning: the cliff keeps its own weather. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c35-reading-medium-finish31",
+    "prompt": "finishing this month: two books left, Northanger Abbey by Jane Austen and Sense and Sensibility by Jane Austen, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c35-weather-small-copenhagen",
+    "prompt": "Copenhagen right now, temperature only, drizzle cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Copenhagen named; hero-temperature rule retest."
+  },
+  {
+    "id": "c35-weather-large-five",
+    "prompt": "Copenhagen the next five days: today and the four days after, temperature and drizzle or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c35-progress-small-ribs",
+    "prompt": "sweater ribs knitted today, 6 of 12 ribs done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "6 of 12 ribs with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c35-progress-all-candles",
+    "prompt": "this week so far: 16 of 32 candles poured and 60 of 120 card-writing minutes logged, ticks for candles and a ring for card-writing minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 32-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c35-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in navy",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c35-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c35-edit-countdown-icefest",
+    "prompt": "add the words festival day under the count and keep the ice-crystal-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c35-countdown-medium-icefest",
+    "intent": "Festival day words added under count, layout, full event name, date, and ice-crystal-line motif kept."
+  }
+]

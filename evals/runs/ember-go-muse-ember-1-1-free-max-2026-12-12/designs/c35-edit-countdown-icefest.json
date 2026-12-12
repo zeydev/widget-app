@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "name": "Ice festival countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-02-06T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#E8F3FA",
+    "ink": "#102E44",
+    "muted": "#476A81",
+    "accent": "#1B6CA8"
+  },
+  "paletteDark": {
+    "ground": "#0A1C2C",
+    "ink": "#EAF4FB",
+    "muted": "#A6C2D6",
+    "accent": "#7AC3EA"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "width": 180
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Days until",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 60,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Ice festival",
+              "font": {
+                "size": 20,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Festival day",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "width": 124
+          },
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.5,
+                        0.04
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.5,
+                        0.96
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.16,
+                        0.28
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.84,
+                        0.72
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.84,
+                        0.28
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.16,
+                        0.72
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.5,
+                        0.2
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.37,
+                        0.32
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.5,
+                        0.2
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.63,
+                        0.32
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.5,
+                        0.8
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.37,
+                        0.68
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.5,
+                        0.8
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.63,
+                        0.68
+                      ]
+                    }
+                  ],
+                  "stroke": "accent",
+                  "strokeWidth": 2.5,
+                  "frame": {
+                    "width": 64,
+                    "height": 64
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 12,
+                    "height": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "February 6, 2027",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "align": "center"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

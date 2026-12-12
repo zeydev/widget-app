@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "name": "Mango smoothie recipe",
+  "palette": {
+    "ground": "#FFF2D0",
+    "ink": "#2A1700",
+    "muted": "#6E4B1F",
+    "accent": "#B45309"
+  },
+  "paletteDark": {
+    "ground": "#241708",
+    "ink": "#FFF4DE",
+    "muted": "#DCC39E",
+    "accent": "#F6A83B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 44,
+                "height": 34,
+                "alignment": "center"
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 32,
+                    "height": 24
+                  },
+                  "rotation": -20
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Mango\nSmoothie",
+          "font": {
+            "size": 26,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "5 minutes",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 5,
+                "height": 5
+              }
+            },
+            {
+              "type": "text",
+              "value": "Serves one",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

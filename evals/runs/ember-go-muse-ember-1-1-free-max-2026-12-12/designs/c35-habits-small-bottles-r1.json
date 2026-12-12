@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "name": "Juice bottles filled today",
+  "data": {
+    "bottles": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "palette": {
+    "ground": "#FFF6E9",
+    "ink": "#211507",
+    "muted": "#725E40",
+    "accent": "#A65300"
+  },
+  "paletteDark": {
+    "ground": "#1D1409",
+    "ink": "#FFF3DF",
+    "muted": "#C9B18F",
+    "accent": "#FF9E42"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "10 of 10",
+          "font": {
+            "size": 34,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "Juice bottles filled today",
+          "font": {
+            "size": 16,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "all ten bottles",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.bottles",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "accent",
+                "frame": {
+                  "width": 7,
+                  "height": 18
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

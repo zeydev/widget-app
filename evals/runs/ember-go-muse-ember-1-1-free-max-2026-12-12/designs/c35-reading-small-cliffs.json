@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "Cliff weather, every morning",
+  "palette": {
+    "ground": "#E8EEF2",
+    "ink": "#182630",
+    "muted": "#556673",
+    "accent": "#39766B"
+  },
+  "paletteDark": {
+    "ground": "#0F1D26",
+    "ink": "#F1F6F8",
+    "muted": "#AEC2CC",
+    "accent": "#84C7B8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "the cliff keeps its own weather.",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.35
+              ]
+            },
+            {
+              "line": [
+                0.58,
+                0.35
+              ]
+            },
+            {
+              "line": [
+                0.7,
+                0.65
+              ]
+            },
+            {
+              "line": [
+                1,
+                0.65
+              ]
+            }
+          ],
+          "stroke": "accent",
+          "strokeWidth": 2.5,
+          "frame": {
+            "width": 48,
+            "height": 8
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c35-edit-cal-slate-r2",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in navy",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c35-cal-large-month",
+    "intent": "Second focused rerun of the slate edit after batch and first rerun both returned incomplete JSON; base calendar is valid."
+  }
+]

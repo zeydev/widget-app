@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "Apple crumble",
+  "palette": {
+    "ground": "#FFF6EA",
+    "ink": "#2B1A12",
+    "muted": "#6E5748",
+    "accent": "#96421F"
+  },
+  "paletteDark": {
+    "ground": "#211510",
+    "ink": "#FFF1E2",
+    "muted": "#C9AD99",
+    "accent": "#E99F72"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Apple crumble",
+          "font": {
+            "size": 27,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.75
+              ]
+            },
+            {
+              "quad": [
+                0.17,
+                0.1,
+                0.34,
+                0.6
+              ]
+            },
+            {
+              "quad": [
+                0.51,
+                0.05,
+                0.68,
+                0.6
+              ]
+            },
+            {
+              "quad": [
+                0.85,
+                0.15,
+                1,
+                0.55
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 12,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "text",
+          "value": "45 minutes",
+          "font": {
+            "size": 14,
+            "weight": "medium"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Serves three",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

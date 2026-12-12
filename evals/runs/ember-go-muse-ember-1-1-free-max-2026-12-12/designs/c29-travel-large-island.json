@@ -1,0 +1,413 @@
+{
+  "version": 1,
+  "name": "Two days on the island",
+  "palette": {
+    "ground": "#EDF1EE",
+    "ink": "#17322E",
+    "muted": "#4E6863",
+    "accent": "#9E4A24",
+    "ridge": "#BCCFC9",
+    "island": "#335E57",
+    "sea": "#648F86"
+  },
+  "paletteDark": {
+    "ground": "#12211F",
+    "ink": "#F1F5F2",
+    "muted": "#AEC2BC",
+    "accent": "#EAA26E",
+    "ridge": "#49665F",
+    "island": "#203B36",
+    "sea": "#3E6259"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Two days on the island",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Dawn to dusk",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Day one",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.06,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 15
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Lighthouse path at dawn",
+              "font": {
+                "size": 26,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 240,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "sea"
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Day two",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.06,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "symbol",
+                  "name": "moon.stars.fill",
+                  "color": "accent",
+                  "fontSize": 15
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Ferry harbour at dusk",
+              "font": {
+                "size": 26,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 240,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 78
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 34
+              },
+              "offset": {
+                "x": -92,
+                "y": -17
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.22,
+                    0.28,
+                    0.46,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.74,
+                    0.68,
+                    1,
+                    0.44
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridge",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 78
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.84
+                  ]
+                },
+                {
+                  "quad": [
+                    0.26,
+                    0.52,
+                    0.52,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.86,
+                    1,
+                    0.64
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "island",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 78
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.86
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.74,
+                    0.58,
+                    0.86
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.97,
+                    1,
+                    0.84
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sea",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 78
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "offset": {
+                "x": 104,
+                "y": -1
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "ink",
+                  "frame": {
+                    "width": 15,
+                    "height": 5
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 7
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "ink",
+                  "frame": {
+                    "width": 13,
+                    "height": 28
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "offset": {
+                "x": -112,
+                "y": 24
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "ink",
+                  "frame": {
+                    "width": 16,
+                    "height": 7
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "ink",
+                  "frame": {
+                    "width": 36,
+                    "height": 8
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

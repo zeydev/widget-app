@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "name": "Island tide",
+  "palette": {
+    "ground": "#E9F0EB",
+    "ink": "#182725",
+    "muted": "#3F5A55",
+    "accent": "#2A655E"
+  },
+  "paletteDark": {
+    "ground": "#10201D",
+    "ink": "#EDF3F0",
+    "muted": "#A7BAB1",
+    "accent": "#8EC9BE"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the island keeps its own tide.",
+          "font": {
+            "size": 19,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.08,
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.92,
+                1,
+                0.5
+              ]
+            }
+          ],
+          "stroke": "accent",
+          "strokeWidth": 3,
+          "frame": {
+            "width": 66,
+            "height": 10
+          }
+        }
+      ]
+    }
+  }
+}

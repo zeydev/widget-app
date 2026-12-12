@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "name": "Countdown to the Book Fair",
+  "bindings": {
+    "countdown": {
+      "target": "2027-10-02T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#40101F",
+    "ink": "#FFF7ED",
+    "muted": "#E9CBD3",
+    "accent": "#EBC27A",
+    "line": "#6E2A3E"
+  },
+  "paletteDark": {
+    "ground": "#200710",
+    "ink": "#FFF7ED",
+    "muted": "#D9AEB9",
+    "accent": "#EBC27A",
+    "line": "#4A1C2C"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 162
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 62,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Book Fair",
+              "font": {
+                "size": 21,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "line",
+          "frame": {
+            "width": 2,
+            "height": 88
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "width": 124
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.5,
+                    0.28
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.12,
+                    0.08,
+                    0.16
+                  ]
+                },
+                {
+                  "line": [
+                    0.08,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.64,
+                    0.5,
+                    0.82
+                  ]
+                },
+                {
+                  "quad": [
+                    0.72,
+                    0.64,
+                    0.92,
+                    0.72
+                  ]
+                },
+                {
+                  "line": [
+                    0.92,
+                    0.16
+                  ]
+                },
+                {
+                  "quad": [
+                    0.68,
+                    0.12,
+                    0.5,
+                    0.28
+                  ]
+                },
+                {
+                  "close": true
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.28
+                  ]
+                },
+                {
+                  "line": [
+                    0.5,
+                    0.82
+                  ]
+                },
+                {
+                  "move": [
+                    0.18,
+                    0.36
+                  ]
+                },
+                {
+                  "line": [
+                    0.4,
+                    0.43
+                  ]
+                },
+                {
+                  "move": [
+                    0.18,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.4,
+                    0.59
+                  ]
+                },
+                {
+                  "move": [
+                    0.6,
+                    0.43
+                  ]
+                },
+                {
+                  "line": [
+                    0.82,
+                    0.36
+                  ]
+                },
+                {
+                  "move": [
+                    0.6,
+                    0.59
+                  ]
+                },
+                {
+                  "line": [
+                    0.82,
+                    0.52
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 78,
+                "height": 54
+              }
+            },
+            {
+              "type": "text",
+              "value": "October 2, 2027",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "center",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.75
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

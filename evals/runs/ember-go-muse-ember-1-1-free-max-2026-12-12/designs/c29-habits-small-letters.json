@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "name": "Letters posted today",
+  "palette": {
+    "ground": "#E8F0F7",
+    "ink": "#14273D",
+    "muted": "#3F5A73",
+    "accent": "#1D4FD7"
+  },
+  "paletteDark": {
+    "ground": "#0D1622",
+    "ink": "#F0F6FC",
+    "muted": "#ABC0D6",
+    "accent": "#93B8FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "text",
+              "value": "5/5",
+              "font": {
+                "size": 56,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 18,
+              "padding": {
+                "top": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "All five letters posted today",
+          "font": {
+            "size": 14,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 3,
+          "frame": {
+            "width": 138,
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        }
+      ]
+    }
+  }
+}

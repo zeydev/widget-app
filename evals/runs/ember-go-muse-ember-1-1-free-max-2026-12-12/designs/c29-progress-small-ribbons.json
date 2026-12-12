@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "name": "Ribbons dyed today",
+  "data": {
+    "done": 5,
+    "total": 10
+  },
+  "palette": {
+    "ground": "#E7EAF3",
+    "ink": "#131A2E",
+    "muted": "#4C5878",
+    "accent": "#2E3F9E",
+    "track": "#C3C9DE"
+  },
+  "paletteDark": {
+    "ground": "#0E1326",
+    "ink": "#EEF1FB",
+    "muted": "#A9B3D1",
+    "accent": "#93A5FF",
+    "track": "#2A3560"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Ribbons dyed today",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.08,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 96,
+            "height": 96
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 11,
+                "height": 28
+              },
+              "offset": {
+                "x": -26,
+                "y": 34
+              },
+              "rotation": -8
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "track",
+              "frame": {
+                "width": 11,
+                "height": 28
+              },
+              "offset": {
+                "x": 26,
+                "y": 34
+              },
+              "rotation": 8
+            },
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 10,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 80,
+                "height": 80
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.done }}/{{ data.total }}",
+                  "font": {
+                    "size": 22,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.75,
+                  "align": "center"
+                },
+                {
+                  "type": "text",
+                  "value": "halfway",
+                  "font": {
+                    "size": 10,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "tracking": 0.04,
+                  "lineLimit": 1,
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.done }} of {{ data.total }} ribbons done",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        }
+      ]
+    }
+  }
+}

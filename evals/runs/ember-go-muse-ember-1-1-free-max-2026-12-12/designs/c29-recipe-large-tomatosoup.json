@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "name": "Tomato soup tonight",
+  "data": {
+    "ingredients": [
+      "Tomatoes",
+      "Basil",
+      "Garlic",
+      "Cream"
+    ]
+  },
+  "palette": {
+    "ground": "#FAF1E6",
+    "ink": "#2A1D16",
+    "muted": "#635047",
+    "accent": "#B33524"
+  },
+  "paletteDark": {
+    "ground": "#201410",
+    "ink": "#F7EDE3",
+    "muted": "#C9B6A6",
+    "accent": "#FF8A66"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Four ingredients",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tomato soup",
+              "font": {
+                "size": 32,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 64,
+                "height": 56
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 52,
+                    "height": 52
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "ink",
+                  "fontSize": 19,
+                  "offset": {
+                    "x": 9,
+                    "y": -15
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "accent"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 9,
+                  "height": 9
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 18,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "ink"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "25 minutes · Serves two",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

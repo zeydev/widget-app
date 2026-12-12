@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "name": "Dentist appointment countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-05-06"
+    }
+  },
+  "palette": {
+    "ground": "#EEF4F6",
+    "ink": "#122B36",
+    "muted": "#4E6572",
+    "accent": "#0B6566"
+  },
+  "paletteDark": {
+    "ground": "#0F212B",
+    "ink": "#F2F8F9",
+    "muted": "#A9C2CC",
+    "accent": "#63CBC8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 18,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "fill": "accent",
+          "radius": 2,
+          "frame": {
+            "width": 28,
+            "height": 4
+          }
+        },
+        {
+          "type": "text",
+          "value": "Dentist appointment",
+          "font": {
+            "size": 10,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.06,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 62,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }} · {{ countdown.targetLabel }}",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

@@ -57,7 +57,10 @@ struct SillSizePicker: View {
                 .background(theme.background)
         }
         .presentationBackground(theme.background)
-        .presentationCornerRadius(34)
+        // No custom corner radius: it rounds the bottom corners too,
+        // leaving see-through triangles where the presenting screen
+        // shows below the sheet. The system default rounds only the
+        // top corners and sits square at the bottom edge.
         .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(520), .large])
         .presentationDragIndicator(.visible)
     }

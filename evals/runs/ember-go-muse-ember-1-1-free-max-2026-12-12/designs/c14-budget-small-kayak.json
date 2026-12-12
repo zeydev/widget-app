@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "name": "Kayak fund",
+  "palette": {
+    "ground": "#E8F1F2",
+    "ink": "#122E35",
+    "muted": "#4A646B",
+    "accent": "#0B6B5E",
+    "track": "#A9C6CA"
+  },
+  "paletteDark": {
+    "ground": "#0D242B",
+    "ink": "#EFF7F5",
+    "muted": "#A9C2C6",
+    "accent": "#4FC3B0",
+    "track": "#24444C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 10,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "KAYAK FUND",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "$610",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "dollars saved",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "width": 138,
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 60,
+                "height": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "$790 to go",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "$1,400 goal",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

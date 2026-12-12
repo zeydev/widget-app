@@ -1,0 +1,399 @@
+{
+  "version": 1,
+  "name": "Two days in a desert canyon",
+  "palette": {
+    "ground": "#F4E6CE",
+    "ink": "#241610",
+    "muted": "#64482F",
+    "accent": "#9A4217",
+    "canyon": "#7A4025",
+    "river": "#EAD09A"
+  },
+  "paletteDark": {
+    "ground": "#17100D",
+    "ink": "#F8EDDA",
+    "muted": "#CDB09A",
+    "accent": "#F0A868",
+    "canyon": "#54341F",
+    "river": "#EAD09A"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Desert canyon",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Two days in a desert canyon",
+          "font": {
+            "size": 28,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "Day one",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "River crossing at dawn",
+              "font": {
+                "size": 23,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.85
+            },
+            {
+              "type": "text",
+              "value": "Cross in first light, before the heat.",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "height": 36,
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "line": [
+                    0.16,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    0.34,
+                    0.58
+                  ]
+                },
+                {
+                  "line": [
+                    0.52,
+                    0.32
+                  ]
+                },
+                {
+                  "line": [
+                    0.7,
+                    0.55
+                  ]
+                },
+                {
+                  "line": [
+                    0.86,
+                    0.36
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "accent",
+              "opacity": 0.45,
+              "frame": {
+                "height": 36,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.82
+                  ]
+                },
+                {
+                  "line": [
+                    0.2,
+                    0.6
+                  ]
+                },
+                {
+                  "line": [
+                    0.42,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.64,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.82,
+                    0.74
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    0.62
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "canyon",
+              "frame": {
+                "height": 36,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.04,
+                    0.78
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.58,
+                    0.52,
+                    0.8
+                  ]
+                },
+                {
+                  "quad": [
+                    0.74,
+                    0.92,
+                    0.96,
+                    0.72
+                  ]
+                }
+              ],
+              "stroke": "river",
+              "strokeWidth": 3,
+              "frame": {
+                "height": 36,
+                "maxWidth": "infinity"
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "trailing",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "trailing"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "moon.fill",
+                  "color": "accent",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "Day two",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Rim trail at dusk",
+              "font": {
+                "size": 23,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.85,
+              "align": "trailing"
+            },
+            {
+              "type": "text",
+              "value": "Last light along the rim, camp below.",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "trailing"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "canyon",
+          "opacity": 0.35
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "18 km over two days",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Camp by the river",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

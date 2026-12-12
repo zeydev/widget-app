@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c14-cal-small-date",
+    "prompt": "today's date in large serif with the weekday name under it, icy morning light, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; cool subject cue with no explicit palette."
+  },
+  {
+    "id": "c14-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled deep teal circle, weekends in a darker teal tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid with aligned header, bounded today circle, explicit teal family."
+  },
+  {
+    "id": "c14-countdown-medium-regatta",
+    "prompt": "countdown to the spring regatta on May 2, 2027, days big on the left with the full event named, the date and a small sail motif on the right, deep sea blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit sea-blue palette with sail motif."
+  },
+  {
+    "id": "c14-countdown-small-directdebit",
+    "prompt": "days until the council tax direct debit on April 6, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full qualifier; no color specified, default palette test."
+  },
+  {
+    "id": "c14-habits-medium-allotment",
+    "prompt": "allotment jobs Saturday: sow broad beans, net the currants, sharpen the hoe, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified, default palette test."
+  },
+  {
+    "id": "c14-habits-small-seedtrays",
+    "prompt": "seed trays watered today, all eight trays, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with tray count at small; no color specified."
+  },
+  {
+    "id": "c14-budget-small-kayak",
+    "prompt": "kayak fund saved 610 of 1400 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "610 of 1400 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c14-budget-all-harbour",
+    "prompt": "harbour costs this season: mooring fees 540, fuel 380, ice 120, repairs 260, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts and a four-digit total in every size; no color specified."
+  },
+  {
+    "id": "c14-recipe-large-linguine",
+    "prompt": "crab and fennel linguine tonight: linguine, crab, fennel, lemon, 20 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c14-recipe-small-hibiscus",
+    "prompt": "one recipe card: iced hibiscus tea, 5 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; berry subject, no explicit palette."
+  },
+  {
+    "id": "c14-training-medium-trail",
+    "prompt": "trail running week: Monday ridge loop, Wednesday river intervals, Sunday forest long run, rest days between, each session named in text, no invented paces",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no color specified."
+  },
+  {
+    "id": "c14-training-small-climb",
+    "prompt": "climbing session done today, 45 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with minutes at small; no color specified."
+  },
+  {
+    "id": "c14-travel-large-canyon",
+    "prompt": "two days in a desert canyon: day one the river crossing at dawn, day two the rim trail at dusk, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; desert subject, no explicit palette."
+  },
+  {
+    "id": "c14-travel-medium-desertkit",
+    "prompt": "desert hike kit: wide hat, sun cream, two litres of water, compass, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width; no color specified."
+  },
+  {
+    "id": "c14-reading-small-wintersea",
+    "prompt": "one line every morning: winter sea keeps its own counsel. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; cold subject, no explicit palette."
+  },
+  {
+    "id": "c14-reading-medium-finish10",
+    "prompt": "finishing this month: two books left, The Name of the Rose by Umberto Eco and A Gentleman in Moscow by Amor Towles, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium; no color specified."
+  },
+  {
+    "id": "c14-weather-small-bergen",
+    "prompt": "Bergen right now, temperature only, rain cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Bergen named; no color specified."
+  },
+  {
+    "id": "c14-weather-large-five",
+    "prompt": "Bergen the next five days: today and the four days after, temperature and sun or rain words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows."
+  },
+  {
+    "id": "c14-progress-small-greenhouse",
+    "prompt": "greenhouse seedlings today, 9 of 14 trays pricked out, words and a ring over half full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "9 of 14 trays with ring over half full at small; no color specified."
+  },
+  {
+    "id": "c14-progress-all-week",
+    "prompt": "this week so far: 12 of 20 climbing routes topped and 90 of 150 cycling minutes logged, ticks for routes and a ring for minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; no color specified."
+  },
+  {
+    "id": "c14-edit-cal-cooler",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in deep teal",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c14-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c14-edit-countdown-sail",
+    "prompt": "add the words regatta day under the count and keep the sail motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c14-countdown-medium-regatta",
+    "intent": "Regatta day words added under count, layout, full event name, date, and sail motif kept."
+  }
+]

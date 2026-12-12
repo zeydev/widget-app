@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "name": "Allotment jobs Saturday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Sow broad beans",
+        "done": false
+      },
+      {
+        "name": "Net the currants",
+        "done": false
+      },
+      {
+        "name": "Sharpen the hoe",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E8EFDD",
+    "ink": "#1C3322",
+    "muted": "#465E48",
+    "accent": "#2F6B3C",
+    "line": "#CBD9BC"
+  },
+  "paletteDark": {
+    "ground": "#16241A",
+    "ink": "#EFF4E6",
+    "muted": "#B0C4AA",
+    "accent": "#A8CC8F",
+    "line": "#2E4433"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 100
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "accent",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "{{ date.weekdayName }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ count(data.jobs, \"done\") }}",
+                  "font": {
+                    "size": 56,
+                    "weight": "regular",
+                    "design": "rounded"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ len(data.jobs) }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "None done yet",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 180
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Allotment jobs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 16,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 16,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

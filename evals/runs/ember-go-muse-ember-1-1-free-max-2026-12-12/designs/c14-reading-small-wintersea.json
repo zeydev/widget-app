@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "name": "One line every morning",
+  "data": {
+    "line": "winter sea keeps its own counsel."
+  },
+  "palette": {
+    "ground": "#DFE9ED",
+    "ink": "#142630",
+    "muted": "#4D6673",
+    "accent": "#1E5A6B",
+    "wave": "#7DA3B1"
+  },
+  "paletteDark": {
+    "ground": "#0C1A23",
+    "ink": "#EAF2F4",
+    "muted": "#A7BFC9",
+    "accent": "#8EC9DA",
+    "wave": "#3E6B7A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "EVERY MORNING",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.35
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.05,
+                0.5,
+                0.35
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.65,
+                1,
+                0.35
+              ]
+            },
+            {
+              "move": [
+                0,
+                0.65
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.95,
+                0.5,
+                0.65
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.35,
+                1,
+                0.65
+              ]
+            }
+          ],
+          "stroke": "wave",
+          "strokeWidth": 2,
+          "frame": {
+            "height": 14,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

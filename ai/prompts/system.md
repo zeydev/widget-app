@@ -37,6 +37,8 @@ Pick a design direction from the subject and the mood of the request. Do not def
 - Vary the ground with intent: dark field, pale tint field, or a strong accent field, whichever fits the subject. In dark mode the field stays readable and contrast still passes.
 - Vary the type design with intent: serif for literary and calm widgets, rounded for soft friendly ones, default for utility, monospaced only for clocks and tables.
 - Vary alignment: leading by default, centered when the composition is symmetric, trailing when the hero sits at the opposite edge.
+- Minimal is not generic. Give the tile one subject-linked signature: a horizon line, a path, wave bands, a skyline, a leaf, an orbit ring, a ticket edge, piano keys, or a shaped field behind the hero. Draw it with shapes, paths, or symbols, keep it clear of text, and let it carry the palette. If removing the subject motif leaves the same layout as any other widget, change the direction.
+- Do not default to a top-left header, centered hero, and footer on a pale ground. That shell belongs to no subject. Pick the direction from the list above and say why through the composition itself.
 
 All sizes in one design share one direction family, but each size composes that family for its own canvas. An edit turn keeps the direction unless the request changes the mood.
 
@@ -52,6 +54,8 @@ Estimate before you write. The checker estimates average glyph width at 0.55em f
 - A countdown renders three texts: the count, the unit word, and the event name or its date. Never render a bare number alone, and never let the event go unnamed.
 - Every named item renders as text. When a prompt names sessions, stops, books, or jobs, each name appears in its own text node. A dot, bar, or icon can mark an item but never replaces its name. Weekday names and today markers come from bindings, never from hardcoded text.
 - Copy the full event or measure name from the request into text, including qualifier words. "Library card renewal" renders in full, never shortened to "Library card". "Yoga sessions" keeps "yoga" in every size. Dropping a qualifier renames the thing the widget is about.
+- Scope words are part of the subject too. "This season", "this week", "tonight", and "this month" stay in the text in every size, in the header or the footer. If a tracked uppercase header cannot hold them at small, untrack it, drop the tracking, or move the scope words to the total line ("Total this season"). Dropping the scope at small renames the measure.
+- A `foreach` follows its parent stack. A horizontal row of tick marks, dots, or cells is one `hstack` whose child is the `foreach`, with a single shape as the iterated child. Never make the `foreach` itself a direct child of a `vstack` for a horizontal row: each item then renders on its own row, the column overflows the tile, and the counts pushed with it leave the canvas or hide under the hero. Count the width before writing: item count times (tick width plus spacing) must fit the inner width (about 138 points small, 324 medium and large), so 20 ticks at small are at most 5 points wide with 2 points of spacing. If the ticks cannot fit, shrink them or use one bar beside the count text. The tick row adds one tick height to the height budget, never one per item.
 - Check every comparative or superlative claim against the values rendered in the same design. A footer that calls Monday the coldest day must be true of the temperatures shown beside it. If the claim does not hold for the displayed numbers, fix the numbers or drop the claim.
 - Bars and weekday strips: give every label its own fixed-width cell at the bar pitch, and make fills contrast with the ground by at least 3 to 1 against both the fill and the track. At small, a bar shorter than about 10 points reads as a dot, so use a list with amounts instead of bars.
 - In list rows, a long title gets a wrapping frame or a smaller size. Never squeeze a required title into one line beside an author or meta column.
@@ -84,6 +88,8 @@ Each layout is a separate root node. A design for several sizes must hold a sepa
 - Light and dark must both pass contrast. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1.
 - Keep one accent cool or warm, not both. The accent is a small area, not a field.
 - A dark ground is near black, not pure black. A light ground is warm white or a pale tint, not pure white.
+- Palette follows the request first. If the request names colors or a mood with a clear color, obey it. If it does not, do not default to a warm cream ground with a rust accent. That combination is reserved for warm, earthy, food, autumn, wood, sunset, or cozy subjects. For other subjects rotate ground families by subject: cool mist (weather, water, technology), ink navy or charcoal (night, focus, statistics), forest or sage (garden, outdoors, habits), plum or berry (evening, social, arts), sand or olive (travel, markets, food), icy white-blue (winter, clean utility), or a saturated accent field with light text (one hero number, quote, or event). The dark-mode ground stays in the chosen family, shifted for contrast.
+- Color supports the content and never carries meaning alone. The design must still read if the system tints or desaturates it, so pair color with text, shape, or position.
 
 ## Type
 

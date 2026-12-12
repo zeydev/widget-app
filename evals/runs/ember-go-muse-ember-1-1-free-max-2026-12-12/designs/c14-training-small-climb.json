@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "name": "Climbing session done",
+  "data": {
+    "activity": "Climbing",
+    "minutes": 45
+  },
+  "palette": {
+    "ground": "#E9EDE8",
+    "ink": "#151A1C",
+    "muted": "#4F5A5F",
+    "accent": "#B03C14",
+    "onAccent": "#FFF6EE"
+  },
+  "paletteDark": {
+    "ground": "#11161A",
+    "ink": "#F1F3EF",
+    "muted": "#A8B2B6",
+    "accent": "#FF7A45",
+    "onAccent": "#221108"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(data.activity) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 48,
+                    "height": 48
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "checkmark",
+                  "color": "onAccent",
+                  "fontSize": 24
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.minutes }}",
+              "font": {
+                "size": 60,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "minutes, done today",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

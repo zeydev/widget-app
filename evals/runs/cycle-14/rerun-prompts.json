@@ -1,0 +1,23 @@
+[
+  {
+    "id": "c14-progress-all-week-r1",
+    "prompt": "this week so far: 12 of 20 climbing routes topped and 90 of 150 cycling minutes logged, ticks for routes and a ring for minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; focused rerun for the tick foreach axis defect."
+  },
+  {
+    "id": "c14-budget-all-harbour-r1",
+    "prompt": "harbour costs this season: mooring fees 540, fuel 380, ice 120, repairs 260, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total, and the this-season scope in every size; focused rerun for the dropped small-size qualifier."
+  },
+  {
+    "id": "c14-travel-large-canyon-r1",
+    "prompt": "two days in a desert canyon: day one the river crossing at dawn, day two the rim trail at dusk, both days named in text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; focused rerun after a provider server error produced no design in the scored batch."
+  }
+]

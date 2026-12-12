@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "name": "Council tax direct debit countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-04-06T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#EDF1F6",
+    "ink": "#131A24",
+    "muted": "#556171",
+    "accent": "#2456D6"
+  },
+  "paletteDark": {
+    "ground": "#0E141E",
+    "ink": "#EEF3F8",
+    "muted": "#A6B2C2",
+    "accent": "#7DA2FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Council tax direct debit",
+          "font": {
+            "size": 13,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 56,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "accent",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }} · {{ countdown.targetLabel }}",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

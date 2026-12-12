@@ -1,0 +1,485 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "routesDone": 12,
+    "routesTotal": 20,
+    "minutes": 90,
+    "minutesGoal": 150,
+    "ticks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "palette": {
+    "ground": "#E9F0E4",
+    "ink": "#16251B",
+    "muted": "#526354",
+    "accent": "#2F6B3E",
+    "track": "#A9B99A"
+  },
+  "paletteDark": {
+    "ground": "#122017",
+    "ink": "#F0F5EE",
+    "muted": "#A9BFA5",
+    "accent": "#A8D69A",
+    "track": "#3E5744"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ data.routesDone }} of {{ data.routesTotal }} climbing routes topped",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 3,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.ticks",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 4,
+                      "height": 12
+                    },
+                    "if": "item == 1"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "frame": {
+                      "width": 4,
+                      "height": 12
+                    },
+                    "if": "item == 0"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.6",
+              "lineWidth": 6,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 48,
+                "height": 48
+              },
+              "overlay": {
+                "type": "text",
+                "value": "60%",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.minutes }} of {{ data.minutesGoal }} cycling minutes logged",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 4,
+              "frame": {
+                "width": 86,
+                "alignment": "leading"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 158
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Climbing routes topped",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.routesDone }} of {{ data.routesTotal }}",
+                  "font": {
+                    "size": 30,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 3,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.ticks",
+                      "child": {
+                        "type": "zstack",
+                        "alignment": "center",
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "capsule",
+                            "fill": "accent",
+                            "frame": {
+                              "width": 5,
+                              "height": 16
+                            },
+                            "if": "item == 1"
+                          },
+                          {
+                            "type": "shape",
+                            "shape": "capsule",
+                            "fill": "track",
+                            "frame": {
+                              "width": 5,
+                              "height": 16
+                            },
+                            "if": "item == 0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "0.6",
+                  "lineWidth": 7,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 72,
+                    "height": 72
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "60%",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.minutes }} of {{ data.minutesGoal }} cycling minutes logged",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 4,
+                  "frame": {
+                    "width": 74,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Climbing routes topped",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.routesDone }} of {{ data.routesTotal }}",
+              "font": {
+                "size": 56,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.ticks",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 12,
+                      "height": 18
+                    },
+                    "if": "item == 1"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "frame": {
+                      "width": 12,
+                      "height": 18
+                    },
+                    "if": "item == 0"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.6",
+              "lineWidth": 12,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 128,
+                "height": 128
+              },
+              "overlay": {
+                "type": "vstack",
+                "spacing": 0,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "60%",
+                    "font": {
+                      "size": 24,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center"
+                  },
+                  {
+                    "type": "text",
+                    "value": "of goal",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "align": "center"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 180
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.minutes }} of {{ data.minutesGoal }}",
+                  "font": {
+                    "size": 30,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "cycling minutes logged",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

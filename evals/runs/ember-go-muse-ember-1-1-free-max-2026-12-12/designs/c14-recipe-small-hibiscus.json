@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "name": "Iced hibiscus tea",
+  "palette": {
+    "ground": "#7E1228",
+    "ink": "#FFF6F7",
+    "muted": "#F6CDD6",
+    "accent": "#FFFFFF",
+    "ice": "#FFD3DB"
+  },
+  "paletteDark": {
+    "ground": "#170409",
+    "ink": "#FFF6F7",
+    "muted": "#EFC3CC",
+    "accent": "#FFFFFF",
+    "ice": "#FFB9C6"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Recipe",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "fill": "ice",
+                  "stroke": "accent",
+                  "strokeWidth": 1,
+                  "radius": 3,
+                  "frame": {
+                    "width": 13,
+                    "height": 13
+                  },
+                  "rotation": 16
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "fill": "ice",
+                  "stroke": "accent",
+                  "strokeWidth": 1,
+                  "radius": 3,
+                  "frame": {
+                    "width": 11,
+                    "height": 11
+                  },
+                  "rotation": -14,
+                  "opacity": 0.72
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Iced hibiscus tea",
+          "font": {
+            "size": 24,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 3,
+          "align": "leading"
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "5 minutes",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 4,
+                "height": 4
+              }
+            },
+            {
+              "type": "text",
+              "value": "Serves one",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

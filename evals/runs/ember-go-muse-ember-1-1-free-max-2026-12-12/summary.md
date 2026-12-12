@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1191.
+Run date: 2026-12-12. Prompts: 1215.
 
 ## Pass rates
 
-- Valid on the first try: 993/1191 (83.4%)
-- Valid after one repair: 117/1191 (9.8%)
-- Valid final: 1147/1191 (96.3%)
+- Valid on the first try: 1016/1215 (83.6%)
+- Valid after one repair: 118/1215 (9.7%)
+- Valid final: 1171/1215 (96.4%)
 
 ## Automatic rubric
 
-- Renders: 1150/1191 (96.6%)
-- Fits: 1092/1191 (91.7%)
+- Renders: 1174/1215 (96.6%)
+- Fits: 1114/1215 (91.7%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1191.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 573 | 581 | 98.6% |
-| medium | 419 | 426 | 98.4% |
-| large | 381 | 416 | 91.6% |
+| small | 585 | 593 | 98.7% |
+| medium | 428 | 435 | 98.4% |
+| large | 388 | 423 | 91.7% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1191.
 
 | Code | Count |
 |---|---|
-| contrast-low | 51 |
+| contrast-low | 53 |
 | text-overflow | 21 |
-| path-jagged | 8 |
+| path-jagged | 9 |
 | scene-stripes | 8 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1293,6 +1293,30 @@ Run date: 2026-12-12. Prompts: 1191.
 | c62-edit-countdown-solsticeswim | pass | 1 | - |
 | c62-cal-small-millrace-r1 | pass | 1 | - |
 | c62-weather-small-joensuu-r1 | pass | 1 | - |
+| c63-cal-small-weirpool | pass | 1 | path-jagged |
+| c63-cal-large-month | pass | 1 | contrast-low |
+| c63-countdown-medium-lambingday | pass | 1 | - |
+| c63-countdown-small-hedgelaying | pass | 1 | - |
+| c63-habits-medium-bakeryglaze | pass | 1 | - |
+| c63-habits-small-medlars | pass | 1 | - |
+| c63-budget-small-bassoon | pass | 1 | - |
+| c63-budget-all-bakerystallhire | pass | 1 | - |
+| c63-recipe-large-parsnippearsoup | pass | 2 | - |
+| c63-recipe-small-fruitscones | pass | 1 | - |
+| c63-training-medium-triathlon | pass | 1 | - |
+| c63-training-small-burpees | pass | 1 | - |
+| c63-travel-large-coastalpath | pass | 1 | - |
+| c63-travel-medium-cyclingkit | pass | 1 | - |
+| c63-reading-small-nightferry | pass | 1 | - |
+| c63-reading-medium-finish59 | pass | 1 | - |
+| c63-weather-small-rovaniemi | pass | 1 | - |
+| c63-weather-large-five | pass | 1 | - |
+| c63-progress-small-crabappleshalved | pass | 1 | - |
+| c63-progress-all-beanpoles2 | pass | 1 | - |
+| c63-edit-cal-slate | pass | 1 | contrast-low |
+| c63-edit-countdown-lambingday | pass | 1 | - |
+| c63-countdown-small-hedgelaying-r1 | pass | 1 | - |
+| c63-habits-medium-bakeryglaze-r2 | pass | 2 | - |
 
 ## First look
 

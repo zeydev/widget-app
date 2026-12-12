@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "name": "Bakery morning jobs",
+  "data": {
+    "jobs": [
+      {
+        "name": "proof the rolls",
+        "done": false
+      },
+      {
+        "name": "glaze the buns",
+        "done": false
+      },
+      {
+        "name": "sweep the flour",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FBF1DE",
+    "ink": "#2E1F14",
+    "muted": "#6B5240",
+    "accent": "#A34A21",
+    "line": "#E3CDB0"
+  },
+  "paletteDark": {
+    "ground": "#1C130D",
+    "ink": "#FFF3E2",
+    "muted": "#C8AE97",
+    "accent": "#E79A5E",
+    "line": "#3D2B1E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 140
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Bakery",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "Thursday",
+              "font": {
+                "size": 27,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Morning jobs",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 2,
+              "frame": {
+                "width": 34,
+                "height": 3
+              }
+            },
+            {
+              "type": "text",
+              "value": "None done yet",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }} done",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "On the bench",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.1,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 17,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 17,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

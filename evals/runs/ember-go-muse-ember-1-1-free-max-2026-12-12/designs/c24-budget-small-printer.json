@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "name": "Printer fund",
+  "data": {
+    "goal": "Printer fund",
+    "saved": 180,
+    "total": 360
+  },
+  "palette": {
+    "ground": "#F2F4F7",
+    "ink": "#12151A",
+    "muted": "#596273",
+    "accent": "#2557D6",
+    "track": "#D9DEE7"
+  },
+  "paletteDark": {
+    "ground": "#12151A",
+    "ink": "#F4F6F9",
+    "muted": "#AAB3C0",
+    "accent": "#8FB0FF",
+    "track": "#2A3038"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ data.goal }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "${{ data.saved }}",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "of ${{ data.total }} saved",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 71,
+                "height": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Halfway there",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "name": "Tomato pasta tonight",
+  "data": {
+    "ingredients": [
+      "spaghetti",
+      "tomatoes",
+      "garlic",
+      "basil"
+    ]
+  },
+  "palette": {
+    "ground": "#FFF6EC",
+    "ink": "#211712",
+    "muted": "#6B4F42",
+    "accent": "#B42318",
+    "line": "#EAD9C8"
+  },
+  "paletteDark": {
+    "ground": "#1F130E",
+    "ink": "#FFF3E6",
+    "muted": "#D8BFAF",
+    "accent": "#FF8A75",
+    "line": "#4A2E22"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "4 ingredients",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "tomato pasta",
+          "font": {
+            "size": 40,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.75,
+          "align": "leading"
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 8,
+                  "height": 8
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 17,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "ink"
+              }
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.22,
+                0.05,
+                0.48,
+                0.45
+              ]
+            },
+            {
+              "quad": [
+                0.72,
+                0.8,
+                1,
+                0.35
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 16,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "18 minutes",
+              "font": {
+                "size": 13,
+                "weight": "medium",
+                "design": "default"
+              },
+              "color": "ink"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "serves two",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

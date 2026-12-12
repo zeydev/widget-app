@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "name": "Bookshop morning date",
+  "palette": {
+    "ground": "#E9EDE2",
+    "ink": "#1C2B20",
+    "muted": "#55624F",
+    "accent": "#8A6D2F"
+  },
+  "paletteDark": {
+    "ground": "#131C15",
+    "ink": "#F0F3E9",
+    "muted": "#AAB8A0",
+    "accent": "#C9A86A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ pad(date.day, 2) }}",
+          "font": {
+            "size": 72,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "monospacedDigits": true
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "accent",
+          "frame": {
+            "width": 32,
+            "height": 2
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 12,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "muted",
+          "align": "center",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

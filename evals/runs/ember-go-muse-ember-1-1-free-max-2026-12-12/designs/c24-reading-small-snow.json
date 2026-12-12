@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "Snow settles on the sill",
+  "palette": {
+    "ground": "#EAF0F4",
+    "ink": "#182636",
+    "muted": "#4A6073",
+    "accent": "#3E6884"
+  },
+  "paletteDark": {
+    "ground": "#111A24",
+    "ink": "#EEF3F6",
+    "muted": "#A7BAC8",
+    "accent": "#8FB2C9"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "snowflake",
+          "color": "accent",
+          "fontSize": 15
+        },
+        {
+          "type": "text",
+          "value": "snow settles on the sill.",
+          "font": {
+            "size": 22,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 88,
+            "height": 5
+          }
+        }
+      ]
+    }
+  }
+}

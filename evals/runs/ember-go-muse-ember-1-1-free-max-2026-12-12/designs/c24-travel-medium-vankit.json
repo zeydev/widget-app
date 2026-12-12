@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "name": "Van kit",
+  "data": {
+    "items": [
+      "Roof box",
+      "Spare tyre",
+      "Jump leads",
+      "Flask"
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFE2",
+    "ink": "#14231A",
+    "muted": "#43584A",
+    "accent": "#2E6238",
+    "line": "#C4D2B8"
+  },
+  "paletteDark": {
+    "ground": "#111C14",
+    "ink": "#EEF3E7",
+    "muted": "#B0C2AD",
+    "accent": "#9CCB86",
+    "line": "#2D4033"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 100
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Van kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 7,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "4",
+                  "font": {
+                    "size": 52,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "items",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 7
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "padding": {
+                "top": 6
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "accent",
+                  "offset": {
+                    "x": 8
+                  },
+                  "frame": {
+                    "width": 36,
+                    "height": 11
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.03,
+                        0.05
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.48,
+                        0.05
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.63,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.94,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.97,
+                        0.7
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.97,
+                        0.95
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.03,
+                        0.95
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "ink",
+                  "frame": {
+                    "width": 92,
+                    "height": 22
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "line",
+          "frame": {
+            "width": 1,
+            "height": 112
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 170
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Kit list",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ pad(index + 1, 2) }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "muted",
+                    "monospacedDigits": true,
+                    "frame": {
+                      "width": 24,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 16,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 132,
+                      "alignment": "leading"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "version": 1,
+  "name": "Two days in snow country",
+  "palette": {
+    "ground": "#E9EFF5",
+    "ink": "#162636",
+    "muted": "#435A70",
+    "accent": "#25684F",
+    "ridge": "#93AEC9",
+    "mid": "#C3D4E6",
+    "snow": "#F8FBFD"
+  },
+  "paletteDark": {
+    "ground": "#101E2E",
+    "ink": "#EDF3F9",
+    "muted": "#A7BCCF",
+    "accent": "#85C9A8",
+    "ridge": "#334E68",
+    "mid": "#5B7A96",
+    "snow": "#B9CDE0"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 11,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Snow country",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 14
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "Day One",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Frozen lake at dawn",
+              "font": {
+                "size": 26,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Still ice under pale dawn light",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "ridge"
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "moon.fill",
+                  "color": "accent",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "Day Two",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Pine ridge at dusk",
+              "font": {
+                "size": 26,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Dark pines in the last dusk light",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 100
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.22,
+                    0.18,
+                    0.48,
+                    0.36
+                  ]
+                },
+                {
+                  "quad": [
+                    0.72,
+                    0.54,
+                    1,
+                    0.28
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridge",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 100
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.48,
+                    0.55,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.76,
+                    1,
+                    0.55
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "mid",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 100
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.86
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.7,
+                    0.62,
+                    0.82
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.92,
+                    1,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "snow",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 100
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,768 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "learned": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "toGo": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  "palette": {
+    "ground": "#F6F0F4",
+    "ink": "#241722",
+    "muted": "#6F5563",
+    "accent": "#8C2B5C",
+    "track": "#D3B3CA"
+  },
+  "paletteDark": {
+    "ground": "#1D121E",
+    "ink": "#FFF6FA",
+    "muted": "#CBB0C2",
+    "accent": "#F093C0",
+    "track": "#452A41"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "THIS WEEK SO FAR",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.12,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "11 of 22 guitar chords learned",
+          "font": {
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "frame": {
+            "width": 140,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.learned",
+              "child": {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 4,
+                  "height": 12
+                }
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.toGo",
+              "child": {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "track",
+                "frame": {
+                  "width": 4,
+                  "height": 12
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "70 / 140",
+              "lineWidth": 5,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 44,
+                "height": 44
+              },
+              "overlay": {
+                "type": "text",
+                "value": "50%",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center",
+                "monospacedDigits": true
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 90
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "70 of 140",
+                  "font": {
+                    "size": 16,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "monospacedDigits": true,
+                  "minimumScaleFactor": 0.7
+                },
+                {
+                  "type": "text",
+                  "value": "drawing minutes logged",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 90,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS WEEK SO FAR",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 20,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 150
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "11",
+                      "font": {
+                        "size": 48,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1,
+                      "monospacedDigits": true,
+                      "minimumScaleFactor": 0.6
+                    },
+                    {
+                      "type": "text",
+                      "value": "of 22",
+                      "font": {
+                        "size": 16,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "padding": {
+                        "bottom": 7
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "guitar chords learned",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 1,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.learned",
+                      "child": {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "accent",
+                        "frame": {
+                          "width": 5,
+                          "height": 16
+                        }
+                      }
+                    },
+                    {
+                      "type": "foreach",
+                      "items": "data.toGo",
+                      "child": {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "track",
+                        "frame": {
+                          "width": 5,
+                          "height": 16
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 150
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "ring",
+                      "progress": "70 / 140",
+                      "lineWidth": 8,
+                      "color": "accent",
+                      "track": "track",
+                      "frame": {
+                        "width": 80,
+                        "height": 80
+                      },
+                      "overlay": {
+                        "type": "text",
+                        "value": "50%",
+                        "font": {
+                          "size": 14,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "align": "center",
+                        "monospacedDigits": true
+                      }
+                    },
+                    {
+                      "type": "vstack",
+                      "spacing": 1,
+                      "alignment": "leading",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "70",
+                          "font": {
+                            "size": 38,
+                            "weight": "regular"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1,
+                          "monospacedDigits": true,
+                          "minimumScaleFactor": 0.6
+                        },
+                        {
+                          "type": "text",
+                          "value": "of 140",
+                          "font": {
+                            "size": 13,
+                            "weight": "semibold"
+                          },
+                          "color": "ink"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "drawing minutes logged",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS WEEK SO FAR",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 20,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 7,
+              "alignment": "leading",
+              "frame": {
+                "width": 150
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "11",
+                      "font": {
+                        "size": 68,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1,
+                      "monospacedDigits": true,
+                      "minimumScaleFactor": 0.6
+                    },
+                    {
+                      "type": "text",
+                      "value": "of 22",
+                      "font": {
+                        "size": 17,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "padding": {
+                        "bottom": 8
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "guitar chords learned",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 150,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 2,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.learned",
+                      "child": {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "accent",
+                        "frame": {
+                          "width": 4,
+                          "height": 22
+                        }
+                      }
+                    },
+                    {
+                      "type": "foreach",
+                      "items": "data.toGo",
+                      "child": {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "track",
+                        "frame": {
+                          "width": 4,
+                          "height": 22
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 14,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "hstack",
+                      "spacing": 5,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "shape",
+                          "shape": "roundedRect",
+                          "radius": 2,
+                          "fill": "accent",
+                          "frame": {
+                            "width": 8,
+                            "height": 8
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": "learned",
+                          "font": {
+                            "size": 11,
+                            "weight": "regular"
+                          },
+                          "color": "ink"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "hstack",
+                      "spacing": 5,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "shape",
+                          "shape": "roundedRect",
+                          "radius": 2,
+                          "fill": "track",
+                          "frame": {
+                            "width": 8,
+                            "height": 8
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": "11 to go",
+                          "font": {
+                            "size": 11,
+                            "weight": "regular"
+                          },
+                          "color": "muted"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 7,
+              "alignment": "center",
+              "frame": {
+                "width": 150
+              },
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "70 / 140",
+                  "lineWidth": 10,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 136,
+                    "height": 136
+                  },
+                  "overlay": {
+                    "type": "vstack",
+                    "spacing": 1,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "50%",
+                        "font": {
+                          "size": 22,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "align": "center",
+                        "monospacedDigits": true
+                      },
+                      {
+                        "type": "text",
+                        "value": "70 of 140",
+                        "font": {
+                          "size": 11,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "align": "center",
+                        "monospacedDigits": true
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "drawing minutes logged",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "align": "center",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 150,
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "70 minutes to go",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Guitar chords",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "11 learned · 11 to go",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Drawing minutes",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "70 logged · 70 to go",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "Halfway on both this week so far.",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

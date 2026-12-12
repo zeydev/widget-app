@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "name": "Driving test countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-08-14T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#E8EEF5",
+    "ink": "#101E33",
+    "muted": "#47586F",
+    "accent": "#175CD3"
+  },
+  "paletteDark": {
+    "ground": "#0D1526",
+    "ink": "#F4F7FC",
+    "muted": "#A8BDD6",
+    "accent": "#8FB3FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Driving test",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 58,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 3
+          }
+        },
+        {
+          "type": "text",
+          "value": "August 14, 2027",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "name": "Socks darned today",
+  "palette": {
+    "ground": "#E9EDE4",
+    "ink": "#1C2E22",
+    "muted": "#52665A",
+    "accent": "#2F6B3E"
+  },
+  "paletteDark": {
+    "ground": "#151F18",
+    "ink": "#EEF3E9",
+    "muted": "#A9BBA6",
+    "accent": "#8FC97F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 22
+        },
+        {
+          "type": "text",
+          "value": "Socks darned today",
+          "font": {
+            "size": 20,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 3
+        },
+        {
+          "type": "text",
+          "value": "Both pairs · 2 of 2",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

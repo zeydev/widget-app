@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "Stretching routine done today",
+  "palette": {
+    "ground": "#E9F0E4",
+    "ink": "#1C2E21",
+    "muted": "#4A5E4E",
+    "accent": "#2F7348"
+  },
+  "paletteDark": {
+    "ground": "#122017",
+    "ink": "#F1F6ED",
+    "muted": "#B9CCB5",
+    "accent": "#8FD0A0"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 44
+        },
+        {
+          "type": "text",
+          "value": "Stretching routine",
+          "font": {
+            "size": 19,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "Done today · 12 minutes",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

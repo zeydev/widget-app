@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "name": "Reykjavik next five days",
+  "data": {
+    "place": "Reykjavik",
+    "days": [
+      {
+        "label": "Today",
+        "temp": -2,
+        "cond": "Snow showers",
+        "snow": true
+      },
+      {
+        "label": "Day 2",
+        "temp": 0,
+        "cond": "Windy and cold",
+        "snow": false
+      },
+      {
+        "label": "Day 3",
+        "temp": -4,
+        "cond": "Light snow",
+        "snow": true
+      },
+      {
+        "label": "Day 4",
+        "temp": 1,
+        "cond": "Strong wind",
+        "snow": false
+      },
+      {
+        "label": "Day 5",
+        "temp": -1,
+        "cond": "Snow at times",
+        "snow": true
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E6EEF3",
+    "mist": "#F5F9FB",
+    "ink": "#13242E",
+    "muted": "#435E6B",
+    "accent": "#176B7A",
+    "line": "#BFD2DC"
+  },
+  "paletteDark": {
+    "ground": "#0D1B23",
+    "mist": "#152C38",
+    "ink": "#EFF6F8",
+    "muted": "#AAC4CF",
+    "accent": "#74C9D9",
+    "line": "#2A4552"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": {
+        "kind": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "mist",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "°C",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 32,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 2,
+          "fill": "accent",
+          "frame": {
+            "width": 40,
+            "height": 4
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 8
+            },
+            "children": [
+              {
+                "type": "symbol",
+                "name": "snowflake",
+                "color": "accent",
+                "fontSize": 17,
+                "frame": {
+                  "width": 22,
+                  "height": 22,
+                  "alignment": "center"
+                },
+                "if": "item.snow"
+              },
+              {
+                "type": "symbol",
+                "name": "wind",
+                "color": "accent",
+                "fontSize": 17,
+                "frame": {
+                  "width": 22,
+                  "height": 22,
+                  "alignment": "center"
+                },
+                "if": "!item.snow"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 64,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 20,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 54,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.cond }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "muted"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "Sample forecast · temperatures in °C",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1120.
+Run date: 2026-12-12. Prompts: 1144.
 
 ## Pass rates
 
-- Valid on the first try: 925/1120 (82.6%)
-- Valid after one repair: 114/1120 (10.2%)
-- Valid final: 1076/1120 (96.1%)
+- Valid on the first try: 948/1144 (82.9%)
+- Valid after one repair: 115/1144 (10.1%)
+- Valid final: 1100/1144 (96.2%)
 
 ## Automatic rubric
 
-- Renders: 1079/1120 (96.3%)
-- Fits: 1030/1120 (92.0%)
+- Renders: 1103/1144 (96.4%)
+- Fits: 1052/1144 (92.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1120.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 537 | 545 | 98.5% |
-| medium | 395 | 402 | 98.3% |
-| large | 358 | 393 | 91.1% |
+| small | 549 | 557 | 98.6% |
+| medium | 403 | 410 | 98.3% |
+| large | 366 | 401 | 91.3% |
 
 ## Failures by checker error code
 
@@ -91,11 +91,11 @@ Run date: 2026-12-12. Prompts: 1120.
 
 | Code | Count |
 |---|---|
-| contrast-low | 41 |
+| contrast-low | 43 |
 | text-overflow | 18 |
 | path-jagged | 7 |
+| scene-stripes | 5 |
 | foreach-axis | 4 |
-| scene-stripes | 4 |
 | contrast-gradient | 2 |
 
 ## Per prompt
@@ -1222,6 +1222,30 @@ Run date: 2026-12-12. Prompts: 1120.
 | c59-edit-cal-slate | pass | 1 | contrast-low |
 | c59-edit-countdown-harvestmarket | pass | 1 | - |
 | c59-training-medium-badminton-r1 | pass | 1 | - |
+| c60-cal-small-millpond | pass | 1 | - |
+| c60-cal-large-month | pass | 1 | contrast-low |
+| c60-countdown-medium-birdfair | pass | 2 | - |
+| c60-countdown-small-orchardspraying | pass | 1 | - |
+| c60-habits-medium-forgejobs | pass | 1 | - |
+| c60-habits-small-plumsbottled | pass | 1 | - |
+| c60-budget-small-tuba | pass | 1 | - |
+| c60-budget-all-bakerystall | pass | 1 | - |
+| c60-recipe-large-swedesoup | pass | 1 | - |
+| c60-recipe-small-crumpets | pass | 1 | - |
+| c60-training-medium-tennis | pass | 1 | - |
+| c60-training-small-waisttwists | pass | 1 | - |
+| c60-travel-large-chalkstream | pass | 1 | - |
+| c60-travel-medium-fishingkit | pass | 1 | - |
+| c60-reading-small-marshice | pass | 1 | - |
+| c60-reading-medium-finish56 | pass | 1 | - |
+| c60-weather-small-gavle | pass | 1 | - |
+| c60-weather-large-five | pass | 1 | - |
+| c60-progress-small-hawthornhips | pass | 1 | - |
+| c60-progress-all-hiveboxes | pass | 1 | - |
+| c60-edit-cal-slate | pass | 1 | contrast-low |
+| c60-edit-countdown-birdfair | pass | 1 | - |
+| c60-cal-small-millpond-r1 | pass | 1 | - |
+| c60-travel-large-chalkstream-r1 | pass | 1 | scene-stripes |
 
 ## First look
 

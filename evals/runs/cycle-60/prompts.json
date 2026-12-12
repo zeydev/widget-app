@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c60-cal-small-millpond",
+    "prompt": "today's date in large serif numerals with the weekday under it, millpond morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c60-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled burgundy circle, weekends in a darker burgundy tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit burgundy family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c60-countdown-medium-birdfair",
+    "prompt": "countdown to the winter bird fair on January 29, 2028, days big on the left with the full event named, the date and a bird.fill symbol motif on the right, slate blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit slate blue palette; bird motif from the bird.fill symbol, clear of all text."
+  },
+  {
+    "id": "c60-countdown-small-orchardspraying",
+    "prompt": "days until the orchard spraying on March 14, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c60-habits-medium-forgejobs",
+    "prompt": "forge jobs Tuesday: heat the iron, hammer the shares, quench the blades, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c60-habits-small-plumsbottled",
+    "prompt": "plums bottled today, all eight plums, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c60-budget-small-tuba",
+    "prompt": "tuba fund saved 600 of 1200 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "600 of 1200 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c60-budget-all-bakerystall",
+    "prompt": "bakery stall costs this month: flour 240, butter 150, eggs 90, stall fee 75, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 555 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c60-recipe-large-swedesoup",
+    "prompt": "swede and apple soup tonight: swedes, apples, onion, vegetable stock, 30 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c60-recipe-small-crumpets",
+    "prompt": "one recipe card: crumpets, 10 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c60-training-medium-tennis",
+    "prompt": "tennis week: Tuesday serves practice, Thursday rally drills, Saturday ladder match, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative waves only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c60-training-small-waisttwists",
+    "prompt": "waist twists done today, 30 twists, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c60-travel-large-chalkstream",
+    "prompt": "two days at a chalk stream: day one the watercress beds at dawn, day two the mill race at dusk, both days named in text, layered stream scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide stream band tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c60-travel-medium-fishingkit",
+    "prompt": "fishing kit: rod, reels, tackle box, landing net, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c60-reading-small-marshice",
+    "prompt": "one line every morning: the marsh keeps its thin ice. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c60-reading-medium-finish56",
+    "prompt": "finishing this month: two books left, The Go-Between by L. P. Hartley and A Month in the Country by J. L. Carr, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c60-weather-small-gavle",
+    "prompt": "Gävle right now, temperature only, sleet cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Gävle named; hero-temperature rule retest."
+  },
+  {
+    "id": "c60-weather-large-five",
+    "prompt": "Gävle the next five days: today and the four days after, temperature and sleet or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c60-progress-small-hawthornhips",
+    "prompt": "hawthorn hips gathered today, 5 of 10 bunches done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "5 of 10 bunches with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c60-progress-all-hiveboxes",
+    "prompt": "this week so far: 11 of 22 hive boxes stacked and 50 of 100 feeding minutes logged, ticks for boxes and a ring for feeding minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 22-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c60-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in burgundy",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c60-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c60-edit-countdown-birdfair",
+    "prompt": "add the words bird fair under the count and keep the bird.fill symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c60-countdown-medium-birdfair",
+    "intent": "Bird fair words added under count, layout, full event name, date, and bird motif kept, text clear of decoration."
+  }
+]

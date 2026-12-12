@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c60-cal-small-millpond-r1",
+    "prompt": "today's date in large serif numerals with the weekday under it, millpond morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: weekday glyph bottoms lay on the teal millpond band in both modes. Stack-order brief restated (numeral, weekday full-height frame, clear gap, decoration). Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c60-travel-large-chalkstream-r1",
+    "prompt": "two days at a chalk stream: day one the watercress beds at dawn, day two the mill race at dusk, both days named in text, layered stream scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after verified P0s: scene panel overlapped both day headlines and captions (sun ring over dawn, reflection bars over mill race) and floated mid-tile above an empty field. Stack-budget clause added before this rerun. Generated via T3 subagent endpoint."
+  }
+]

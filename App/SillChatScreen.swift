@@ -144,7 +144,9 @@ struct SillChatScreen: View {
             photoLoadGeneration += 1
             let generation = photoLoadGeneration
             photoLoadTask?.cancel()
-            photoLoadTask = Task {
+            // @MainActor keeps the generation check and the state writes
+            // below atomic against removeAttachment() on the main actor.
+            photoLoadTask = Task { @MainActor in
                 let data = try? await item.loadTransferable(type: Data.self)
                 // A newer pick or removing the chip superseded this load.
                 // That path already cleared or replaced the selection, so

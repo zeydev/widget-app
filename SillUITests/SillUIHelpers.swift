@@ -218,6 +218,30 @@ extension XCTestCase {
         sillWaitFor(app, SillID.widgetPrompt)
     }
 
+    /// Opens the attach pop-up from the composer plus button and asserts
+    /// all three rows are present as tappable buttons by identifier.
+    func sillOpenAttachMenu(
+        _ app: XCUIApplication,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        sillTap(app, SillID.composerPlus)
+        for id in [SillID.attachCamera, SillID.attachPhotos, SillID.attachFiles] {
+            sillWaitFor(app, id, file: file, line: line)
+            // Poll: the pop-up animates in, so hittability can lag existence.
+            let deadline = Date().addingTimeInterval(10)
+            while sillHittable(app, id) == nil, Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.25)
+            }
+            XCTAssertNotNil(
+                sillHittable(app, id),
+                "\(id) should be a tappable button",
+                file: file,
+                line: line
+            )
+        }
+    }
+
     func sillSendPrompt(_ app: XCUIApplication, _ text: String) {
         let field = sillWaitFor(app, SillID.widgetPrompt)
         if sillIsHittable(field, in: app) {

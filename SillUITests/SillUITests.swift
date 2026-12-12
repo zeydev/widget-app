@@ -44,11 +44,16 @@ final class SillUITests: XCTestCase {
         // The composer is typing-only (no mic button). The tinted plus
         // button opens the Camera, Photos, and Files pop-up. Assert the
         // documented row identifiers, not just the labels.
-        sillTap(app, SillID.composerPlus)
-        sillWaitFor(app, SillID.attachCamera)
-        sillWaitFor(app, SillID.attachPhotos)
-        sillWaitFor(app, SillID.attachFiles)
+        sillOpenAttachMenu(app)
         sillAttachScreenshot("chat-attach-menu")
+
+        // Choosing a row dismisses the pop-up. Tapping Photos presents
+        // the system picker next, which is not asserted here; the test
+        // ends with the picker up and the harness terminates the app.
+        sillTap(app, SillID.attachPhotos)
+        sillWaitGone(app, SillID.attachCamera)
+        sillWaitGone(app, SillID.attachPhotos)
+        sillWaitGone(app, SillID.attachFiles)
     }
 
     /// Choosing a row dismisses the attach pop-up. On a simulator without
@@ -58,10 +63,7 @@ final class SillUITests: XCTestCase {
         let app = sillLaunchApp()
 
         sillDriveToPrompt(app)
-        sillTap(app, SillID.composerPlus)
-        sillWaitFor(app, SillID.attachCamera)
-        sillWaitFor(app, SillID.attachPhotos)
-        sillWaitFor(app, SillID.attachFiles)
+        sillOpenAttachMenu(app)
 
         sillTap(app, SillID.attachCamera)
         sillWaitGone(app, SillID.attachCamera)
@@ -77,13 +79,16 @@ final class SillUITests: XCTestCase {
         // depending on OS version.
         XCTAssertTrue(
             alert.label.contains("Camera is not available")
-                || alert.staticTexts["Camera is not available"].exists,
+                || alert.staticTexts["Camera is not available"].waitForExistence(timeout: 5),
             "Alert should say the camera is not available"
         )
         sillAttachScreenshot("camera-unavailable-alert")
 
         let okButton = alert.buttons["OK"]
-        XCTAssertTrue(okButton.exists, "Camera-unavailable alert should offer OK")
+        XCTAssertTrue(
+            okButton.waitForExistence(timeout: 10),
+            "Camera-unavailable alert should offer OK"
+        )
         okButton.tap()
         let dismissed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),

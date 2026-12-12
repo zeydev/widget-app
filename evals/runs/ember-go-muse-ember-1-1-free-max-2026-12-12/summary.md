@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1306.
+Run date: 2026-12-12. Prompts: 1330.
 
 ## Pass rates
 
-- Valid on the first try: 1101/1306 (84.3%)
-- Valid after one repair: 124/1306 (9.5%)
-- Valid final: 1262/1306 (96.6%)
+- Valid on the first try: 1124/1330 (84.5%)
+- Valid after one repair: 125/1330 (9.4%)
+- Valid final: 1286/1330 (96.7%)
 
 ## Automatic rubric
 
-- Renders: 1265/1306 (96.9%)
-- Fits: 1196/1306 (91.6%)
+- Renders: 1289/1330 (96.9%)
+- Fits: 1214/1330 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1306.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 632 | 640 | 98.8% |
-| medium | 460 | 467 | 98.5% |
-| large | 416 | 451 | 92.2% |
+| small | 644 | 652 | 98.8% |
+| medium | 469 | 476 | 98.5% |
+| large | 423 | 458 | 92.4% |
 
 ## Failures by checker error code
 
@@ -91,8 +91,8 @@ Run date: 2026-12-12. Prompts: 1306.
 
 | Code | Count |
 |---|---|
-| contrast-low | 62 |
-| text-overflow | 21 |
+| contrast-low | 64 |
+| text-overflow | 25 |
 | scene-stripes | 11 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
@@ -1408,6 +1408,30 @@ Run date: 2026-12-12. Prompts: 1306.
 | c67-edit-cal-slate | pass | 1 | contrast-low |
 | c67-edit-countdown-wassail | pass | 1 | - |
 | c67-countdown-small-grafting-r1 | pass | 1 | - |
+| c68-cal-small-drydock | pass | 1 | - |
+| c68-cal-large-month | pass | 1 | contrast-low |
+| c68-countdown-medium-kitefestival | pass | 1 | - |
+| c68-countdown-small-lambingday2 | pass | 1 | - |
+| c68-habits-medium-fleetpaint | pass | 1 | - |
+| c68-habits-small-medlars4 | pass | 1 | - |
+| c68-budget-small-tuba | pass | 1 | text-overflow |
+| c68-budget-all-harbourfees | pass | 1 | - |
+| c68-recipe-large-borlotti | pass | 1 | - |
+| c68-recipe-small-welshcakes | pass | 1 | - |
+| c68-training-medium-fellrunning | pass | 1 | - |
+| c68-training-small-situps3 | pass | 1 | - |
+| c68-travel-large-waterfall | pass | 1 | text-overflow |
+| c68-travel-medium-watchkit | pass | 1 | - |
+| c68-reading-small-nightferry3 | pass | 1 | - |
+| c68-reading-medium-finish64 | pass | 1 | text-overflow |
+| c68-weather-small-pori | pass | 1 | - |
+| c68-weather-large-five | pass | 1 | - |
+| c68-progress-small-damsonsstoned2 | pass | 1 | - |
+| c68-progress-all-bridges | pass | 1 | text-overflow |
+| c68-edit-cal-slate | pass | 1 | contrast-low |
+| c68-edit-countdown-kitefestival | pass | 2 | - |
+| c68-weather-small-pori-r2 | pass | 2 | - |
+| c68-training-medium-fellrunning-r1 | pass | 1 | - |
 
 ## First look
 

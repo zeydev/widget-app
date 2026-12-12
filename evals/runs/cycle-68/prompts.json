@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c68-cal-small-drydock",
+    "prompt": "today's date in large serif numerals with the weekday under it, dry dock morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c68-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled rust red circle, weekends in a darker rust red tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit rust red family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c68-countdown-medium-kitefestival",
+    "prompt": "countdown to the spring kite festival on April 18, 2028, days big on the left with the full event named, the date and a wind symbol motif on the right, sky blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit sky blue palette; wind symbol motif clear of all text."
+  },
+  {
+    "id": "c68-countdown-small-lambingday2",
+    "prompt": "days until the spring lambing day on April 2, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c68-habits-medium-fleetpaint",
+    "prompt": "fleet paint Friday: scrape the rails, prime the benches, gloss the doors, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c68-habits-small-medlars4",
+    "prompt": "medlars bletted today, all seven medlars, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c68-budget-small-tuba",
+    "prompt": "tuba fund saved 1320 of 2640 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "1320 of 2640 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c68-budget-all-harbourfees",
+    "prompt": "harbour fees this month: berth 610, crane 240, pilot 180, lights 90, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 1120 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c68-recipe-large-borlotti",
+    "prompt": "borlotti bean soup tonight: borlotti beans, tomatoes, onion, vegetable stock, 55 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c68-recipe-small-welshcakes",
+    "prompt": "one recipe card: Welsh cakes, 20 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c68-training-medium-fellrunning",
+    "prompt": "fell running week: Tuesday ridge reps, Thursday valley loops, Saturday summit run, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative ridges only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c68-training-small-situps3",
+    "prompt": "sit-ups done today, 30 sit-ups, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c68-travel-large-waterfall",
+    "prompt": "two days by a waterfall: day one the lower falls at dawn, day two the gorge path at dusk, both days named in text, layered gorge scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide gorge band tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c68-travel-medium-watchkit",
+    "prompt": "watch kit: strap, case, cloth, loupe, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c68-reading-small-nightferry3",
+    "prompt": "one line every evening: the harbour keeps its night ferry. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c68-reading-medium-finish64",
+    "prompt": "finishing this month: two books left, The Remains of the Day by Kazuo Ishiguro and Never Let Me Go by Kazuo Ishiguro, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c68-weather-small-pori",
+    "prompt": "Pori right now, temperature only, mist cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Pori named; hero-temperature rule retest."
+  },
+  {
+    "id": "c68-weather-large-five",
+    "prompt": "Pori the next five days: today and the four days after, temperature and mist or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c68-progress-small-damsonsstoned2",
+    "prompt": "damsons stoned today, 3 of 6 damsons done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "3 of 6 damsons with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c68-progress-all-bridges",
+    "prompt": "this week so far: 9 of 18 footbridges cleared and 25 of 50 river minutes logged, ticks for bridges and a ring for river minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 18-tick row checks the foreach width rules."
+  },
+  {
+    "id": "c68-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in rust red",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c68-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c68-edit-countdown-kitefestival",
+    "prompt": "add the words kite festival under the count and keep the wind symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c68-countdown-medium-kitefestival",
+    "intent": "Kite festival words added under count, layout, full event name, date, and wind motif kept, text clear of decoration."
+  }
+]

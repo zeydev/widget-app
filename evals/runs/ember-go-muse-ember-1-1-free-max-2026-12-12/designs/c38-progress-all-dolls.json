@@ -1,0 +1,554 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "dollsDone": 15,
+    "dollsTotal": 30,
+    "minutesDone": 65,
+    "minutesTotal": 130,
+    "doneTicks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "leftTicks": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "palette": {
+    "ground": "#F6F0F4",
+    "ink": "#221422",
+    "muted": "#6E5A6E",
+    "accent": "#8E2A5C",
+    "track": "#9E7593",
+    "line": "#C4A3B8"
+  },
+  "paletteDark": {
+    "ground": "#1A121C",
+    "ink": "#F8F1F6",
+    "muted": "#C2AFC2",
+    "accent": "#EFA9CB",
+    "track": "#7D5A7A",
+    "line": "#654A64"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "frame": {
+            "height": 13,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.minutesDone / data.minutesTotal",
+              "lineWidth": 4,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 44,
+                "height": 44
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ round(data.minutesDone / data.minutesTotal * 100) }}%",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 86
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.minutesDone }} of {{ data.minutesTotal }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "sewing minutes logged",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 1,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.doneTicks",
+              "child": {
+                "type": "shape",
+                "shape": "rect",
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 16
+                }
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.leftTicks",
+              "child": {
+                "type": "shape",
+                "shape": "rect",
+                "fill": "track",
+                "frame": {
+                  "width": 3,
+                  "height": 16
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.dollsDone }} of {{ data.dollsTotal }} dolls stitched",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "frame": {
+            "height": 15,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "center",
+              "frame": {
+                "width": 150
+              },
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.minutesDone / data.minutesTotal",
+                  "lineWidth": 7,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 80,
+                    "height": 80
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ round(data.minutesDone / data.minutesTotal * 100) }}%",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.minutesDone }} of {{ data.minutesTotal }} sewing minutes logged",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "lineLimit": 2
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 150
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.dollsDone }}",
+                  "font": {
+                    "size": 44,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.dollsTotal }} dolls stitched",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 2,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.doneTicks",
+                      "child": {
+                        "type": "shape",
+                        "shape": "rect",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 3,
+                          "height": 18
+                        }
+                      }
+                    },
+                    {
+                      "type": "foreach",
+                      "items": "data.leftTicks",
+                      "child": {
+                        "type": "shape",
+                        "shape": "rect",
+                        "fill": "track",
+                        "frame": {
+                          "width": 3,
+                          "height": 18
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 18,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "frame": {
+                "height": 16,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.minutesDone / data.minutesTotal",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 132,
+                "height": 132
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ round(data.minutesDone / data.minutesTotal * 100) }}%",
+                "font": {
+                  "size": 18,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 174
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.minutesDone }} of {{ data.minutesTotal }}",
+                  "font": {
+                    "size": 30,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "sewing minutes logged",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.minutesTotal - data.minutesDone }} more minutes to go",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "frame": {
+                    "height": 16,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.dollsDone }} of {{ data.dollsTotal }}",
+                  "font": {
+                    "size": 32,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "dolls stitched",
+                  "font": {
+                    "size": 16,
+                    "weight": "regular"
+                  },
+                  "color": "ink"
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.doneTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 26
+                    }
+                  }
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.leftTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "track",
+                    "frame": {
+                      "width": 7,
+                      "height": 26
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.dollsTotal - data.dollsDone }} still to go",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "height": 17,
+                "alignment": "leading"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "name": "Judo week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Tue",
+        "name": "Throws practice"
+      },
+      {
+        "day": "Thu",
+        "name": "Randori"
+      },
+      {
+        "day": "Sat",
+        "name": "Grading session"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EEF2F5",
+    "ink": "#14202B",
+    "muted": "#48596A",
+    "accent": "#1D4ED8",
+    "line": "#CBD6E0"
+  },
+  "paletteDark": {
+    "ground": "#0E1620",
+    "ink": "#F2F5F8",
+    "muted": "#A8B6C2",
+    "accent": "#7FA0FF",
+    "line": "#2A3A4D"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Judo week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 15
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "accent",
+              "frame": {
+                "width": 40,
+                "height": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 84
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "3",
+                  "font": {
+                    "size": 52,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "sessions",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "vstack",
+              "spacing": 12,
+              "alignment": "leading",
+              "frame": {
+                "width": 207
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.sessions",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.day }}",
+                        "font": {
+                          "size": 11,
+                          "weight": "semibold"
+                        },
+                        "color": "accent",
+                        "tracking": 0.06,
+                        "uppercase": true,
+                        "lineLimit": 1,
+                        "frame": {
+                          "width": 38
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Rest between sessions · Wed · Fri",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "frame": {
+            "height": 16,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

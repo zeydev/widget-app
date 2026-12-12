@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "name": "Pork dumplings tonight",
+  "data": {
+    "ingredients": [
+      "Pork mince",
+      "Chives",
+      "Ginger",
+      "Dumpling wrappers"
+    ],
+    "time": "25 minutes",
+    "servings": "Serves two"
+  },
+  "palette": {
+    "ground": "#F8F0E2",
+    "ink": "#211A14",
+    "muted": "#655747",
+    "accent": "#A63E24"
+  },
+  "paletteDark": {
+    "ground": "#1C1712",
+    "ink": "#F5EBDC",
+    "muted": "#BFAE97",
+    "accent": "#E79A77"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "fork.knife",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "frame": {
+                "minHeight": 16
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Pork dumplings tonight",
+          "font": {
+            "size": 32,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 3,
+          "align": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "minHeight": 86,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "text",
+          "value": "Ingredients",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "frame": {
+            "minHeight": 15,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.ingredients",
+              "child": {
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 4,
+                  "leading": 2
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 19,
+                      "weight": "medium"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 2,
+          "fill": "accent",
+          "frame": {
+            "width": 36,
+            "height": 3
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ data.time }} · {{ data.servings }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "maxWidth": "infinity",
+            "minHeight": 18,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

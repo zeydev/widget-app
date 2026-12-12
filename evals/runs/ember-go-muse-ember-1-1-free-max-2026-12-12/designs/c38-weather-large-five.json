@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "name": "Akureyri next five days forecast",
+  "data": {
+    "days": [
+      {
+        "label": "Today",
+        "temp": -2,
+        "condition": "Snow"
+      },
+      {
+        "label": "Day 2",
+        "temp": -4,
+        "condition": "Cloudy"
+      },
+      {
+        "label": "Day 3",
+        "temp": -1,
+        "condition": "Snow"
+      },
+      {
+        "label": "Day 4",
+        "temp": -3,
+        "condition": "Cloudy"
+      },
+      {
+        "label": "Day 5",
+        "temp": 0,
+        "condition": "Snow"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EDF3F8",
+    "ink": "#132635",
+    "muted": "#43596A",
+    "accent": "#1E5F82",
+    "line": "#C9D8E3"
+  },
+  "paletteDark": {
+    "ground": "#0D1B28",
+    "ink": "#F3F8FB",
+    "muted": "#A9BECB",
+    "accent": "#8AC0DC",
+    "line": "#263F55"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "Akureyri",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "height": 16,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 21,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "frame": {
+            "height": 28,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 22
+                },
+                "if": "index == 0"
+              },
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "line",
+                "frame": {
+                  "width": 3,
+                  "height": 22
+                },
+                "if": "index > 0"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 14,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 64,
+                  "height": 20,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "snowflake",
+                "color": "accent",
+                "fontSize": 18,
+                "if": "item.condition == \"Snow\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.fill",
+                "color": "accent",
+                "fontSize": 18,
+                "if": "item.condition == \"Cloudy\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.condition }}",
+                "font": {
+                  "size": 15,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 88,
+                  "height": 20,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 17,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 48,
+                  "height": 23,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Sample forecast",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "height": 16,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

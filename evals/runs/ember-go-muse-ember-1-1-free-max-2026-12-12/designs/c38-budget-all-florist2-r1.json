@@ -1,0 +1,524 @@
+{
+  "version": 1,
+  "name": "Florist costs this month",
+  "data": {
+    "items": [
+      {
+        "name": "Roses",
+        "amount": 410
+      },
+      {
+        "name": "Tulips",
+        "amount": 230
+      },
+      {
+        "name": "Greenery",
+        "amount": 75
+      },
+      {
+        "name": "Ribbon",
+        "amount": 40
+      }
+    ],
+    "total": 755
+  },
+  "palette": {
+    "ground": "#EDF2E6",
+    "ink": "#17251B",
+    "muted": "#425646",
+    "accent": "#9C3049",
+    "line": "#C9D6BE"
+  },
+  "paletteDark": {
+    "ground": "#111D13",
+    "ink": "#EEF4E8",
+    "muted": "#A9BCA7",
+    "accent": "#F0A3B5",
+    "line": "#2A3A2C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "Florist costs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "minHeight": 15,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.items",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 13,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 34,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Total this month",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "frame": {
+                "width": 106,
+                "minHeight": 15,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "frame": {
+                "width": 32,
+                "minHeight": 18,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 16
+            },
+            {
+              "type": "text",
+              "value": "Florist costs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "minHeight": 15,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ date.monthName }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "width": 80,
+                "minHeight": 16,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 132,
+                "alignment": "topLeading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Total this month",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "tracking": 0.1,
+                  "uppercase": true,
+                  "lineLimit": 1,
+                  "frame": {
+                    "minHeight": 13,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.total }}",
+                  "font": {
+                    "size": 54,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ len(data.items) }} items",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "frame": {
+                    "minHeight": 16,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "line",
+              "frame": {
+                "width": 1,
+                "height": 92
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "frame": {
+                "width": 159,
+                "alignment": "topLeading"
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.items",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "spacer",
+                        "minLength": 8
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.amount }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "medium"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "lineLimit": 1,
+                        "frame": {
+                          "width": 44,
+                          "minHeight": 18,
+                          "alignment": "trailing"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 18
+            },
+            {
+              "type": "text",
+              "value": "Florist costs",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "minHeight": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} items",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "width": 110,
+                "minHeight": 16,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Total this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "minHeight": 15,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 70,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 36,
+                "height": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.items",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 3
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 16,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 16,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 52,
+                  "minHeight": 21,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "{{ date.monthName }} {{ date.year }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "minHeight": 16,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

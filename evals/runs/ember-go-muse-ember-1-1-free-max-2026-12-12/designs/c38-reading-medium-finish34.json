@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "name": "Books left this month",
+  "data": {
+    "books": [
+      {
+        "title": "Crime and Punishment",
+        "author": "Fyodor Dostoevsky"
+      },
+      {
+        "title": "The Brothers Karamazov",
+        "author": "Fyodor Dostoevsky"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F1EAF2",
+    "ink": "#261A2B",
+    "muted": "#655266",
+    "accent": "#74265F",
+    "line": "#D8C6D8"
+  },
+  "paletteDark": {
+    "ground": "#1D1322",
+    "ink": "#F7F0F7",
+    "muted": "#C9AEC9",
+    "accent": "#E59ED7",
+    "line": "#3A253F"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 14,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 15
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.books) }} books left",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.books",
+              "child": {
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "top",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 4,
+                      "height": 42
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 4,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 18,
+                          "weight": "medium",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1,
+                        "frame": {
+                          "height": 24
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "by {{ item.author }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1,
+                        "frame": {
+                          "height": 16
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

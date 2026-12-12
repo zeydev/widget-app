@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "name": "Observatory morning",
+  "palette": {
+    "ground": "#0D1E33",
+    "dawn": "#36506B",
+    "ink": "#F8F3E7",
+    "muted": "#C7D4E4",
+    "accent": "#E9BE78",
+    "hill": "#060E1A"
+  },
+  "paletteDark": {
+    "ground": "#060D18",
+    "dawn": "#24384F",
+    "ink": "#F5EFE2",
+    "muted": "#AFC2D8",
+    "accent": "#DFAF63",
+    "hill": "#02060C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "background": {
+        "kind": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "dawn",
+            "at": 1
+          }
+        ]
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 7,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "star.fill",
+              "color": "accent",
+              "fontSize": 10
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(date.monthName) }} {{ date.year }}",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "align": "center",
+              "lineLimit": 1
+            },
+            {
+              "type": "symbol",
+              "name": "star.fill",
+              "color": "accent",
+              "fontSize": 10
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ date.day }}",
+              "font": {
+                "size": 60,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "align": "center",
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ date.weekdayName }}",
+              "font": {
+                "size": 17,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "accent",
+              "tracking": 0.02,
+              "lineLimit": 1,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.75
+              ]
+            },
+            {
+              "quad": [
+                0.35,
+                0.15,
+                0.62,
+                0.45
+              ]
+            },
+            {
+              "quad": [
+                0.84,
+                0.65,
+                1,
+                0.55
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "hill",
+          "frame": {
+            "height": 10,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

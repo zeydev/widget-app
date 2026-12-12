@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c38-cal-small-observatory",
+    "prompt": "today's date in large serif numerals with the weekday under it, observatory morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c38-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled rust circle, weekends in a darker rust tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit rust family (user-specified color). Calendar generation reliability probe."
+  },
+  {
+    "id": "c38-countdown-medium-bookbinding",
+    "prompt": "countdown to the bookbinding workshop on June 27, 2027, days big on the left with the full event named, the date and a small book-line motif on the right, binder's teal",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit teal palette; book motif should use the book symbol per symbol-first policy."
+  },
+  {
+    "id": "c38-countdown-small-locksmith",
+    "prompt": "days until the locksmith visit on May 21, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c38-habits-medium-fermentation",
+    "prompt": "fermentation jobs Tuesday: stir the kraut, check the brine, label the jars, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c38-habits-small-pears",
+    "prompt": "pears picked today, all fourteen pears, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c38-budget-small-cello",
+    "prompt": "cello fund saved 720 of 1440 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "720 of 1440 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c38-budget-all-florist2",
+    "prompt": "florist costs this month: roses 410, tulips 230, greenery 75, ribbon 40, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 755 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c38-recipe-large-dumplings",
+    "prompt": "pork dumplings tonight: pork mince, chives, ginger, dumpling wrappers, 25 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c38-recipe-small-cider",
+    "prompt": "one recipe card: spiced cider, 15 minutes, serves four, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c38-training-medium-judo",
+    "prompt": "judo week: Tuesday throws practice, Thursday randori, Saturday grading session, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c38-training-small-balance2",
+    "prompt": "balance board session done today, 6 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the session and minutes at small; done-state text rule retest."
+  },
+  {
+    "id": "c38-travel-large-desert",
+    "prompt": "two days in the desert valley: day one the red rocks at dawn, day two the oasis pool at dusk, both days named in text, layered desert scene along the bottom edge, header glyphs complete at full line height",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide desert band retests smooth paths; any rock or plant object should use symbols, not stacked primitives."
+  },
+  {
+    "id": "c38-travel-medium-tapestrykit",
+    "prompt": "tapestry kit: warp threads, weft bobbins, shuttle, pattern cards, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c38-reading-small-desert",
+    "prompt": "one line every evening: the desert keeps its red evening. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c38-reading-medium-finish34",
+    "prompt": "finishing this month: two books left, Crime and Punishment by Fyodor Dostoevsky and The Brothers Karamazov by Fyodor Dostoevsky, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c38-weather-small-akureyri",
+    "prompt": "Akureyri right now, temperature only, snow cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Akureyri named; hero-temperature rule retest."
+  },
+  {
+    "id": "c38-weather-large-five",
+    "prompt": "Akureyri the next five days: today and the four days after, temperature and snow or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c38-progress-small-figs",
+    "prompt": "figs halved today, 6 of 12 figs done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "6 of 12 figs with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c38-progress-all-dolls",
+    "prompt": "this week so far: 15 of 30 dolls stitched and 65 of 130 sewing minutes logged, ticks for dolls and a ring for sewing minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 30-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c38-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in rust",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c38-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c38-edit-countdown-bookbinding",
+    "prompt": "add the words workshop day under the count and keep the book symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c38-countdown-medium-bookbinding",
+    "intent": "Workshop day words added under count, layout, full event name, date, and book motif kept."
+  }
+]

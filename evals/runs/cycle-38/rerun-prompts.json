@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c38-budget-all-florist2-r1",
+    "prompt": "florist costs this month: roses 410, tulips 230, greenery 75, ribbon 40, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt strengthening: split-column header ends clear of the divider and the hero total reads intact at scale 1 in every size."
+  }
+]

@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "name": "Two books to finish this month",
+  "data": {
+    "books": [
+      {
+        "title": "Dune",
+        "author": "Frank Herbert"
+      },
+      {
+        "title": "The Hobbit",
+        "author": "J. R. R. Tolkien"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#ECEAF1",
+    "ink": "#211A2E",
+    "muted": "#5D576B",
+    "accent": "#54347E",
+    "line": "#D6D0E2"
+  },
+  "paletteDark": {
+    "ground": "#17121F",
+    "ink": "#F2EEF8",
+    "muted": "#B9B2C6",
+    "accent": "#C4A8FF",
+    "line": "#352C49"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 104
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.books) }}",
+              "font": {
+                "size": 60,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 26,
+                "height": 3
+              }
+            },
+            {
+              "type": "text",
+              "value": "books left",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 182
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Still to read",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "vstack",
+              "spacing": 12,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.books",
+                  "child": {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "spacing": 8,
+                        "alignment": "center",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ index + 1 }}",
+                            "font": {
+                              "size": 11,
+                              "weight": "semibold"
+                            },
+                            "color": "muted",
+                            "monospacedDigits": true,
+                            "frame": {
+                              "width": 14,
+                              "alignment": "leading"
+                            }
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.title }}",
+                            "font": {
+                              "size": 19,
+                              "weight": "medium",
+                              "design": "serif"
+                            },
+                            "color": "ink",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.author }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "padding": {
+                          "leading": 22
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

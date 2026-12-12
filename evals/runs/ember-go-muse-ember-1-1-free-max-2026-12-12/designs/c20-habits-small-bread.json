@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "name": "Bread dough shaped today",
+  "palette": {
+    "ground": "#F6EAD8",
+    "ink": "#2E2118",
+    "muted": "#6E5843",
+    "accent": "#A64B24",
+    "crumb": "#E9CD9F"
+  },
+  "paletteDark": {
+    "ground": "#211812",
+    "ink": "#F6EAD8",
+    "muted": "#C9B299",
+    "accent": "#E69A5B",
+    "crumb": "#7A5C3D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Bread dough shaped today",
+          "font": {
+            "size": 17,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "crumb",
+                  "stroke": "accent",
+                  "strokeWidth": 1.5,
+                  "frame": {
+                    "width": 58,
+                    "height": 36
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "ground",
+                  "frame": {
+                    "width": 26,
+                    "height": 5
+                  },
+                  "rotation": -25
+                }
+              ]
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "crumb",
+                  "stroke": "accent",
+                  "strokeWidth": 1.5,
+                  "frame": {
+                    "width": 58,
+                    "height": 36
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "ground",
+                  "frame": {
+                    "width": 26,
+                    "height": 5
+                  },
+                  "rotation": -25
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark",
+              "color": "accent",
+              "fontSize": 12
+            },
+            {
+              "type": "text",
+              "value": "both loaves",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "name": "Night bus countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-03-27"
+    }
+  },
+  "palette": {
+    "ground": "#DCE6F2",
+    "ink": "#16283F",
+    "muted": "#4F657F",
+    "accent": "#2E4E73"
+  },
+  "paletteDark": {
+    "ground": "#101B29",
+    "ink": "#EAF1F8",
+    "muted": "#A8BCD2",
+    "accent": "#A9C7E8"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "width": 148
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Night bus",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 60,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "days",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "departure day",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 138
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Departs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 18,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.7
+            },
+            {
+              "type": "hstack",
+              "spacing": 0,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "muted",
+                  "frame": {
+                    "width": 34,
+                    "height": 2
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "ground",
+                  "stroke": "accent",
+                  "strokeWidth": 2,
+                  "frame": {
+                    "width": 11,
+                    "height": 11
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "muted",
+                  "frame": {
+                    "width": 34,
+                    "height": 2
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

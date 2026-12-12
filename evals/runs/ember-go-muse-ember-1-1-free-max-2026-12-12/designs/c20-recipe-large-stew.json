@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "name": "Beef stew tonight",
+  "data": {
+    "ingredients": [
+      "Beef pieces",
+      "Potatoes",
+      "Carrots",
+      "Onions"
+    ],
+    "cookTime": "50 minutes",
+    "servings": "Serves four"
+  },
+  "palette": {
+    "ground": "#FBF4EA",
+    "ink": "#2A190E",
+    "muted": "#6E5647",
+    "accent": "#A03E20"
+  },
+  "paletteDark": {
+    "ground": "#211511",
+    "ink": "#FBF1E6",
+    "muted": "#CBB2A2",
+    "accent": "#E88A5F"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Dinner",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.18,
+                    0.95
+                  ]
+                },
+                {
+                  "quad": [
+                    0.42,
+                    0.7,
+                    0.2,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.02,
+                    0.34,
+                    0.24,
+                    0.12
+                  ]
+                },
+                {
+                  "move": [
+                    0.62,
+                    0.95
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.72,
+                    0.64,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.46,
+                    0.38,
+                    0.66,
+                    0.14
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 34,
+                "height": 22
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Beef stew tonight",
+          "font": {
+            "size": 40,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "accent",
+          "frame": {
+            "width": 40,
+            "height": 3
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 8,
+                  "height": 8
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 17,
+                  "weight": "medium"
+                },
+                "color": "ink"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "clock.fill",
+              "color": "muted",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "{{ data.cookTime }} · {{ data.servings }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

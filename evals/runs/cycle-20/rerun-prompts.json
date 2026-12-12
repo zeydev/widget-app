@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c20-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled navy circle, weekends in a darker navy tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Literal month title/year matching data.weeks and month-guarded today condition; focused rerun for the January rollover relabeling."
+  }
+]

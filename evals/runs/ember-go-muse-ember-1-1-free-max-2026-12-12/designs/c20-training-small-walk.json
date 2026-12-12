@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "name": "Evening walk done",
+  "palette": {
+    "ground": "#E6E8F0",
+    "ink": "#171A26",
+    "muted": "#52586B",
+    "accent": "#2E6B3E"
+  },
+  "paletteDark": {
+    "ground": "#0E1320",
+    "ink": "#F2F4FA",
+    "muted": "#AEB6C8",
+    "accent": "#8FD0A0"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 48
+        },
+        {
+          "type": "text",
+          "value": "Evening walk",
+          "font": {
+            "size": 18,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Done today · 40 minutes",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 2,
+          "frame": {
+            "width": 120,
+            "alignment": "center"
+          }
+        }
+      ]
+    }
+  }
+}

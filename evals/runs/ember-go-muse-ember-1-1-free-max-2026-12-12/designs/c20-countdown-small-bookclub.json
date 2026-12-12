@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "name": "Library book club countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-02-24"
+    }
+  },
+  "palette": {
+    "ground": "#EFE6EE",
+    "ink": "#241422",
+    "muted": "#5C4A5E",
+    "accent": "#7A2E5E"
+  },
+  "paletteDark": {
+    "ground": "#1D1220",
+    "ink": "#F7EEF5",
+    "muted": "#C9B3CC",
+    "accent": "#E8AAD9"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Library book club",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.1,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "fill": "accent",
+          "radius": 2,
+          "frame": {
+            "width": 28,
+            "height": 3
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 60,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 16,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "bottom": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.targetLabel }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

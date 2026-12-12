@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "name": "Lantern date",
+  "palette": {
+    "ground": "#FFF4DE",
+    "glow": "#FBE3B2",
+    "ink": "#241503",
+    "muted": "#6B4A1F",
+    "accent": "#9A5B00"
+  },
+  "paletteDark": {
+    "ground": "#140C04",
+    "glow": "#2E1F0A",
+    "ink": "#FFF3D9",
+    "muted": "#D8BE92",
+    "accent": "#F5B95E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": {
+        "kind": "radial",
+        "center": {
+          "x": 0.5,
+          "y": 0.45
+        },
+        "radius": 0.9,
+        "stops": [
+          {
+            "color": "glow",
+            "at": 0
+          },
+          {
+            "color": "ground",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(date.monthName) }} {{ date.year }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 72,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "accent",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

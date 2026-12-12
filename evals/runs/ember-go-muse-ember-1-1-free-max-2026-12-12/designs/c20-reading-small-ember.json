@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "name": "Evening embers",
+  "data": {
+    "line": "embers settling in the stove."
+  },
+  "palette": {
+    "ground": "#F4E8D8",
+    "ink": "#2A1C12",
+    "muted": "#6E5A4B",
+    "accent": "#A64B1E"
+  },
+  "paletteDark": {
+    "ground": "#1E1611",
+    "ink": "#F6EAD9",
+    "muted": "#BFA793",
+    "accent": "#E8955A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every evening",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 19,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "opacity": 0.5,
+              "frame": {
+                "width": 5,
+                "height": 5
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 8,
+                "height": 8
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "opacity": 0.5,
+              "frame": {
+                "width": 5,
+                "height": 5
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

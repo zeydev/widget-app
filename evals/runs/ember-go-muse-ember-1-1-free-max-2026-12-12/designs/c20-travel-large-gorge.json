@@ -1,0 +1,530 @@
+{
+  "version": 1,
+  "name": "Two days in a river gorge",
+  "palette": {
+    "ground": "#E8EFE6",
+    "ink": "#17302A",
+    "muted": "#4A625A",
+    "accent": "#14665F",
+    "line": "#C4D2C0",
+    "ridge": "#A8C0AC",
+    "cliff": "#64826F",
+    "river": "#337A86",
+    "foreground": "#223C33",
+    "haze": "#E3C98D",
+    "pale": "#F4F7ED"
+  },
+  "paletteDark": {
+    "ground": "#0F1B17",
+    "ink": "#EFF5EA",
+    "muted": "#B3C9B8",
+    "accent": "#8AC9BA",
+    "line": "#2B4137",
+    "ridge": "#4B6E5B",
+    "cliff": "#2F5243",
+    "river": "#3A7C8C",
+    "foreground": "#0A1712",
+    "haze": "#D9B876",
+    "pale": "#EAF2E4"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Two days in a river gorge",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 14
+                },
+                {
+                  "type": "text",
+                  "value": "Day One · Dawn",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "accent",
+                  "tracking": 0.05,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "The hanging bridge",
+              "font": {
+                "size": 25,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.8
+            },
+            {
+              "type": "text",
+              "value": "First light over the water",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "moon.fill",
+                  "color": "accent",
+                  "fontSize": 14
+                },
+                {
+                  "type": "text",
+                  "value": "Day Two · Dusk",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "accent",
+                  "tracking": 0.05,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "The riverside stairs",
+              "font": {
+                "size": 25,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.8
+            },
+            {
+              "type": "text",
+              "value": "Down to the water at last light",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 116
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "haze",
+              "frame": {
+                "width": 46,
+                "height": 46
+              },
+              "offset": {
+                "x": -108,
+                "y": -28
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.44
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.24,
+                    0.54,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.58,
+                    1,
+                    0.4
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridge",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 116
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.05,
+                    0.36
+                  ]
+                },
+                {
+                  "quad": [
+                    0.5,
+                    0.5,
+                    0.95,
+                    0.36
+                  ]
+                }
+              ],
+              "stroke": "ink",
+              "strokeWidth": 3,
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 116
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.16,
+                    0.22
+                  ]
+                },
+                {
+                  "line": [
+                    0.16,
+                    0.44
+                  ]
+                }
+              ],
+              "stroke": "ink",
+              "strokeWidth": 3,
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 116
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.84,
+                    0.22
+                  ]
+                },
+                {
+                  "line": [
+                    0.84,
+                    0.44
+                  ]
+                }
+              ],
+              "stroke": "ink",
+              "strokeWidth": 3,
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 116
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.6
+                  ]
+                },
+                {
+                  "quad": [
+                    0.34,
+                    0.44,
+                    0.6,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.76,
+                    1,
+                    0.6
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "cliff",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 116
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.82
+                  ]
+                },
+                {
+                  "quad": [
+                    0.38,
+                    0.7,
+                    0.64,
+                    0.84
+                  ]
+                },
+                {
+                  "quad": [
+                    0.86,
+                    0.94,
+                    1,
+                    0.86
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "river",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 116
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.9
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.78,
+                    0.54,
+                    0.92
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.98,
+                    1,
+                    0.9
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "foreground",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 116
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.08,
+                    0.88
+                  ]
+                },
+                {
+                  "line": [
+                    0.13,
+                    0.88
+                  ]
+                },
+                {
+                  "line": [
+                    0.13,
+                    0.91
+                  ]
+                },
+                {
+                  "line": [
+                    0.18,
+                    0.91
+                  ]
+                },
+                {
+                  "line": [
+                    0.18,
+                    0.94
+                  ]
+                },
+                {
+                  "line": [
+                    0.23,
+                    0.94
+                  ]
+                },
+                {
+                  "line": [
+                    0.23,
+                    0.97
+                  ]
+                },
+                {
+                  "line": [
+                    0.28,
+                    0.97
+                  ]
+                },
+                {
+                  "line": [
+                    0.28,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.33,
+                    1
+                  ]
+                }
+              ],
+              "stroke": "pale",
+              "strokeWidth": 2.5,
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 116
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

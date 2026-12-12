@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "name": "Spiced hot cocoa recipe",
+  "palette": {
+    "ground": "#3B2113",
+    "ink": "#FFF4E3",
+    "muted": "#D8BBA2",
+    "accent": "#EEA964"
+  },
+  "paletteDark": {
+    "ground": "#170C07",
+    "ink": "#FFF7EA",
+    "muted": "#C7A184",
+    "accent": "#F3BB7D"
+  },
+  "layouts": {
+    "small": {
+      "type": "zstack",
+      "alignment": "center",
+      "background": "ground",
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "center",
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "RECIPE",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "align": "center"
+            },
+            {
+              "type": "text",
+              "value": "Spiced\nhot cocoa",
+              "font": {
+                "size": 24,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 2
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 36,
+                "height": 4
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 6
+            },
+            {
+              "type": "text",
+              "value": "7 minutes · serves one",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.25,
+                0.92
+              ]
+            },
+            {
+              "quad": [
+                0.02,
+                0.62,
+                0.25,
+                0.42
+              ]
+            },
+            {
+              "quad": [
+                0.42,
+                0.22,
+                0.32,
+                0.05
+              ]
+            },
+            {
+              "move": [
+                0.68,
+                0.92
+              ]
+            },
+            {
+              "quad": [
+                0.45,
+                0.62,
+                0.68,
+                0.42
+              ]
+            },
+            {
+              "quad": [
+                0.85,
+                0.22,
+                0.75,
+                0.05
+              ]
+            }
+          ],
+          "stroke": "accent",
+          "strokeWidth": 2.5,
+          "frame": {
+            "width": 26,
+            "height": 16
+          },
+          "offset": {
+            "x": 58,
+            "y": -63
+          }
+        }
+      ]
+    }
+  }
+}

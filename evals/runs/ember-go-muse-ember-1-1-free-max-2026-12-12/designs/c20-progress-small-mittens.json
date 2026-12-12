@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "name": "Mittens knitted today",
+  "palette": {
+    "ground": "#FFF7ED",
+    "ink": "#2E1D16",
+    "muted": "#70594B",
+    "accent": "#A03E24",
+    "track": "#E7D8C8"
+  },
+  "paletteDark": {
+    "ground": "#231612",
+    "ink": "#FFF4E8",
+    "muted": "#C8AC9C",
+    "accent": "#F08A66",
+    "track": "#463228"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Mittens knitted today",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.05,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 80,
+            "height": 80
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 8,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 80,
+                "height": 80
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "1/2",
+                  "font": {
+                    "size": 20,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center"
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "circle",
+                      "fill": "accent",
+                      "frame": {
+                        "width": 10,
+                        "height": 10
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "circle",
+                      "fill": "ground",
+                      "stroke": "muted",
+                      "strokeWidth": 1.5,
+                      "frame": {
+                        "width": 10,
+                        "height": 10
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "1 of 2 mittens finished",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 2,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

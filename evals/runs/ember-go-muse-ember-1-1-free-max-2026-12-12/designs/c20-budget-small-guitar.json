@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "name": "Guitar fund",
+  "data": {
+    "saved": 310,
+    "goal": 620
+  },
+  "palette": {
+    "ground": "#EEF3F0",
+    "ink": "#111816",
+    "muted": "#4E6057",
+    "accent": "#17663A",
+    "track": "#C9D8CF"
+  },
+  "paletteDark": {
+    "ground": "#101613",
+    "ink": "#F4F7F5",
+    "muted": "#A9B8B0",
+    "accent": "#7ED3A2",
+    "track": "#2A3831"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Guitar fund",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.12,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ data.saved }}",
+          "font": {
+            "size": 52,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "of {{ data.goal }} dollars saved",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 71,
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "track",
+              "frame": {
+                "width": 71,
+                "height": 10
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

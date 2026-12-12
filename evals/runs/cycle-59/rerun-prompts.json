@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c59-training-medium-badminton-r1",
+    "prompt": "badminton week: Tuesday clears practice, Thursday drives and drops, Saturday ladder match, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: rest-days footer crossed by wave bands covering glyph bottoms in both modes. Drop-the-wave clause added to the week-tile footer rule before this rerun. Generated via T3 subagent endpoint."
+  }
+]

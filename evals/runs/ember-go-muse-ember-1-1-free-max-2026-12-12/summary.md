@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1097.
+Run date: 2026-12-12. Prompts: 1120.
 
 ## Pass rates
 
-- Valid on the first try: 902/1097 (82.2%)
-- Valid after one repair: 114/1097 (10.4%)
-- Valid final: 1053/1097 (96.0%)
+- Valid on the first try: 925/1120 (82.6%)
+- Valid after one repair: 114/1120 (10.2%)
+- Valid final: 1076/1120 (96.1%)
 
 ## Automatic rubric
 
-- Renders: 1056/1097 (96.3%)
-- Fits: 1010/1097 (92.1%)
+- Renders: 1079/1120 (96.3%)
+- Fits: 1030/1120 (92.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1097.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 526 | 534 | 98.5% |
-| medium | 386 | 393 | 98.2% |
-| large | 351 | 386 | 90.9% |
+| small | 537 | 545 | 98.5% |
+| medium | 395 | 402 | 98.3% |
+| large | 358 | 393 | 91.1% |
 
 ## Failures by checker error code
 
@@ -91,12 +91,12 @@ Run date: 2026-12-12. Prompts: 1097.
 
 | Code | Count |
 |---|---|
-| contrast-low | 39 |
+| contrast-low | 41 |
 | text-overflow | 18 |
 | path-jagged | 7 |
 | foreach-axis | 4 |
 | scene-stripes | 4 |
-| contrast-gradient | 1 |
+| contrast-gradient | 2 |
 
 ## Per prompt
 
@@ -1199,6 +1199,29 @@ Run date: 2026-12-12. Prompts: 1097.
 | c58-habits-medium-smokehouse-r1 | pass | 2 | - |
 | c58-budget-small-clarinet-r1 | pass | 1 | - |
 | c58-travel-large-hillfarm-r1 | pass | 1 | - |
+| c59-cal-small-waterwheel | pass | 1 | - |
+| c59-cal-large-month | pass | 1 | contrast-low |
+| c59-countdown-medium-harvestmarket | pass | 1 | - |
+| c59-countdown-small-millstone | pass | 1 | - |
+| c59-habits-medium-bakeryproofing | pass | 1 | - |
+| c59-habits-small-chestnuts | pass | 1 | - |
+| c59-budget-small-oboe | pass | 1 | - |
+| c59-budget-all-marketgarden | pass | 1 | - |
+| c59-recipe-large-leekbarleysoup | pass | 1 | - |
+| c59-recipe-small-dumplings | pass | 1 | - |
+| c59-training-medium-badminton | pass | 1 | - |
+| c59-training-small-skipping | pass | 1 | - |
+| c59-travel-large-moorland | pass | 1 | contrast-gradient |
+| c59-travel-medium-sewingkit | pass | 1 | - |
+| c59-reading-small-pierlanterns | pass | 1 | - |
+| c59-reading-medium-finish55 | pass | 1 | - |
+| c59-weather-small-pori | pass | 1 | - |
+| c59-weather-large-five | pass | 1 | - |
+| c59-progress-small-damsons | pass | 1 | - |
+| c59-progress-all-orchardposts | pass | 1 | - |
+| c59-edit-cal-slate | pass | 1 | contrast-low |
+| c59-edit-countdown-harvestmarket | pass | 1 | - |
+| c59-training-medium-badminton-r1 | pass | 1 | - |
 
 ## First look
 

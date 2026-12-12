@@ -1,0 +1,640 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "doneTicks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "todoTicks": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "palette": {
+    "ground": "#EDF1EA",
+    "ink": "#14211A",
+    "muted": "#516355",
+    "accent": "#2E6B4C",
+    "track": "#C3CFC0"
+  },
+  "paletteDark": {
+    "ground": "#111A14",
+    "ink": "#EFF5EE",
+    "muted": "#A7BCA9",
+    "accent": "#84C79B",
+    "track": "#2E4034"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "THIS WEEK SO FAR",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "frame": {
+            "height": 14,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "text",
+          "value": "19 of 38",
+          "font": {
+            "size": 26,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "tiles grouted",
+          "font": {
+            "size": 11,
+            "weight": "medium"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "hstack",
+          "spacing": 1.5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.doneTicks",
+              "child": {
+                "type": "shape",
+                "shape": "rect",
+                "fill": "accent",
+                "frame": {
+                  "width": 2,
+                  "height": 12
+                }
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.todoTicks",
+              "child": {
+                "type": "shape",
+                "shape": "rect",
+                "fill": "track",
+                "frame": {
+                  "width": 2,
+                  "height": 12
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 5,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 42,
+                "height": 42
+              },
+              "overlay": {
+                "type": "text",
+                "value": "50%",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 92,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "55 of 110",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6,
+                  "frame": {
+                    "width": 92,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "journaling minutes",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 92,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 138,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS WEEK SO FAR",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.1,
+              "uppercase": true,
+              "frame": {
+                "height": 14,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "19 of 38",
+              "font": {
+                "size": 27,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "frame": {
+                "width": 138,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "tiles grouted",
+              "font": {
+                "size": 12,
+                "weight": "medium"
+              },
+              "color": "ink"
+            },
+            {
+              "type": "hstack",
+              "spacing": 1.5,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.doneTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 2,
+                      "height": 18
+                    }
+                  }
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.todoTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "track",
+                    "frame": {
+                      "width": 2,
+                      "height": 18
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "19 done · 19 to go",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "width": 138,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "width": 152,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 7,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 68,
+                "height": 68
+              },
+              "overlay": {
+                "type": "text",
+                "value": "50%",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "width": 74,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "55 of 110",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6,
+                  "frame": {
+                    "width": 74,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "journaling minutes",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 74,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS WEEK SO FAR",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "19 of 38",
+              "font": {
+                "size": 56,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "tiles grouted",
+              "font": {
+                "size": 17,
+                "weight": "medium"
+              },
+              "color": "ink"
+            },
+            {
+              "type": "hstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.doneTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 5,
+                      "height": 24
+                    }
+                  }
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.todoTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "track",
+                    "frame": {
+                      "width": 5,
+                      "height": 24
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "19 done · 19 to go",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 10,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 124,
+                "height": 124
+              },
+              "overlay": {
+                "type": "vstack",
+                "spacing": 1,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "50%",
+                    "font": {
+                      "size": 24,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true,
+                    "align": "center"
+                  },
+                  {
+                    "type": "text",
+                    "value": "halfway",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "align": "center"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 180,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "55 of 110",
+                  "font": {
+                    "size": 32,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6,
+                  "frame": {
+                    "width": 180,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "journaling minutes logged",
+                  "font": {
+                    "size": 16,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 180,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "Ring shows the share logged this week",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 180,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "This week so far · both measures halfway",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "name": "Post office morning date",
+  "palette": {
+    "ground": "#F6F2E9",
+    "ink": "#1A2332",
+    "muted": "#576273",
+    "accent": "#AE2A1D"
+  },
+  "paletteDark": {
+    "ground": "#131922",
+    "ink": "#F3EFE5",
+    "muted": "#A7B0BE",
+    "accent": "#F08A7D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 12,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(date.monthName) }} {{ date.year }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ pad(date.day, 2) }}",
+          "font": {
+            "size": 72,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.6,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

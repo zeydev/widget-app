@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c32-cal-small-postoffice",
+    "prompt": "today's date in large serif numerals with the weekday under it, post office morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c32-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled burgundy circle, weekends in a darker burgundy tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit burgundy family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c32-countdown-medium-regatta",
+    "prompt": "countdown to the harbour regatta on August 14, 2027, days big on the left with the full event named, the date and a small sail-line motif on the right, regatta navy",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit navy palette with sail-line motif."
+  },
+  {
+    "id": "c32-countdown-small-plumber",
+    "prompt": "days until the plumber visit on February 23, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c32-habits-medium-pottery",
+    "prompt": "pottery jobs Tuesday: wedge the clay, trim the bowls, load the kiln, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c32-habits-small-bread",
+    "prompt": "bread loaves baked today, all three loaves, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c32-budget-small-camera",
+    "prompt": "camera fund saved 380 of 760 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "380 of 760 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c32-budget-all-cafe",
+    "prompt": "cafe costs this month: beans 210, milk 140, cups 65, pastries 175, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 590 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c32-recipe-large-shakshuka",
+    "prompt": "shakshuka tonight: eggs, tomatoes, peppers, cumin, 20 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c32-recipe-small-gazpacho",
+    "prompt": "one recipe card: gazpacho, 10 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c32-training-medium-badminton",
+    "prompt": "badminton week: Monday drills, Wednesday doubles practice, Friday ladder matches, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c32-training-small-balance",
+    "prompt": "balance drills done today, 8 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the drills and minutes at small; done-state text rule retest."
+  },
+  {
+    "id": "c32-travel-large-harbour",
+    "prompt": "two days in the harbour town: day one the fishing boats at dawn, day two the lighthouse steps at dusk, both days named in text, layered harbour scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide harbour band retests smooth path drawing."
+  },
+  {
+    "id": "c32-travel-medium-fishingkit",
+    "prompt": "fishing kit: rod case, tackle box, waders, bait tin, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c32-reading-small-harbour",
+    "prompt": "one line every morning: the harbour keeps its slow boats. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c32-reading-medium-finish28",
+    "prompt": "finishing this month: two books left, The Odyssey by Homer and The Aeneid by Virgil, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c32-weather-small-gdansk",
+    "prompt": "Gdansk right now, temperature only, fog cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Gdansk named; hero-temperature rule retest."
+  },
+  {
+    "id": "c32-weather-large-five",
+    "prompt": "Gdansk the next five days: today and the four days after, temperature and fog or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c32-progress-small-bowls",
+    "prompt": "bowls glazed today, 7 of 14 bowls done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "7 of 14 bowls with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c32-progress-all-tiles",
+    "prompt": "this week so far: 19 of 38 tiles grouted and 55 of 110 journaling minutes logged, ticks for tiles and a ring for journaling minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 38-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c32-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in burgundy",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c32-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c32-edit-countdown-regatta",
+    "prompt": "add the words regatta day under the count and keep the sail-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c32-countdown-medium-regatta",
+    "intent": "Regatta day words added under count, layout, full event name, date, and sail-line motif kept."
+  }
+]

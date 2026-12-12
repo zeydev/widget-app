@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "name": "Camera fund",
+  "palette": {
+    "ground": "#EDF2F7",
+    "ink": "#101927",
+    "muted": "#556273",
+    "accent": "#2456C8",
+    "track": "#D3DEEA"
+  },
+  "paletteDark": {
+    "ground": "#0D141D",
+    "ink": "#F3F6FA",
+    "muted": "#A7B4C4",
+    "accent": "#7FA8FF",
+    "track": "#243242"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "CAMERA FUND",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "camera.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "$380",
+          "font": {
+            "size": 56,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "of $760 saved",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "width": 142,
+            "height": 10,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 5,
+              "fill": "track",
+              "frame": {
+                "width": 142,
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 5,
+              "fill": "accent",
+              "frame": {
+                "width": 71,
+                "height": 10
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

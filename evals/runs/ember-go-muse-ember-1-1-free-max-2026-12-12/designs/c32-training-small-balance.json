@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "Balance drills done",
+  "palette": {
+    "ground": "#E9EFE0",
+    "ink": "#162118",
+    "muted": "#435343",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#141F18",
+    "ink": "#F2F5EC",
+    "muted": "#B6C3AE",
+    "accent": "#A8D69A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 48
+        },
+        {
+          "type": "text",
+          "value": "Balance drills done today",
+          "font": {
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "8 minutes",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

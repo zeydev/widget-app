@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "name": "Bowls glazed today",
+  "palette": {
+    "ground": "#E7EFE8",
+    "ink": "#14231D",
+    "muted": "#4F6154",
+    "accent": "#12594D",
+    "track": "#9DB59D"
+  },
+  "paletteDark": {
+    "ground": "#101E1A",
+    "ink": "#EEF4EE",
+    "muted": "#A7BCAF",
+    "accent": "#75C7AD",
+    "track": "#395247"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 96,
+            "height": 96
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 8,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 96,
+                "height": 96
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "7 of 14",
+                  "font": {
+                    "size": 17,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "halfway",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.1,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Bowls glazed today",
+          "font": {
+            "size": 13,
+            "weight": "medium"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.05
+              ]
+            },
+            {
+              "line": [
+                1,
+                0.05
+              ]
+            },
+            {
+              "quad": [
+                0.86,
+                0.9,
+                0.5,
+                0.92
+              ]
+            },
+            {
+              "quad": [
+                0.14,
+                0.9,
+                0,
+                0.05
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "width": 52,
+            "height": 12,
+            "alignment": "center"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "name": "Harbour keeps its slow boats",
+  "palette": {
+    "ground": "#E7EEF3",
+    "ink": "#162636",
+    "muted": "#4E6478",
+    "accent": "#2F627F"
+  },
+  "paletteDark": {
+    "ground": "#111D29",
+    "ink": "#EDF3F8",
+    "muted": "#A9BCCB",
+    "accent": "#8FB6CE"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "vstack",
+          "spacing": 1,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "the harbour",
+              "font": {
+                "size": 20,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.85
+            },
+            {
+              "type": "text",
+              "value": "keeps its",
+              "font": {
+                "size": 20,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.85
+            },
+            {
+              "type": "text",
+              "value": "slow boats.",
+              "font": {
+                "size": 20,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.85
+            }
+          ]
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.08,
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.92,
+                1,
+                0.5
+              ]
+            }
+          ],
+          "stroke": "accent",
+          "strokeWidth": 2.5,
+          "frame": {
+            "width": 80,
+            "height": 12
+          }
+        }
+      ]
+    }
+  }
+}

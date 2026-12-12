@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "name": "Harbour regatta countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-08-14"
+    }
+  },
+  "palette": {
+    "ground": "#102A43",
+    "ink": "#F7F3E9",
+    "muted": "#A9BED6",
+    "accent": "#E9B872",
+    "sail": "#F2E8D5"
+  },
+  "paletteDark": {
+    "ground": "#081A2E",
+    "ink": "#FFFFFF",
+    "muted": "#9FB4CC",
+    "accent": "#F0C078",
+    "sail": "#E9DFC8"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "width": 165
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 7,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 56,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "regatta day",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Harbour regatta",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "width": 124
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "align": "center"
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 120,
+                "height": 54
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.24,
+                        0.66
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.48,
+                        0.66
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.48,
+                        0.18
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "accent",
+                  "frame": {
+                    "width": 120,
+                    "height": 54
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.52,
+                        0.66
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.52,
+                        0.04
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.8,
+                        0.66
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "sail",
+                  "frame": {
+                    "width": 120,
+                    "height": 54
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.5,
+                        0.02
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.5,
+                        0.7
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.14,
+                        0.76
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.38,
+                        0.9,
+                        0.64,
+                        0.86
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.78,
+                        0.83,
+                        0.9,
+                        0.76
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.1,
+                        0.95
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.32,
+                        0.86,
+                        0.54,
+                        0.95
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.7,
+                        0.86,
+                        0.92,
+                        0.95
+                      ]
+                    }
+                  ],
+                  "stroke": "ink",
+                  "strokeWidth": 3,
+                  "frame": {
+                    "width": 120,
+                    "height": 54
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Saturday",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "align": "center"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

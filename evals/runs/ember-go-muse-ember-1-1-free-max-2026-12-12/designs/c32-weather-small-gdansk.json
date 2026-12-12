@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "name": "Gdansk temperature",
+  "data": {
+    "place": "Gdansk",
+    "temp": 2
+  },
+  "palette": {
+    "ground": "#E3EEF5",
+    "ink": "#10232F",
+    "muted": "#3E5468",
+    "accent": "#5B7D94"
+  },
+  "paletteDark": {
+    "ground": "#0D1822",
+    "ink": "#EDF4F8",
+    "muted": "#A9BCCB",
+    "accent": "#8AA8BE"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "GDANSK",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample data",
+              "font": {
+                "size": 10,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 60,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 56,
+                "height": 4
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 88,
+                "height": 4
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 68,
+                "height": 4
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

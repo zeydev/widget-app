@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "name": "Tuesday pottery jobs",
+  "data": {
+    "jobs": [
+      {
+        "name": "Wedge the clay",
+        "done": false
+      },
+      {
+        "name": "Trim the bowls",
+        "done": false
+      },
+      {
+        "name": "Load the kiln",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F6EFE6",
+    "ink": "#231914",
+    "muted": "#6F5F53",
+    "accent": "#9E4525",
+    "line": "#DDD0BF"
+  },
+  "paletteDark": {
+    "ground": "#1E1713",
+    "ink": "#FDF6EE",
+    "muted": "#C9B8A6",
+    "accent": "#E48A5F",
+    "line": "#3D2F26"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 120
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Tuesday",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.jobs, \"done\") }}/{{ len(data.jobs) }}",
+              "font": {
+                "size": 48,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "none done yet",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.05,
+                    0.15
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.85,
+                    0.5,
+                    0.85
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.85,
+                    0.95,
+                    0.15
+                  ]
+                },
+                {
+                  "move": [
+                    0.38,
+                    0.95
+                  ]
+                },
+                {
+                  "line": [
+                    0.62,
+                    0.95
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 100,
+                "height": 20
+              }
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "line",
+          "frame": {
+            "width": 1,
+            "height": 112
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 160
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Pottery jobs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.1,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 16
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

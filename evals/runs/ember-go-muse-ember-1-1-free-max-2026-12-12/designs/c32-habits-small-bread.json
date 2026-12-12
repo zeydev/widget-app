@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "name": "Bread loaves baked today",
+  "data": {
+    "loaves": [
+      1,
+      2,
+      3
+    ]
+  },
+  "palette": {
+    "ground": "#FAF0DD",
+    "ink": "#2E1D11",
+    "muted": "#6E563E",
+    "accent": "#9C5515"
+  },
+  "paletteDark": {
+    "ground": "#211510",
+    "ink": "#FFF7EB",
+    "muted": "#D6BEA3",
+    "accent": "#EDA95C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark",
+          "color": "accent",
+          "fontSize": 22
+        },
+        {
+          "type": "text",
+          "value": "Bread loaves baked today",
+          "font": {
+            "size": 18,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "All three · 3 of 3",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 7,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.loaves",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "accent",
+                "frame": {
+                  "width": 36,
+                  "height": 20
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "Plumber visit countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-02-23T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#EAF0F2",
+    "ink": "#0F222E",
+    "muted": "#465E6A",
+    "accent": "#0F6F84"
+  },
+  "paletteDark": {
+    "ground": "#0B1820",
+    "ink": "#F2F7F9",
+    "muted": "#ACC3CD",
+    "accent": "#6FC3D6"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 2,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 60,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "Plumber visit",
+          "font": {
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "February 23, 2027",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

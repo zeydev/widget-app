@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "name": "Seafood paella tonight",
+  "data": {
+    "ingredients": [
+      "Saffron rice",
+      "Prawns",
+      "Mussels",
+      "Peas"
+    ]
+  },
+  "palette": {
+    "ground": "#FFF6E9",
+    "ink": "#201309",
+    "accent": "#9C3D06",
+    "muted": "#655343",
+    "line": "#E8D5BC"
+  },
+  "paletteDark": {
+    "ground": "#21140B",
+    "ink": "#FFF1DE",
+    "accent": "#F5A94B",
+    "muted": "#D9BEA3",
+    "line": "#4A3120"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "fork.knife",
+              "color": "accent",
+              "fontSize": 12
+            },
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 0,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Seafood",
+              "font": {
+                "size": 40,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Paella",
+              "font": {
+                "size": 40,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.62
+              ]
+            },
+            {
+              "quad": [
+                0.5,
+                0.08,
+                1,
+                0.55
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 20,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.ingredients",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 3
+                },
+                "frame": {
+                  "maxWidth": "infinity",
+                  "alignment": "leading"
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "40 minutes · Serves three",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "height": 20,
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "name": "Stone wall jobs",
+  "data": {
+    "jobs": [
+      {
+        "name": "Lift the coping stones",
+        "done": false
+      },
+      {
+        "name": "Repoint the joints",
+        "done": false
+      },
+      {
+        "name": "Clear the fallen leaves",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#26302A",
+    "ink": "#F2F0E8",
+    "muted": "#B9C0B4",
+    "accent": "#D9C08A",
+    "stone": "#B3AC9E",
+    "stoneAlt": "#8F887A"
+  },
+  "paletteDark": {
+    "ground": "#171C18",
+    "ink": "#F2F0E8",
+    "muted": "#AEB8A6",
+    "accent": "#E3CFA0",
+    "stone": "#9C968A",
+    "stoneAlt": "#7E786C"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Stone wall",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 15
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Saturday",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 15
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 17,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 17,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 16,
+                      "weight": "medium"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "height": 21
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "None done yet · {{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }} done",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "height": 16
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 3,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "stone",
+              "radius": 2,
+              "frame": {
+                "width": 62,
+                "height": 8
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "stoneAlt",
+              "radius": 2,
+              "frame": {
+                "width": 46,
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "stone",
+              "radius": 2,
+              "frame": {
+                "width": 70,
+                "height": 9
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "stoneAlt",
+              "radius": 2,
+              "frame": {
+                "width": 48,
+                "height": 11
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "stone",
+              "radius": 2,
+              "frame": {
+                "width": 38,
+                "height": 8
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "stoneAlt",
+              "radius": 2,
+              "frame": {
+                "width": 40,
+                "height": 10
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

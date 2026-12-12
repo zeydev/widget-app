@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "name": "Soup jars labelled today",
+  "data": {
+    "jars": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "palette": {
+    "ground": "#FBF4E8",
+    "ink": "#33241A",
+    "muted": "#6E5B4B",
+    "accent": "#B44A28"
+  },
+  "paletteDark": {
+    "ground": "#211812",
+    "ink": "#F8EFE2",
+    "muted": "#CDB6A3",
+    "accent": "#E8835A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "alignment": "center",
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Soup jars labelled today",
+          "font": {
+            "size": 15,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.jars",
+              "child": {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "ink",
+                    "frame": {
+                      "width": 7,
+                      "height": 4
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "fill": "accent",
+                    "radius": 3,
+                    "frame": {
+                      "width": 9,
+                      "height": 34
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "all twelve · 12 of 12",
+              "font": {
+                "size": 10,
+                "weight": "regular",
+                "design": "rounded"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "name": "Metronome fund",
+  "data": {
+    "fund": "Metronome fund",
+    "saved": 48,
+    "goal": 96
+  },
+  "palette": {
+    "ground": "#EAF0F6",
+    "ink": "#0F1B2D",
+    "muted": "#47586E",
+    "accent": "#2251C2",
+    "track": "#C7D3E0"
+  },
+  "paletteDark": {
+    "ground": "#0C1424",
+    "ink": "#F3F7FF",
+    "muted": "#A9BDD2",
+    "accent": "#8FB0FF",
+    "track": "#24344D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(data.fund) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "${{ data.saved }}",
+          "font": {
+            "size": 52,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "of {{ data.goal }} dollars saved",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "topLeading",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 12
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 6,
+              "fill": "track",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 6,
+              "fill": "accent",
+              "frame": {
+                "width": 71,
+                "height": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Halfway there",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

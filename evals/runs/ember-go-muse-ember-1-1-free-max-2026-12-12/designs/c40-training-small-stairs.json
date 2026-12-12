@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "name": "Hill stairs done today",
+  "data": {
+    "steps": 120
+  },
+  "palette": {
+    "ground": "#E7EEE0",
+    "ink": "#14261A",
+    "muted": "#3D5142",
+    "accent": "#286E3B",
+    "stepA": "#7DA184",
+    "stepB": "#4C7F5A"
+  },
+  "paletteDark": {
+    "ground": "#0F1F15",
+    "ink": "#EFF6EA",
+    "muted": "#AFC5AB",
+    "accent": "#8CCF8E",
+    "stepA": "#2F4C37",
+    "stepB": "#4E7A59"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 30
+        },
+        {
+          "type": "text",
+          "value": "Hill stairs done today",
+          "font": {
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ data.steps }} steps climbed",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "stepA",
+              "frame": {
+                "width": 34,
+                "height": 8
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "stepB",
+              "frame": {
+                "width": 34,
+                "height": 13
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 18
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

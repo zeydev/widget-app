@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "name": "Winter camp countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-01-16"
+    }
+  },
+  "palette": {
+    "ground": "#E9F2EB",
+    "ink": "#0F2A1D",
+    "muted": "#476354",
+    "accent": "#1E5B3E"
+  },
+  "paletteDark": {
+    "ground": "#0B1F15",
+    "ink": "#EDF6EF",
+    "muted": "#AEC9B7",
+    "accent": "#86C79B"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 160
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Winter camp",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "camp day",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "trailing",
+          "frame": {
+            "width": 144
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "tent.fill",
+              "color": "accent",
+              "fontSize": 52
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

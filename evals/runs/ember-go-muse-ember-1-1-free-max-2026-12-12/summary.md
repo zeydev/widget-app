@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1026.
+Run date: 2026-12-12. Prompts: 1048.
 
 ## Pass rates
 
-- Valid on the first try: 835/1026 (81.4%)
-- Valid after one repair: 110/1026 (10.7%)
-- Valid final: 982/1026 (95.7%)
+- Valid on the first try: 856/1048 (81.7%)
+- Valid after one repair: 111/1048 (10.6%)
+- Valid final: 1004/1048 (95.8%)
 
 ## Automatic rubric
 
-- Renders: 985/1026 (96.0%)
-- Fits: 947/1026 (92.3%)
+- Renders: 1007/1048 (96.1%)
+- Fits: 967/1048 (92.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1026.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 491 | 499 | 98.4% |
-| medium | 360 | 367 | 98.1% |
-| large | 329 | 364 | 90.4% |
+| small | 502 | 510 | 98.4% |
+| medium | 368 | 375 | 98.1% |
+| large | 336 | 371 | 90.6% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1026.
 
 | Code | Count |
 |---|---|
-| contrast-low | 33 |
+| contrast-low | 35 |
 | text-overflow | 17 |
 | path-jagged | 7 |
 | foreach-axis | 4 |
@@ -1127,6 +1127,28 @@ Run date: 2026-12-12. Prompts: 1026.
 | c55-edit-countdown-harvestsupper | pass | 1 | - |
 | c55-travel-large-river-r1 | pass | 1 | - |
 | c55-training-medium-cycling-r1 | pass | 1 | - |
+| c56-cal-small-lockkeeper | pass | 1 | - |
+| c56-cal-large-month | pass | 1 | contrast-low |
+| c56-countdown-medium-blossomfair | pass | 1 | - |
+| c56-countdown-small-hedgetrim | pass | 1 | - |
+| c56-habits-medium-bakeryoven | pass | 1 | - |
+| c56-habits-small-walnuts | pass | 1 | - |
+| c56-budget-small-saxophone | pass | 1 | - |
+| c56-budget-all-gardencentre | pass | 1 | - |
+| c56-recipe-large-carrotsoup | pass | 1 | - |
+| c56-recipe-small-flatbreads | pass | 1 | - |
+| c56-training-medium-climbing | pass | 1 | - |
+| c56-training-small-starjumps | pass | 1 | - |
+| c56-travel-large-harbourtown | pass | 1 | - |
+| c56-travel-medium-beachkit | pass | 1 | - |
+| c56-reading-small-garden | pass | 1 | - |
+| c56-reading-medium-finish52 | pass | 1 | - |
+| c56-weather-small-vaasa | pass | 1 | - |
+| c56-weather-large-five | pass | 1 | - |
+| c56-progress-small-hazelnuts | pass | 1 | - |
+| c56-progress-all-raisedbeds | pass | 2 | - |
+| c56-edit-cal-slate | pass | 1 | contrast-low |
+| c56-edit-countdown-blossomfair | pass | 1 | - |
 
 ## First look
 

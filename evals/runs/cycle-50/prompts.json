@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c50-cal-small-harboursteps",
+    "prompt": "today's date in large serif numerals with the weekday under it, harbour steps morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette. Buffer recreated after the 2026-12-12 and 2026-12-13 worktree resets; themes match the wiped first cycle 50 run."
+  },
+  {
+    "id": "c50-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled harbour blue circle, weekends in a darker harbour blue tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit harbour blue family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c50-countdown-medium-harvestfest",
+    "prompt": "countdown to the harvest festival on September 11, 2027, days big on the left with the full event named, the date and a leaf.fill symbol motif on the right, orchard green",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit orchard green palette; leaf motif from the leaf.fill symbol, clear of all text."
+  },
+  {
+    "id": "c50-countdown-small-chimneysweep",
+    "prompt": "days until the chimney sweeping on May 6, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c50-habits-medium-bakeryjobs",
+    "prompt": "bakery jobs Friday: prove the dough, glaze the buns, sweep the flour, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c50-habits-small-postcards",
+    "prompt": "postcards written today, all nine postcards, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c50-budget-small-flute",
+    "prompt": "flute fund saved 375 of 750 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "375 of 750 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c50-budget-all-bakerycosts",
+    "prompt": "bakery costs this month: flour 230, butter 180, eggs 95, sugar 110, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 615 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c50-recipe-large-mushroomrisotto",
+    "prompt": "mushroom risotto tonight: arborio rice, mushrooms, parmesan, stock, 35 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c50-recipe-small-lemonade",
+    "prompt": "one recipe card: lemonade, 5 minutes, serves four, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c50-training-medium-orienteering",
+    "prompt": "orienteering week: Tuesday contour practice, Thursday night score event, Saturday forest race, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c50-training-small-plank",
+    "prompt": "plank done today, 90 seconds, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the duration at small; done-state text rule retest."
+  },
+  {
+    "id": "c50-travel-large-tidalharbour",
+    "prompt": "two days at a tidal harbour: day one the mud flats at dawn, day two the harbour lights at dusk, both days named in text, layered harbour scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide harbour scene tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c50-travel-medium-birdwatchkit",
+    "prompt": "birdwatching kit: binoculars, field guide, notebook, flask, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c50-reading-small-harbour",
+    "prompt": "one line every evening: the harbour keeps its salt hush. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c50-reading-medium-finish46",
+    "prompt": "finishing this month: two books left, Sense and Sensibility by Jane Austen and Pride and Prejudice by Jane Austen, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c50-weather-small-reykjavik",
+    "prompt": "Reykjavik right now, temperature only, sleet cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Reykjavik named; hero-temperature rule retest."
+  },
+  {
+    "id": "c50-weather-large-five",
+    "prompt": "Reykjavik the next five days: today and the four days after, temperature and sleet or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c50-progress-small-quincejars",
+    "prompt": "quince jelly jars sealed today, 4 of 8 jars done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "4 of 8 jars with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c50-progress-all-gardensteps",
+    "prompt": "this week so far: 12 of 24 garden steps cleared and 45 of 90 weeding minutes logged, ticks for steps and a ring for weeding minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 24-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c50-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in harbour blue",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c50-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c50-edit-countdown-harvestfest",
+    "prompt": "add the words harvest day under the count and keep the leaf.fill symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c50-countdown-medium-harvestfest",
+    "intent": "Harvest day words added under count, layout, full event name, date, and leaf motif kept, text clear of decoration."
+  }
+]

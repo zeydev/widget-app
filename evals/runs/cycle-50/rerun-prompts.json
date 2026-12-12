@@ -1,0 +1,44 @@
+[
+  {
+    "id": "c50-countdown-small-chimneysweep-r1",
+    "prompt": "days until the chimney sweeping on May 6, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: decorative chimney/roof outlines crossed the date line (May behind the rectangle) and ran off the bottom tile edge in both modes. Open-stroke motif clearance rule strengthened before this rerun. CLI attempts on ember-go and opencode routes both failed on provider rate-limit/free-limit (recorded in results.json); superseded by r2 via the T3 subagent endpoint."
+  },
+  {
+    "id": "c50-recipe-small-lemonade-r1",
+    "prompt": "one recipe card: lemonade, 5 minutes, serves four, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: dish name truncated to Lemona... with ellipsis at small. Dish-name whole-title sentence added to the small-content rule before this rerun. CLI attempts failed on provider limits; superseded by r2 via the T3 subagent endpoint."
+  },
+  {
+    "id": "c50-progress-all-gardensteps-r1",
+    "prompt": "this week so far: 12 of 24 garden steps cleared and 45 of 90 weeding minutes logged, ticks for steps and a ring for weeding minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: small size showed the tick row and measure name but no 12 of 24 count text. Count-in-every-size sentence added to the foreach tick rule before this rerun. CLI attempts failed on provider limits; superseded by r2 via the T3 subagent endpoint."
+  },
+  {
+    "id": "c50-countdown-small-chimneysweep-r2",
+    "prompt": "days until the chimney sweeping on May 6, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Same focused rerun generated via the T3 subagent endpoint (opencode/muse-ember-1.1-free#max) after CLI generation hit provider rate-limit/free-limit on both routes. Success criterion: date line fully clear of motif outlines, motif fully inside tile."
+  },
+  {
+    "id": "c50-recipe-small-lemonade-r2",
+    "prompt": "one recipe card: lemonade, 5 minutes, serves four, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Same focused rerun generated via the T3 subagent endpoint (opencode/muse-ember-1.1-free#max). Success criterion: dish name reads whole at small with time and servings lines present."
+  },
+  {
+    "id": "c50-progress-all-gardensteps-r2",
+    "prompt": "this week so far: 12 of 24 garden steps cleared and 45 of 90 weeding minutes logged, ticks for steps and a ring for weeding minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Same focused rerun generated via the T3 subagent endpoint (opencode/muse-ember-1.1-free#max). Success criterion: 12 of 24 count text present in every size including small."
+  }
+]

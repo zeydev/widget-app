@@ -18,7 +18,7 @@ import type { GenerateEvent, GenerateResult } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { loadPrompts, modelSlug, resolveBaseDesign, selectPrompts } from "../evals/prompts.ts";
 import { scoreDesign } from "../evals/rubric.ts";
-import { percent, seconds, summarize } from "../evals/summary.ts";
+import { percent, seconds, summarize, summaryMarkdown } from "../evals/summary.ts";
 import type { EvalPrompt, EvalRun, ItemResult } from "../evals/types.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -278,6 +278,10 @@ async function saveRun(path: string, run: EvalRun, order: Map<string, number>): 
   const tmp = `${path}.tmp`;
   await writeFile(tmp, `${JSON.stringify(body, null, 2)}\n`, "utf8");
   await rename(tmp, path);
+  // Only this compact summary is committed; results.json and designs/ stay
+  // local (gitignored) so run outputs do not bloat the repo.
+  const summaryPath = join(dirname(path), "summary.md");
+  await writeFile(summaryPath, summaryMarkdown(body), "utf8");
 }
 
 async function main(): Promise<number> {

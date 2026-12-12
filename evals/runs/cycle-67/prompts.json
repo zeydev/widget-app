@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c67-cal-small-towpath",
+    "prompt": "today's date in large serif numerals with the weekday under it, towpath morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c67-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled slate blue circle, weekends in a darker slate blue tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit slate blue family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c67-countdown-medium-wassail",
+    "prompt": "countdown to the winter wassail on January 17, 2028, days big on the left with the full event named, the date and a flame.fill symbol motif on the right, orchard brown",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit orchard brown palette; flame motif clear of all text."
+  },
+  {
+    "id": "c67-countdown-small-grafting",
+    "prompt": "days until the orchard grafting on April 11, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c67-habits-medium-fleetwash",
+    "prompt": "fleet wash Thursday: rinse the decks, scrub the hulls, empty the bilges, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c67-habits-small-quinces2",
+    "prompt": "quinces poached today, all nine quinces, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c67-budget-small-harp",
+    "prompt": "harp fund saved 1100 of 2200 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "1100 of 2200 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c67-budget-all-quarrystone",
+    "prompt": "quarry stone this month: hire 450, fuel 300, blades 180, haulage 520, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 1450 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c67-recipe-large-beetrootsoup",
+    "prompt": "beetroot and caraway soup tonight: beetroot, carrots, onion, vegetable stock, 50 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c67-recipe-small-pikelets",
+    "prompt": "one recipe card: pikelets, 12 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c67-training-medium-climbing",
+    "prompt": "climbing week: Tuesday boulder circuit, Thursday lead practice, Saturday crag day, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative ridges only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c67-training-small-burpees2",
+    "prompt": "burpees done today, 20 burpees, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c67-travel-large-lighthouse2",
+    "prompt": "two days at a lighthouse: day one the lamp room at dawn, day two the keeper's path at dusk, both days named in text, layered coastal scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide coastal band tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c67-travel-medium-campkit2",
+    "prompt": "camp kit: stove, pan, tarp, lantern, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c67-reading-small-ferrybell2",
+    "prompt": "one line every evening: the ferry keeps its last bell. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c67-reading-medium-finish63",
+    "prompt": "finishing this month: two books left, The Left Hand of Darkness by Ursula K. Le Guin and The Dispossessed by Ursula K. Le Guin, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c67-weather-small-vaasa",
+    "prompt": "Vaasa right now, temperature only, drizzle cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Vaasa named; hero-temperature rule retest."
+  },
+  {
+    "id": "c67-weather-large-five",
+    "prompt": "Vaasa the next five days: today and the four days after, temperature and drizzle or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c67-progress-small-crabappleshalved2",
+    "prompt": "crabapples halved today, 4 of 8 crabapples done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "4 of 8 crabapples with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c67-progress-all-stiles",
+    "prompt": "this week so far: 11 of 22 stiles repaired and 55 of 110 path minutes logged, ticks for stiles and a ring for path minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 22-tick row checks the foreach width rules."
+  },
+  {
+    "id": "c67-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in slate blue",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c67-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c67-edit-countdown-wassail",
+    "prompt": "add the words winter wassail under the count and keep the flame.fill symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c67-countdown-medium-wassail",
+    "intent": "Winter wassail words added under count, layout, full event name, date, and flame motif kept, text clear of decoration."
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c67-countdown-small-grafting-r1",
+    "prompt": "days until the orchard grafting on April 11, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: a large green dome covered the middle of the date line in both modes (only the month start and year end peeked out). Dome-over-date example added to the crest cap clause in line 69 before this rerun. Generated via T3 subagent endpoint."
+  }
+]

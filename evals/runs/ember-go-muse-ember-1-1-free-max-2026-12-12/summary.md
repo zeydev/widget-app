@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1283.
+Run date: 2026-12-12. Prompts: 1306.
 
 ## Pass rates
 
-- Valid on the first try: 1079/1283 (84.1%)
-- Valid after one repair: 123/1283 (9.6%)
-- Valid final: 1239/1283 (96.6%)
+- Valid on the first try: 1101/1306 (84.3%)
+- Valid after one repair: 124/1306 (9.5%)
+- Valid final: 1262/1306 (96.6%)
 
 ## Automatic rubric
 
-- Renders: 1242/1283 (96.8%)
-- Fits: 1175/1283 (91.6%)
+- Renders: 1265/1306 (96.9%)
+- Fits: 1196/1306 (91.6%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1283.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 620 | 628 | 98.7% |
-| medium | 452 | 459 | 98.5% |
-| large | 409 | 444 | 92.1% |
+| small | 632 | 640 | 98.8% |
+| medium | 460 | 467 | 98.5% |
+| large | 416 | 451 | 92.2% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1283.
 
 | Code | Count |
 |---|---|
-| contrast-low | 60 |
+| contrast-low | 62 |
 | text-overflow | 21 |
 | scene-stripes | 11 |
 | path-jagged | 9 |
@@ -1385,6 +1385,29 @@ Run date: 2026-12-12. Prompts: 1283.
 | c66-edit-cal-slate | pass | 1 | contrast-low |
 | c66-edit-countdown-harvestsupper | pass | 1 | - |
 | c66-cal-small-locksidem-r1 | pass | 1 | - |
+| c67-cal-small-towpath | pass | 1 | - |
+| c67-cal-large-month | pass | 1 | contrast-low |
+| c67-countdown-medium-wassail | pass | 1 | - |
+| c67-countdown-small-grafting | pass | 1 | - |
+| c67-habits-medium-fleetwash | pass | 1 | - |
+| c67-habits-small-quinces2 | pass | 1 | - |
+| c67-budget-small-harp | pass | 2 | - |
+| c67-budget-all-quarrystone | pass | 1 | - |
+| c67-recipe-large-beetrootsoup | pass | 1 | - |
+| c67-recipe-small-pikelets | pass | 1 | - |
+| c67-training-medium-climbing | pass | 1 | - |
+| c67-training-small-burpees2 | pass | 1 | - |
+| c67-travel-large-lighthouse2 | pass | 1 | - |
+| c67-travel-medium-campkit2 | pass | 1 | - |
+| c67-reading-small-ferrybell2 | pass | 1 | - |
+| c67-reading-medium-finish63 | pass | 1 | - |
+| c67-weather-small-vaasa | pass | 1 | - |
+| c67-weather-large-five | pass | 1 | - |
+| c67-progress-small-crabappleshalved2 | pass | 1 | - |
+| c67-progress-all-stiles | pass | 1 | - |
+| c67-edit-cal-slate | pass | 1 | contrast-low |
+| c67-edit-countdown-wassail | pass | 1 | - |
+| c67-countdown-small-grafting-r1 | pass | 1 | - |
 
 ## First look
 

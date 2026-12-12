@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "name": "Orchid show countdown",
+  "data": {
+    "event": "Orchid show"
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-04-03"
+    }
+  },
+  "palette": {
+    "ground": "#F9F1F7",
+    "ink": "#2B1830",
+    "muted": "#6F556E",
+    "accent": "#9A4A8D"
+  },
+  "paletteDark": {
+    "ground": "#1D0F1F",
+    "ink": "#FBEFF8",
+    "muted": "#C9ABC4",
+    "accent": "#E2A6D8"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "width": 160
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 56,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "medium"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "show day",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.event }}",
+              "font": {
+                "size": 17,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "trailing",
+          "frame": {
+            "width": 124
+          },
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 120,
+                "height": 34
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.04,
+                        0.68
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.5,
+                        0.4,
+                        0.96,
+                        0.58
+                      ]
+                    }
+                  ],
+                  "stroke": "accent",
+                  "strokeWidth": 2.5,
+                  "frame": {
+                    "width": 120,
+                    "height": 34
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.22,
+                        0.56
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.3,
+                        0.12,
+                        0.52,
+                        0.2
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.48,
+                        0.48,
+                        0.22,
+                        0.56
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "accent",
+                  "frame": {
+                    "width": 120,
+                    "height": 34
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.58,
+                        0.5
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.68,
+                        0.16,
+                        0.88,
+                        0.27
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.8,
+                        0.52,
+                        0.58,
+                        0.5
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "accent",
+                  "frame": {
+                    "width": 120,
+                    "height": 34
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "April 3, 2027",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "align": "trailing",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Saturday",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "trailing"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

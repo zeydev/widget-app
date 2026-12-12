@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "name": "Step-ups done today",
+  "palette": {
+    "ground": "#E6EFE9",
+    "ink": "#0F2016",
+    "muted": "#42564A",
+    "accent": "#166534"
+  },
+  "paletteDark": {
+    "ground": "#0E1B13",
+    "ink": "#F0F5EF",
+    "muted": "#A9BCAE",
+    "accent": "#86D19A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 28
+        },
+        {
+          "type": "text",
+          "value": "40",
+          "font": {
+            "size": 60,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center",
+          "frame": {
+            "height": 78
+          }
+        },
+        {
+          "type": "text",
+          "value": "Step-ups done today",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center",
+          "frame": {
+            "height": 16
+          }
+        }
+      ]
+    }
+  }
+}

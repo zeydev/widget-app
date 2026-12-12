@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "name": "Two books left this month",
+  "data": {
+    "books": [
+      {
+        "title": "The Raven",
+        "author": "Edgar Allan Poe"
+      },
+      {
+        "title": "Dracula",
+        "author": "Bram Stoker"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9ECF1",
+    "ink": "#18212F",
+    "muted": "#525E73",
+    "accent": "#6D3556"
+  },
+  "paletteDark": {
+    "ground": "#121722",
+    "ink": "#F0F3F8",
+    "muted": "#A9B3C4",
+    "accent": "#D9A8C4"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "book.fill",
+              "color": "accent",
+              "fontSize": 17
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 20,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "width": 92
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.books) }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "books left",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 3,
+                "height": 88
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 12,
+              "alignment": "leading",
+              "frame": {
+                "width": 185
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.books",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "accent",
+                        "frame": {
+                          "width": 4,
+                          "height": 42
+                        }
+                      },
+                      {
+                        "type": "vstack",
+                        "spacing": 2,
+                        "alignment": "leading",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ item.title }}",
+                            "font": {
+                              "size": 20,
+                              "weight": "semibold",
+                              "design": "serif"
+                            },
+                            "color": "ink",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.author }}",
+                            "font": {
+                              "size": 12,
+                              "weight": "regular"
+                            },
+                            "color": "muted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer",
+                        "minLength": 6
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ pad(index + 1, 2) }}",
+                        "font": {
+                          "size": 11,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "monospacedDigits": true,
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

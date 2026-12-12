@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c44-budget-all-potterystudio-r1",
+    "prompt": "pottery studio costs this month: clay 190, glaze 120, firing 260, packing 95, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified large chart P0: labels clustered left, Packing truncated to Pac..., rightmost bar unlabeled. Prompt chart-cell rule strengthened before this rerun."
+  }
+]

@@ -1,0 +1,766 @@
+{
+  "version": 1,
+  "name": "Pottery studio costs this month",
+  "data": {
+    "items": [
+      {
+        "name": "Clay",
+        "amount": 190
+      },
+      {
+        "name": "Glaze",
+        "amount": 120
+      },
+      {
+        "name": "Firing",
+        "amount": 260
+      },
+      {
+        "name": "Packing",
+        "amount": 95
+      }
+    ],
+    "total": 665
+  },
+  "palette": {
+    "ground": "#F6F0E7",
+    "ink": "#211915",
+    "muted": "#5E5148",
+    "accent": "#A84A28",
+    "clay": "#7A5C48",
+    "track": "#DCCDBD"
+  },
+  "paletteDark": {
+    "ground": "#1E1815",
+    "ink": "#F6F0E7",
+    "muted": "#CBBBA9",
+    "accent": "#E79A6B",
+    "clay": "#B9977A",
+    "track": "#40342B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 14,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "POTTERY STUDIO COSTS",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "tracking": 0.05,
+          "uppercase": true,
+          "lineLimit": 1,
+          "frame": {
+            "width": 142,
+            "height": 14,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.items",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 74,
+                  "height": 17,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 4
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 36,
+                  "height": 17,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Total this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 92,
+                "height": 30,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 18,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "frame": {
+                "width": 38,
+                "height": 25,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS MONTH",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "width": 132,
+                "height": 15,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 54,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "frame": {
+                "width": 132,
+                "height": 71,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "Total this month",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "width": 132,
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "Pottery studio costs",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "width": 132,
+                "height": 15,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 167
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "BY ITEM",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "tracking": 0.1,
+                  "uppercase": true,
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 60,
+                    "height": 13,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 4
+                },
+                {
+                  "type": "symbol",
+                  "name": "flame.fill",
+                  "color": "accent",
+                  "fontSize": 14
+                }
+              ]
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 1
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 70,
+                      "height": 18,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 4
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.amount }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true,
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 38,
+                      "height": 18,
+                      "alignment": "trailing"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "POTTERY STUDIO COSTS",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "tracking": 0.08,
+          "uppercase": true,
+          "lineLimit": 1,
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 15,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 72,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "frame": {
+                "width": 140,
+                "height": 95,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Total",
+                  "font": {
+                    "size": 20,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 96,
+                    "height": 26,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "this month",
+                  "font": {
+                    "size": 16,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 96,
+                    "height": 21,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "flame.fill",
+              "color": "accent",
+              "fontSize": 30,
+              "padding": {
+                "bottom": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 0,
+              "alignment": "center",
+              "frame": {
+                "width": 81,
+                "height": 132
+              },
+              "children": [
+                {
+                  "type": "spacer",
+                  "minLength": 0
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 6,
+                  "fill": "clay",
+                  "frame": {
+                    "width": 38,
+                    "height": 91
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 0,
+              "alignment": "center",
+              "frame": {
+                "width": 81,
+                "height": 132
+              },
+              "children": [
+                {
+                  "type": "spacer",
+                  "minLength": 0
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 6,
+                  "fill": "clay",
+                  "frame": {
+                    "width": 38,
+                    "height": 57
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 0,
+              "alignment": "center",
+              "frame": {
+                "width": 81,
+                "height": 132
+              },
+              "children": [
+                {
+                  "type": "spacer",
+                  "minLength": 0
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 6,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 38,
+                    "height": 124
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 0,
+              "alignment": "center",
+              "frame": {
+                "width": 81,
+                "height": 132
+              },
+              "children": [
+                {
+                  "type": "spacer",
+                  "minLength": 0
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 6,
+                  "fill": "clay",
+                  "frame": {
+                    "width": 38,
+                    "height": 45
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "frame": {
+                "width": 81
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.items[0].amount }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center",
+                  "frame": {
+                    "width": 81,
+                    "height": 19,
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.items[0].name }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "align": "center",
+                  "frame": {
+                    "width": 81,
+                    "height": 18,
+                    "alignment": "center"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "frame": {
+                "width": 81
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.items[1].amount }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center",
+                  "frame": {
+                    "width": 81,
+                    "height": 19,
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.items[1].name }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "align": "center",
+                  "frame": {
+                    "width": 81,
+                    "height": 18,
+                    "alignment": "center"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "frame": {
+                "width": 81
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.items[2].amount }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center",
+                  "frame": {
+                    "width": 81,
+                    "height": 19,
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.items[2].name }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "align": "center",
+                  "frame": {
+                    "width": 81,
+                    "height": 18,
+                    "alignment": "center"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "frame": {
+                "width": 81
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.items[3].amount }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center",
+                  "frame": {
+                    "width": 81,
+                    "height": 19,
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.items[3].name }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "align": "center",
+                  "frame": {
+                    "width": 81,
+                    "height": 18,
+                    "alignment": "center"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Firing is the largest cost this month.",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 16,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

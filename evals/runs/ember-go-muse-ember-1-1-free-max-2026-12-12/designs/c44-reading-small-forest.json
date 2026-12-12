@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "name": "Green hush",
+  "data": {
+    "line": "the forest keeps its green hush."
+  },
+  "palette": {
+    "ground": "#E7EEE5",
+    "ink": "#17281F",
+    "muted": "#425A4E",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#101F17",
+    "ink": "#EEF4EB",
+    "muted": "#A9BFAE",
+    "accent": "#9AC48A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "leaf.fill",
+          "color": "accent",
+          "fontSize": 16
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 19,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "text",
+          "value": "Every evening",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

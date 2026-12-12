@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c44-budget-all-potterystudio-r2",
+    "prompt": "pottery studio costs this month: clay 190, glaze 120, firing 260, packing 95, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Second focused rerun. First rerun fixed the large chart labels but a blind scorer flat-sliced the small Firing descender; label frame-height rule strengthened before this rerun."
+  }
+]

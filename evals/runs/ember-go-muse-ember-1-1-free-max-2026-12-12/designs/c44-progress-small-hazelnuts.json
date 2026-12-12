@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "name": "Hazelnuts cracked today",
+  "palette": {
+    "ground": "#F6EEDF",
+    "ink": "#241407",
+    "muted": "#5F4D38",
+    "accent": "#96601F",
+    "track": "#C8A87E"
+  },
+  "paletteDark": {
+    "ground": "#191008",
+    "ink": "#F7EFE1",
+    "muted": "#CBB79E",
+    "accent": "#D9A05B",
+    "track": "#46331F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 76,
+            "height": 76
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 8,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 76,
+                "height": 76
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "50%",
+                  "font": {
+                    "size": 23,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center"
+                },
+                {
+                  "type": "text",
+                  "value": "halfway",
+                  "font": {
+                    "size": 10,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "tracking": 0.12,
+                  "uppercase": true,
+                  "lineLimit": 1,
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Hazelnuts cracked today",
+          "font": {
+            "size": 14,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "10 of 20 hazelnuts done",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "name": "Tomato soup tonight",
+  "data": {
+    "ingredients": [
+      "Tomatoes",
+      "Basil",
+      "Garlic",
+      "Cream"
+    ]
+  },
+  "palette": {
+    "ground": "#FDF0E6",
+    "ink": "#261006",
+    "muted": "#70402E",
+    "accent": "#B53419",
+    "line": "#E8CDB8"
+  },
+  "paletteDark": {
+    "ground": "#1D0D08",
+    "ink": "#FFF2E6",
+    "muted": "#D2A68C",
+    "accent": "#FF8A66",
+    "line": "#4A271A"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "TONIGHT",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 40,
+                "height": 40
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 36,
+                    "height": 36
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "ground",
+                  "fontSize": 17
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Tomato soup",
+          "font": {
+            "size": 44,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.9
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 10
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 9,
+                  "height": 9
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 20,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "value": "20 minutes · Serves two",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "monospacedDigits": true,
+          "frame": {
+            "height": 20,
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "name": "Seed packets sorted today",
+  "palette": {
+    "ground": "#EAF0E2",
+    "ink": "#142416",
+    "muted": "#4C5B47",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#131F16",
+    "ink": "#F0F5E8",
+    "muted": "#AABBA4",
+    "accent": "#9CCB86"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 24
+        },
+        {
+          "type": "text",
+          "value": "Seed packets sorted today",
+          "font": {
+            "size": 20,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "text",
+          "value": "All eighteen packets",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "text",
+          "value": "18 of 18",
+          "font": {
+            "size": 12,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

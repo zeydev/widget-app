@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "name": "Uppsala next five days",
+  "data": {
+    "forecast": [
+      {
+        "label": "Today",
+        "temp": -2,
+        "word": "Frost"
+      },
+      {
+        "label": "Day 2",
+        "temp": -4,
+        "word": "Cloudy"
+      },
+      {
+        "label": "Day 3",
+        "temp": -1,
+        "word": "Frost"
+      },
+      {
+        "label": "Day 4",
+        "temp": 0,
+        "word": "Cloudy"
+      },
+      {
+        "label": "Day 5",
+        "temp": -3,
+        "word": "Frost"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9F0F7",
+    "ink": "#12263E",
+    "muted": "#445A70",
+    "accent": "#1F5C99",
+    "line": "#C4D3E3"
+  },
+  "paletteDark": {
+    "ground": "#0E1A2A",
+    "ink": "#EDF3FA",
+    "muted": "#A9BCD1",
+    "accent": "#7FB0E0",
+    "line": "#24384F"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Uppsala",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "height": 16
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 28,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "frame": {
+            "height": 40,
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.forecast",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 4
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 16,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 72,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 17,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 60,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "snowflake",
+                "color": "accent",
+                "fontSize": 18,
+                "if": "item.word == \"Frost\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.fill",
+                "color": "muted",
+                "fontSize": 18,
+                "if": "item.word != \"Frost\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.word }}",
+                "font": {
+                  "size": 15,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 84,
+                  "alignment": "leading"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.65
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.25,
+                0.5,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.85,
+                1,
+                0.45
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "line",
+          "frame": {
+            "height": 22,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "text",
+          "value": "Frost on three of five days",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "frame": {
+            "height": 18,
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

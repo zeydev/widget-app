@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "name": "Oboe fund",
+  "data": {
+    "saved": 610,
+    "target": 1220,
+    "label": "Oboe fund"
+  },
+  "palette": {
+    "ground": "#F6F1E9",
+    "ink": "#1B1A17",
+    "muted": "#6B665E",
+    "accent": "#9E4626",
+    "track": "#E3DAD0"
+  },
+  "paletteDark": {
+    "ground": "#17161A",
+    "ink": "#FFFFFF",
+    "muted": "#A2A6AF",
+    "accent": "#E07A52",
+    "track": "#2A2A2F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "OBOE FUND",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "$610 saved",
+          "font": {
+            "size": 21,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "of $1,220 · half there",
+          "font": {
+            "size": 10,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 6,
+              "fill": "accent",
+              "frame": {
+                "width": 69,
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 6,
+              "fill": "track",
+              "frame": {
+                "width": 69,
+                "height": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "text",
+          "value": "For a new oboe",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

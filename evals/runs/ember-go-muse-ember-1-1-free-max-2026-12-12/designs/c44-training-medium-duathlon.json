@@ -1,0 +1,355 @@
+{
+  "version": 1,
+  "name": "Duathlon week",
+  "data": {
+    "days": [
+      {
+        "day": "Mon",
+        "train": false
+      },
+      {
+        "day": "Tue",
+        "train": true
+      },
+      {
+        "day": "Wed",
+        "train": false
+      },
+      {
+        "day": "Thu",
+        "train": true
+      },
+      {
+        "day": "Fri",
+        "train": false
+      },
+      {
+        "day": "Sat",
+        "train": true
+      },
+      {
+        "day": "Sun",
+        "train": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EAF2E8",
+    "ink": "#14261B",
+    "muted": "#4F6656",
+    "accent": "#166534",
+    "line": "#C6D6C2",
+    "track": "#9AB69E"
+  },
+  "paletteDark": {
+    "ground": "#0E2016",
+    "ink": "#F2F7F0",
+    "muted": "#A9BFAE",
+    "accent": "#86D99B",
+    "line": "#244034",
+    "track": "#5F7D69"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Duathlon week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Rest days between",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 96
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "figure.walk",
+                      "color": "accent",
+                      "fontSize": 14
+                    },
+                    {
+                      "type": "text",
+                      "value": "Tuesday",
+                      "font": {
+                        "size": 10,
+                        "weight": "semibold"
+                      },
+                      "color": "accent",
+                      "tracking": 0.06,
+                      "uppercase": true,
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 24,
+                    "height": 3
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "Run intervals",
+                  "font": {
+                    "size": 17,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 96,
+                    "height": 45
+                  },
+                  "align": "leading"
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 96
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "bicycle",
+                      "color": "accent",
+                      "fontSize": 14
+                    },
+                    {
+                      "type": "text",
+                      "value": "Thursday",
+                      "font": {
+                        "size": 10,
+                        "weight": "semibold"
+                      },
+                      "color": "accent",
+                      "tracking": 0.06,
+                      "uppercase": true,
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 24,
+                    "height": 3
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "Bike bricks",
+                  "font": {
+                    "size": 17,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 96,
+                    "height": 45
+                  },
+                  "align": "leading"
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 96
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "figure.walk",
+                      "color": "accent",
+                      "fontSize": 14
+                    },
+                    {
+                      "type": "text",
+                      "value": "Saturday",
+                      "font": {
+                        "size": 10,
+                        "weight": "semibold"
+                      },
+                      "color": "accent",
+                      "tracking": 0.06,
+                      "uppercase": true,
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 24,
+                    "height": 3
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "Trail run",
+                  "font": {
+                    "size": 17,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 96,
+                    "height": 45
+                  },
+                  "align": "leading"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.days",
+              "child": {
+                "type": "vstack",
+                "spacing": 3,
+                "alignment": "center",
+                "frame": {
+                  "width": 42
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "item.train"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "ground",
+                    "stroke": "muted",
+                    "strokeWidth": 2,
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "!item.train"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "tracking": 0.04,
+                    "lineLimit": 1,
+                    "align": "center"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

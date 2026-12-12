@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c44-cal-small-crossing",
+    "prompt": "today's date in large serif numerals with the weekday under it, level crossing morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c44-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled plum circle, weekends in a darker plum tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit plum family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c44-countdown-medium-orchid",
+    "prompt": "countdown to the orchid show on April 3, 2027, days big on the left with the full event named, the date and a small leaf-line motif on the right, orchid mauve",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit mauve palette; leaf motif from the leaf.fill symbol, clear of all text."
+  },
+  {
+    "id": "c44-countdown-small-windowclean",
+    "prompt": "days until the window cleaning on September 17, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c44-habits-medium-greenhouse2",
+    "prompt": "greenhouse jobs Monday: mist the seedlings, shade the ferns, sweep the paths, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c44-habits-small-seedpackets",
+    "prompt": "seed packets sorted today, all eighteen packets, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c44-budget-small-oboe",
+    "prompt": "oboe fund saved 610 of 1220 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "610 of 1220 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c44-budget-all-potterystudio",
+    "prompt": "pottery studio costs this month: clay 190, glaze 120, firing 260, packing 95, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 665 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c44-recipe-large-tomatosoup",
+    "prompt": "tomato soup tonight: tomatoes, basil, garlic, cream, 20 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c44-recipe-small-fruitsalad",
+    "prompt": "one recipe card: fruit salad, 10 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c44-training-medium-duathlon",
+    "prompt": "duathlon week: Tuesday run intervals, Thursday bike bricks, Saturday trail run, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c44-training-small-stepups",
+    "prompt": "step-ups done today, 40 step-ups, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the step-up count at small; done-state text rule retest."
+  },
+  {
+    "id": "c44-travel-large-pineforest",
+    "prompt": "two days in the pine forest: day one the forest track at dawn, day two the sawmill pond at dusk, both days named in text, layered forest scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide forest band retests smooth paths and crest clearance; tree motifs from the tree.fill symbol, not stacked primitives."
+  },
+  {
+    "id": "c44-travel-medium-campfirekit",
+    "prompt": "campfire kit: fire steel, camp kettle, enamel mugs, sitting log, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; mug motif should use the mug.fill symbol."
+  },
+  {
+    "id": "c44-reading-small-forest",
+    "prompt": "one line every evening: the forest keeps its green hush. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c44-reading-medium-finish40",
+    "prompt": "finishing this month: two books left, The Raven by Edgar Allan Poe and Dracula by Bram Stoker, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c44-weather-small-uppsala",
+    "prompt": "Uppsala right now, temperature only, frost cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Uppsala named; hero-temperature rule retest."
+  },
+  {
+    "id": "c44-weather-large-five",
+    "prompt": "Uppsala the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c44-progress-small-hazelnuts",
+    "prompt": "hazelnuts cracked today, 10 of 20 hazelnuts done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "10 of 20 hazelnuts with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c44-progress-all-scarves",
+    "prompt": "this week so far: 9 of 18 scarf rows knitted and 40 of 80 blocking minutes logged, ticks for rows and a ring for blocking minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 18-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c44-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in plum",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c44-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c44-edit-countdown-orchid",
+    "prompt": "add the words show day under the count and keep the leaf-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c44-countdown-medium-orchid",
+    "intent": "Show day words added under count, layout, full event name, date, and leaf motif kept, text clear of decoration."
+  }
+]

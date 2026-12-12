@@ -69,27 +69,10 @@ struct SillChatScreen: View {
         session.sizeLabel.isEmpty ? session.size.title : session.sizeLabel
     }
 
-    /// Doop fill token: flat grey at 12 percent in light mode, 24 percent in
-    /// dark mode. Used for bubbles, chips, and placeholder fills.
-    private var fillColor: Color {
-        Color(uiColor: UIColor { traits in
-            let alpha: CGFloat = traits.userInterfaceStyle == .dark ? 0.24 : 0.12
-            return UIColor(red: 118 / 255, green: 118 / 255, blue: 128 / 255, alpha: alpha)
-        })
-    }
-
-    /// Doop label 3 token for placeholder text only.
-    private var placeholderColor: Color {
-        Color(uiColor: UIColor { traits in
-            let value: UInt32 = traits.userInterfaceStyle == .dark ? 0x8B8F98 : 0x6C7079
-            return UIColor(
-                red: CGFloat((value >> 16) & 255) / 255,
-                green: CGFloat((value >> 8) & 255) / 255,
-                blue: CGFloat(value & 255) / 255,
-                alpha: 1
-            )
-        })
-    }
+    /// Chat fill and placeholder greys are `SillTheme` tokens (`chatFill` /
+    /// `chatPlaceholder`); these aliases keep the call sites below unchanged.
+    private var fillColor: Color { SillTheme().chatFill }
+    private var placeholderColor: Color { SillTheme().chatPlaceholder }
 
     private var trimmedPrompt: String {
         session.prompt.trimmingCharacters(in: .whitespacesAndNewlines)

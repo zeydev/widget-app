@@ -16,6 +16,17 @@ struct SillTheme: Theme {
     /// Brand constant for filled actions. Deliberately not theme-switchable:
     /// every filled button stays Sill blue in both appearances.
     var actionFill: Color { Color(hex: 0x2447F9) }
+    /// Doop fill token for chat bubbles, chips, and placeholder fills: flat
+    /// grey at 12 percent in light mode, 24 percent in dark mode. App-only
+    /// like `actionFill`; the DesignKit `Theme` protocol is unchanged.
+    var chatFill: Color {
+        Color(uiColor: UIColor { traits in
+            let alpha: CGFloat = traits.userInterfaceStyle == .dark ? 0.24 : 0.12
+            return UIColor(red: 118 / 255, green: 118 / 255, blue: 128 / 255, alpha: alpha)
+        })
+    }
+    /// Doop label 3 token for chat placeholder text only.
+    var chatPlaceholder: Color { adaptive(0x6C7079, 0x8B8F98) }
 
     func display(size: CGFloat) -> Font { scaled(size, .title2, weight: .bold) }
     func body(size: CGFloat) -> Font { scaled(size, .body) }
@@ -168,7 +179,7 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
         } else if clear {
             content
                 .background(.ultraThinMaterial, in: shape)
-                .background(Color(hex: 0x2E6FF2).opacity(0.16), in: shape)
+                .background(theme.accent.opacity(0.16), in: shape)
                 .overlay {
                     shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
                 }

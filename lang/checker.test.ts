@@ -481,6 +481,60 @@ test("filled path with curves stays quiet", () => {
   assert.ok(!result.warnings.some((w) => w.code === "path-jagged"), JSON.stringify(result.warnings));
 });
 
+test("three full-width filled bands without a gradient warn as stripes", () => {
+  const band = {
+    type: "path",
+    frame: { maxWidth: "infinity", height: 60 },
+    commands: [
+      { move: [0, 0.6] }, { quad: [0.5, 0.2, 1, 0.5] },
+      { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const d = validDesign();
+  d.layouts.small.children[0] = { type: "zstack", children: [band, band, band] };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "scene-stripes"), JSON.stringify(result.warnings));
+});
+
+test("two full-width filled bands stay quiet", () => {
+  const band = {
+    type: "path",
+    frame: { maxWidth: "infinity", height: 60 },
+    commands: [
+      { move: [0, 0.6] }, { quad: [0.5, 0.2, 1, 0.5] },
+      { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const d = validDesign();
+  d.layouts.small.children[0] = { type: "zstack", children: [band, band] };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "scene-stripes"), JSON.stringify(result.warnings));
+});
+
+test("a gradient sky exempts the stripe warning", () => {
+  const band = {
+    type: "path",
+    frame: { maxWidth: "infinity", height: 60 },
+    commands: [
+      { move: [0, 0.6] }, { quad: [0.5, 0.2, 1, 0.5] },
+      { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "zstack",
+    children: [
+      { type: "gradient", gradient: { stops: [{ color: "accent", at: 0 }, { color: "ground", at: 1 }] } },
+      band, band, band,
+    ],
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "scene-stripes"), JSON.stringify(result.warnings));
+});
+
 test("hairline path stroke warns", () => {
   const d = validDesign();
   d.layouts.small.children[0] = {

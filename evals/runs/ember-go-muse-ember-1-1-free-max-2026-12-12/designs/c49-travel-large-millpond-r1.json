@@ -1,0 +1,454 @@
+{
+  "version": 1,
+  "name": "Two days by a millpond",
+  "palette": {
+    "ground": "#EFF1E3",
+    "ink": "#18231B",
+    "muted": "#526254",
+    "accent": "#8F4A22",
+    "far": "#B3C4A8",
+    "mid": "#708C6A",
+    "pond": "#A9C2B2",
+    "fore": "#203626",
+    "sun": "#E7A34F",
+    "line": "#C9D2B8"
+  },
+  "paletteDark": {
+    "ground": "#131E17",
+    "ink": "#EEF3E4",
+    "muted": "#A7BCA6",
+    "accent": "#E5A15E",
+    "far": "#3B5542",
+    "mid": "#2E4636",
+    "pond": "#466754",
+    "fore": "#08120C",
+    "sun": "#F2B56B",
+    "line": "#2A3B2F"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "TWO DAYS BY THE MILLPOND",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "frame": {
+            "height": 16,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "text",
+          "value": "By a millpond",
+          "font": {
+            "size": 34,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "frame": {
+            "height": 46,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "DAY ONE",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "frame": {
+                    "height": 14,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "symbol",
+                  "name": "waves",
+                  "color": "accent",
+                  "fontSize": 14
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Sluice gates at dawn",
+              "font": {
+                "size": 20,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "frame": {
+                "height": 28,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "DAY TWO",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "frame": {
+                    "height": 14,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "symbol",
+                  "name": "cottage",
+                  "color": "accent",
+                  "fontSize": 14
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Miller's cottage at dusk",
+              "font": {
+                "size": 20,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "frame": {
+                "height": 28,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "background": {
+            "kind": "linear",
+            "angle": 180,
+            "stops": [
+              {
+                "color": "ground",
+                "at": 0
+              },
+              {
+                "color": "pond",
+                "at": 0.3
+              },
+              {
+                "color": "sun",
+                "at": 0.42
+              },
+              {
+                "color": "far",
+                "at": 0.58
+              }
+            ]
+          },
+          "clip": true,
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 108
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "sun",
+              "opacity": 0.22,
+              "frame": {
+                "width": 54,
+                "height": 54
+              },
+              "offset": {
+                "x": 82,
+                "y": -18
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "sun",
+              "frame": {
+                "width": 34,
+                "height": 34
+              },
+              "offset": {
+                "x": 82,
+                "y": -18
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.3,
+                    0.56,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.54,
+                    1,
+                    0.4
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "far",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 108
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.66
+                  ]
+                },
+                {
+                  "quad": [
+                    0.22,
+                    0.54,
+                    0.48,
+                    0.64
+                  ]
+                },
+                {
+                  "quad": [
+                    0.74,
+                    0.76,
+                    1,
+                    0.62
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "mid",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 108
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.8
+                  ]
+                },
+                {
+                  "quad": [
+                    0.35,
+                    0.76,
+                    0.68,
+                    0.81
+                  ]
+                },
+                {
+                  "quad": [
+                    0.85,
+                    0.84,
+                    1,
+                    0.8
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "pond",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 108
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "sun",
+              "opacity": 0.85,
+              "frame": {
+                "width": 34,
+                "height": 3
+              },
+              "offset": {
+                "x": 82,
+                "y": 36
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "sun",
+              "opacity": 0.7,
+              "frame": {
+                "width": 19,
+                "height": 3
+              },
+              "offset": {
+                "x": 76,
+                "y": 47
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.09,
+                    0.84,
+                    0.23,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "fore",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 108
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

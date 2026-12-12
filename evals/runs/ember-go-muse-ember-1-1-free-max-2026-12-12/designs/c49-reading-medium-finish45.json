@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "name": "Finishing this month",
+  "data": {
+    "books": [
+      {
+        "title": "The Hobbit",
+        "author": "J. R. R. Tolkien"
+      },
+      {
+        "title": "The Fellowship of the Ring",
+        "author": "J. R. R. Tolkien"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFE3",
+    "ink": "#1B2A20",
+    "muted": "#526557",
+    "accent": "#2E6B3E"
+  },
+  "paletteDark": {
+    "ground": "#121E15",
+    "ink": "#EEF3E8",
+    "muted": "#B0BFA9",
+    "accent": "#9CCB86"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "height": 16
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.books) }} books left",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.08,
+              "uppercase": true,
+              "align": "trailing",
+              "frame": {
+                "height": 16,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.books",
+              "child": {
+                "type": "vstack",
+                "spacing": 8,
+                "alignment": "leading",
+                "frame": {
+                  "width": 150
+                },
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "book.fill",
+                    "color": "accent",
+                    "fontSize": 18
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 24,
+                      "height": 3
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 16,
+                      "weight": "semibold",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 2,
+                    "frame": {
+                      "width": 150,
+                      "height": 44,
+                      "alignment": "topLeading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.author }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular",
+                      "design": "default"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 150,
+                      "height": 16,
+                      "alignment": "leading"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

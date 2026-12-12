@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c49-habits-small-wool-r1",
+    "prompt": "wool wound today, all fourteen balls, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: header truncated to WOOL WOUND TOD... in both modes. Done-state header qualifier rule strengthened before this rerun."
+  },
+  {
+    "id": "c49-travel-large-millpond-r1",
+    "prompt": "two days by a millpond: day one the sluice gates at dawn, day two the miller's cottage at dusk, both days named in text, layered pond scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Validation probe for scene grammar v2 (not a scored replacement): the as-generated millpond is three stacked bands with no gradient, a floating sun, and hard inset ends. Same prompt under the v2 grammar and stripe checker."
+  }
+]

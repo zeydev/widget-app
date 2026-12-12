@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "name": "Ukulele fund",
+  "data": {
+    "saved": 290,
+    "goal": 580
+  },
+  "palette": {
+    "ground": "#F4ECF8",
+    "ink": "#2A1538",
+    "muted": "#6F5A7D",
+    "accent": "#6E1FB0",
+    "track": "#BFA3D4"
+  },
+  "paletteDark": {
+    "ground": "#21142E",
+    "ink": "#FDF7FF",
+    "muted": "#CBB8DC",
+    "accent": "#C4A6FF",
+    "track": "#4A3561"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "musicalnote.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "UKULELE FUND",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "${{ data.saved }}",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "saved",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "width": 146,
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 73,
+                "height": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Halfway to ${{ data.goal }}",
+          "font": {
+            "size": 13,
+            "weight": "medium"
+          },
+          "color": "ink"
+        }
+      ]
+    }
+  }
+}

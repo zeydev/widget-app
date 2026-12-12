@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "Wool wound today",
+  "palette": {
+    "ground": "#F7F1E8",
+    "ink": "#221D18",
+    "muted": "#6B6156",
+    "accent": "#9A3F1F"
+  },
+  "paletteDark": {
+    "ground": "#1C1915",
+    "ink": "#F7F1E8",
+    "muted": "#B8AA9A",
+    "accent": "#E8A175"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Wool wound today",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "text",
+              "value": "14",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "rounded"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 20,
+              "padding": {
+                "top": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "all fourteen balls",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

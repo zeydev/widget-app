@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "name": "Millpond still shine",
+  "palette": {
+    "ground": "#E9EFE9",
+    "ink": "#20332B",
+    "muted": "#6A7F75",
+    "accent": "#38685A"
+  },
+  "paletteDark": {
+    "ground": "#12211C",
+    "ink": "#EAF3EE",
+    "muted": "#8AA79B",
+    "accent": "#9DC4B4"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1,
+          "frame": {
+            "height": 14
+          }
+        },
+        {
+          "type": "text",
+          "value": "the millpond keeps its still shine.",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 36,
+                "height": 3
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "muted",
+              "frame": {
+                "width": 20,
+                "height": 2
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

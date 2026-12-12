@@ -32,6 +32,14 @@ const MOTIF_NAMES = [
   "cat.fill",
   "dog.fill",
   "wrench.and.screwdriver.fill",
+  "lighthouse",
+  "anchor",
+  "wheat",
+  "drum",
+  "flower",
+  "waves",
+  "cottage",
+  "lantern",
 ];
 
 test("motif symbols are known to the checker and prompt", () => {
@@ -47,6 +55,6 @@ test("every glyph is non-empty markup that inherits currentColor", () => {
     assert.ok(/<(path|circle|rect|g|polygon|polyline)/.test(glyph), `${name} glyph has no shapes`);
     assert.equal(symbolSvg(name), glyph);
   }
-  assert.equal(symbolSvg("lighthouse"), null);
+  assert.equal(symbolSvg("not.a.symbol"), null);
   assert.equal(symbolSvg(42), null);
 });

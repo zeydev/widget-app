@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c49-cal-small-orchardgate",
+    "prompt": "today's date in large serif numerals with the weekday under it, orchard gate morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette. Buffer recreated after the 2026-12-12 worktree reset."
+  },
+  {
+    "id": "c49-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled aubergine circle, weekends in a darker aubergine tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit aubergine family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c49-countdown-medium-steamrally",
+    "prompt": "countdown to the steam rally on August 8, 2027, days big on the left with the full event named, the date and a gearshape.fill symbol motif on the right, engine red",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit engine-red palette; gear motif from the gearshape.fill symbol, clear of all text."
+  },
+  {
+    "id": "c49-countdown-small-carpetclean",
+    "prompt": "days until the carpet cleaning on April 19, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c49-habits-medium-stablejobs",
+    "prompt": "stable jobs Thursday: muck out the stalls, mix the feed, oil the tack, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c49-habits-small-wool",
+    "prompt": "wool wound today, all fourteen balls, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c49-budget-small-ukulele",
+    "prompt": "ukulele fund saved 290 of 580 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "290 of 580 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c49-budget-all-ironmonger",
+    "prompt": "ironmonger costs this month: hinges 85, screws 40, handles 150, locks 275, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 550 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c49-recipe-large-sweetpotatocurry",
+    "prompt": "sweet potato curry tonight: sweet potato, onions, coconut milk, korma paste, 30 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c49-recipe-small-orangeade",
+    "prompt": "one recipe card: orangeade, 6 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c49-training-medium-gymnastics",
+    "prompt": "gymnastics week: Tuesday floor routine, Thursday bars practice, Saturday vault drills, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c49-training-small-rowingmachine",
+    "prompt": "rowing machine done today, 2000 metres, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the distance at small; done-state text rule retest."
+  },
+  {
+    "id": "c49-travel-large-millpond",
+    "prompt": "two days by a millpond: day one the sluice gates at dawn, day two the miller's cottage at dusk, both days named in text, layered pond scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide pond band retests smooth paths and crest clearance; object motifs from symbols not stacked primitives."
+  },
+  {
+    "id": "c49-travel-medium-orienteeringkit",
+    "prompt": "orienteering kit: compass, map case, whistle, control cards, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c49-reading-small-millpond",
+    "prompt": "one line every morning: the millpond keeps its still shine. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c49-reading-medium-finish45",
+    "prompt": "finishing this month: two books left, The Hobbit by J. R. R. Tolkien and The Fellowship of the Ring by J. R. R. Tolkien, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c49-weather-small-vaasa",
+    "prompt": "Vaasa right now, temperature only, drizzle cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Vaasa named; hero-temperature rule retest."
+  },
+  {
+    "id": "c49-weather-large-five",
+    "prompt": "Vaasa the next five days: today and the four days after, temperature and drizzle or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c49-progress-small-cobnuts",
+    "prompt": "cobnuts picked today, 8 of 16 cobnuts done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "8 of 16 cobnuts with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c49-progress-all-deckboards",
+    "prompt": "this week so far: 17 of 34 deck boards laid and 60 of 120 screwing minutes logged, ticks for boards and a ring for screwing minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 34-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c49-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in aubergine",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c49-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c49-edit-countdown-steamrally",
+    "prompt": "add the words steam rally under the count and keep the gearshape.fill symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c49-countdown-medium-steamrally",
+    "intent": "Steam rally words added under count, layout, full event name, date, and gear motif kept, text clear of decoration."
+  }
+]

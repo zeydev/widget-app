@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "name": "Stable jobs Thursday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Muck out the stalls",
+        "done": false
+      },
+      {
+        "name": "Mix the feed",
+        "done": false
+      },
+      {
+        "name": "Oil the tack",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFE0",
+    "ink": "#192117",
+    "muted": "#46523E",
+    "accent": "#2F5D3A",
+    "line": "#C4CFB2"
+  },
+  "paletteDark": {
+    "ground": "#131F16",
+    "ink": "#EEF3E6",
+    "muted": "#A9B8A0",
+    "accent": "#9CCB86",
+    "line": "#2E4032"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Thursday · Stable jobs",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "frame": {
+            "height": 15
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 124
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }}",
+                  "font": {
+                    "size": 32,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6,
+                  "frame": {
+                    "height": 42
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "None done yet",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "frame": {
+                    "height": 16
+                  }
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 4,
+                  "alignment": "center",
+                  "padding": {
+                    "top": 4
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "accent",
+                      "frame": {
+                        "width": 4,
+                        "height": 14
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "line",
+                      "frame": {
+                        "width": 4,
+                        "height": 14
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "line",
+                      "frame": {
+                        "width": 4,
+                        "height": 14
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "line",
+                      "frame": {
+                        "width": 4,
+                        "height": 14
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "line",
+                      "frame": {
+                        "width": 4,
+                        "height": 14
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "vstack",
+              "spacing": 12,
+              "alignment": "leading",
+              "frame": {
+                "width": 171
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.jobs",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "frame": {
+                      "height": 22
+                    },
+                    "children": [
+                      {
+                        "type": "symbol",
+                        "name": "circle",
+                        "color": "muted",
+                        "fontSize": 18
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1,
+                        "frame": {
+                          "height": 19
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1071,6 +1071,38 @@ class Checker {
     if (node["overlay"] !== undefined) this.walkOverflow(node["overlay"], `${path}.overlay`, inner, canvasH);
   }
 
+  // A scene built only from three or more full-width filled bands with no
+  // gradient sky reads as stacked stripes: no plane overlaps another and
+  // nothing anchors the eye. Gradient skies and fewer bands exempt it;
+  // grammar v2 scenes need a gradient, a focal occluder, or both.
+  checkSceneStripes(root: unknown, path: string): void {
+    let bands = 0;
+    let firstBand = "";
+    let hasGradient = false;
+    const walk = (node: unknown, p: string): void => {
+      if (!isObj(node)) return;
+      if (node["type"] === "gradient") hasGradient = true;
+      if (node["type"] === "path" && node["fill"] !== undefined && isObj(node["frame"])) {
+        const frame = node["frame"];
+        const h = frame["height"];
+        const w = frame["maxWidth"] ?? frame["width"];
+        const wide = w === "infinity" || (isNum(w) && w >= 240);
+        if (wide && isNum(h) && h <= 120) {
+          bands++;
+          if (firstBand === "") firstBand = p;
+        }
+      }
+      for (const [k, v] of Object.entries(node)) {
+        if (Array.isArray(v)) v.forEach((c, i) => walk(c, `${p}.${k}[${i}]`));
+        else if (isObj(v)) walk(v, `${p}.${k}`);
+      }
+    };
+    walk(root, path);
+    if (bands >= 3 && !hasGradient) {
+      this.warn(firstBand || path, "scene-stripes", `${bands} full-width filled bands and no gradient sky read as stacked stripes. Build the scene in depth planes: gradient sky, staggered ridges, a focal element, and a foreground occluder.`);
+    }
+  }
+
   run(): CheckResult {
     this.checkStringLengths(this.design, "");
     this.checkTop();
@@ -1088,6 +1120,7 @@ class Checker {
       this.walkExpressions(node, `layouts.${size}`, baseScope);
       this.walkContrast(node, `layouts.${size}`, undefined);
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
+      this.checkSceneStripes(node, `layouts.${size}`);
     }
     // Image byte and dimension caps cannot be proved from a design
     // alone (rule 10). They are enforced when a ref asset is stored.

@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "name": "Orchard harvest countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-10-02"
+    }
+  },
+  "palette": {
+    "ground": "#EDF1E2",
+    "ink": "#1F3324",
+    "muted": "#4F6353",
+    "accent": "#2F6B3D",
+    "apple": "#B4392C",
+    "branch": "#6E4E30",
+    "line": "#CFD8BE"
+  },
+  "paletteDark": {
+    "ground": "#14231A",
+    "ink": "#EEF4E4",
+    "muted": "#A9BEA4",
+    "accent": "#A9C68A",
+    "apple": "#DF6E5E",
+    "branch": "#C79A6B",
+    "line": "#2D4634"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "width": 162
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Orchard harvest trip",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 152
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 60,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "harvest day",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "uppercase": true,
+              "tracking": 0.13,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "line",
+          "frame": {
+            "width": 1,
+            "height": 96
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "width": 128
+          },
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 128,
+                "height": 68
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.02,
+                        0.82
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.3,
+                        0.62,
+                        0.58,
+                        0.38,
+                        0.97,
+                        0.14
+                      ]
+                    }
+                  ],
+                  "stroke": "branch",
+                  "strokeWidth": 3.5,
+                  "frame": {
+                    "width": 114,
+                    "height": 52
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "apple",
+                  "frame": {
+                    "width": 24,
+                    "height": 24
+                  },
+                  "offset": {
+                    "x": -36,
+                    "y": 10
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "apple",
+                  "frame": {
+                    "width": 20,
+                    "height": 20
+                  },
+                  "offset": {
+                    "x": 2,
+                    "y": -13
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "apple",
+                  "frame": {
+                    "width": 26,
+                    "height": 26
+                  },
+                  "offset": {
+                    "x": 35,
+                    "y": 8
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "accent",
+                  "fontSize": 22,
+                  "offset": {
+                    "x": -18,
+                    "y": -19
+                  },
+                  "rotation": -35
+                },
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "accent",
+                  "fontSize": 18,
+                  "offset": {
+                    "x": 24,
+                    "y": -16
+                  },
+                  "rotation": 45
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Saturday",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "uppercase": true,
+                  "tracking": 0.12,
+                  "align": "center"
+                },
+                {
+                  "type": "text",
+                  "value": "{{ countdown.targetLabel }}",
+                  "font": {
+                    "size": 17,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "align": "center",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

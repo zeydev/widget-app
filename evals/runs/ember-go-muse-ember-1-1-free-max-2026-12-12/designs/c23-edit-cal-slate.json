@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "name": "December 2026 calendar",
+  "data": {
+    "weekdays": [
+      "SUN",
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT"
+    ],
+    "weeks": [
+      [
+        0,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      [
+        27,
+        28,
+        29,
+        30,
+        31,
+        0,
+        0
+      ]
+    ]
+  },
+  "palette": {
+    "ground": "#FBF6F2",
+    "ink": "#2A171C",
+    "muted": "#6B545E",
+    "accent": "#8C2639",
+    "weekend": "#3E5468",
+    "onAccent": "#FFFFFF",
+    "line": "#E7D6D0"
+  },
+  "paletteDark": {
+    "ground": "#1D1216",
+    "ink": "#F6ECE8",
+    "muted": "#C7A3AC",
+    "accent": "#A03A4E",
+    "weekend": "#A3B8CC",
+    "onAccent": "#FFFFFF",
+    "line": "#402A32"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "December 2026",
+              "font": {
+                "size": 26,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 38,
+                "height": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.weekdays",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 46,
+                  "height": 18
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "align": "center",
+                    "lineLimit": 1,
+                    "if": "index != 0 && index != 6"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "weekend",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "align": "center",
+                    "lineLimit": 1,
+                    "if": "index == 0 || index == 6"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.weeks",
+          "child": {
+            "type": "hstack",
+            "spacing": 0,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "foreach",
+                "items": "item",
+                "child": {
+                  "type": "zstack",
+                  "alignment": "center",
+                  "frame": {
+                    "width": 46,
+                    "height": 34
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ item }}",
+                      "font": {
+                        "size": 16,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "if": "item != 0 && index != 0 && index != 6 && !(item == date.day && date.month == 12 && date.year == 2026)"
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item }}",
+                      "font": {
+                        "size": 16,
+                        "weight": "medium"
+                      },
+                      "color": "weekend",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "if": "item != 0 && (index == 0 || index == 6) && !(item == date.day && date.month == 12 && date.year == 2026)"
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "circle",
+                      "fill": "accent",
+                      "frame": {
+                        "width": 32,
+                        "height": 32
+                      },
+                      "if": "item == date.day && date.month == 12 && date.year == 2026"
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item }}",
+                      "font": {
+                        "size": 16,
+                        "weight": "semibold"
+                      },
+                      "color": "onAccent",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "if": "item == date.day && date.month == 12 && date.year == 2026"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Today · Saturday, December 12",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "width": 220,
+                "alignment": "leading"
+              },
+              "if": "date.month == 12 && date.year == 2026"
+            },
+            {
+              "type": "text",
+              "value": "December 2026",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "if": "!(date.month == 12 && date.year == 2026)"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "weekend",
+              "frame": {
+                "width": 8,
+                "height": 8
+              }
+            },
+            {
+              "type": "text",
+              "value": "Weekend",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

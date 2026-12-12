@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "name": "Poster colours mixed today",
+  "data": {
+    "pans": [
+      {
+        "used": true
+      },
+      {
+        "used": true
+      },
+      {
+        "used": true
+      },
+      {
+        "used": false
+      },
+      {
+        "used": false
+      },
+      {
+        "used": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EEF1F5",
+    "ink": "#12161D",
+    "muted": "#525E6B",
+    "accent": "#1D4ED8",
+    "track": "#B4BFCC"
+  },
+  "paletteDark": {
+    "ground": "#0E1319",
+    "ink": "#F3F5F7",
+    "muted": "#A9B4C0",
+    "accent": "#8AA8FF",
+    "track": "#334050"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 12,
+        "leading": 14,
+        "trailing": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Poster colours",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 84,
+            "height": 84
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "count(data.pans, \"used\") / len(data.pans)",
+              "lineWidth": 8,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 84,
+                "height": 84
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.pans, \"used\") }} of {{ len(data.pans) }}",
+              "font": {
+                "size": 18,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.7
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "pans used · halfway",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "mixed today",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.pans",
+                  "child": {
+                    "type": "zstack",
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 7,
+                          "height": 7
+                        },
+                        "if": "item.used"
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "track",
+                        "frame": {
+                          "width": 7,
+                          "height": 7
+                        },
+                        "if": "!item.used"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "name": "Apple crumble recipe card",
+  "palette": {
+    "ground": "#FBF3E4",
+    "ink": "#2E1D12",
+    "muted": "#6E5648",
+    "accent": "#9A4E26",
+    "crumble": "#C98A4B"
+  },
+  "paletteDark": {
+    "ground": "#211611",
+    "ink": "#FFF7EA",
+    "muted": "#C9AE9C",
+    "accent": "#E8A166",
+    "crumble": "#D9A05B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Apple crumble",
+          "font": {
+            "size": 25,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "text",
+          "value": "45 minutes",
+          "font": {
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "text",
+          "value": "Serves four",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 7,
+                "height": 7
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "crumble",
+              "frame": {
+                "width": 5,
+                "height": 5
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 9,
+                "height": 9
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "crumble",
+              "frame": {
+                "width": 5,
+                "height": 5
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 7,
+                "height": 7
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "name": "Pilates session done",
+  "palette": {
+    "ground": "#E9EFE6",
+    "ink": "#18301F",
+    "muted": "#3F5546",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#142018",
+    "ink": "#F2F5EC",
+    "muted": "#A8B5A0",
+    "accent": "#9CCB86"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 48
+        },
+        {
+          "type": "text",
+          "value": "Pilates session done today",
+          "font": {
+            "size": 15,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "25 minutes",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

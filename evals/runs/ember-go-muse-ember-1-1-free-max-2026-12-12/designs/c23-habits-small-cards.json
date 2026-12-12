@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "name": "Thank-you cards written today",
+  "palette": {
+    "ground": "#EEF2EA",
+    "ink": "#1A241C",
+    "muted": "#4E5D52",
+    "accent": "#2E5C3A"
+  },
+  "paletteDark": {
+    "ground": "#141E16",
+    "ink": "#EFF5EC",
+    "muted": "#B0BFA9",
+    "accent": "#A9D68F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Thank-you cards",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "6/6",
+              "font": {
+                "size": 56,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "symbol",
+              "name": "checkmark",
+              "color": "accent",
+              "fontSize": 20
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "All six written today",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

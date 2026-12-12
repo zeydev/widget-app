@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c23-cal-small-market",
+    "prompt": "today's date in large rounded numerals with the weekday under it, market morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c23-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled burgundy circle, weekends in a darker burgundy tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid with day 1 in its counted-back weekday column, month-gated today footer, literal month title; explicit burgundy family."
+  },
+  {
+    "id": "c23-countdown-medium-orchard",
+    "prompt": "countdown to the orchard harvest trip on October 2, 2027, days big on the left with the full event named, the date and a small apple-branch motif on the right, orchard green",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit orchard green palette with apple-branch motif."
+  },
+  {
+    "id": "c23-countdown-small-passport",
+    "prompt": "days until the passport renewal on April 19, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c23-habits-medium-garden",
+    "prompt": "kitchen garden jobs Monday: pick the beans, weed the parsnips, net the currants, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c23-habits-small-cards",
+    "prompt": "thank-you cards written today, all six cards, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with card count at small; done-state text rule retest."
+  },
+  {
+    "id": "c23-budget-small-wedding",
+    "prompt": "wedding fund saved 1250 of 2500 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "1250 of 2500 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c23-budget-all-printshop",
+    "prompt": "print shop costs this month: paper 430, ink 260, plates 180, delivery 95, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c23-recipe-large-curry",
+    "prompt": "vegetable curry tonight: chickpeas, spinach, coconut milk, rice, 25 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c23-recipe-small-crumble",
+    "prompt": "one recipe card: apple crumble, 45 minutes, serves four, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c23-training-medium-cycling",
+    "prompt": "cycling week: Tuesday hill repeats, Thursday steady ride, Sunday long loop, rest days between, each session named in text, no invented speeds",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c23-training-small-pilates",
+    "prompt": "pilates session done today, 25 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the session and minutes at small; done-state text rule retest."
+  },
+  {
+    "id": "c23-travel-large-dunes",
+    "prompt": "two days in the dunes: day one the camel track at dawn, day two the oasis pool at dusk, both days named in text, layered dune scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide dune band retests smooth path drawing."
+  },
+  {
+    "id": "c23-travel-medium-fishingkit",
+    "prompt": "fishing kit: tackle box, spare reels, bait tin, folding stool, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c23-reading-small-orchard",
+    "prompt": "one line every morning: the orchard holds its breath. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c23-reading-medium-finish19",
+    "prompt": "finishing this month: two books left, Dracula by Bram Stoker and Frankenstein by Mary Shelley, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium; no color specified."
+  },
+  {
+    "id": "c23-weather-small-reykjavik",
+    "prompt": "Reykjavik right now, temperature only, aurora cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Reykjavik named; hero-temperature rule retest."
+  },
+  {
+    "id": "c23-weather-large-five",
+    "prompt": "Reykjavik the next five days: today and the four days after, temperature and snow or wind words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows."
+  },
+  {
+    "id": "c23-progress-small-poster",
+    "prompt": "poster colours mixed today, 3 of 6 pans used, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "3 of 6 pans with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c23-progress-all-sentences",
+    "prompt": "this week so far: 14 of 20 French sentences written and 80 of 160 piano minutes practised, ticks for sentences and a ring for piano minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 20-tick row retests the foreach axis rule."
+  },
+  {
+    "id": "c23-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in burgundy",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c23-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c23-edit-countdown-orchard",
+    "prompt": "add the words harvest day under the count and keep the apple-branch motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c23-countdown-medium-orchard",
+    "intent": "Harvest day words added under count, layout, full event name, date, and apple-branch motif kept."
+  }
+]

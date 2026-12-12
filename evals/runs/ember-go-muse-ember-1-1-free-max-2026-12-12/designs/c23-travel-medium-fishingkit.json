@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "name": "Fishing kit",
+  "data": {
+    "items": [
+      "Tackle box",
+      "Spare reels",
+      "Bait tin",
+      "Folding stool"
+    ]
+  },
+  "palette": {
+    "ground": "#DDE8E6",
+    "ink": "#12262E",
+    "muted": "#485F68",
+    "accent": "#1B6B5E",
+    "line": "#B9CBD0"
+  },
+  "paletteDark": {
+    "ground": "#0D2029",
+    "ink": "#EDF4F2",
+    "muted": "#9DB3BA",
+    "accent": "#82C9B8",
+    "line": "#233D47"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 22,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Pack list",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "Fishing kit",
+              "font": {
+                "size": 26,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 132
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.18,
+                    0.05,
+                    0.36,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.54,
+                    0.95,
+                    0.72,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.9,
+                    0.05,
+                    1,
+                    0.5
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "accent",
+              "frame": {
+                "width": 118,
+                "height": 18
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 170
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} items",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

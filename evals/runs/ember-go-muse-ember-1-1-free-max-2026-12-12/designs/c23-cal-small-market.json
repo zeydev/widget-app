@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "name": "Market morning date",
+  "palette": {
+    "ground": "#F5EAD8",
+    "ink": "#221A12",
+    "muted": "#655842",
+    "accent": "#9A3B1D"
+  },
+  "paletteDark": {
+    "ground": "#1D1710",
+    "ink": "#F5EAD8",
+    "muted": "#C4B299",
+    "accent": "#E89B6A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.monthName }} {{ date.year }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 64,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 14,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "fill": "accent",
+          "radius": 2,
+          "frame": {
+            "width": 32,
+            "height": 4
+          }
+        }
+      ]
+    }
+  }
+}

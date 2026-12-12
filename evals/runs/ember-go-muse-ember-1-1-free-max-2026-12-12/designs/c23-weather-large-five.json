@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "name": "Reykjavik five-day forecast",
+  "data": {
+    "today": {
+      "temp": -1,
+      "words": "Light snow"
+    },
+    "upcoming": [
+      {
+        "label": "Sun 13 Dec",
+        "temp": 0,
+        "words": "Snow showers",
+        "kind": "snow"
+      },
+      {
+        "label": "Mon 14 Dec",
+        "temp": -3,
+        "words": "Fresh wind",
+        "kind": "wind"
+      },
+      {
+        "label": "Tue 15 Dec",
+        "temp": -2,
+        "words": "Blowing snow",
+        "kind": "snow"
+      },
+      {
+        "label": "Wed 16 Dec",
+        "temp": 1,
+        "words": "Strong wind",
+        "kind": "wind"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E8F0F6",
+    "ink": "#142433",
+    "muted": "#4E6375",
+    "accent": "#1D5E87",
+    "line": "#C3D5E3"
+  },
+  "paletteDark": {
+    "ground": "#0F1B26",
+    "ink": "#EEF5FA",
+    "muted": "#A9BECD",
+    "accent": "#8AC9EE",
+    "line": "#263E52"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Reykjavik",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "5 days",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Today",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.today.words }}",
+                  "font": {
+                    "size": 20,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "Saturday, 12 December",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.today.temp }}°",
+              "font": {
+                "size": 60,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.upcoming",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 14,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 104,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "symbol",
+                "name": "snowflake",
+                "color": "accent",
+                "fontSize": 16,
+                "if": "item.kind == \"snow\""
+              },
+              {
+                "type": "symbol",
+                "name": "wind",
+                "color": "accent",
+                "fontSize": 16,
+                "if": "item.kind == \"wind\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.words }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 100,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 16,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "align": "trailing",
+                "frame": {
+                  "width": 38,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "Sample forecast · 12-16 December",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

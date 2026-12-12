@@ -131,6 +131,26 @@ test("bars highlight one bar and dim the rest to 35 percent", () => {
   assert.equal((html.match(/opacity:1/g) ?? []).length, 1, html);
 });
 
+test("maxWidth infinity shape in a row flexes instead of overflowing", () => {
+  const design = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [
+      {
+        type: "hstack",
+        spacing: 8,
+        children: [
+          { type: "text", value: "L", font: { size: 12 }, color: "ink" },
+          { type: "shape", shape: "capsule", fill: "accent", frame: { height: 2, maxWidth: "infinity" } },
+          { type: "text", value: "R", font: { size: 12 }, color: "ink" },
+        ],
+      },
+    ],
+  });
+  const html = render(design, "small");
+  assert.ok(html.includes("flex-basis:0%"), html);
+});
+
 test("paletteDark overrides palette in dark mode only", () => {
   const design = minimal(
     {

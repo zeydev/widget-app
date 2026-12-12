@@ -815,7 +815,9 @@ function applyParentProps(box: Box, node: Node, parentAxis: Axis): Box {
     if (f?.["maxWidth"] === "infinity" || flexW(node)) {
       style["flexGrow"] = 1;
       style["flexShrink"] = 1;
-      style["flexBasis"] = "auto";
+      // A maxWidth-infinity frame wrapper carries width:100%; as a flex base that
+      // overflows the row instead of taking the remaining space (SwiftUI behavior).
+      style["flexBasis"] = f?.["maxWidth"] === "infinity" ? "0%" : "auto";
       style["minWidth"] = 0;
     }
     if (hasFixedWidth(node) || type === "symbol") style["flexShrink"] = 0;

@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "name": "Vegetable curry tonight",
+  "data": {
+    "ingredients": [
+      "Chickpeas",
+      "Spinach",
+      "Coconut milk",
+      "Rice"
+    ]
+  },
+  "palette": {
+    "ground": "#FBF1DE",
+    "ink": "#24150C",
+    "muted": "#755D4B",
+    "accent": "#A84E14",
+    "line": "#E7D2B4"
+  },
+  "paletteDark": {
+    "ground": "#1D120B",
+    "ink": "#FFF4E4",
+    "muted": "#D6BC9F",
+    "accent": "#F5A95C",
+    "line": "#3D2A1B"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "TONIGHT",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.15,
+                    0.95
+                  ]
+                },
+                {
+                  "quad": [
+                    0.05,
+                    0.65,
+                    0.15,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.25,
+                    0.15,
+                    0.05
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.95
+                  ]
+                },
+                {
+                  "quad": [
+                    0.4,
+                    0.65,
+                    0.5,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.6,
+                    0.25,
+                    0.5,
+                    0.05
+                  ]
+                },
+                {
+                  "move": [
+                    0.85,
+                    0.95
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.65,
+                    0.85,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.95,
+                    0.25,
+                    0.85,
+                    0.05
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 44,
+                "height": 22
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Vegetable curry tonight",
+          "font": {
+            "size": 30,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading"
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 4
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 9,
+                  "height": 9
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 18,
+                  "weight": "medium"
+                },
+                "color": "ink"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "25 minutes · Serves two",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

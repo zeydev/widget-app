@@ -1,0 +1,39 @@
+[
+  {
+    "id": "c23-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled burgundy circle, weekends in a darker burgundy tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Correct month grid with day 1 in its counted-back weekday column, month-gated today footer, literal month title; explicit burgundy family."
+  },
+  {
+    "id": "c23-weather-large-five-r1",
+    "prompt": "Reykjavik the next five days: today and the four days after, temperature and snow or wind words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows."
+  },
+  {
+    "id": "c23-weather-small-reykjavik-r1",
+    "prompt": "Reykjavik right now, temperature only, aurora cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Reykjavik named; hero-temperature rule retest."
+  },
+  {
+    "id": "c23-edit-cal-slate-r1",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in burgundy",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c23-cal-large-month-r1",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned."
+  }
+]

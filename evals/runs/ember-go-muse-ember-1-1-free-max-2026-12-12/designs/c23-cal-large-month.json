@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "name": "December 2026 calendar",
+  "data": {
+    "weekdays": [
+      "SUN",
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT"
+    ],
+    "weeks": [
+      {
+        "days": [
+          {
+            "day": 0
+          },
+          {
+            "day": 0
+          },
+          {
+            "day": 1
+          },
+          {
+            "day": 2
+          },
+          {
+            "day": 3
+          },
+          {
+            "day": 4
+          },
+          {
+            "day": 5
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "day": 6
+          },
+          {
+            "day": 7
+          },
+          {
+            "day": 8
+          },
+          {
+            "day": 9
+          },
+          {
+            "day": 10
+          },
+          {
+            "day": 11
+          },
+          {
+            "day": 12
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "day": 13
+          },
+          {
+            "day": 14
+          },
+          {
+            "day": 15
+          },
+          {
+            "day": 16
+          },
+          {
+            "day": 17
+          },
+          {
+            "day": 18
+          },
+          {
+            "day": 19
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "day": 20
+          },
+          {
+            "day": 21
+          },
+          {
+            "day": 22
+          },
+          {
+            "day": 23
+          },
+          {
+            "day": 24
+          },
+          {
+            "day": 25
+          },
+          {
+            "day": 26
+          }
+        ]
+      },
+      {
+        "days": [
+          {
+            "day": 27
+          },
+          {
+            "day": 28
+          },
+          {
+            "day": 29
+          },
+          {
+            "day": 30
+          },
+          {
+            "day": 31
+          },
+          {
+            "day": 0
+          },
+          {
+            "day": 0
+          }
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FBF6F2",
+    "ink": "#2A171C",
+    "muted": "#6B545E",
+    "accent": "#8C2639",
+    "weekend": "#671A28",
+    "onAccent": "#FFFFFF",
+    "line": "#E7D6D0"
+  },
+  "paletteDark": {
+    "ground": "#1D1216",
+    "ink": "#F6ECE8",
+    "muted": "#C7A3AC",
+    "accent": "#A03A4E",
+    "weekend": "#E79AA8",
+    "onAccent": "#FFFFFF",
+    "line": "#402A32"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "December 2026",
+              "font": {
+                "size": 26,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 38,
+                "height": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.weekdays",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 46,
+                  "height": 18
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "align": "center",
+                    "lineLimit": 1,
+                    "if": "index != 0 && index != 6"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "weekend",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "align": "center",
+                    "lineLimit": 1,
+                    "if": "index == 0 || index == 6"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.weeks",
+          "child": {
+            "type": "hstack",
+            "spacing": 0,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "foreach",
+                "items": "item.days",
+                "child": {
+                  "type": "zstack",
+                  "alignment": "center",
+                  "frame": {
+                    "width": 46,
+                    "height": 34
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ item.day }}",
+                      "font": {
+                        "size": 16,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "if": "item.day != 0 && index != 0 && index != 6 && !(item.day == date.day && date.month == 12 && date.year == 2026)"
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item.day }}",
+                      "font": {
+                        "size": 16,
+                        "weight": "medium"
+                      },
+                      "color": "weekend",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "if": "item.day != 0 && (index == 0 || index == 6) && !(item.day == date.day && date.month == 12 && date.year == 2026)"
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "circle",
+                      "fill": "accent",
+                      "frame": {
+                        "width": 32,
+                        "height": 32
+                      },
+                      "if": "item.day == date.day && date.month == 12 && date.year == 2026"
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item.day }}",
+                      "font": {
+                        "size": 16,
+                        "weight": "semibold"
+                      },
+                      "color": "onAccent",
+                      "background": "accent",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "if": "item.day == date.day && date.month == 12 && date.year == 2026"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Today · Saturday, December 12",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "width": 220,
+                "alignment": "leading"
+              },
+              "if": "date.month == 12 && date.year == 2026"
+            },
+            {
+              "type": "text",
+              "value": "December 2026",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "if": "!(date.month == 12 && date.year == 2026)"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "weekend",
+              "frame": {
+                "width": 8,
+                "height": 8
+              }
+            },
+            {
+              "type": "text",
+              "value": "Weekend",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

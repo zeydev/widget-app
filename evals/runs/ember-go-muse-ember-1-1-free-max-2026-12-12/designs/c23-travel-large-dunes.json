@@ -1,0 +1,371 @@
+{
+  "version": 1,
+  "name": "Two days in the dunes",
+  "palette": {
+    "ground": "#F6E7CF",
+    "ink": "#2A1A0E",
+    "muted": "#6F5138",
+    "accent": "#9A4418",
+    "duneFar": "#E3B26E",
+    "duneMid": "#CE8F47",
+    "duneNear": "#A96A30"
+  },
+  "paletteDark": {
+    "ground": "#1C130C",
+    "ink": "#F6E7CF",
+    "muted": "#C8A87F",
+    "accent": "#E69A5B",
+    "duneFar": "#8A5F30",
+    "duneMid": "#5F3F20",
+    "duneNear": "#3B2815"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 20,
+        "leading": 20,
+        "bottom": 20,
+        "trailing": 20
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "TWO DAYS IN THE DUNES",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.04,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "duneMid"
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 7,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 18
+                },
+                {
+                  "type": "text",
+                  "value": "DAY ONE",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Camel track at dawn",
+              "font": {
+                "size": 24,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "First light over the sand",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "duneMid",
+              "frame": {
+                "height": 2,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "moon.fill",
+              "color": "muted",
+              "fontSize": 14
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 7,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "drop.fill",
+                  "color": "accent",
+                  "fontSize": 18
+                },
+                {
+                  "type": "text",
+                  "value": "DAY TWO",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Oasis pool at dusk",
+              "font": {
+                "size": 24,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Still water in the last light",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 66,
+            "alignment": "bottom"
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.18,
+                    0.52,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.66,
+                    1,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "duneFar",
+              "frame": {
+                "height": 66,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.12,
+                    0.58,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.78,
+                    1,
+                    0.45
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "duneMid",
+              "frame": {
+                "height": 48,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.35,
+                    0.25,
+                    0.68,
+                    0.6
+                  ]
+                },
+                {
+                  "quad": [
+                    0.9,
+                    0.85,
+                    1,
+                    0.55
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "duneNear",
+              "frame": {
+                "height": 30,
+                "maxWidth": "infinity"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

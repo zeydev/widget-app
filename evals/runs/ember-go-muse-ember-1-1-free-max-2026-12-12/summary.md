@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 909.
+Run date: 2026-12-12. Prompts: 931.
 
 ## Pass rates
 
-- Valid on the first try: 724/909 (79.6%)
-- Valid after one repair: 104/909 (11.4%)
-- Valid final: 865/909 (95.2%)
+- Valid on the first try: 744/931 (79.9%)
+- Valid after one repair: 106/931 (11.4%)
+- Valid final: 887/931 (95.3%)
 
 ## Automatic rubric
 
-- Renders: 868/909 (95.5%)
-- Fits: 842/909 (92.6%)
+- Renders: 890/931 (95.6%)
+- Fits: 862/931 (92.6%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 909.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 433 | 441 | 98.2% |
-| medium | 318 | 325 | 97.8% |
-| large | 292 | 327 | 89.3% |
+| small | 444 | 452 | 98.2% |
+| medium | 326 | 333 | 97.9% |
+| large | 299 | 334 | 89.5% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 909.
 
 | Code | Count |
 |---|---|
-| contrast-low | 23 |
+| contrast-low | 25 |
 | text-overflow | 15 |
 | path-jagged | 7 |
 | foreach-axis | 4 |
@@ -1010,6 +1010,28 @@ Run date: 2026-12-12. Prompts: 909.
 | c50-countdown-small-chimneysweep-r2 | pass | 1 | contrast-low |
 | c50-recipe-small-lemonade-r2 | pass | 1 | - |
 | c50-progress-all-gardensteps-r2 | pass | 1 | - |
+| c51-cal-small-stonejetty | pass | 2 | - |
+| c51-cal-large-month | pass | 1 | contrast-low |
+| c51-countdown-medium-cheesefest | pass | 1 | - |
+| c51-countdown-small-dentist | pass | 1 | - |
+| c51-habits-medium-ferryjobs | pass | 1 | - |
+| c51-habits-small-ladders | pass | 1 | - |
+| c51-budget-small-harp | pass | 1 | - |
+| c51-budget-all-joineryworkshop | pass | 1 | - |
+| c51-recipe-large-leeksoup | pass | 1 | - |
+| c51-recipe-small-custardtart | pass | 1 | - |
+| c51-training-medium-fencing | pass | 1 | - |
+| c51-training-small-balanceboard | pass | 1 | - |
+| c51-travel-large-limestonevalley | pass | 2 | - |
+| c51-travel-medium-stargazingkit | pass | 1 | - |
+| c51-reading-small-valley | pass | 1 | - |
+| c51-reading-medium-finish47 | pass | 1 | - |
+| c51-weather-small-tampere | pass | 1 | - |
+| c51-weather-large-five | pass | 1 | - |
+| c51-progress-small-quincepaste | pass | 1 | - |
+| c51-progress-all-shelfbrackets | pass | 1 | - |
+| c51-edit-cal-slate | pass | 1 | contrast-low |
+| c51-edit-countdown-cheesefest | pass | 1 | - |
 
 ## First look
 

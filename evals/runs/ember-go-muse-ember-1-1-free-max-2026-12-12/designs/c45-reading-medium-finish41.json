@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "name": "Finishing this month",
+  "data": {
+    "books": [
+      {
+        "title": "The Remains of the Day",
+        "author": "Kazuo Ishiguro"
+      },
+      {
+        "title": "Never Let Me Go",
+        "author": "Kazuo Ishiguro"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#ECEAF2",
+    "ink": "#1B1926",
+    "muted": "#555A68",
+    "accent": "#5A4A8A"
+  },
+  "paletteDark": {
+    "ground": "#16131F",
+    "ink": "#F3F1F8",
+    "muted": "#B4B1C3",
+    "accent": "#BCAEEC"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "FINISHING THIS MONTH",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 15,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "book.fill",
+              "color": "accent",
+              "fontSize": 15
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.books",
+              "child": {
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "top",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ pad(index + 1, 2) }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "monospacedDigits": true,
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 20,
+                      "height": 15,
+                      "alignment": "topLeading"
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 1,
+                    "alignment": "leading",
+                    "frame": {
+                      "maxWidth": "infinity",
+                      "alignment": "leading"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 18,
+                          "weight": "medium",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.author }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1,
+                        "frame": {
+                          "height": 16,
+                          "alignment": "leading"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ len(data.books) }} {{ plural(len(data.books), \"book\", \"books\") }} left",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "height": 15,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "align": "trailing",
+              "frame": {
+                "height": 15,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

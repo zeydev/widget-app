@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c45-edit-cal-slate-r2",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in indigo",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c45-cal-large-month",
+    "intent": "Second focused rerun after provider failures with no design returned (batch incomplete JSON, r1 server_error); base calendar is valid."
+  }
+]

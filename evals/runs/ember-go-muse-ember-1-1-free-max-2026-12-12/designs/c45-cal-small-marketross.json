@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "Today's date",
+  "palette": {
+    "ground": "#F5F2EB",
+    "ink": "#16181D",
+    "muted": "#5A5F68",
+    "accent": "#1E40AF"
+  },
+  "paletteDark": {
+    "ground": "#0F1216",
+    "ink": "#F3EFE6",
+    "muted": "#A3A9B5",
+    "accent": "#8FA2FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.monthName }} {{ date.year }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 68,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 16,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

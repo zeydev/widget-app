@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "name": "Beekeeping kit",
+  "data": {
+    "left": [
+      "Smoker",
+      "Hive tool"
+    ],
+    "right": [
+      "Spare frames",
+      "Veil"
+    ]
+  },
+  "palette": {
+    "ground": "#FAF1DC",
+    "ink": "#221A0B",
+    "muted": "#6F6046",
+    "accent": "#96690A",
+    "line": "#E7D6AC"
+  },
+  "paletteDark": {
+    "ground": "#181207",
+    "ink": "#FFF7E6",
+    "muted": "#CBB98F",
+    "accent": "#E8B84B",
+    "line": "#3D3119"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.5,
+                    0
+                  ]
+                },
+                {
+                  "line": [
+                    0.93,
+                    0.25
+                  ]
+                },
+                {
+                  "line": [
+                    0.93,
+                    0.75
+                  ]
+                },
+                {
+                  "line": [
+                    0.5,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.07,
+                    0.75
+                  ]
+                },
+                {
+                  "line": [
+                    0.07,
+                    0.25
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "accent",
+              "frame": {
+                "width": 20,
+                "height": 20
+              }
+            },
+            {
+              "type": "text",
+              "value": "Beekeeping kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "4 items",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 24,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 12,
+              "alignment": "leading",
+              "frame": {
+                "width": 148
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.left",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 9,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 8,
+                          "height": 8
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item }}",
+                        "font": {
+                          "size": 17,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 12,
+              "alignment": "leading",
+              "frame": {
+                "width": 148
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.right",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 9,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 8,
+                          "height": 8
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item }}",
+                        "font": {
+                          "size": 17,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 1,
+          "fill": "accent",
+          "frame": {
+            "width": 44,
+            "height": 3
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        }
+      ]
+    }
+  }
+}

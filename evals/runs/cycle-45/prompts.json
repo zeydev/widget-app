@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c45-cal-small-marketross",
+    "prompt": "today's date in large serif numerals with the weekday under it, market cross morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c45-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled indigo circle, weekends in a darker indigo tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit indigo family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c45-countdown-medium-lanternwalk",
+    "prompt": "countdown to the orchard lantern walk on October 30, 2027, days big on the left with the full event named, the date and a small moon-line motif on the right, ember orange",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit ember palette for a lantern subject; moon motif from the moon.fill symbol, clear of all text."
+  },
+  {
+    "id": "c45-countdown-small-drain",
+    "prompt": "days until the drain clearing on January 8, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c45-habits-medium-dockyard",
+    "prompt": "dockyard jobs Wednesday: coil the ropes, oil the hinges, sweep the quay, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c45-habits-small-chutney",
+    "prompt": "chutney jars sealed today, all eight jars, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c45-budget-small-clarinet",
+    "prompt": "clarinet fund saved 470 of 940 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "470 of 940 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c45-budget-all-nursery",
+    "prompt": "nursery costs this month: seedlings 150, compost 85, pots 140, labels 35, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 410 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c45-recipe-large-chickencurry",
+    "prompt": "chicken curry tonight: chicken thigh, coconut milk, curry paste, rice, 35 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c45-recipe-small-porridge",
+    "prompt": "one recipe card: porridge, 12 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c45-training-medium-karate",
+    "prompt": "karate week: Tuesday kata practice, Thursday kumite drills, Saturday belt test, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c45-training-small-squats",
+    "prompt": "squat set done today, 20 squats, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the squat count at small; done-state text rule retest."
+  },
+  {
+    "id": "c45-travel-large-moor",
+    "prompt": "two days on a moorland farm: day one the peat cuttings at dawn, day two the shepherd's hut at dusk, both days named in text, layered moor scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide moor band retests smooth paths and crest clearance; object motifs from symbols not stacked primitives."
+  },
+  {
+    "id": "c45-travel-medium-beekit",
+    "prompt": "beekeeping kit: smoker, hive tool, spare frames, veil, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c45-reading-small-moor",
+    "prompt": "one line every evening: the moor keeps its low cloud. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c45-reading-medium-finish41",
+    "prompt": "finishing this month: two books left, The Remains of the Day by Kazuo Ishiguro and Never Let Me Go by Kazuo Ishiguro, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c45-weather-small-turku",
+    "prompt": "Turku right now, temperature only, shower cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Turku named; hero-temperature rule retest."
+  },
+  {
+    "id": "c45-weather-large-five",
+    "prompt": "Turku the next five days: today and the four days after, temperature and shower or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c45-progress-small-chestnuts",
+    "prompt": "chestnuts roasted today, 7 of 14 chestnuts done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "7 of 14 chestnuts with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c45-progress-all-stonesteps",
+    "prompt": "this week so far: 13 of 26 stone steps cleaned and 85 of 170 polishing minutes logged, ticks for steps and a ring for polishing minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 26-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c45-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in indigo",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c45-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c45-edit-countdown-lanternwalk",
+    "prompt": "add the words lantern walk under the count and keep the moon-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c45-countdown-medium-lanternwalk",
+    "intent": "Lantern walk words added under count, layout, full event name, date, and moon motif kept, text clear of decoration."
+  }
+]

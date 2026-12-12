@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "name": "Porridge recipe card",
+  "palette": {
+    "ground": "#F6EEE3",
+    "ink": "#2A1D12",
+    "muted": "#63503E",
+    "accent": "#A64B24"
+  },
+  "paletteDark": {
+    "ground": "#17110D",
+    "ink": "#F7EEDF",
+    "muted": "#C9B8A3",
+    "accent": "#D97C45"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.35,
+                1
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.75,
+                0.35,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.45,
+                0.35,
+                0.35,
+                0
+              ]
+            },
+            {
+              "move": [
+                0.65,
+                1
+              ]
+            },
+            {
+              "quad": [
+                0.55,
+                0.75,
+                0.65,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.35,
+                0.65,
+                0
+              ]
+            }
+          ],
+          "stroke": "muted",
+          "strokeWidth": 2.5,
+          "frame": {
+            "width": 40,
+            "height": 12
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 48,
+            "height": 14
+          }
+        },
+        {
+          "type": "text",
+          "value": "Porridge",
+          "font": {
+            "size": 27,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8,
+          "frame": {
+            "height": 36,
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "12 minutes",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "frame": {
+            "height": 18,
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "Serves one",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "frame": {
+            "height": 18,
+            "alignment": "center"
+          }
+        }
+      ]
+    }
+  }
+}

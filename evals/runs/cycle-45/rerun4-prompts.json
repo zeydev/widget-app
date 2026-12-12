@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c45-recipe-small-porridge-r1",
+    "prompt": "one recipe card: porridge, 12 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: servings line missing in both modes and bowl shape cut at the bottom edge. Prompt small-recipe completeness rule strengthened before this rerun."
+  }
+]

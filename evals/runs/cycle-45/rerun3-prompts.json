@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c45-edit-cal-slate-r3",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in indigo",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c45-cal-large-month",
+    "intent": "Third and final focused rerun after repeated incomplete-JSON failures; stop resampling if this fails, per cycle 35 precedent."
+  }
+]

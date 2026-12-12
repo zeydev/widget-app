@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "name": "Two days on a coastal path",
+  "palette": {
+    "ground": "#EAF0F1",
+    "ink": "#17303E",
+    "muted": "#4F6570",
+    "accent": "#B4532A",
+    "sea": "#527F8E",
+    "land": "#1D3644"
+  },
+  "paletteDark": {
+    "ground": "#0E1E28",
+    "ink": "#F1F4EF",
+    "muted": "#AEC2C8",
+    "accent": "#E07A4A",
+    "sea": "#5E8CA0",
+    "land": "#060F16"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Coastal path",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Dawn · Dusk",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Two days on a coastal path",
+          "font": {
+            "size": 28,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 2,
+          "fill": "accent",
+          "frame": {
+            "width": 44,
+            "height": 3
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 7,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "Day one",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Lighthouse steps at dawn",
+              "font": {
+                "size": 20,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "muted"
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 7,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "moon.fill",
+                  "color": "muted",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "Day two",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Harbour wall at dusk",
+              "font": {
+                "size": 20,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 84
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.18,
+                    0.52,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.76,
+                    0.72,
+                    1,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sea",
+              "frame": {
+                "height": 72,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.28,
+                    0.62,
+                    0.6
+                  ]
+                },
+                {
+                  "quad": [
+                    0.85,
+                    0.82,
+                    1,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "accent",
+              "frame": {
+                "height": 54,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.34,
+                    0.22,
+                    0.68,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.87,
+                    0.68,
+                    1,
+                    0.48
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "land",
+              "frame": {
+                "height": 36,
+                "maxWidth": "infinity"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "name": "Harbour lights",
+  "data": {
+    "lights": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "palette": {
+    "ground": "#1D2B45",
+    "ink": "#F8F3E9",
+    "muted": "#AFC0D8",
+    "accent": "#EFB96F"
+  },
+  "paletteDark": {
+    "ground": "#0C1424",
+    "ink": "#F5EFE3",
+    "muted": "#93A6BE",
+    "accent": "#F2C07A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every evening",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the harbour lights come on early.",
+          "font": {
+            "size": 19,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 4,
+          "align": "center"
+        },
+        {
+          "type": "hstack",
+          "spacing": 7,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.lights",
+              "child": {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 5,
+                  "height": 5
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

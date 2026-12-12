@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "Stockholm temperature",
+  "data": {
+    "place": "Stockholm",
+    "temp": -3
+  },
+  "palette": {
+    "ground": "#E9F1F8",
+    "ink": "#0F1B29",
+    "muted": "#475C73",
+    "accent": "#2E62A3"
+  },
+  "paletteDark": {
+    "ground": "#0D1826",
+    "ink": "#F3F7FB",
+    "muted": "#A9BED4",
+    "accent": "#8AB6E8"
+  },
+  "layouts": {
+    "small": {
+      "type": "zstack",
+      "alignment": "center",
+      "background": "ground",
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "center",
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "align": "center"
+            },
+            {
+              "type": "text",
+              "value": "{{ data.temp }}°",
+              "font": {
+                "size": 64,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "symbol",
+          "name": "wind",
+          "color": "accent",
+          "fontSize": 18,
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "topTrailing"
+          }
+        }
+      ]
+    }
+  }
+}

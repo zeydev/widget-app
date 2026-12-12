@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "name": "Photos sorted today",
+  "palette": {
+    "ground": "#EDF1F6",
+    "ink": "#141B26",
+    "muted": "#4A5A6E",
+    "accent": "#15803D"
+  },
+  "paletteDark": {
+    "ground": "#0E141E",
+    "ink": "#EFF3F8",
+    "muted": "#A8B3C2",
+    "accent": "#66D69A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "trailing"
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 20
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Photos",
+          "font": {
+            "size": 28,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "sorted",
+          "font": {
+            "size": 28,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Today · whole album",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

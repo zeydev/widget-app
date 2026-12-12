@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "name": "Visa renewal countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-09-08T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#EAF0F8",
+    "ink": "#10182B",
+    "muted": "#4E5C73",
+    "accent": "#1D44A8"
+  },
+  "paletteDark": {
+    "ground": "#0C1322",
+    "ink": "#F5F8FF",
+    "muted": "#AAB7CC",
+    "accent": "#93B0FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Visa renewal",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 60,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "September 8, 2027",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

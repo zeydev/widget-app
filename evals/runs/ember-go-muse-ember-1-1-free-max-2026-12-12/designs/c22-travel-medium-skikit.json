@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "name": "Ski kit",
+  "data": {
+    "items": [
+      "Waxed skis",
+      "Spare bindings",
+      "Liner socks",
+      "Hand warmers"
+    ]
+  },
+  "palette": {
+    "ground": "#EAF2F9",
+    "ink": "#132A3F",
+    "muted": "#486276",
+    "accent": "#0B5A92",
+    "slope": "#A9CBE8"
+  },
+  "paletteDark": {
+    "ground": "#0D1E30",
+    "ink": "#F1F7FD",
+    "muted": "#AAC4DA",
+    "accent": "#8FC6F2",
+    "slope": "#2C4E6E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 102
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Ski kit",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 4
+                },
+                {
+                  "type": "symbol",
+                  "name": "snowflake",
+                  "color": "accent",
+                  "fontSize": 13
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "4",
+              "font": {
+                "size": 52,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "items to take",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.35,
+                    0.15,
+                    0.65,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.85,
+                    0.65,
+                    1,
+                    0.4
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "slope",
+              "frame": {
+                "width": 102,
+                "height": 20
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "vstack",
+          "spacing": 9,
+          "alignment": "leading",
+          "frame": {
+            "width": 172
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 9,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

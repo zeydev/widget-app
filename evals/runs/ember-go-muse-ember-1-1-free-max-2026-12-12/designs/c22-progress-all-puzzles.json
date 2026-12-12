@@ -1,0 +1,724 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "puzzlesSolved": 9,
+    "puzzlesTotal": 16,
+    "stretchDone": 45,
+    "stretchGoal": 90,
+    "puzzleTicksOn": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "puzzleTicksOff": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFF3",
+    "ink": "#14212B",
+    "muted": "#43596A",
+    "accent": "#185A3C",
+    "track": "#A9BECB"
+  },
+  "paletteDark": {
+    "ground": "#0F1B24",
+    "ink": "#EDF5F8",
+    "muted": "#A9BECB",
+    "accent": "#74D9AB",
+    "track": "#3A556B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.07,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Chess puzzles solved",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{data.puzzlesSolved}} of {{data.puzzlesTotal}}",
+              "font": {
+                "size": 24,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.7
+            },
+            {
+              "type": "hstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.puzzleTicksOn",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 6,
+                      "height": 10
+                    }
+                  }
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.puzzleTicksOff",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "track",
+                    "frame": {
+                      "width": 6,
+                      "height": 10
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Stretching minutes",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.stretchDone / data.stretchGoal",
+                  "lineWidth": 5,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 38,
+                    "height": 38
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{format(data.stretchDone / data.stretchGoal * 100, \"0\")}}%",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{data.stretchDone}} of {{data.stretchGoal}}",
+                  "font": {
+                    "size": 20,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.7
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.1,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{dateFormat(date.now, \"EEE, MMM d\")}}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 148
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Chess puzzles",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{data.puzzlesSolved}}",
+                      "font": {
+                        "size": 42,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "minimumScaleFactor": 0.6
+                    },
+                    {
+                      "type": "text",
+                      "value": "of {{data.puzzlesTotal}} solved",
+                      "font": {
+                        "size": 10,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1,
+                      "padding": {
+                        "bottom": 6
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 2,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.puzzleTicksOn",
+                      "child": {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 12
+                        }
+                      }
+                    },
+                    {
+                      "type": "foreach",
+                      "items": "data.puzzleTicksOff",
+                      "child": {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "track",
+                        "frame": {
+                          "width": 6,
+                          "height": 12
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "{{data.puzzlesSolved}} solved · {{data.puzzlesTotal - data.puzzlesSolved}} to go",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "track"
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 148
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Stretching minutes",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "ring",
+                  "progress": "data.stretchDone / data.stretchGoal",
+                  "lineWidth": 6,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 64,
+                    "height": 64
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{data.stretchDone}}/{{data.stretchGoal}}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{data.stretchDone}} logged · {{data.stretchGoal - data.stretchDone}} to go",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 14,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{dateFormat(date.now, \"EEE, MMM d\")}}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 7,
+              "alignment": "leading",
+              "frame": {
+                "width": 146
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Chess puzzles",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "uppercase": true,
+                  "tracking": 0.04,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{data.puzzlesSolved}}",
+                      "font": {
+                        "size": 76,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "minimumScaleFactor": 0.6
+                    },
+                    {
+                      "type": "text",
+                      "value": "of {{data.puzzlesTotal}}",
+                      "font": {
+                        "size": 18,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1,
+                      "padding": {
+                        "bottom": 10
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 3,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.puzzleTicksOn",
+                      "child": {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 16
+                        }
+                      }
+                    },
+                    {
+                      "type": "foreach",
+                      "items": "data.puzzleTicksOff",
+                      "child": {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "track",
+                        "frame": {
+                          "width": 6,
+                          "height": 16
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "{{data.puzzlesSolved}} solved · {{data.puzzlesTotal - data.puzzlesSolved}} to go",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "track"
+            },
+            {
+              "type": "vstack",
+              "spacing": 8,
+              "alignment": "center",
+              "frame": {
+                "width": 146
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Stretching minutes",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "uppercase": true,
+                  "tracking": 0.03,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "ring",
+                  "progress": "data.stretchDone / data.stretchGoal",
+                  "lineWidth": 10,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 146,
+                    "height": 146
+                  },
+                  "overlay": {
+                    "type": "vstack",
+                    "spacing": 1,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{data.stretchDone}}",
+                        "font": {
+                          "size": 34,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "align": "center",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "of {{data.stretchGoal}}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "monospacedDigits": true,
+                        "align": "center",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{data.stretchGoal - data.stretchDone}} minutes to go",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 146
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{format(data.puzzlesSolved / data.puzzlesTotal * 100, \"0\")}}%",
+                  "font": {
+                    "size": 22,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "puzzles solved",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "track"
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 146
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{format(data.stretchDone / data.stretchGoal * 100, \"0\")}}%",
+                  "font": {
+                    "size": 22,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "minutes logged",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Still to go: {{data.puzzlesTotal - data.puzzlesSolved}} puzzles · {{data.stretchGoal - data.stretchDone}} stretching minutes",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

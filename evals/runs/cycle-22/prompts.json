@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c22-cal-small-frost",
+    "prompt": "today's date in large serif numerals with the weekday under it, frost morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c22-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled navy circle, weekends in a darker navy tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid with day 1 in its counted-back weekday column, aligned header, bounded today circle, literal month title; explicit navy family."
+  },
+  {
+    "id": "c22-countdown-medium-regatta",
+    "prompt": "countdown to the spring regatta on May 16, 2027, days big on the left with the full event named, the date and a small sail-line motif on the right, deep navy",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit deep navy palette with sail-line motif."
+  },
+  {
+    "id": "c22-countdown-small-visa",
+    "prompt": "days until the visa renewal on September 8, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c22-habits-medium-studio",
+    "prompt": "studio jobs Friday: stretch the canvas, wash the brushes, open the windows, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c22-habits-small-photos",
+    "prompt": "photos sorted today, the whole album, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with album scope at small; done-state text rule retest."
+  },
+  {
+    "id": "c22-budget-small-bike",
+    "prompt": "bike fund saved 720 of 1440 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "720 of 1440 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c22-budget-all-bookshop",
+    "prompt": "bookshop costs this month: stock 860, rent 1200, cards 145, wrapping 75, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c22-recipe-large-soup",
+    "prompt": "lentil soup tonight: red lentils, carrots, onions, cumin, 30 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c22-recipe-small-tea",
+    "prompt": "one recipe card: iced tea, 5 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c22-training-medium-swimming",
+    "prompt": "swimming week: Tuesday drill set, Friday open-water swim, Sunday recovery laps, rest days between, each session named in text, no invented times",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c22-training-small-meditation",
+    "prompt": "meditation done today, 10 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the meditation and minutes at small; done-state text rule retest."
+  },
+  {
+    "id": "c22-travel-large-coast",
+    "prompt": "two days on a coastal path: day one the lighthouse steps at dawn, day two the harbour wall at dusk, both days named in text, layered coastal scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide coastal band retests smooth path drawing."
+  },
+  {
+    "id": "c22-travel-medium-skikit",
+    "prompt": "ski kit: waxed skis, spare bindings, liner socks, hand warmers, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c22-reading-small-harbour",
+    "prompt": "one line every evening: the harbour lights come on early. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c22-reading-medium-finish18",
+    "prompt": "finishing this month: two books left, Wuthering Heights by Emily Bronte and Jane Eyre by Charlotte Bronte, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium; no color specified."
+  },
+  {
+    "id": "c22-weather-small-stockholm",
+    "prompt": "Stockholm right now, temperature only, wind cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Stockholm named; hero-temperature rule retest."
+  },
+  {
+    "id": "c22-weather-large-five",
+    "prompt": "Stockholm the next five days: today and the four days after, temperature and sun or snow words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows."
+  },
+  {
+    "id": "c22-progress-small-bracelet",
+    "prompt": "bracelet beads threaded today, 30 of 40 beads used, words and a ring three-quarters full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "30 of 40 beads with ring three-quarters full at small; no color specified."
+  },
+  {
+    "id": "c22-progress-all-puzzles",
+    "prompt": "this week so far: 9 of 16 chess puzzles solved and 45 of 90 stretching minutes logged, ticks for puzzles and a ring for stretching minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 16-tick row retests the foreach axis rule."
+  },
+  {
+    "id": "c22-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in navy",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c22-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c22-edit-countdown-regatta",
+    "prompt": "add the words regatta day under the count and keep the sail-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c22-countdown-medium-regatta",
+    "intent": "Regatta day words added under count, layout, full event name, date, and sail-line motif kept."
+  }
+]

@@ -42,15 +42,58 @@ final class SillUITests: XCTestCase {
         sillAttachScreenshot("chat-empty")
 
         // The composer is typing-only (no mic button). The tinted plus
-        // button opens the Camera, Photos, and Files pop-up.
+        // button opens the Camera, Photos, and Files pop-up. Assert the
+        // documented row identifiers, not just the labels.
         sillTap(app, SillID.composerPlus)
-        // Match rows by label: a hierarchy dump showed the container's
-        // identifier cascading onto every row button, overriding their
-        // own identifiers. Labels are stable and unique on this screen.
-        sillWaitForButton(app, "Camera")
-        sillWaitForButton(app, "Photos")
-        sillWaitForButton(app, "Files")
+        sillWaitFor(app, SillID.attachCamera)
+        sillWaitFor(app, SillID.attachPhotos)
+        sillWaitFor(app, SillID.attachFiles)
         sillAttachScreenshot("chat-attach-menu")
+    }
+
+    /// Choosing a row dismisses the attach pop-up. On a simulator without
+    /// a camera, tapping Camera presents the unavailable alert instead of
+    /// a camera picker.
+    func testTappingCameraWithoutCameraShowsUnavailableAlert() {
+        let app = sillLaunchApp()
+
+        sillDriveToPrompt(app)
+        sillTap(app, SillID.composerPlus)
+        sillWaitFor(app, SillID.attachCamera)
+        sillWaitFor(app, SillID.attachPhotos)
+        sillWaitFor(app, SillID.attachFiles)
+
+        sillTap(app, SillID.attachCamera)
+        sillWaitGone(app, SillID.attachCamera)
+        sillWaitGone(app, SillID.attachPhotos)
+        sillWaitGone(app, SillID.attachFiles)
+
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(
+            alert.waitForExistence(timeout: 15),
+            "Camera-unavailable alert should appear on a camera-less simulator"
+        )
+        // The title surfaces as the alert label or its title static text,
+        // depending on OS version.
+        XCTAssertTrue(
+            alert.label.contains("Camera is not available")
+                || alert.staticTexts["Camera is not available"].exists,
+            "Alert should say the camera is not available"
+        )
+        sillAttachScreenshot("camera-unavailable-alert")
+
+        let okButton = alert.buttons["OK"]
+        XCTAssertTrue(okButton.exists, "Camera-unavailable alert should offer OK")
+        okButton.tap()
+        let dismissed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: alert
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [dismissed], timeout: 10),
+            .completed,
+            "Camera-unavailable alert should dismiss after OK"
+        )
     }
 
     /// Sending a prompt generates a preview that can be opened.

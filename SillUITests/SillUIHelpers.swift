@@ -9,7 +9,8 @@ import XCTest
 /// `continue-size`, `send-prompt`, `open-preview`, `save-widget`,
 /// `add-to-home-screen`, `finish-guide`, `edit-widget`, `widget-menu`,
 /// `delete-widget`, `confirm-delete-widget`, `retry-generation`,
-/// `dismiss-saved`.
+/// `dismiss-saved`, `composer-plus`, `attach-camera`, `attach-photos`,
+/// `attach-files`, `remove-attachment`.
 ///
 /// Field: `widget-prompt`. Row: `saved-widget`.
 ///
@@ -31,6 +32,9 @@ enum SillID {
     static let widgetPrompt = "widget-prompt"
     static let sendPrompt = "send-prompt"
     static let composerPlus = "composer-plus"
+    static let attachCamera = "attach-camera"
+    static let attachPhotos = "attach-photos"
+    static let attachFiles = "attach-files"
     static let removeAttachment = "remove-attachment"
     static let openPreview = "open-preview"
     static let saveWidget = "save-widget"
@@ -132,26 +136,6 @@ extension XCTestCase {
             line: line
         )
         return element
-    }
-
-    /// Waits for a button by its accessibility label. Used where row
-    /// identifiers cascade from an ancestor in the accessibility tree.
-    @discardableResult
-    func sillWaitForButton(
-        _ app: XCUIApplication,
-        _ label: String,
-        timeout: TimeInterval = 15,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) -> XCUIElement {
-        let button = app.buttons[label]
-        XCTAssertTrue(
-            button.waitForExistence(timeout: timeout),
-            "Timed out waiting for button labelled \(label)",
-            file: file,
-            line: line
-        )
-        return button
     }
 
     func sillWaitGone(

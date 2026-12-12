@@ -40,6 +40,8 @@ struct SillChatScreen: View {
     @State private var attachmentName: String?
     @State private var showPhotoPicker = false
     @State private var photoItem: PhotosPickerItem?
+    @State private var photoLoadTask: Task<Void, Never>?
+    @State private var photoLoadGeneration = 0
     @State private var showCameraPicker = false
     @State private var cameraUnavailable = false
     @State private var showFileImporter = false
@@ -139,8 +141,21 @@ struct SillChatScreen: View {
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self), !data.isEmpty {
+            photoLoadGeneration += 1
+            let generation = photoLoadGeneration
+            photoLoadTask?.cancel()
+            photoLoadTask = Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                // A newer pick or removing the chip superseded this load.
+                // That path already cleared or replaced the selection, so
+                // a stale load must not set the chip back or clear the
+                // newer pick.
+                guard generation == photoLoadGeneration, !Task.isCancelled else { return }
+                // Clear the selection when the load completes so picking
+                // the same asset again fires this handler again.
+                photoItem = nil
+                photoLoadTask = nil
+                if let data, !data.isEmpty {
                     attachmentName = "Photo"
                 }
             }
@@ -634,6 +649,18 @@ struct SillChatScreen: View {
         )
     }
 
+    /// Removes the chip and cancels any photo load still in flight, so it
+    /// cannot bring the chip back when it finishes. Bumping the generation
+    /// also makes the load's completion check fail even if the underlying
+    /// transfer ignores cancellation.
+    private func removeAttachment() {
+        photoLoadGeneration += 1
+        photoLoadTask?.cancel()
+        photoLoadTask = nil
+        photoItem = nil
+        attachmentName = nil
+    }
+
     private func attachmentChip(_ name: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "paperclip")
@@ -644,7 +671,7 @@ struct SillChatScreen: View {
                 .foregroundStyle(theme.text)
                 .lineLimit(1)
             Button {
-                attachmentName = nil
+                removeAttachment()
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .semibold))
@@ -845,7 +872,9 @@ struct SillChatScreen: View {
                 if trimmedPrompt.isEmpty, let attachmentName {
                     session.prompt = "Make a widget from \(attachmentName)"
                 }
-                attachmentName = nil
+                // Sending consumes the chip; cancel any load still in
+                // flight so it cannot bring the chip back afterwards.
+                removeAttachment()
                 session.send()
             } label: {
                 Image(systemName: "arrow.up")

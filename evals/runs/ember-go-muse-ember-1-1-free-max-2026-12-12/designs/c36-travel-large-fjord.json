@@ -1,0 +1,349 @@
+{
+  "version": 1,
+  "name": "Two days in the fjord",
+  "data": {
+    "days": [
+      {
+        "label": "Day one · at dawn",
+        "title": "Waterfall trail",
+        "note": "Along the trail in first light"
+      },
+      {
+        "label": "Day two · at dusk",
+        "title": "Ferry crossing",
+        "note": "Across the water in last light"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EAF2EE",
+    "ink": "#162528",
+    "muted": "#4E6461",
+    "accent": "#7F4E0C",
+    "line": "#C6D6CF",
+    "far": "#A9C6BE",
+    "mid": "#5F8A80",
+    "water": "#214F48",
+    "boat": "#F4F8F5"
+  },
+  "paletteDark": {
+    "ground": "#0F1F23",
+    "ink": "#EDF4F0",
+    "muted": "#A9BDB8",
+    "accent": "#E9AB4E",
+    "line": "#2B4247",
+    "far": "#5D8880",
+    "mid": "#335E57",
+    "water": "#173F3A",
+    "boat": "#EFF6F1"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 20,
+        "leading": 20,
+        "bottom": 16,
+        "trailing": 20
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Two days in the fjord",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "vstack",
+            "spacing": 3,
+            "alignment": "leading",
+            "padding": {
+              "bottom": 6
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 7,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "sun.max.fill",
+                    "color": "accent",
+                    "fontSize": 14,
+                    "if": "index == 0"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "ferry.fill",
+                    "color": "accent",
+                    "fontSize": 15,
+                    "if": "index == 1"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.12,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "{{ item.title }}",
+                "font": {
+                  "size": 30,
+                  "weight": "medium",
+                  "design": "serif"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "minimumScaleFactor": 0.8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.note }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottomLeading",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 112,
+            "alignment": "bottomLeading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 46,
+                "height": 46
+              },
+              "offset": {
+                "x": 168,
+                "y": -60
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.16,
+                    0.12,
+                    0.3,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.42,
+                    0.7,
+                    0.55,
+                    0.38
+                  ]
+                },
+                {
+                  "quad": [
+                    0.72,
+                    0.08,
+                    0.88,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.96,
+                    0.58,
+                    1,
+                    0.55
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "far",
+              "frame": {
+                "height": 84,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.2,
+                    0.22,
+                    0.4,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.58,
+                    0.82,
+                    0.76,
+                    0.3
+                  ]
+                },
+                {
+                  "quad": [
+                    0.9,
+                    0.45,
+                    1,
+                    0.66
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "mid",
+              "frame": {
+                "height": 64,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.18,
+                    0.5,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.65,
+                    1,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "water",
+              "frame": {
+                "height": 34,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "ferry.fill",
+              "color": "boat",
+              "fontSize": 18,
+              "offset": {
+                "x": 276,
+                "y": -4
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "version": 1,
+  "name": "Outdoor film week countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-07-17"
+    }
+  },
+  "palette": {
+    "ground": "#FAF1EE",
+    "ink": "#210A12",
+    "muted": "#72515A",
+    "accent": "#B30F2E",
+    "line": "#D9BBAE"
+  },
+  "paletteDark": {
+    "ground": "#160709",
+    "ink": "#FFF4F1",
+    "muted": "#CBA6AE",
+    "accent": "#FF465E",
+    "line": "#3D1B22"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "width": 176
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 15,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 52,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Outdoor",
+              "font": {
+                "size": 14,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "film week",
+              "font": {
+                "size": 17,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 30,
+                "height": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "frame": {
+            "width": 108
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Date",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "tracking": 0.1,
+                  "uppercase": true,
+                  "frame": {
+                    "height": 13,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ countdown.targetLabel }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.8
+                },
+                {
+                  "type": "text",
+                  "value": "Saturday",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 108,
+                "height": 50
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.04,
+                        0.48
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.97,
+                        0.06
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.97,
+                        0.94
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.04,
+                        0.52
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "accent",
+                  "opacity": 0.18,
+                  "frame": {
+                    "width": 108,
+                    "height": 50
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.06,
+                        0.5
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.92,
+                        0.5
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.06,
+                        0.5
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.92,
+                        0.22
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.06,
+                        0.5
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.92,
+                        0.78
+                      ]
+                    }
+                  ],
+                  "stroke": "accent",
+                  "strokeWidth": 3,
+                  "frame": {
+                    "width": 108,
+                    "height": 50
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "ink",
+                  "frame": {
+                    "width": 12,
+                    "height": 12
+                  },
+                  "offset": {
+                    "x": -46,
+                    "y": 0
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 6,
+                    "height": 6
+                  },
+                  "offset": {
+                    "x": 44,
+                    "y": -14
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 6,
+                    "height": 6
+                  },
+                  "offset": {
+                    "x": 44,
+                    "y": 0
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 6,
+                    "height": 6
+                  },
+                  "offset": {
+                    "x": 44,
+                    "y": 14
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

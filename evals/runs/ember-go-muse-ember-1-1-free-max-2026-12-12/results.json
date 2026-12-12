@@ -2,9 +2,5972 @@
   "model": "ember-go/muse-ember-1.1-free#max",
   "date": "2026-12-12",
   "createdAt": "2026-12-12T02:24:06.361Z",
-  "updatedAt": "2026-12-12T11:35:09.424Z",
+  "updatedAt": "2026-12-12T11:53:49.271Z",
   "prompts": 1,
   "items": [
+    {
+      "id": "c36-edit-cal-slate-r1",
+      "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in olive",
+      "intent": "Slate edit rerun from the recovered calendar base after the batch edit failed for lack of a base design.",
+      "sizes": [
+        "large"
+      ],
+      "mode": "edit",
+      "base": "c36-cal-large-month-r2",
+      "startedAt": "2026-12-12T11:53:38.484Z",
+      "finishedAt": "2026-12-12T11:53:49.271Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "large": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 7740,
+      "totalMs": 10787,
+      "tokens": {
+        "input": 2844,
+        "output": 1079,
+        "cacheRead": 9204
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Olive month calendar",
+        "data": {
+          "weekdays": [
+            "Sun",
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri",
+            "Sat"
+          ],
+          "monthLengths": [
+            31,
+            28,
+            31,
+            30,
+            31,
+            30,
+            31,
+            31,
+            30,
+            31,
+            30,
+            31
+          ],
+          "slots": [
+            [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            [
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ],
+            [
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20
+            ],
+            [
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27
+            ],
+            [
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34
+            ],
+            [
+              35,
+              36,
+              37,
+              38,
+              39,
+              40,
+              41
+            ]
+          ]
+        },
+        "palette": {
+          "ground": "#F6F5EE",
+          "ink": "#23281E",
+          "muted": "#5C6552",
+          "accent": "#5C6E32",
+          "weekend": "#475569",
+          "onAccent": "#FFFFFF"
+        },
+        "paletteDark": {
+          "ground": "#151910",
+          "ink": "#EFF1E6",
+          "muted": "#A9B3A0",
+          "accent": "#63793A",
+          "weekend": "#94A3B8",
+          "onAccent": "#FFFFFF"
+        },
+        "layouts": {
+          "large": {
+            "type": "vstack",
+            "spacing": 6,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": 20,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ date.monthName }} {{ date.year }}",
+                "font": {
+                  "size": 27,
+                  "weight": "semibold",
+                  "design": "serif"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "height": 36,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "hstack",
+                "spacing": 5,
+                "alignment": "center",
+                "frame": {
+                  "height": 20
+                },
+                "children": [
+                  {
+                    "type": "foreach",
+                    "items": "data.weekdays",
+                    "child": {
+                      "type": "zstack",
+                      "alignment": "center",
+                      "frame": {
+                        "width": 42,
+                        "height": 20
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "{{ item }}",
+                          "font": {
+                            "size": 11,
+                            "weight": "semibold"
+                          },
+                          "color": "weekend",
+                          "tracking": 0.08,
+                          "uppercase": true,
+                          "align": "center",
+                          "if": "index==0||index==6"
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item }}",
+                          "font": {
+                            "size": 11,
+                            "weight": "semibold"
+                          },
+                          "color": "muted",
+                          "tracking": 0.08,
+                          "uppercase": true,
+                          "align": "center",
+                          "if": "index!=0&&index!=6"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "foreach",
+                "items": "data.slots",
+                "child": {
+                  "type": "hstack",
+                  "spacing": 5,
+                  "alignment": "center",
+                  "frame": {
+                    "height": 30
+                  },
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "item",
+                      "child": {
+                        "type": "zstack",
+                        "alignment": "center",
+                        "frame": {
+                          "width": 42,
+                          "height": 30
+                        },
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "circle",
+                            "fill": "accent",
+                            "frame": {
+                              "width": 28,
+                              "height": 28
+                            },
+                            "if": "item-((date.weekday-date.day+35)%7)+1==date.day"
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item - ((date.weekday - date.day + 35) % 7) + 1 }}",
+                            "font": {
+                              "size": 15,
+                              "weight": "semibold"
+                            },
+                            "color": "onAccent",
+                            "align": "center",
+                            "monospacedDigits": true,
+                            "lineLimit": 1,
+                            "background": "accent",
+                            "cornerRadius": 14,
+                            "frame": {
+                              "width": 28,
+                              "height": 28,
+                              "alignment": "center"
+                            },
+                            "if": "item-((date.weekday-date.day+35)%7)+1==date.day"
+                          },
+                          {
+                            "type": "zstack",
+                            "alignment": "center",
+                            "frame": {
+                              "width": 42,
+                              "height": 30
+                            },
+                            "if": "item-((date.weekday-date.day+35)%7)+1>=1",
+                            "children": [
+                              {
+                                "type": "zstack",
+                                "alignment": "center",
+                                "frame": {
+                                  "width": 42,
+                                  "height": 30
+                                },
+                                "if": "item-((date.weekday-date.day+35)%7)+1<=data.monthLengths[date.month-1]+(date.month==2&&date.year%4==0&&(date.year%100!=0||date.year%400==0)?1:0)",
+                                "children": [
+                                  {
+                                    "type": "text",
+                                    "value": "{{ item - ((date.weekday - date.day + 35) % 7) + 1 }}",
+                                    "font": {
+                                      "size": 15,
+                                      "weight": "medium"
+                                    },
+                                    "color": "weekend",
+                                    "align": "center",
+                                    "monospacedDigits": true,
+                                    "lineLimit": 1,
+                                    "if": "(index==0||index==6)&&item-((date.weekday-date.day+35)%7)+1!=date.day"
+                                  },
+                                  {
+                                    "type": "text",
+                                    "value": "{{ item - ((date.weekday - date.day + 35) % 7) + 1 }}",
+                                    "font": {
+                                      "size": 15,
+                                      "weight": "regular"
+                                    },
+                                    "color": "ink",
+                                    "align": "center",
+                                    "monospacedDigits": true,
+                                    "lineLimit": 1,
+                                    "if": "(index!=0&&index!=6)&&item-((date.weekday-date.day+35)%7)+1!=date.day"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "Today · {{ dateFormat(date.now, \"EEE, MMM d\") }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-cal-large-month-r2",
+      "prompt": "a month calendar for the current month, today in a filled olive circle, weekends in a darker olive tone readable at cell size, calm grid",
+      "intent": "Second focused rerun after batch incomplete-JSON failures and first rerun provider server_error; slate edit depends on this base.",
+      "sizes": [
+        "large"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:51:56.250Z",
+      "finishedAt": "2026-12-12T11:53:24.598Z",
+      "okFirstTry": false,
+      "okAfterRepair": true,
+      "finalOk": true,
+      "attempts": 2,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "large": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 66459,
+      "totalMs": 88348,
+      "tokens": {
+        "input": 2872,
+        "output": 1083,
+        "cacheRead": 9204
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Olive month calendar",
+        "data": {
+          "weekdays": [
+            "Sun",
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri",
+            "Sat"
+          ],
+          "monthLengths": [
+            31,
+            28,
+            31,
+            30,
+            31,
+            30,
+            31,
+            31,
+            30,
+            31,
+            30,
+            31
+          ],
+          "slots": [
+            [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            [
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ],
+            [
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20
+            ],
+            [
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27
+            ],
+            [
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34
+            ],
+            [
+              35,
+              36,
+              37,
+              38,
+              39,
+              40,
+              41
+            ]
+          ]
+        },
+        "palette": {
+          "ground": "#F6F5EE",
+          "ink": "#23281E",
+          "muted": "#5C6552",
+          "accent": "#5C6E32",
+          "weekend": "#4C5E2A",
+          "onAccent": "#FFFFFF"
+        },
+        "paletteDark": {
+          "ground": "#151910",
+          "ink": "#EFF1E6",
+          "muted": "#A9B3A0",
+          "accent": "#63793A",
+          "weekend": "#B3C48A",
+          "onAccent": "#FFFFFF"
+        },
+        "layouts": {
+          "large": {
+            "type": "vstack",
+            "spacing": 6,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": 20,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ date.monthName }} {{ date.year }}",
+                "font": {
+                  "size": 27,
+                  "weight": "semibold",
+                  "design": "serif"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "height": 36,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "hstack",
+                "spacing": 5,
+                "alignment": "center",
+                "frame": {
+                  "height": 20
+                },
+                "children": [
+                  {
+                    "type": "foreach",
+                    "items": "data.weekdays",
+                    "child": {
+                      "type": "zstack",
+                      "alignment": "center",
+                      "frame": {
+                        "width": 42,
+                        "height": 20
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "{{ item }}",
+                          "font": {
+                            "size": 11,
+                            "weight": "semibold"
+                          },
+                          "color": "weekend",
+                          "tracking": 0.08,
+                          "uppercase": true,
+                          "align": "center",
+                          "if": "index==0||index==6"
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item }}",
+                          "font": {
+                            "size": 11,
+                            "weight": "semibold"
+                          },
+                          "color": "muted",
+                          "tracking": 0.08,
+                          "uppercase": true,
+                          "align": "center",
+                          "if": "index!=0&&index!=6"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "foreach",
+                "items": "data.slots",
+                "child": {
+                  "type": "hstack",
+                  "spacing": 5,
+                  "alignment": "center",
+                  "frame": {
+                    "height": 30
+                  },
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "item",
+                      "child": {
+                        "type": "zstack",
+                        "alignment": "center",
+                        "frame": {
+                          "width": 42,
+                          "height": 30
+                        },
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "circle",
+                            "fill": "accent",
+                            "frame": {
+                              "width": 28,
+                              "height": 28
+                            },
+                            "if": "item-((date.weekday-date.day+35)%7)+1==date.day"
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item - ((date.weekday - date.day + 35) % 7) + 1 }}",
+                            "font": {
+                              "size": 15,
+                              "weight": "semibold"
+                            },
+                            "color": "onAccent",
+                            "align": "center",
+                            "monospacedDigits": true,
+                            "lineLimit": 1,
+                            "background": "accent",
+                            "cornerRadius": 14,
+                            "frame": {
+                              "width": 28,
+                              "height": 28,
+                              "alignment": "center"
+                            },
+                            "if": "item-((date.weekday-date.day+35)%7)+1==date.day"
+                          },
+                          {
+                            "type": "zstack",
+                            "alignment": "center",
+                            "frame": {
+                              "width": 42,
+                              "height": 30
+                            },
+                            "if": "item-((date.weekday-date.day+35)%7)+1>=1",
+                            "children": [
+                              {
+                                "type": "zstack",
+                                "alignment": "center",
+                                "frame": {
+                                  "width": 42,
+                                  "height": 30
+                                },
+                                "if": "item-((date.weekday-date.day+35)%7)+1<=data.monthLengths[date.month-1]+(date.month==2&&date.year%4==0&&(date.year%100!=0||date.year%400==0)?1:0)",
+                                "children": [
+                                  {
+                                    "type": "text",
+                                    "value": "{{ item - ((date.weekday - date.day + 35) % 7) + 1 }}",
+                                    "font": {
+                                      "size": 15,
+                                      "weight": "medium"
+                                    },
+                                    "color": "weekend",
+                                    "align": "center",
+                                    "monospacedDigits": true,
+                                    "lineLimit": 1,
+                                    "if": "(index==0||index==6)&&item-((date.weekday-date.day+35)%7)+1!=date.day"
+                                  },
+                                  {
+                                    "type": "text",
+                                    "value": "{{ item - ((date.weekday - date.day + 35) % 7) + 1 }}",
+                                    "font": {
+                                      "size": 15,
+                                      "weight": "regular"
+                                    },
+                                    "color": "ink",
+                                    "align": "center",
+                                    "monospacedDigits": true,
+                                    "lineLimit": 1,
+                                    "if": "(index!=0&&index!=6)&&item-((date.weekday-date.day+35)%7)+1!=date.day"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "Today · {{ dateFormat(date.now, \"EEE, MMM d\") }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-cal-large-month-r1",
+      "prompt": "a month calendar for the current month, today in a filled olive circle, weekends in a darker olive tone readable at cell size, calm grid",
+      "intent": "Focused rerun after the batch attempt returned incomplete JSON on all four attempts with no design; slate edit depends on this base.",
+      "sizes": [
+        "large"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:48:58.177Z",
+      "finishedAt": "2026-12-12T11:51:45.927Z",
+      "okFirstTry": false,
+      "okAfterRepair": false,
+      "finalOk": false,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": false,
+        "fits": false,
+        "sizes": {
+          "large": {
+            "rendered": false,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 165514,
+      "totalMs": 167750,
+      "tokens": {
+        "input": 109,
+        "output": 1041,
+        "cacheRead": 16756
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "error": "opencode model error: provider.internal 200 server_error: The model failed to generate a response."
+    },
+    {
+      "id": "c36-budget-all-foodtruck-r1",
+      "prompt": "food truck costs this month: ingredients 390, fuel 120, permits 85, cleaning 60, amounts for each and the total, composed per size",
+      "intent": "Focused rerun after the batch attempt failed on a provider server_error with no design returned.",
+      "sizes": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:48:58.184Z",
+      "finishedAt": "2026-12-12T11:49:57.040Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          },
+          "medium": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          },
+          "large": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 55112,
+      "totalMs": 58856,
+      "tokens": {
+        "input": 13503,
+        "output": 1491,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Food truck costs",
+        "data": {
+          "items": [
+            {
+              "name": "Ingredients",
+              "amount": 390
+            },
+            {
+              "name": "Fuel",
+              "amount": 120
+            },
+            {
+              "name": "Permits",
+              "amount": 85
+            },
+            {
+              "name": "Cleaning",
+              "amount": 60
+            }
+          ],
+          "total": 655,
+          "amounts": [
+            390,
+            120,
+            85,
+            60
+          ]
+        },
+        "palette": {
+          "ground": "#F3EFE3",
+          "ink": "#1C1E17",
+          "muted": "#5A574C",
+          "accent": "#8A3D12",
+          "line": "#D9D2BC"
+        },
+        "paletteDark": {
+          "ground": "#151811",
+          "ink": "#F4F1E6",
+          "muted": "#B9B5A4",
+          "accent": "#E9A45B",
+          "line": "#2E3328"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 5,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": 12,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "topLeading"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Food truck",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold"
+                },
+                "color": "accent",
+                "tracking": 0.13,
+                "uppercase": true,
+                "lineLimit": 1
+              },
+              {
+                "type": "foreach",
+                "items": "data.items",
+                "child": {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ item.name }}",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1,
+                      "frame": {
+                        "width": 88,
+                        "alignment": "leading"
+                      }
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 4
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item.amount }}",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "align": "trailing",
+                      "frame": {
+                        "width": 32,
+                        "alignment": "trailing"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              },
+              {
+                "type": "hstack",
+                "spacing": 6,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "vstack",
+                    "spacing": 1,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Total",
+                        "font": {
+                          "size": 10,
+                          "weight": "semibold"
+                        },
+                        "color": "accent",
+                        "tracking": 0.13,
+                        "uppercase": true,
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "This month",
+                        "font": {
+                          "size": 11,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 4
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ data.total }}",
+                    "font": {
+                      "size": 22,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true,
+                    "lineLimit": 1,
+                    "align": "trailing",
+                    "minimumScaleFactor": 0.6,
+                    "frame": {
+                      "width": 52,
+                      "alignment": "trailing"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "medium": {
+            "type": "hstack",
+            "spacing": 16,
+            "alignment": "center",
+            "background": "ground",
+            "padding": {
+              "horizontal": 20,
+              "vertical": 16
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity"
+            },
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "leading",
+                "frame": {
+                  "width": 120
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Food truck",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ data.total }}",
+                    "font": {
+                      "size": 54,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true,
+                    "lineLimit": 1,
+                    "minimumScaleFactor": 0.6
+                  },
+                  {
+                    "type": "text",
+                    "value": "Total this month",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 1.5,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 32,
+                      "height": 3
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              },
+              {
+                "type": "vstack",
+                "spacing": 6,
+                "alignment": "leading",
+                "frame": {
+                  "width": 167
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Breakdown",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "foreach",
+                    "items": "data.items",
+                    "child": {
+                      "type": "hstack",
+                      "spacing": 8,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "{{ item.name }}",
+                          "font": {
+                            "size": 13,
+                            "weight": "regular"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1,
+                          "frame": {
+                            "width": 104,
+                            "alignment": "leading"
+                          }
+                        },
+                        {
+                          "type": "spacer",
+                          "minLength": 6
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item.amount }}",
+                          "font": {
+                            "size": 13,
+                            "weight": "regular"
+                          },
+                          "color": "ink",
+                          "monospacedDigits": true,
+                          "lineLimit": 1,
+                          "align": "trailing",
+                          "frame": {
+                            "width": 38,
+                            "alignment": "trailing"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "large": {
+            "type": "vstack",
+            "spacing": 8,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": 20,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "topLeading"
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Food truck",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ date.monthName }} {{ date.year }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "monospacedDigits": true
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "bottom",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ data.total }}",
+                    "font": {
+                      "size": 72,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true,
+                    "lineLimit": 1,
+                    "minimumScaleFactor": 0.6
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Total",
+                        "font": {
+                          "size": 11,
+                          "weight": "semibold"
+                        },
+                        "color": "accent",
+                        "tracking": 0.13,
+                        "uppercase": true,
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "This month",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              },
+              {
+                "type": "foreach",
+                "items": "data.items",
+                "child": {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "center",
+                  "padding": {
+                    "vertical": 2
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ item.name }}",
+                      "font": {
+                        "size": 14,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1,
+                      "frame": {
+                        "width": 170,
+                        "alignment": "leading"
+                      }
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item.amount }}",
+                      "font": {
+                        "size": 14,
+                        "weight": "medium"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "align": "trailing",
+                      "frame": {
+                        "width": 52,
+                        "alignment": "trailing"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "bars",
+                "values": "data.amounts",
+                "color": "ink",
+                "highlightIndex": 0,
+                "gap": 8,
+                "radius": 3,
+                "frame": {
+                  "height": 48,
+                  "maxWidth": "infinity"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ len(data.items) }} categories",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-cal-small-market2",
+      "prompt": "today's date in large serif numerals with the weekday under it, flower market morning, nothing else",
+      "intent": "Day numeral with weekday from bindings; no explicit palette.",
+      "sizes": [
+        "small"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:39:40.253Z",
+      "finishedAt": "2026-12-12T11:40:17.302Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 35352,
+      "totalMs": 37049,
+      "tokens": {
+        "input": 4643,
+        "output": 537,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Flower market morning",
+        "palette": {
+          "ground": "#FEF3EE",
+          "ink": "#2B1B22",
+          "muted": "#6E555E",
+          "accent": "#A62B4F",
+          "gold": "#C98A2E"
+        },
+        "paletteDark": {
+          "ground": "#21131A",
+          "ink": "#FFF3EC",
+          "muted": "#C9A9B3",
+          "accent": "#F29AB4",
+          "gold": "#E3AC4E"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 6,
+            "alignment": "center",
+            "background": "ground",
+            "padding": {
+              "top": 12,
+              "bottom": 12,
+              "leading": 16,
+              "trailing": 16
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "center"
+            },
+            "children": [
+              {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 30,
+                  "height": 22
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 10,
+                      "height": 10
+                    },
+                    "offset": {
+                      "x": 0,
+                      "y": -6
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 10,
+                      "height": 10
+                    },
+                    "offset": {
+                      "x": -7,
+                      "y": -2
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 10,
+                      "height": 10
+                    },
+                    "offset": {
+                      "x": 7,
+                      "y": -2
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 10,
+                      "height": 10
+                    },
+                    "offset": {
+                      "x": -4,
+                      "y": 4
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 10,
+                      "height": 10
+                    },
+                    "offset": {
+                      "x": 4,
+                      "y": 4
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "gold",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ date.day }}",
+                    "font": {
+                      "size": 60,
+                      "weight": "regular",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "lineLimit": 1,
+                    "monospacedDigits": true,
+                    "minimumScaleFactor": 0.6
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ date.weekdayName }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "align": "center",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ date.monthName }} {{ date.year }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "align": "center",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-cal-large-month",
+      "prompt": "a month calendar for the current month, today in a filled olive circle, weekends in a darker olive tone readable at cell size, calm grid",
+      "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit olive family. Calendar generation reliability probe.",
+      "sizes": [
+        "large"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:39:40.260Z",
+      "finishedAt": "2026-12-12T11:44:20.607Z",
+      "okFirstTry": false,
+      "okAfterRepair": false,
+      "finalOk": false,
+      "attempts": 4,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": false,
+        "fits": false,
+        "sizes": {
+          "large": {
+            "rendered": false,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 94505,
+      "totalMs": 280347,
+      "tokens": {
+        "input": 7210,
+        "output": 953,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "error": "The model did not return a complete JSON object."
+    },
+    {
+      "id": "c36-countdown-medium-film",
+      "prompt": "countdown to the outdoor film week on July 17, 2027, days big on the left with the full event named, the date and a small projector-line motif on the right, cinema crimson",
+      "intent": "Count, unit, full event name, date, explicit crimson palette with projector-line motif.",
+      "sizes": [
+        "medium"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:39:40.260Z",
+      "finishedAt": "2026-12-12T11:40:34.671Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "medium": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 52016,
+      "totalMs": 54411,
+      "tokens": {
+        "input": 5814,
+        "output": 877,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Outdoor film week countdown",
+        "bindings": {
+          "countdown": {
+            "target": "2027-07-17"
+          }
+        },
+        "palette": {
+          "ground": "#FAF1EE",
+          "ink": "#210A12",
+          "muted": "#72515A",
+          "accent": "#B30F2E",
+          "line": "#D9BBAE"
+        },
+        "paletteDark": {
+          "ground": "#160709",
+          "ink": "#FFF4F1",
+          "muted": "#CBA6AE",
+          "accent": "#FF465E",
+          "line": "#3D1B22"
+        },
+        "layouts": {
+          "medium": {
+            "type": "hstack",
+            "spacing": 16,
+            "alignment": "center",
+            "background": "ground",
+            "padding": {
+              "horizontal": 20,
+              "vertical": 16
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity"
+            },
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "leading",
+                "frame": {
+                  "width": 176
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Countdown",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "frame": {
+                      "height": 15,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "bottom",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ countdown.days }}",
+                        "font": {
+                          "size": 60,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.6
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "padding": {
+                          "bottom": 9
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "Outdoor film week",
+                    "font": {
+                      "size": 16,
+                      "weight": "semibold",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 30,
+                      "height": 3
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              },
+              {
+                "type": "vstack",
+                "spacing": 12,
+                "alignment": "leading",
+                "frame": {
+                  "width": 108
+                },
+                "children": [
+                  {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Date",
+                        "font": {
+                          "size": 10,
+                          "weight": "semibold"
+                        },
+                        "color": "muted",
+                        "tracking": 0.1,
+                        "uppercase": true,
+                        "frame": {
+                          "height": 13,
+                          "alignment": "leading"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ countdown.targetLabel }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.8
+                      },
+                      {
+                        "type": "text",
+                        "value": "Saturday",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "zstack",
+                    "alignment": "center",
+                    "frame": {
+                      "width": 108,
+                      "height": 50
+                    },
+                    "children": [
+                      {
+                        "type": "path",
+                        "commands": [
+                          {
+                            "move": [
+                              0.04,
+                              0.48
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.97,
+                              0.06
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.97,
+                              0.94
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.04,
+                              0.52
+                            ]
+                          },
+                          {
+                            "close": true
+                          }
+                        ],
+                        "fill": "accent",
+                        "opacity": 0.18,
+                        "frame": {
+                          "width": 108,
+                          "height": 50
+                        }
+                      },
+                      {
+                        "type": "path",
+                        "commands": [
+                          {
+                            "move": [
+                              0.06,
+                              0.5
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.92,
+                              0.5
+                            ]
+                          },
+                          {
+                            "move": [
+                              0.06,
+                              0.5
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.92,
+                              0.22
+                            ]
+                          },
+                          {
+                            "move": [
+                              0.06,
+                              0.5
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.92,
+                              0.78
+                            ]
+                          }
+                        ],
+                        "stroke": "accent",
+                        "strokeWidth": 3,
+                        "frame": {
+                          "width": 108,
+                          "height": 50
+                        }
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "ink",
+                        "frame": {
+                          "width": 12,
+                          "height": 12
+                        },
+                        "offset": {
+                          "x": -46,
+                          "y": 0
+                        }
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 6
+                        },
+                        "offset": {
+                          "x": 44,
+                          "y": -14
+                        }
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 6
+                        },
+                        "offset": {
+                          "x": 44,
+                          "y": 0
+                        }
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 6
+                        },
+                        "offset": {
+                          "x": 44,
+                          "y": 14
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-countdown-small-dentist2",
+      "prompt": "days until the dentist appointment on November 19, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+      "intent": "Complete countdown with full event name; no color specified.",
+      "sizes": [
+        "small"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:40:17.832Z",
+      "finishedAt": "2026-12-12T11:41:02.165Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 43116,
+      "totalMs": 44333,
+      "tokens": {
+        "input": 4658,
+        "output": 351,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Dentist appointment countdown",
+        "bindings": {
+          "countdown": {
+            "target": "2027-11-19"
+          }
+        },
+        "palette": {
+          "ground": "#EAF3F8",
+          "ink": "#0F2740",
+          "muted": "#405F7D",
+          "accent": "#0B5C8C"
+        },
+        "paletteDark": {
+          "ground": "#0C1E32",
+          "ink": "#F4F9FC",
+          "muted": "#A9C6DE",
+          "accent": "#8AD0E8"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 4,
+            "alignment": "center",
+            "background": "ground",
+            "padding": 16,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "center"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Dentist appointment",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "accent",
+                "tracking": 0.08,
+                "uppercase": true,
+                "align": "center",
+                "lineLimit": 1
+              },
+              {
+                "type": "text",
+                "value": "{{ countdown.days }}",
+                "font": {
+                  "size": 56,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "ink",
+                "align": "center",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "minimumScaleFactor": 0.6
+              },
+              {
+                "type": "text",
+                "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "muted",
+                "align": "center",
+                "lineLimit": 1
+              },
+              {
+                "type": "text",
+                "value": "November 19, 2027",
+                "font": {
+                  "size": 12,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "muted",
+                "align": "center",
+                "lineLimit": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-habits-medium-herb",
+      "prompt": "herb garden jobs Thursday: clip the sage, thin the thyme, water the basil, none done yet",
+      "intent": "Three named jobs across the width; no color specified.",
+      "sizes": [
+        "medium"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:40:35.199Z",
+      "finishedAt": "2026-12-12T11:41:15.794Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "medium": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 39155,
+      "totalMs": 40595,
+      "tokens": {
+        "input": 5800,
+        "output": 560,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Herb garden jobs",
+        "data": {
+          "jobs": [
+            {
+              "name": "Clip the sage",
+              "done": false
+            },
+            {
+              "name": "Thin the thyme",
+              "done": false
+            },
+            {
+              "name": "Water the basil",
+              "done": false
+            }
+          ]
+        },
+        "palette": {
+          "ground": "#E9F0DE",
+          "ink": "#1C2E21",
+          "muted": "#435846",
+          "accent": "#2F6B3E"
+        },
+        "paletteDark": {
+          "ground": "#131F16",
+          "ink": "#EFF5E6",
+          "muted": "#A9BFA9",
+          "accent": "#9AC48A"
+        },
+        "layouts": {
+          "medium": {
+            "type": "hstack",
+            "spacing": 14,
+            "alignment": "center",
+            "background": "ground",
+            "padding": {
+              "horizontal": 20,
+              "vertical": 16
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity"
+            },
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 7,
+                "alignment": "leading",
+                "frame": {
+                  "width": 190
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Herb garden",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "foreach",
+                    "items": "data.jobs",
+                    "child": {
+                      "type": "hstack",
+                      "spacing": 10,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "symbol",
+                          "name": "circle",
+                          "color": "muted",
+                          "fontSize": 16
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item.name }}",
+                          "font": {
+                            "size": 15,
+                            "weight": "regular",
+                            "design": "default"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 6,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "semibold",
+                          "design": "default"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "· None done yet",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular",
+                          "design": "default"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "spacer",
+                "minLength": 12
+              },
+              {
+                "type": "vstack",
+                "spacing": 7,
+                "alignment": "center",
+                "frame": {
+                  "width": 88
+                },
+                "children": [
+                  {
+                    "type": "zstack",
+                    "alignment": "center",
+                    "frame": {
+                      "width": 72,
+                      "height": 72
+                    },
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 72,
+                          "height": 72
+                        }
+                      },
+                      {
+                        "type": "symbol",
+                        "name": "leaf.fill",
+                        "color": "ground",
+                        "fontSize": 34
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "Thursday",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-habits-small-cakes",
+      "prompt": "cakes iced today, all four cakes, one small check, nothing else",
+      "intent": "Done state named in text with count at small; done-state text rule retest.",
+      "sizes": [
+        "small"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:41:02.696Z",
+      "finishedAt": "2026-12-12T11:41:17.253Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 13628,
+      "totalMs": 14557,
+      "tokens": {
+        "input": 4637,
+        "output": 235,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Cakes iced today",
+        "palette": {
+          "ground": "#FFF5EC",
+          "ink": "#201410",
+          "muted": "#6F5E52",
+          "accent": "#2E7D4F"
+        },
+        "paletteDark": {
+          "ground": "#1E1410",
+          "ink": "#FFF5EC",
+          "muted": "#C9B5A5",
+          "accent": "#86D9A8"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 8,
+            "alignment": "center",
+            "background": "ground",
+            "padding": 16,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "center"
+            },
+            "children": [
+              {
+                "type": "symbol",
+                "name": "checkmark.circle.fill",
+                "color": "accent",
+                "fontSize": 28
+              },
+              {
+                "type": "text",
+                "value": "Cakes iced today",
+                "font": {
+                  "size": 21,
+                  "weight": "semibold",
+                  "design": "rounded"
+                },
+                "color": "ink",
+                "align": "center",
+                "lineLimit": 2
+              },
+              {
+                "type": "text",
+                "value": "All four",
+                "font": {
+                  "size": 13,
+                  "weight": "regular",
+                  "design": "rounded"
+                },
+                "color": "muted",
+                "align": "center",
+                "lineLimit": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-budget-small-trumpet",
+      "prompt": "trumpet fund saved 360 of 720 dollars, one bar, plain words",
+      "intent": "360 of 720 visible with proportional bar; no color specified.",
+      "sizes": [
+        "small"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:41:16.324Z",
+      "finishedAt": "2026-12-12T11:42:00.381Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 42905,
+      "totalMs": 44057,
+      "tokens": {
+        "input": 4640,
+        "output": 422,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Trumpet fund",
+        "data": {
+          "saved": 360,
+          "goal": 720
+        },
+        "palette": {
+          "ground": "#111827",
+          "ink": "#F8F5EC",
+          "muted": "#B6C0D4",
+          "accent": "#E3A82B",
+          "track": "#2A364F"
+        },
+        "paletteDark": {
+          "ground": "#0B0F1A",
+          "ink": "#FFFFFF",
+          "muted": "#A9B5CC",
+          "accent": "#EFB93F",
+          "track": "#222D44"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 4,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": 14,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Trumpet fund",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "frame": {
+                      "height": 15
+                    }
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "musicalnote.fill",
+                    "color": "accent",
+                    "fontSize": 15
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "${{ data.saved }}",
+                "font": {
+                  "size": 48,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "minimumScaleFactor": 0.6
+              },
+              {
+                "type": "text",
+                "value": "dollars saved",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted"
+              },
+              {
+                "type": "zstack",
+                "alignment": "leading",
+                "frame": {
+                  "maxWidth": "infinity",
+                  "height": 10
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "fill": "track",
+                    "radius": 5,
+                    "frame": {
+                      "maxWidth": "infinity",
+                      "height": 10
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "fill": "accent",
+                    "radius": 5,
+                    "frame": {
+                      "width": 71,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "of ${{ data.goal }}, halfway",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-budget-all-foodtruck",
+      "prompt": "food truck costs this month: ingredients 390, fuel 120, permits 85, cleaning 60, amounts for each and the total, composed per size",
+      "intent": "Four costs with amounts, total 655 on one line in every size, and this-month scope in every size; no color specified.",
+      "sizes": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:41:17.779Z",
+      "finishedAt": "2026-12-12T11:43:50.625Z",
+      "okFirstTry": false,
+      "okAfterRepair": false,
+      "finalOk": false,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": false,
+        "fits": false,
+        "sizes": {
+          "small": {
+            "rendered": false,
+            "errorBoxes": false,
+            "missingLayout": false
+          },
+          "medium": {
+            "rendered": false,
+            "errorBoxes": false,
+            "missingLayout": false
+          },
+          "large": {
+            "rendered": false,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 148948,
+      "totalMs": 152846,
+      "tokens": {
+        "input": 60,
+        "output": 1619,
+        "cacheRead": 23156
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "error": "opencode model error: provider.internal 200 server_error: The model failed to generate a response."
+    },
+    {
+      "id": "c36-recipe-large-noodles",
+      "prompt": "sesame noodles tonight: rice noodles, sesame paste, cucumber, peanuts, 15 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+      "intent": "Recipe name with four-row list and complete footer; no color specified.",
+      "sizes": [
+        "large"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:42:00.910Z",
+      "finishedAt": "2026-12-12T11:42:35.062Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "large": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 32246,
+      "totalMs": 34152,
+      "tokens": {
+        "input": 7147,
+        "output": 499,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Sesame noodles tonight",
+        "data": {
+          "ingredients": [
+            "Rice noodles",
+            "Sesame paste",
+            "Cucumber",
+            "Peanuts"
+          ]
+        },
+        "palette": {
+          "ground": "#E7EFE0",
+          "ink": "#1B2A1C",
+          "muted": "#44543F",
+          "accent": "#35602A"
+        },
+        "paletteDark": {
+          "ground": "#121A10",
+          "ink": "#EFF3E4",
+          "muted": "#B3C1A8",
+          "accent": "#A9CF8C"
+        },
+        "layouts": {
+          "large": {
+            "type": "vstack",
+            "spacing": 12,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": 20,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Tonight",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "fork.knife",
+                    "color": "accent",
+                    "fontSize": 16
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "Sesame noodles",
+                "font": {
+                  "size": 34,
+                  "weight": "medium",
+                  "design": "serif"
+                },
+                "color": "ink"
+              },
+              {
+                "type": "path",
+                "commands": [
+                  {
+                    "move": [
+                      0,
+                      0.5
+                    ]
+                  },
+                  {
+                    "quad": [
+                      0.12,
+                      0,
+                      0.25,
+                      0.5
+                    ]
+                  },
+                  {
+                    "quad": [
+                      0.38,
+                      1,
+                      0.5,
+                      0.5
+                    ]
+                  },
+                  {
+                    "quad": [
+                      0.62,
+                      0,
+                      0.75,
+                      0.5
+                    ]
+                  },
+                  {
+                    "quad": [
+                      0.88,
+                      1,
+                      1,
+                      0.5
+                    ]
+                  }
+                ],
+                "stroke": "accent",
+                "strokeWidth": 3,
+                "frame": {
+                  "height": 28,
+                  "maxWidth": "infinity"
+                }
+              },
+              {
+                "type": "foreach",
+                "items": "data.ingredients",
+                "child": {
+                  "type": "hstack",
+                  "spacing": 12,
+                  "alignment": "center",
+                  "padding": {
+                    "vertical": 8
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "circle",
+                      "fill": "accent",
+                      "frame": {
+                        "width": 8,
+                        "height": 8
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item }}",
+                      "font": {
+                        "size": 16,
+                        "weight": "medium"
+                      },
+                      "color": "ink"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "15 minutes · Serves two",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-recipe-small-ricepudding",
+      "prompt": "one recipe card: rice pudding, 35 minutes, serves three, nothing else",
+      "intent": "Recipe name with time and servings at small; no explicit palette.",
+      "sizes": [
+        "small"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:42:35.588Z",
+      "finishedAt": "2026-12-12T11:43:08.663Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 31876,
+      "totalMs": 33075,
+      "tokens": {
+        "input": 4638,
+        "output": 371,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Rice pudding recipe",
+        "palette": {
+          "ground": "#F8F0E3",
+          "ink": "#2B1D16",
+          "muted": "#6E5A4C",
+          "accent": "#A34A28"
+        },
+        "paletteDark": {
+          "ground": "#211711",
+          "ink": "#F8F0E3",
+          "muted": "#C4B09E",
+          "accent": "#E08A5A"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 7,
+            "alignment": "center",
+            "background": "ground",
+            "padding": {
+              "top": 12,
+              "bottom": 12,
+              "leading": 16,
+              "trailing": 16
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "center"
+            },
+            "children": [
+              {
+                "type": "path",
+                "commands": [
+                  {
+                    "move": [
+                      0.32,
+                      0.52
+                    ]
+                  },
+                  {
+                    "quad": [
+                      0.18,
+                      0.28,
+                      0.32,
+                      0.02
+                    ]
+                  },
+                  {
+                    "move": [
+                      0.68,
+                      0.52
+                    ]
+                  },
+                  {
+                    "quad": [
+                      0.54,
+                      0.28,
+                      0.68,
+                      0.02
+                    ]
+                  },
+                  {
+                    "move": [
+                      0.08,
+                      0.58
+                    ]
+                  },
+                  {
+                    "curve": [
+                      0.18,
+                      0.98,
+                      0.82,
+                      0.98,
+                      0.92,
+                      0.58
+                    ]
+                  },
+                  {
+                    "line": [
+                      0.08,
+                      0.58
+                    ]
+                  }
+                ],
+                "stroke": "accent",
+                "strokeWidth": 3,
+                "frame": {
+                  "width": 54,
+                  "height": 26
+                }
+              },
+              {
+                "type": "text",
+                "value": "Rice pudding",
+                "font": {
+                  "size": 24,
+                  "weight": "semibold",
+                  "design": "serif"
+                },
+                "color": "ink",
+                "align": "center",
+                "lineLimit": 2
+              },
+              {
+                "type": "text",
+                "value": "35 minutes\nServes three",
+                "font": {
+                  "size": 12,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "muted",
+                "align": "center",
+                "lineLimit": 2
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-training-medium-archery2",
+      "prompt": "archery week: Tuesday form work, Thursday target rounds, Saturday woodland shoot, rest days between, each session named in text, no invented scores",
+      "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels.",
+      "sizes": [
+        "medium"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:43:09.199Z",
+      "finishedAt": "2026-12-12T11:43:55.248Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "medium": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 44453,
+      "totalMs": 46049,
+      "tokens": {
+        "input": 5803,
+        "output": 546,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Archery week",
+        "data": {
+          "sessions": [
+            {
+              "day": "Tuesday",
+              "title": "Form work"
+            },
+            {
+              "day": "Thursday",
+              "title": "Target rounds"
+            },
+            {
+              "day": "Saturday",
+              "title": "Woodland shoot"
+            }
+          ],
+          "rest": "Rest days between: Wed, Fri"
+        },
+        "palette": {
+          "ground": "#E8EFE3",
+          "ink": "#18241B",
+          "muted": "#4C5C4D",
+          "accent": "#AC3423",
+          "paper": "#FFFAEF",
+          "ring": "#18241B"
+        },
+        "paletteDark": {
+          "ground": "#111E15",
+          "ink": "#F3F6ED",
+          "muted": "#AFBFA9",
+          "accent": "#EF9B7D",
+          "paper": "#FFFAEF",
+          "ring": "#1B2720"
+        },
+        "layouts": {
+          "medium": {
+            "type": "hstack",
+            "spacing": 24,
+            "alignment": "center",
+            "background": "ground",
+            "padding": {
+              "horizontal": 20,
+              "vertical": 16
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity"
+            },
+            "children": [
+              {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 120,
+                  "height": 120
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "paper",
+                    "stroke": "ring",
+                    "strokeWidth": 1.5,
+                    "frame": {
+                      "width": 120,
+                      "height": 120
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "ring",
+                    "frame": {
+                      "width": 92,
+                      "height": 92
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "paper",
+                    "frame": {
+                      "width": 64,
+                      "height": 64
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 38,
+                      "height": 38
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "spacing": 9,
+                "alignment": "leading",
+                "frame": {
+                  "width": 182
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Archery week",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "tracking": 0.13,
+                    "uppercase": true
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 26,
+                      "height": 3
+                    }
+                  },
+                  {
+                    "type": "foreach",
+                    "items": "data.sessions",
+                    "child": {
+                      "type": "hstack",
+                      "spacing": 10,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "{{ item.day }}",
+                          "font": {
+                            "size": 12,
+                            "weight": "semibold"
+                          },
+                          "color": "accent",
+                          "lineLimit": 1,
+                          "frame": {
+                            "width": 62,
+                            "alignment": "leading"
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item.title }}",
+                          "font": {
+                            "size": 13,
+                            "weight": "regular"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ data.rest }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-training-small-stretch2",
+      "prompt": "evening stretching done today, 14 minutes, one small tile with a check, nothing else",
+      "intent": "Done tile naming the session and minutes at small; done-state text rule retest.",
+      "sizes": [
+        "small"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:43:51.156Z",
+      "finishedAt": "2026-12-12T11:44:17.064Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 24778,
+      "totalMs": 25908,
+      "tokens": {
+        "input": 4640,
+        "output": 367,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Evening stretching done",
+        "palette": {
+          "ground": "#E8EFE7",
+          "ink": "#17231E",
+          "muted": "#4F6356",
+          "accent": "#1F5C40"
+        },
+        "paletteDark": {
+          "ground": "#0F1E15",
+          "ink": "#EEF3EC",
+          "muted": "#A9BBAE",
+          "accent": "#8ED0A5"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 6,
+            "alignment": "center",
+            "background": "ground",
+            "padding": 12,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "center"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "EVENING",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold"
+                },
+                "color": "accent",
+                "tracking": 0.13,
+                "uppercase": true,
+                "lineLimit": 1,
+                "align": "center"
+              },
+              {
+                "type": "symbol",
+                "name": "checkmark.circle.fill",
+                "color": "accent",
+                "fontSize": 34
+              },
+              {
+                "type": "text",
+                "value": "Stretching done",
+                "font": {
+                  "size": 20,
+                  "weight": "medium",
+                  "design": "serif"
+                },
+                "color": "ink",
+                "lineLimit": 2,
+                "align": "center"
+              },
+              {
+                "type": "text",
+                "value": "14 minutes today",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1,
+                "align": "center"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-travel-large-fjord",
+      "prompt": "two days in the fjord: day one the waterfall trail at dawn, day two the ferry crossing at dusk, both days named in text, layered fjord scene along the bottom edge",
+      "intent": "Two days with named places and complete footer; wide fjord band retests smooth path drawing.",
+      "sizes": [
+        "large"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:43:55.775Z",
+      "finishedAt": "2026-12-12T11:45:14.759Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "large": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 75482,
+      "totalMs": 78984,
+      "tokens": {
+        "input": 7153,
+        "output": 1274,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Two days in the fjord",
+        "data": {
+          "days": [
+            {
+              "label": "Day one · at dawn",
+              "title": "Waterfall trail",
+              "note": "Along the trail in first light"
+            },
+            {
+              "label": "Day two · at dusk",
+              "title": "Ferry crossing",
+              "note": "Across the water in last light"
+            }
+          ]
+        },
+        "palette": {
+          "ground": "#EAF2EE",
+          "ink": "#162528",
+          "muted": "#4E6461",
+          "accent": "#7F4E0C",
+          "line": "#C6D6CF",
+          "far": "#A9C6BE",
+          "mid": "#5F8A80",
+          "water": "#214F48",
+          "boat": "#F4F8F5"
+        },
+        "paletteDark": {
+          "ground": "#0F1F23",
+          "ink": "#EDF4F0",
+          "muted": "#A9BDB8",
+          "accent": "#E9AB4E",
+          "line": "#2B4247",
+          "far": "#5D8880",
+          "mid": "#335E57",
+          "water": "#173F3A",
+          "boat": "#EFF6F1"
+        },
+        "layouts": {
+          "large": {
+            "type": "vstack",
+            "spacing": 8,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": {
+              "top": 20,
+              "leading": 20,
+              "bottom": 16,
+              "trailing": 20
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Two days in the fjord",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold"
+                },
+                "color": "accent",
+                "tracking": 0.13,
+                "uppercase": true,
+                "lineLimit": 1
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              },
+              {
+                "type": "foreach",
+                "items": "data.days",
+                "child": {
+                  "type": "vstack",
+                  "spacing": 3,
+                  "alignment": "leading",
+                  "padding": {
+                    "bottom": 6
+                  },
+                  "children": [
+                    {
+                      "type": "hstack",
+                      "spacing": 7,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "symbol",
+                          "name": "sun.max.fill",
+                          "color": "accent",
+                          "fontSize": 14,
+                          "if": "index == 0"
+                        },
+                        {
+                          "type": "symbol",
+                          "name": "ferry.fill",
+                          "color": "accent",
+                          "fontSize": 15,
+                          "if": "index == 1"
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item.label }}",
+                          "font": {
+                            "size": 11,
+                            "weight": "semibold"
+                          },
+                          "color": "accent",
+                          "tracking": 0.12,
+                          "uppercase": true,
+                          "lineLimit": 1
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item.title }}",
+                      "font": {
+                        "size": 30,
+                        "weight": "medium",
+                        "design": "serif"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1,
+                      "minimumScaleFactor": 0.8
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item.note }}",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 4
+              },
+              {
+                "type": "zstack",
+                "alignment": "bottomLeading",
+                "frame": {
+                  "maxWidth": "infinity",
+                  "height": 112,
+                  "alignment": "bottomLeading"
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 46,
+                      "height": 46
+                    },
+                    "offset": {
+                      "x": 168,
+                      "y": -60
+                    }
+                  },
+                  {
+                    "type": "path",
+                    "commands": [
+                      {
+                        "move": [
+                          0,
+                          0.58
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.16,
+                          0.12,
+                          0.3,
+                          0.42
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.42,
+                          0.7,
+                          0.55,
+                          0.38
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.72,
+                          0.08,
+                          0.88,
+                          0.42
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.96,
+                          0.58,
+                          1,
+                          0.55
+                        ]
+                      },
+                      {
+                        "line": [
+                          1,
+                          1
+                        ]
+                      },
+                      {
+                        "line": [
+                          0,
+                          1
+                        ]
+                      },
+                      {
+                        "close": true
+                      }
+                    ],
+                    "fill": "far",
+                    "frame": {
+                      "height": 84,
+                      "maxWidth": "infinity"
+                    }
+                  },
+                  {
+                    "type": "path",
+                    "commands": [
+                      {
+                        "move": [
+                          0,
+                          0.7
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.2,
+                          0.22,
+                          0.4,
+                          0.55
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.58,
+                          0.82,
+                          0.76,
+                          0.3
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.9,
+                          0.45,
+                          1,
+                          0.66
+                        ]
+                      },
+                      {
+                        "line": [
+                          1,
+                          1
+                        ]
+                      },
+                      {
+                        "line": [
+                          0,
+                          1
+                        ]
+                      },
+                      {
+                        "close": true
+                      }
+                    ],
+                    "fill": "mid",
+                    "frame": {
+                      "height": 64,
+                      "maxWidth": "infinity"
+                    }
+                  },
+                  {
+                    "type": "path",
+                    "commands": [
+                      {
+                        "move": [
+                          0,
+                          0.45
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.25,
+                          0.18,
+                          0.5,
+                          0.42
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.75,
+                          0.65,
+                          1,
+                          0.38
+                        ]
+                      },
+                      {
+                        "line": [
+                          1,
+                          1
+                        ]
+                      },
+                      {
+                        "line": [
+                          0,
+                          1
+                        ]
+                      },
+                      {
+                        "close": true
+                      }
+                    ],
+                    "fill": "water",
+                    "frame": {
+                      "height": 34,
+                      "maxWidth": "infinity"
+                    }
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "ferry.fill",
+                    "color": "boat",
+                    "fontSize": 18,
+                    "offset": {
+                      "x": 276,
+                      "y": -4
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-travel-medium-astronomykit",
+      "prompt": "astronomy kit: star atlas, red torch, binoculars, notebook, each item named",
+      "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe.",
+      "sizes": [
+        "medium"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:44:17.592Z",
+      "finishedAt": "2026-12-12T11:44:44.988Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "medium": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 25919,
+      "totalMs": 27396,
+      "tokens": {
+        "input": 5794,
+        "output": 464,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Astronomy kit",
+        "data": {
+          "items": [
+            "Star atlas",
+            "Red torch",
+            "Binoculars",
+            "Notebook"
+          ]
+        },
+        "palette": {
+          "ground": "#101A2E",
+          "ink": "#F4F6FF",
+          "muted": "#A8B4CC",
+          "accent": "#FF8A5C",
+          "line": "#263654"
+        },
+        "paletteDark": {
+          "ground": "#070D18",
+          "ink": "#F4F6FF",
+          "muted": "#98A5BE",
+          "accent": "#FF9A70",
+          "line": "#1E2D47"
+        },
+        "layouts": {
+          "medium": {
+            "type": "hstack",
+            "spacing": 18,
+            "alignment": "center",
+            "background": "ground",
+            "padding": {
+              "horizontal": 20,
+              "vertical": 16
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity"
+            },
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 6,
+                "alignment": "leading",
+                "frame": {
+                  "width": 142
+                },
+                "children": [
+                  {
+                    "type": "hstack",
+                    "spacing": 6,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "symbol",
+                        "name": "star.fill",
+                        "color": "accent",
+                        "fontSize": 13
+                      },
+                      {
+                        "type": "text",
+                        "value": "Astronomy kit",
+                        "font": {
+                          "size": 11,
+                          "weight": "semibold"
+                        },
+                        "color": "accent",
+                        "tracking": 0.13,
+                        "uppercase": true,
+                        "lineLimit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "Astronomy kit",
+                    "font": {
+                      "size": 23,
+                      "weight": "semibold",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 2
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ len(data.items) }} items",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted"
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              },
+              {
+                "type": "vstack",
+                "spacing": 9,
+                "alignment": "leading",
+                "frame": {
+                  "width": 142
+                },
+                "children": [
+                  {
+                    "type": "foreach",
+                    "items": "data.items",
+                    "child": {
+                      "type": "hstack",
+                      "spacing": 10,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "{{ pad(index + 1, 2) }}",
+                          "font": {
+                            "size": 11,
+                            "weight": "medium",
+                            "design": "monospaced"
+                          },
+                          "color": "muted",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item }}",
+                          "font": {
+                            "size": 15,
+                            "weight": "regular"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-reading-small-fjord",
+      "prompt": "one line every morning: the fjord keeps its still water. centered serif, still",
+      "intent": "Complete short line in serif, centered; no explicit palette.",
+      "sizes": [
+        "small"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:44:21.134Z",
+      "finishedAt": "2026-12-12T11:44:49.579Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 27565,
+      "totalMs": 28445,
+      "tokens": {
+        "input": 4645,
+        "output": 319,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "One line every morning",
+        "palette": {
+          "ground": "#E7EEF1",
+          "ink": "#12242E",
+          "muted": "#435E6B",
+          "accent": "#2E6478"
+        },
+        "paletteDark": {
+          "ground": "#0D1A21",
+          "ink": "#EAF2F4",
+          "muted": "#A9BFCA",
+          "accent": "#7FB8CC"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "center",
+            "background": "ground",
+            "padding": 14,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "center"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "EVERY MORNING",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "accent",
+                "tracking": 0.12,
+                "uppercase": true,
+                "lineLimit": 1,
+                "align": "center"
+              },
+              {
+                "type": "text",
+                "value": "the fjord keeps its still water.",
+                "font": {
+                  "size": 18,
+                  "weight": "regular",
+                  "design": "serif"
+                },
+                "color": "ink",
+                "lineLimit": 4,
+                "align": "center"
+              },
+              {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "muted",
+                    "frame": {
+                      "width": 48,
+                      "height": 3
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 76,
+                      "height": 3
+                    }
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "muted",
+                    "frame": {
+                      "width": 56,
+                      "height": 3
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-reading-medium-finish32",
+      "prompt": "finishing this month: two books left, The Iliad by Homer and The Odyssey by Homer, one short list with authors",
+      "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified.",
+      "sizes": [
+        "medium"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:44:45.515Z",
+      "finishedAt": "2026-12-12T11:45:22.867Z",
+      "okFirstTry": false,
+      "okAfterRepair": true,
+      "finalOk": true,
+      "attempts": 2,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "medium": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 20992,
+      "totalMs": 37352,
+      "tokens": {
+        "input": 5864,
+        "output": 506,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Finishing this month",
+        "data": {
+          "books": [
+            {
+              "title": "The Iliad",
+              "author": "Homer"
+            },
+            {
+              "title": "The Odyssey",
+              "author": "Homer"
+            }
+          ]
+        },
+        "palette": {
+          "ground": "#EEF0E9",
+          "ink": "#1A241C",
+          "accent": "#33543A",
+          "muted": "#55665A",
+          "line": "#CBD5C2"
+        },
+        "paletteDark": {
+          "ground": "#111A14",
+          "ink": "#EEF3E8",
+          "accent": "#9CCB86",
+          "muted": "#A8B5A0",
+          "line": "#2A3D2E"
+        },
+        "layouts": {
+          "medium": {
+            "type": "vstack",
+            "spacing": 8,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": {
+              "horizontal": 20,
+              "vertical": 16
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity"
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Finishing this month",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "book.fill",
+                    "color": "accent",
+                    "fontSize": 16
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              },
+              {
+                "type": "hstack",
+                "spacing": 20,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ len(data.books) }}",
+                        "font": {
+                          "size": 56,
+                          "weight": "regular",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.6
+                      },
+                      {
+                        "type": "text",
+                        "value": "books left",
+                        "font": {
+                          "size": 13,
+                          "weight": "regular"
+                        },
+                        "color": "muted"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 10,
+                    "alignment": "leading",
+                    "frame": {
+                      "width": 190
+                    },
+                    "children": [
+                      {
+                        "type": "foreach",
+                        "items": "data.books",
+                        "child": {
+                          "type": "vstack",
+                          "spacing": 1,
+                          "alignment": "leading",
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "{{ item.title }}",
+                              "font": {
+                                "size": 19,
+                                "weight": "semibold",
+                                "design": "serif"
+                              },
+                              "color": "ink",
+                              "lineLimit": 1
+                            },
+                            {
+                              "type": "text",
+                              "value": "by {{ item.author }}",
+                              "font": {
+                                "size": 12,
+                                "weight": "regular"
+                              },
+                              "color": "muted"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-weather-small-helsinki",
+      "prompt": "Helsinki right now, temperature only, sleet cue at the edge, sample data",
+      "intent": "Sample temperature as hero, Helsinki named; hero-temperature rule retest.",
+      "sizes": [
+        "small"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:44:50.107Z",
+      "finishedAt": "2026-12-12T11:45:46.456Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 55336,
+      "totalMs": 56349,
+      "tokens": {
+        "input": 4641,
+        "output": 348,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Helsinki sleet",
+        "data": {
+          "place": "Helsinki",
+          "temp": 2,
+          "condition": "Sleet"
+        },
+        "palette": {
+          "ground": "#E9F1F8",
+          "ink": "#102636",
+          "muted": "#435D70",
+          "accent": "#2F6F8F"
+        },
+        "paletteDark": {
+          "ground": "#0B1722",
+          "ink": "#F4F8FB",
+          "muted": "#AAC4D4",
+          "accent": "#8FC1DC"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 4,
+            "alignment": "center",
+            "background": "ground",
+            "padding": 16,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "center"
+            },
+            "children": [
+              {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "maxWidth": "infinity",
+                  "height": 24,
+                  "alignment": "center"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ upper(data.place) }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "cloud.snow.fill",
+                    "color": "accent",
+                    "fontSize": 20,
+                    "frame": {
+                      "maxWidth": "infinity",
+                      "alignment": "trailing"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "{{ data.temp }}°",
+                "font": {
+                  "size": 68,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "align": "center",
+                "minimumScaleFactor": 0.6
+              },
+              {
+                "type": "text",
+                "value": "{{ data.condition }} now · sample",
+                "font": {
+                  "size": 11,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1,
+                "align": "center"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-weather-large-five",
+      "prompt": "Helsinki the next five days: today and the four days after, temperature and sleet or cloudy words for each, sample data, no footer claim that contradicts the rows",
+      "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule.",
+      "sizes": [
+        "large"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:45:15.291Z",
+      "finishedAt": "2026-12-12T11:46:53.385Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "large": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 95546,
+      "totalMs": 98094,
+      "tokens": {
+        "input": 7151,
+        "output": 985,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Helsinki next five days",
+        "data": {
+          "forecast": [
+            {
+              "day": "Today",
+              "temp": -1,
+              "cond": "Sleet",
+              "sleet": true
+            },
+            {
+              "day": "Day 2",
+              "temp": 0,
+              "cond": "Cloudy",
+              "sleet": false
+            },
+            {
+              "day": "Day 3",
+              "temp": -3,
+              "cond": "Sleet",
+              "sleet": true
+            },
+            {
+              "day": "Day 4",
+              "temp": -2,
+              "cond": "Cloudy",
+              "sleet": false
+            },
+            {
+              "day": "Day 5",
+              "temp": 1,
+              "cond": "Sleet",
+              "sleet": true
+            }
+          ]
+        },
+        "palette": {
+          "ground": "#E8EFF6",
+          "ink": "#13212F",
+          "muted": "#4A5D70",
+          "accent": "#27617E",
+          "line": "#C6D3E0"
+        },
+        "paletteDark": {
+          "ground": "#0F1A24",
+          "ink": "#E9F1F7",
+          "muted": "#9DB0C1",
+          "accent": "#7FB6D4",
+          "line": "#263E55"
+        },
+        "layouts": {
+          "large": {
+            "type": "vstack",
+            "spacing": 8,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": 20,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Helsinki",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "snowflake",
+                    "color": "accent",
+                    "fontSize": 18
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "Next five days",
+                "font": {
+                  "size": 30,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "height": 40,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              },
+              {
+                "type": "foreach",
+                "items": "data.forecast",
+                "child": {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "center",
+                  "padding": {
+                    "vertical": 6
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "accent",
+                      "frame": {
+                        "width": 3,
+                        "height": 26
+                      },
+                      "if": "index == 0"
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "line",
+                      "frame": {
+                        "width": 3,
+                        "height": 26
+                      },
+                      "if": "index > 0"
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item.day }}",
+                      "font": {
+                        "size": 16,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1,
+                      "frame": {
+                        "width": 68,
+                        "alignment": "leading"
+                      }
+                    },
+                    {
+                      "type": "symbol",
+                      "name": "cloud.snow.fill",
+                      "color": "accent",
+                      "fontSize": 18,
+                      "if": "item.sleet"
+                    },
+                    {
+                      "type": "symbol",
+                      "name": "cloud.fill",
+                      "color": "muted",
+                      "fontSize": 18,
+                      "if": "!item.sleet"
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item.cond }}",
+                      "font": {
+                        "size": 14,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1,
+                      "frame": {
+                        "width": 64,
+                        "alignment": "leading"
+                      }
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item.temp }}°",
+                      "font": {
+                        "size": 18,
+                        "weight": "medium"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "frame": {
+                        "width": 52,
+                        "alignment": "trailing"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "text",
+                "value": "Sample forecast",
+                "font": {
+                  "size": 11,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-progress-small-peaches",
+      "prompt": "peaches poached today, 7 of 14 peaches done, words and a ring at the halfway mark",
+      "intent": "7 of 14 peaches with ring halfway at small; no color specified.",
+      "sizes": [
+        "small"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:45:23.399Z",
+      "finishedAt": "2026-12-12T11:45:58.940Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 34222,
+      "totalMs": 35541,
+      "tokens": {
+        "input": 4646,
+        "output": 404,
+        "cacheRead": 9716
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Peaches poached today",
+        "data": {
+          "done": 7,
+          "total": 14
+        },
+        "palette": {
+          "ground": "#FFF4E8",
+          "ink": "#2B1409",
+          "muted": "#6E4630",
+          "accent": "#C75B21",
+          "track": "#E3C3A6"
+        },
+        "paletteDark": {
+          "ground": "#221210",
+          "ink": "#FFF3E7",
+          "muted": "#DDBFA8",
+          "accent": "#FF8F52",
+          "track": "#5A3626"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 4,
+            "alignment": "center",
+            "background": "ground",
+            "padding": 12,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "center"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "TODAY",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "tracking": 0.13,
+                "uppercase": true,
+                "align": "center"
+              },
+              {
+                "type": "zstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "ring",
+                    "progress": "0.5",
+                    "lineWidth": 9,
+                    "color": "accent",
+                    "track": "track",
+                    "frame": {
+                      "width": 84,
+                      "height": 84
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 1,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ data.done }}",
+                        "font": {
+                          "size": 34,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.6,
+                        "align": "center"
+                      },
+                      {
+                        "type": "text",
+                        "value": "of {{ data.total }}",
+                        "font": {
+                          "size": 11,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "align": "center"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "Peaches poached today",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "align": "center"
+              },
+              {
+                "type": "text",
+                "value": "Halfway mark",
+                "font": {
+                  "size": 11,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "align": "center"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-progress-all-quilts",
+      "prompt": "this week so far: 12 of 24 quilt blocks sewn and 70 of 140 drawing minutes logged, ticks for blocks and a ring for drawing minutes, composed per size with both measure names in every size",
+      "intent": "Both counts correct in every size with full measure names; 24-tick row stress-tests the foreach width rules.",
+      "sizes": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "mode": "create",
+      "startedAt": "2026-12-12T11:45:47.015Z",
+      "finishedAt": "2026-12-12T11:48:46.686Z",
+      "okFirstTry": false,
+      "okAfterRepair": true,
+      "finalOk": true,
+      "attempts": 2,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "small": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          },
+          "medium": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          },
+          "large": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 124820,
+      "totalMs": 179671,
+      "tokens": {
+        "input": 5337,
+        "output": 2311,
+        "cacheRead": 9204
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "This week so far",
+        "data": {
+          "blocksDone": 12,
+          "blocksTotal": 24,
+          "drawDone": 70,
+          "drawTotal": 140,
+          "doneTicks": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "todoTicks": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        "palette": {
+          "ground": "#F7F1E3",
+          "ink": "#26221C",
+          "muted": "#625A4C",
+          "accent": "#A64B24",
+          "track": "#A99A7E"
+        },
+        "paletteDark": {
+          "ground": "#211D17",
+          "ink": "#F5EEE2",
+          "muted": "#B8AE9C",
+          "accent": "#E58A5C",
+          "track": "#5C5547"
+        },
+        "layouts": {
+          "small": {
+            "type": "vstack",
+            "spacing": 4,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": 12,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "This week so far",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold",
+                  "design": "rounded"
+                },
+                "color": "ink",
+                "tracking": 0.12,
+                "uppercase": true,
+                "lineLimit": 1
+              },
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ data.blocksDone }}",
+                    "font": {
+                      "size": 42,
+                      "weight": "regular",
+                      "design": "rounded"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true,
+                    "lineLimit": 1,
+                    "minimumScaleFactor": 0.6
+                  },
+                  {
+                    "type": "text",
+                    "value": "of {{ data.blocksTotal }} quilt blocks sewn",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular",
+                      "design": "rounded"
+                    },
+                    "color": "muted",
+                    "lineLimit": 2,
+                    "frame": {
+                      "width": 84,
+                      "alignment": "leading"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 2,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "foreach",
+                    "items": "data.doneTicks",
+                    "child": {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "accent",
+                      "frame": {
+                        "width": 4,
+                        "height": 10
+                      }
+                    }
+                  },
+                  {
+                    "type": "foreach",
+                    "items": "data.todoTicks",
+                    "child": {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "track",
+                      "frame": {
+                        "width": 4,
+                        "height": 10
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "ring",
+                    "progress": "data.drawDone / data.drawTotal",
+                    "lineWidth": 5,
+                    "color": "accent",
+                    "track": "track",
+                    "frame": {
+                      "width": 40,
+                      "height": 40
+                    },
+                    "overlay": {
+                      "type": "text",
+                      "value": "50%",
+                      "font": {
+                        "size": 10,
+                        "weight": "semibold",
+                        "design": "rounded"
+                      },
+                      "color": "ink",
+                      "align": "center",
+                      "monospacedDigits": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ data.drawDone }} of {{ data.drawTotal }} drawing minutes logged",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular",
+                      "design": "rounded"
+                    },
+                    "color": "ink",
+                    "lineLimit": 3,
+                    "frame": {
+                      "width": 94,
+                      "alignment": "leading"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "medium": {
+            "type": "hstack",
+            "spacing": 16,
+            "alignment": "center",
+            "background": "ground",
+            "padding": {
+              "horizontal": 16,
+              "vertical": 14
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity"
+            },
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 6,
+                "alignment": "leading",
+                "frame": {
+                  "width": 148
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "This week so far",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold",
+                      "design": "rounded"
+                    },
+                    "color": "ink",
+                    "tracking": 0.12,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 6,
+                    "alignment": "bottom",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ data.blocksDone }}",
+                        "font": {
+                          "size": 52,
+                          "weight": "regular",
+                          "design": "rounded"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.6
+                      },
+                      {
+                        "type": "text",
+                        "value": "of {{ data.blocksTotal }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular",
+                          "design": "rounded"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1,
+                        "padding": {
+                          "bottom": 6
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "quilt blocks sewn",
+                    "font": {
+                      "size": 13,
+                      "weight": "medium",
+                      "design": "rounded"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 2,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "foreach",
+                        "items": "data.doneTicks",
+                        "child": {
+                          "type": "shape",
+                          "shape": "roundedRect",
+                          "radius": 2,
+                          "fill": "accent",
+                          "frame": {
+                            "width": 4,
+                            "height": 12
+                          }
+                        }
+                      },
+                      {
+                        "type": "foreach",
+                        "items": "data.todoTicks",
+                        "child": {
+                          "type": "shape",
+                          "shape": "roundedRect",
+                          "radius": 2,
+                          "fill": "track",
+                          "frame": {
+                            "width": 4,
+                            "height": 12
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "track"
+              },
+              {
+                "type": "vstack",
+                "spacing": 6,
+                "alignment": "leading",
+                "frame": {
+                  "width": 148
+                },
+                "children": [
+                  {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "ring",
+                        "progress": "data.drawDone / data.drawTotal",
+                        "lineWidth": 6,
+                        "color": "accent",
+                        "track": "track",
+                        "frame": {
+                          "width": 56,
+                          "height": 56
+                        },
+                        "overlay": {
+                          "type": "text",
+                          "value": "50%",
+                          "font": {
+                            "size": 12,
+                            "weight": "semibold",
+                            "design": "rounded"
+                          },
+                          "color": "ink",
+                          "align": "center",
+                          "monospacedDigits": true
+                        }
+                      },
+                      {
+                        "type": "vstack",
+                        "spacing": 2,
+                        "alignment": "leading",
+                        "frame": {
+                          "width": 82
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ data.drawDone }} of {{ data.drawTotal }}",
+                            "font": {
+                              "size": 14,
+                              "weight": "semibold",
+                              "design": "rounded"
+                            },
+                            "color": "ink",
+                            "monospacedDigits": true,
+                            "lineLimit": 1,
+                            "minimumScaleFactor": 0.85
+                          },
+                          {
+                            "type": "text",
+                            "value": "drawing minutes logged",
+                            "font": {
+                              "size": 11,
+                              "weight": "regular",
+                              "design": "rounded"
+                            },
+                            "color": "muted",
+                            "lineLimit": 3
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "Halfway there",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular",
+                      "design": "rounded"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "large": {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "leading",
+            "background": "ground",
+            "padding": 20,
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "This week so far",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold",
+                      "design": "rounded"
+                    },
+                    "color": "ink",
+                    "tracking": 0.12,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular",
+                      "design": "rounded"
+                    },
+                    "color": "muted",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 20,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "vstack",
+                    "spacing": 4,
+                    "alignment": "leading",
+                    "frame": {
+                      "width": 150
+                    },
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "spacing": 6,
+                        "alignment": "bottom",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ data.blocksDone }}",
+                            "font": {
+                              "size": 64,
+                              "weight": "regular",
+                              "design": "rounded"
+                            },
+                            "color": "ink",
+                            "monospacedDigits": true,
+                            "lineLimit": 1,
+                            "minimumScaleFactor": 0.6
+                          },
+                          {
+                            "type": "text",
+                            "value": "of {{ data.blocksTotal }}",
+                            "font": {
+                              "size": 16,
+                              "weight": "regular",
+                              "design": "rounded"
+                            },
+                            "color": "muted",
+                            "lineLimit": 1,
+                            "padding": {
+                              "bottom": 8
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "value": "quilt blocks sewn",
+                        "font": {
+                          "size": 14,
+                          "weight": "medium",
+                          "design": "rounded"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 6,
+                    "alignment": "center",
+                    "frame": {
+                      "width": 150
+                    },
+                    "children": [
+                      {
+                        "type": "ring",
+                        "progress": "data.drawDone / data.drawTotal",
+                        "lineWidth": 10,
+                        "color": "accent",
+                        "track": "track",
+                        "frame": {
+                          "width": 96,
+                          "height": 96
+                        },
+                        "overlay": {
+                          "type": "text",
+                          "value": "50%",
+                          "font": {
+                            "size": 20,
+                            "weight": "semibold",
+                            "design": "rounded"
+                          },
+                          "color": "ink",
+                          "align": "center",
+                          "monospacedDigits": true
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ data.drawDone }} of {{ data.drawTotal }}",
+                        "font": {
+                          "size": 18,
+                          "weight": "semibold",
+                          "design": "rounded"
+                        },
+                        "color": "ink",
+                        "align": "center",
+                        "monospacedDigits": true,
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.85
+                      },
+                      {
+                        "type": "text",
+                        "value": "drawing minutes logged",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular",
+                          "design": "rounded"
+                        },
+                        "color": "muted",
+                        "align": "center",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.9
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "track"
+              },
+              {
+                "type": "vstack",
+                "spacing": 6,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "frame": {
+                      "maxWidth": "infinity"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ data.blocksDone }} of {{ data.blocksTotal }} quilt blocks sewn",
+                        "font": {
+                          "size": 15,
+                          "weight": "medium",
+                          "design": "rounded"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "spacer",
+                        "minLength": 8
+                      },
+                      {
+                        "type": "text",
+                        "value": "50%",
+                        "font": {
+                          "size": 15,
+                          "weight": "semibold",
+                          "design": "rounded"
+                        },
+                        "color": "muted",
+                        "monospacedDigits": true,
+                        "lineLimit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 3,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "foreach",
+                        "items": "data.doneTicks",
+                        "child": {
+                          "type": "shape",
+                          "shape": "roundedRect",
+                          "radius": 3,
+                          "fill": "accent",
+                          "frame": {
+                            "width": 8,
+                            "height": 16
+                          }
+                        }
+                      },
+                      {
+                        "type": "foreach",
+                        "items": "data.todoTicks",
+                        "child": {
+                          "type": "shape",
+                          "shape": "roundedRect",
+                          "radius": 3,
+                          "fill": "track",
+                          "frame": {
+                            "width": 8,
+                            "height": 16
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "paintpalette.fill",
+                    "color": "accent",
+                    "fontSize": 22
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "drawing minutes logged",
+                        "font": {
+                          "size": 11,
+                          "weight": "medium",
+                          "design": "rounded"
+                        },
+                        "color": "ink",
+                        "lineLimit": 2,
+                        "minimumScaleFactor": 0.85
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ data.drawDone }} of {{ data.drawTotal }} · {{ data.drawTotal - data.drawDone }} to go",
+                        "font": {
+                          "size": 11,
+                          "weight": "regular",
+                          "design": "rounded"
+                        },
+                        "color": "muted",
+                        "lineLimit": 2,
+                        "minimumScaleFactor": 0.9
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "50%",
+                    "font": {
+                      "size": 18,
+                      "weight": "semibold",
+                      "design": "rounded"
+                    },
+                    "color": "muted",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "spacer",
+                "minLength": 10
+              },
+              {
+                "type": "text",
+                "value": "Both halfway this week so far.",
+                "font": {
+                  "size": 12,
+                  "weight": "regular",
+                  "design": "rounded"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c36-edit-cal-slate",
+      "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in olive",
+      "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned.",
+      "sizes": [
+        "large"
+      ],
+      "mode": "edit",
+      "base": "c36-cal-large-month",
+      "startedAt": "2026-12-12T11:45:59.472Z",
+      "finishedAt": "2026-12-12T11:45:59.472Z",
+      "okFirstTry": false,
+      "okAfterRepair": false,
+      "finalOk": false,
+      "attempts": 0,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": false,
+        "fits": false,
+        "sizes": {
+          "large": {
+            "rendered": false,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": null,
+      "totalMs": 0,
+      "tokens": null,
+      "error": "The edit base \"c36-cal-large-month\" produced no design."
+    },
+    {
+      "id": "c36-edit-countdown-film",
+      "prompt": "add the words film week under the count and keep the projector-line motif on the right",
+      "intent": "Film week words added under count, layout, full event name, date, and projector-line motif kept.",
+      "sizes": [
+        "medium"
+      ],
+      "mode": "edit",
+      "base": "c36-countdown-medium-film",
+      "startedAt": "2026-12-12T11:46:00.003Z",
+      "finishedAt": "2026-12-12T11:47:04.180Z",
+      "okFirstTry": true,
+      "okAfterRepair": false,
+      "finalOk": true,
+      "attempts": 1,
+      "errors": [],
+      "warnings": [],
+      "rubric": {
+        "renders": true,
+        "fits": true,
+        "sizes": {
+          "medium": {
+            "rendered": true,
+            "errorBoxes": false,
+            "missingLayout": false
+          }
+        }
+      },
+      "follows": null,
+      "designed": null,
+      "timeToFirstDeltaMs": 61718,
+      "totalMs": 64177,
+      "tokens": {
+        "input": 2683,
+        "output": 909,
+        "cacheRead": 9204
+      },
+      "model": "ember-go/muse-ember-1.1-free#max",
+      "variantRequested": "max",
+      "variantObserved": "max",
+      "providerIDObserved": "ember-go",
+      "modelIDObserved": "muse-ember-1.1-free",
+      "design": {
+        "version": 1,
+        "name": "Outdoor film week countdown",
+        "bindings": {
+          "countdown": {
+            "target": "2027-07-17"
+          }
+        },
+        "palette": {
+          "ground": "#FAF1EE",
+          "ink": "#210A12",
+          "muted": "#72515A",
+          "accent": "#B30F2E",
+          "line": "#D9BBAE"
+        },
+        "paletteDark": {
+          "ground": "#160709",
+          "ink": "#FFF4F1",
+          "muted": "#CBA6AE",
+          "accent": "#FF465E",
+          "line": "#3D1B22"
+        },
+        "layouts": {
+          "medium": {
+            "type": "hstack",
+            "spacing": 16,
+            "alignment": "center",
+            "background": "ground",
+            "padding": {
+              "horizontal": 20,
+              "vertical": 16
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity"
+            },
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 3,
+                "alignment": "leading",
+                "frame": {
+                  "width": 176
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Countdown",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "frame": {
+                      "height": 15,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "bottom",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ countdown.days }}",
+                        "font": {
+                          "size": 52,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.6
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "padding": {
+                          "bottom": 9
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "Outdoor",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular",
+                      "design": "serif"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "film week",
+                    "font": {
+                      "size": 17,
+                      "weight": "semibold",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 30,
+                      "height": 3
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "divider",
+                "color": "line"
+              },
+              {
+                "type": "vstack",
+                "spacing": 12,
+                "alignment": "leading",
+                "frame": {
+                  "width": 108
+                },
+                "children": [
+                  {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Date",
+                        "font": {
+                          "size": 10,
+                          "weight": "semibold"
+                        },
+                        "color": "muted",
+                        "tracking": 0.1,
+                        "uppercase": true,
+                        "frame": {
+                          "height": 13,
+                          "alignment": "leading"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ countdown.targetLabel }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.8
+                      },
+                      {
+                        "type": "text",
+                        "value": "Saturday",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "zstack",
+                    "alignment": "center",
+                    "frame": {
+                      "width": 108,
+                      "height": 50
+                    },
+                    "children": [
+                      {
+                        "type": "path",
+                        "commands": [
+                          {
+                            "move": [
+                              0.04,
+                              0.48
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.97,
+                              0.06
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.97,
+                              0.94
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.04,
+                              0.52
+                            ]
+                          },
+                          {
+                            "close": true
+                          }
+                        ],
+                        "fill": "accent",
+                        "opacity": 0.18,
+                        "frame": {
+                          "width": 108,
+                          "height": 50
+                        }
+                      },
+                      {
+                        "type": "path",
+                        "commands": [
+                          {
+                            "move": [
+                              0.06,
+                              0.5
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.92,
+                              0.5
+                            ]
+                          },
+                          {
+                            "move": [
+                              0.06,
+                              0.5
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.92,
+                              0.22
+                            ]
+                          },
+                          {
+                            "move": [
+                              0.06,
+                              0.5
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.92,
+                              0.78
+                            ]
+                          }
+                        ],
+                        "stroke": "accent",
+                        "strokeWidth": 3,
+                        "frame": {
+                          "width": 108,
+                          "height": 50
+                        }
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "ink",
+                        "frame": {
+                          "width": 12,
+                          "height": 12
+                        },
+                        "offset": {
+                          "x": -46,
+                          "y": 0
+                        }
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 6
+                        },
+                        "offset": {
+                          "x": 44,
+                          "y": -14
+                        }
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 6
+                        },
+                        "offset": {
+                          "x": 44,
+                          "y": 0
+                        }
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 6
+                        },
+                        "offset": {
+                          "x": 44,
+                          "y": 14
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
     {
       "id": "c35-edit-cal-slate-r3",
       "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in navy",

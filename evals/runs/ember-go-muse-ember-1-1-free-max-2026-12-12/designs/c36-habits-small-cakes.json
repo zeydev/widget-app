@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "Cakes iced today",
+  "palette": {
+    "ground": "#FFF5EC",
+    "ink": "#201410",
+    "muted": "#6F5E52",
+    "accent": "#2E7D4F"
+  },
+  "paletteDark": {
+    "ground": "#1E1410",
+    "ink": "#FFF5EC",
+    "muted": "#C9B5A5",
+    "accent": "#86D9A8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 28
+        },
+        {
+          "type": "text",
+          "value": "Cakes iced today",
+          "font": {
+            "size": 21,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "All four",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

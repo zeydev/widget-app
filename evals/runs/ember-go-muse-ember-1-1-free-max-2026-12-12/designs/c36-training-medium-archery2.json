@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "name": "Archery week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Tuesday",
+        "title": "Form work"
+      },
+      {
+        "day": "Thursday",
+        "title": "Target rounds"
+      },
+      {
+        "day": "Saturday",
+        "title": "Woodland shoot"
+      }
+    ],
+    "rest": "Rest days between: Wed, Fri"
+  },
+  "palette": {
+    "ground": "#E8EFE3",
+    "ink": "#18241B",
+    "muted": "#4C5C4D",
+    "accent": "#AC3423",
+    "paper": "#FFFAEF",
+    "ring": "#18241B"
+  },
+  "paletteDark": {
+    "ground": "#111E15",
+    "ink": "#F3F6ED",
+    "muted": "#AFBFA9",
+    "accent": "#EF9B7D",
+    "paper": "#FFFAEF",
+    "ring": "#1B2720"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 24,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 120,
+            "height": 120
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "paper",
+              "stroke": "ring",
+              "strokeWidth": 1.5,
+              "frame": {
+                "width": 120,
+                "height": 120
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "ring",
+              "frame": {
+                "width": 92,
+                "height": 92
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "paper",
+              "frame": {
+                "width": 64,
+                "height": 64
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 38,
+                "height": 38
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 9,
+          "alignment": "leading",
+          "frame": {
+            "width": 182
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Archery week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 26,
+                "height": 3
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 62,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.rest }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "name": "One line every morning",
+  "palette": {
+    "ground": "#E7EEF1",
+    "ink": "#12242E",
+    "muted": "#435E6B",
+    "accent": "#2E6478"
+  },
+  "paletteDark": {
+    "ground": "#0D1A21",
+    "ink": "#EAF2F4",
+    "muted": "#A9BFCA",
+    "accent": "#7FB8CC"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "EVERY MORNING",
+          "font": {
+            "size": 10,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.12,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the fjord keeps its still water.",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 4,
+          "align": "center"
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "muted",
+              "frame": {
+                "width": 48,
+                "height": 3
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 76,
+                "height": 3
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "muted",
+              "frame": {
+                "width": 56,
+                "height": 3
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

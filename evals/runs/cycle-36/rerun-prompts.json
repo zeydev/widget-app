@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c36-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled olive circle, weekends in a darker olive tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after the batch attempt returned incomplete JSON on all four attempts with no design; slate edit depends on this base."
+  },
+  {
+    "id": "c36-budget-all-foodtruck-r1",
+    "prompt": "food truck costs this month: ingredients 390, fuel 120, permits 85, cleaning 60, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Focused rerun after the batch attempt failed on a provider server_error with no design returned."
+  }
+]

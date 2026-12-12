@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "name": "Rice pudding recipe",
+  "palette": {
+    "ground": "#F8F0E3",
+    "ink": "#2B1D16",
+    "muted": "#6E5A4C",
+    "accent": "#A34A28"
+  },
+  "paletteDark": {
+    "ground": "#211711",
+    "ink": "#F8F0E3",
+    "muted": "#C4B09E",
+    "accent": "#E08A5A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 12,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.32,
+                0.52
+              ]
+            },
+            {
+              "quad": [
+                0.18,
+                0.28,
+                0.32,
+                0.02
+              ]
+            },
+            {
+              "move": [
+                0.68,
+                0.52
+              ]
+            },
+            {
+              "quad": [
+                0.54,
+                0.28,
+                0.68,
+                0.02
+              ]
+            },
+            {
+              "move": [
+                0.08,
+                0.58
+              ]
+            },
+            {
+              "curve": [
+                0.18,
+                0.98,
+                0.82,
+                0.98,
+                0.92,
+                0.58
+              ]
+            },
+            {
+              "line": [
+                0.08,
+                0.58
+              ]
+            }
+          ],
+          "stroke": "accent",
+          "strokeWidth": 3,
+          "frame": {
+            "width": 54,
+            "height": 26
+          }
+        },
+        {
+          "type": "text",
+          "value": "Rice pudding",
+          "font": {
+            "size": 24,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "35 minutes\nServes three",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 2
+        }
+      ]
+    }
+  }
+}

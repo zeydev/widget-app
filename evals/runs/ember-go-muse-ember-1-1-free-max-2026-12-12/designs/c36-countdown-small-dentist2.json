@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "name": "Dentist appointment countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-11-19"
+    }
+  },
+  "palette": {
+    "ground": "#EAF3F8",
+    "ink": "#0F2740",
+    "muted": "#405F7D",
+    "accent": "#0B5C8C"
+  },
+  "paletteDark": {
+    "ground": "#0C1E32",
+    "ink": "#F4F9FC",
+    "muted": "#A9C6DE",
+    "accent": "#8AD0E8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Dentist appointment",
+          "font": {
+            "size": 10,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.08,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 56,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+          "font": {
+            "size": 14,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "November 19, 2027",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

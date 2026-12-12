@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "name": "Herb garden jobs",
+  "data": {
+    "jobs": [
+      {
+        "name": "Clip the sage",
+        "done": false
+      },
+      {
+        "name": "Thin the thyme",
+        "done": false
+      },
+      {
+        "name": "Water the basil",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9F0DE",
+    "ink": "#1C2E21",
+    "muted": "#435846",
+    "accent": "#2F6B3E"
+  },
+  "paletteDark": {
+    "ground": "#131F16",
+    "ink": "#EFF5E6",
+    "muted": "#A9BFA9",
+    "accent": "#9AC48A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 190
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Herb garden",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 16
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular",
+                      "design": "default"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "· None done yet",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 12
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "center",
+          "frame": {
+            "width": 88
+          },
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 72,
+                "height": 72
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 72,
+                    "height": 72
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "ground",
+                  "fontSize": 34
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Thursday",
+              "font": {
+                "size": 13,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

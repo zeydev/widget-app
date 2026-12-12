@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c36-cal-large-month-r2",
+    "prompt": "a month calendar for the current month, today in a filled olive circle, weekends in a darker olive tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Second focused rerun after batch incomplete-JSON failures and first rerun provider server_error; slate edit depends on this base."
+  }
+]

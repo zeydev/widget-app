@@ -64,7 +64,7 @@ final class ParityTests: XCTestCase {
 
     func testEveryFixtureCaseMatches() throws {
         let cases = try loadCases()
-        XCTAssertGreaterThanOrEqual(cases.count, 130, "expression fixture shrank")
+        XCTAssertGreaterThanOrEqual(cases.count, 265, "expression fixture shrank")
         for item in cases {
             let zone = timeZone(from: item.ctx)
             let values = evalContext(item.ctx, timeZone: zone)

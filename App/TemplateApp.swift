@@ -20,6 +20,18 @@ struct TemplateApp: App {
     init() {
         let testOptions = SillUITestOptions()
         self.testOptions = testOptions
+        if testOptions.enabled,
+            ProcessInfo.processInfo.arguments.contains("-sill-ui-reset-gates") {
+            // Fresh launch gates for UI-test flow tests. Keys are the
+            // exact UserDefaults keys used by ConsentGate
+            // ("legalConsentVersion"), WhatsNewGate
+            // ("whatsNewSeenVersion") and the @AppStorage analytics
+            // choice ("analyticsConsent").
+            let defaults = UserDefaults.standard
+            defaults.removeObject(forKey: "legalConsentVersion")
+            defaults.removeObject(forKey: "whatsNewSeenVersion")
+            defaults.removeObject(forKey: "analyticsConsent")
+        }
         let store: LocalStore?
         do {
             let opened = try Self.openStore(name: testOptions.enabled ? "sill-ui-tests.sqlite" : "app.sqlite")

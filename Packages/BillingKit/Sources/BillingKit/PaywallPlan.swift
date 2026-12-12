@@ -104,9 +104,15 @@ public struct PaywallPlan: Sendable {
         let annual = entries.first { $0.period == .annual && $0.amount != nil }
 
         let recommendedId = Self.recommendedId(in: entries)
+        // Duplicate package ids must not mark every matching row: only the
+        // first row carrying the recommended id is recommended.
+        let recommendedIndex = recommendedId.flatMap { id in
+            entries.firstIndex { $0.package.id == id }
+        }
 
-        self.rows = entries.map { entry in
-            let isRecommended = entry.package.id == recommendedId
+        self.rows = entries.indices.map { index in
+            let entry = entries[index]
+            let isRecommended = recommendedIndex.map { $0 == index } ?? false
 
             var savingsPercent: Int?
             var savingsBasis: SavingsBasis?
@@ -232,11 +238,14 @@ extension PaywallPlan {
 
     /// `(baseline - amount) / baseline`, whole percent, nil unless it is a real
     /// saving. Used only when both numbers came from localized price strings.
+    /// A rounded percent of 100 is never claimed: an unrounded saving of 99.5
+    /// or more would round to 100, so it returns nil instead.
     private static func percentSaving(baseline: Decimal, amount: Decimal) -> Int? {
         guard baseline > 0, amount > 0, amount < baseline else { return nil }
         let ratio = (1 - amount / baseline) * 100
         let percent = Int(NSDecimalNumber(decimal: ratio).doubleValue.rounded())
-        return percent > 0 ? percent : nil
+        guard percent > 0, percent < 100 else { return nil }
+        return percent
     }
 
     private static func sameCurrency(_ lhs: String, _ rhs: String) -> Bool {
@@ -259,6 +268,19 @@ extension PaywallPlan {
     /// Parses a localized price such as "$4.99", "4,99 €" or "US$1,299.00".
     /// Returns nil rather than guessing, so no price and no saving is invented.
     static func decimal(from localizedPrice: String) -> Decimal? {
+        // Reject a leading minus and price ranges instead of stripping the
+        // dash and concatenating the digits into an invented amount. A dash
+        // before any digit is a leading minus ("-$4.99", "$-4.99"); a dash
+        // with a digit on both sides separates two amounts ("$4.99-$9.99",
+        // or the en-dash spelling). Neither is a single price.
+        let dashCharacters: Set<Character> = ["-", "\u{2013}", "\u{2014}", "\u{2212}"]
+        let characters = Array(localizedPrice)
+        for (offset, character) in characters.enumerated() where dashCharacters.contains(character) {
+            let hasDigitBefore = characters.prefix(offset).contains { $0.isASCII && $0.isNumber }
+            let hasDigitAfter = characters.dropFirst(offset + 1).contains { $0.isASCII && $0.isNumber }
+            guard hasDigitBefore, !hasDigitAfter else { return nil }
+        }
+
         let separators: Set<Character> = [".", ","]
 
         var digits = ""
@@ -270,6 +292,10 @@ extension PaywallPlan {
 
         // One or two digits after the last separator means it is the decimal mark.
         // Three or more means grouping, so the value is a whole number.
+        // Limitation: three-decimal currencies (for example KWD or BHD, where
+        // "1.234" carries thousandths) are not supported. Without a currency
+        // code, "1.234" cannot be told apart from grouping in a two-decimal
+        // currency, so such prices parse as whole numbers. Do not guess one.
         let lastSeparator = digits.lastIndex(where: { separators.contains($0) })
         var hasDecimalMark = false
         if let lastSeparator {

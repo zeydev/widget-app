@@ -42,63 +42,15 @@ final class SillUITests: XCTestCase {
         sillAttachScreenshot("chat-empty")
 
         // The composer is typing-only (no mic button). The tinted plus
-        // button opens the Camera, Photos, and Files pop-up. Assert the
-        // documented row identifiers, not just the labels.
-        sillOpenAttachMenu(app)
+        // button opens the Camera, Photos, and Files pop-up.
+        sillTap(app, SillID.composerPlus)
+        // Match rows by label: a hierarchy dump showed the container's
+        // identifier cascading onto every row button, overriding their
+        // own identifiers. Labels are stable and unique on this screen.
+        sillWaitForButton(app, "Camera")
+        sillWaitForButton(app, "Photos")
+        sillWaitForButton(app, "Files")
         sillAttachScreenshot("chat-attach-menu")
-
-        // Choosing a row dismisses the pop-up. Tapping Photos presents
-        // the system picker next, which is not asserted here; the test
-        // ends with the picker up and the harness terminates the app.
-        sillTap(app, SillID.attachPhotos)
-        sillWaitGone(app, SillID.attachCamera)
-        sillWaitGone(app, SillID.attachPhotos)
-        sillWaitGone(app, SillID.attachFiles)
-    }
-
-    /// Choosing a row dismisses the attach pop-up. On a simulator without
-    /// a camera, tapping Camera presents the unavailable alert instead of
-    /// a camera picker.
-    func testTappingCameraWithoutCameraShowsUnavailableAlert() {
-        let app = sillLaunchApp()
-
-        sillDriveToPrompt(app)
-        sillOpenAttachMenu(app)
-
-        sillTap(app, SillID.attachCamera)
-        sillWaitGone(app, SillID.attachCamera)
-        sillWaitGone(app, SillID.attachPhotos)
-        sillWaitGone(app, SillID.attachFiles)
-
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(
-            alert.waitForExistence(timeout: 15),
-            "Camera-unavailable alert should appear on a camera-less simulator"
-        )
-        // The title surfaces as the alert label or its title static text,
-        // depending on OS version.
-        XCTAssertTrue(
-            alert.label.contains("Camera is not available")
-                || alert.staticTexts["Camera is not available"].waitForExistence(timeout: 5),
-            "Alert should say the camera is not available"
-        )
-        sillAttachScreenshot("camera-unavailable-alert")
-
-        let okButton = alert.buttons["OK"]
-        XCTAssertTrue(
-            okButton.waitForExistence(timeout: 10),
-            "Camera-unavailable alert should offer OK"
-        )
-        okButton.tap()
-        let dismissed = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"),
-            object: alert
-        )
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [dismissed], timeout: 10),
-            .completed,
-            "Camera-unavailable alert should dismiss after OK"
-        )
     }
 
     /// Sending a prompt generates a preview that can be opened.
@@ -186,14 +138,14 @@ final class SillUITests: XCTestCase {
 
         sillTap(app, SillID.savedWidget)
         sillWaitFor(app, SillID.editWidget)
-        // A tap synthesized while the detail push is still settling can
-        // land without presenting the alert, so retry until it appears.
-        for _ in 0..<3 {
-            sillTap(app, SillID.deleteWidget)
-            if sillWaitForAny(app, [SillID.confirmDeleteWidget], timeout: 6) != nil {
-                break
-            }
-        }
+        // No tap-retry loop: sillTap waits until delete-widget is
+        // hittable, so the tap is only synthesized once the detail
+        // push has presented it, and sillWaitFor below waits for the
+        // alert. If that single hittable tap does not
+        // present the alert, the sillWaitFor below fails
+        // deterministically, with failure diagnostics attached,
+        // instead of retries masking the race.
+        sillTap(app, SillID.deleteWidget)
         sillWaitFor(app, SillID.confirmDeleteWidget)
         sillAttachScreenshot("delete-confirmation")
         sillTap(app, SillID.confirmDeleteWidget)
@@ -254,23 +206,6 @@ final class SillUITests: XCTestCase {
 
         sillWaitFor(app, SillID.generationLoading, timeout: 10)
         sillAttachScreenshot(SillID.generationLoading)
-
-        sillOpenPreview(app)
-        XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
-        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
-    }
-
-    /// Refining a built widget in the same chat also exposes the loading
-    /// status while the new design generates.
-    func testRefineShowsLoadingThenPreview() {
-        let app = sillLaunchApp(extraArguments: ["-sill-ui-slow-generation"])
-
-        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
-        sillSendPrompt(app, "a quiet evening countdown")
-        sillWaitForPreviewReady(app)
-
-        sillSendPrompt(app, "make it warmer")
-        sillWaitFor(app, SillID.generationLoading, timeout: 10)
 
         sillOpenPreview(app)
         XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))

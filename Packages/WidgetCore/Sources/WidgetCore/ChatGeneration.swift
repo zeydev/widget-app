@@ -126,7 +126,12 @@ public struct WidgetChatState {
     }
 
     public mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result) {
-        guard turns.last?.id == turnID else { return }
+        // `inFlightTurnID` must still name this turn: `fail` leaves it set,
+        // so a success landing after a failure still completes the turn,
+        // but once a completion (or stop/removal) has cleared it, a
+        // duplicate or late callback is a no-op and cannot overwrite the
+        // reply and design or clear a later error.
+        guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
         design = result.design
         turns[turns.count - 1].reply = result.reply
         isGenerating = false

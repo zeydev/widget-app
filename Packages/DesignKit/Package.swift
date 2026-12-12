@@ -10,5 +10,9 @@ let package = Package(
             name: "DesignKit",
             swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]
         ),
+        .testTarget(
+            name: "DesignKitTests",
+            dependencies: ["DesignKit"]
+        ),
     ]
 )

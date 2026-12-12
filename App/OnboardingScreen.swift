@@ -58,6 +58,8 @@ struct OnboardingScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(28)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("onboarding-welcome")
     }
 
     private var benefits: some View {
@@ -76,6 +78,8 @@ struct OnboardingScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(28)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("onboarding-benefits")
     }
 
     private var consent: some View {
@@ -94,6 +98,7 @@ struct OnboardingScreen: View {
                         .foregroundStyle(theme.text)
                 }
                 .tint(theme.accent)
+                .accessibilityIdentifier("consent-accept-terms")
 
                 HStack(spacing: 16) {
                     if let termsURL {
@@ -120,9 +125,12 @@ struct OnboardingScreen: View {
                     }
                 }
                 .tint(theme.accent)
+                .accessibilityIdentifier("consent-analytics")
             }
             .padding(28)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("onboarding-consent")
     }
 
     // MARK: Footer
@@ -141,11 +149,13 @@ struct OnboardingScreen: View {
             if step < 2 {
                 HStack(spacing: 12) {
                     Button("Skip tour") { go(to: 2) }
+                        .accessibilityIdentifier("onboarding-skip-tour")
                         .font(theme.body(size: 14).weight(.semibold))
                         .foregroundStyle(theme.textMuted)
                         .frame(minHeight: 44)
                     Spacer()
                     Button("Continue") { go(to: step + 1) }
+                        .accessibilityIdentifier("onboarding-continue")
                         .buttonStyle(PrimaryButtonStyle())
                 }
             } else {
@@ -163,6 +173,7 @@ struct OnboardingScreen: View {
                         onFinished()
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("onboarding-get-started")
                     .disabled(!accepted)
                 }
             }

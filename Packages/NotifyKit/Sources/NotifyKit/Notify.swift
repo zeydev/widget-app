@@ -39,12 +39,88 @@ public final class NotifyDelegate: NSObject, UNUserNotificationCenterDelegate, @
     }
 }
 
+/// The parts of `UNUserNotificationCenter` that `Notify` uses, behind one
+/// type so tests can drive the real cancel/schedule logic against a fake
+/// instead of the OS center. Method names mirror the system ones, except
+/// authorization, which is exposed as the status enum alone: a fake cannot
+/// construct a `UNNotificationSettings`, but it can hold a status.
+protocol NotifyCenter: Sendable {
+    var delegate: UNUserNotificationCenterDelegate? { get set }
+    func authorizationStatus() async -> UNAuthorizationStatus
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool
+    func add(_ request: UNNotificationRequest) async throws
+    func pendingNotificationRequests() async -> [UNNotificationRequest]
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+}
+
+/// Production center: forwards to the process-wide system center, exactly as
+/// the direct `UNUserNotificationCenter.current()` calls did.
+final class SystemNotifyCenter: NotifyCenter, @unchecked Sendable {
+    // No stored state; the system center is a thread-safe singleton, so the
+    // unchecked Sendable conformance only skips a check on the forwarding type.
+    var delegate: UNUserNotificationCenterDelegate? {
+        get { UNUserNotificationCenter.current().delegate }
+        set { UNUserNotificationCenter.current().delegate = newValue }
+    }
+
+    func authorizationStatus() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
+        try await UNUserNotificationCenter.current().requestAuthorization(options: options)
+    }
+
+    func add(_ request: UNNotificationRequest) async throws {
+        try await UNUserNotificationCenter.current().add(request)
+    }
+
+    func pendingNotificationRequests() async -> [UNNotificationRequest] {
+        await UNUserNotificationCenter.current().pendingNotificationRequests()
+    }
+
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+}
+
+/// Lock-held holder for the active center. `Notify` is not main-actor
+/// isolated, so the swappable center cannot be a plain static var under
+/// strict concurrency; the lock keeps the install-for-testing swap safe.
+private final class NotifyCenterBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: NotifyCenter
+
+    init(_ center: NotifyCenter) { stored = center }
+
+    var center: NotifyCenter {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
+
+    func set(_ center: NotifyCenter) {
+        lock.lock()
+        defer { lock.unlock() }
+        stored = center
+    }
+}
+
 public enum Notify {
-    private static var center: UNUserNotificationCenter { .current() }
     private static let tokenKey = "NotifyGeneration"
 
     /// The center holds its delegate weakly, so the strong reference lives here.
     private static let delegate = NotifyDelegate()
+
+    private static let centerBox = NotifyCenterBox(SystemNotifyCenter())
+    private static var center: NotifyCenter { centerBox.center }
+
+    /// Test-only: swap in a fake center. Tests must restore
+    /// `SystemNotifyCenter()` in `tearDown` so no test leaks its fake into
+    /// the next one. Production behavior is unchanged.
+    static func resetForTesting(center: NotifyCenter) {
+        centerBox.set(center)
+    }
 
     /// Call once at launch, before scheduling anything.
     public static func installDelegate() {
@@ -52,7 +128,7 @@ public enum Notify {
     }
 
     public static func permission() async -> NotifyPermission {
-        switch await center.notificationSettings().authorizationStatus {
+        switch await center.authorizationStatus() {
         case .notDetermined: return .notDetermined
         case .denied: return .denied
         case .provisional: return .provisional

@@ -128,7 +128,7 @@ public final class AccountService {
     let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
     // Email templates put the token in the query; accept a fragment token too so
     // a hand-written template link is not rejected as incomplete.
-    let fragmentItems = URLComponents(string: "?" + (parts?.fragment ?? ""))?.queryItems ?? []
+    let fragmentItems = parts?.fragmentQueryItems ?? []
     let items = (parts?.queryItems ?? []) + fragmentItems
     let tokenHash = items.first { $0.name == "token_hash" }?.value
     let hasCode = items.contains { $0.name == "code" }
@@ -182,7 +182,11 @@ public final class AccountService {
   /// defaults `user_id` to `auth.uid()`, so the body is the whole payload.
   public func submitFeedback(_ body: String) async throws {
     guard client.auth.currentSession != nil else { throw AccountError.notSignedIn }
-    try await client.from("feedback").insert(["body": body]).execute()
+    do {
+      try await client.from("feedback").insert(["body": body]).execute()
+    } catch {
+      throw Self.mapped(error, fallback: "Could not send feedback. Please try again.")
+    }
   }
 
   // MARK: Account deletion

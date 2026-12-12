@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1238.
+Run date: 2026-12-12. Prompts: 1260.
 
 ## Pass rates
 
-- Valid on the first try: 1038/1238 (83.8%)
-- Valid after one repair: 119/1238 (9.6%)
-- Valid final: 1194/1238 (96.4%)
+- Valid on the first try: 1059/1260 (84.0%)
+- Valid after one repair: 120/1260 (9.5%)
+- Valid final: 1216/1260 (96.5%)
 
 ## Automatic rubric
 
-- Renders: 1197/1238 (96.7%)
-- Fits: 1135/1238 (91.7%)
+- Renders: 1219/1260 (96.7%)
+- Fits: 1155/1260 (91.7%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1238.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 597 | 605 | 98.7% |
-| medium | 436 | 443 | 98.4% |
-| large | 395 | 430 | 91.9% |
+| small | 608 | 616 | 98.7% |
+| medium | 444 | 451 | 98.4% |
+| large | 402 | 437 | 92.0% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1238.
 
 | Code | Count |
 |---|---|
-| contrast-low | 55 |
+| contrast-low | 57 |
 | text-overflow | 21 |
-| scene-stripes | 10 |
+| scene-stripes | 11 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1340,6 +1340,28 @@ Run date: 2026-12-12. Prompts: 1238.
 | c64-edit-cal-slate | pass | 1 | contrast-low |
 | c64-edit-countdown-frostfair | pass | 1 | - |
 | c64-cal-small-orchardpath-r1 | pass | 1 | scene-stripes |
+| c65-cal-small-quayside | pass | 1 | - |
+| c65-cal-large-month | pass | 1 | contrast-low |
+| c65-countdown-medium-maydayfair | pass | 1 | - |
+| c65-countdown-small-shearing | pass | 1 | - |
+| c65-habits-medium-chandlery | pass | 1 | - |
+| c65-habits-small-medlars2 | pass | 1 | - |
+| c65-budget-small-flute | pass | 1 | - |
+| c65-budget-all-boathire | pass | 1 | - |
+| c65-recipe-large-mushroombarleysoup | pass | 1 | - |
+| c65-recipe-small-parkin | pass | 1 | - |
+| c65-training-medium-rowing | pass | 1 | - |
+| c65-training-small-pressups | pass | 1 | - |
+| c65-travel-large-fjord | pass | 1 | scene-stripes |
+| c65-travel-medium-picnukkit | pass | 1 | - |
+| c65-reading-small-tidelight | pass | 1 | - |
+| c65-reading-medium-finish61 | pass | 1 | - |
+| c65-weather-small-tampere | pass | 1 | - |
+| c65-weather-large-five | pass | 1 | - |
+| c65-progress-small-figs2 | pass | 2 | - |
+| c65-progress-all-leekrows | pass | 1 | - |
+| c65-edit-cal-slate | pass | 1 | contrast-low |
+| c65-edit-countdown-maydayfair | pass | 1 | - |
 
 ## First look
 

@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c65-cal-small-quayside",
+    "prompt": "today's date in large serif numerals with the weekday under it, quayside morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c65-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled ochre circle, weekends in a darker ochre tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit ochre family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c65-countdown-medium-maydayfair",
+    "prompt": "countdown to the spring mayday fair on May 1, 2028, days big on the left with the full event named, the date and a flower symbol motif on the right, meadow green",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit meadow green palette; flower motif clear of all text."
+  },
+  {
+    "id": "c65-countdown-small-shearing",
+    "prompt": "days until the sheep shearing on May 20, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c65-habits-medium-chandlery",
+    "prompt": "chandlery Tuesday: coil the ropes, mend the sails, oil the hinges, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c65-habits-small-medlars2",
+    "prompt": "medlars bletted today, all seven medlars, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c65-budget-small-flute",
+    "prompt": "flute fund saved 450 of 900 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "450 of 900 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c65-budget-all-boathire",
+    "prompt": "boat hire this month: mooring 180, fuel 95, repairs 140, insurance 220, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 635 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c65-recipe-large-mushroombarleysoup",
+    "prompt": "mushroom and barley soup tonight: mushrooms, barley, onion, vegetable stock, 40 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c65-recipe-small-parkin",
+    "prompt": "one recipe card: parkin, 25 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c65-training-medium-rowing",
+    "prompt": "rowing week: Tuesday steady paddles, Thursday interval pieces, Saturday head race, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative waves only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c65-training-small-pressups",
+    "prompt": "press-ups done today, 25 press-ups, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c65-travel-large-fjord",
+    "prompt": "two days by a fjord: day one the ferry crossing at dawn, day two the mountain path at dusk, both days named in text, layered fjord scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide fjord band tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c65-travel-medium-picnukkit",
+    "prompt": "picnic kit: flask, blanket, plates, knife roll, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c65-reading-small-tidelight",
+    "prompt": "one line every evening: the shore keeps its tide light. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c65-reading-medium-finish61",
+    "prompt": "finishing this month: two books left, The Once and Future King by T. H. White and A Wizard of Earthsea by Ursula K. Le Guin, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c65-weather-small-tampere",
+    "prompt": "Tampere right now, temperature only, rain cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Tampere named; hero-temperature rule retest."
+  },
+  {
+    "id": "c65-weather-large-five",
+    "prompt": "Tampere the next five days: today and the four days after, temperature and rain or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c65-progress-small-figs2",
+    "prompt": "figs halved today, 5 of 10 figs done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "5 of 10 figs with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c65-progress-all-leekrows",
+    "prompt": "this week so far: 15 of 30 leek rows hoed and 40 of 80 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 30-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c65-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in ochre",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c65-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c65-edit-countdown-maydayfair",
+    "prompt": "add the words mayday fair under the count and keep the flower symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c65-countdown-medium-maydayfair",
+    "intent": "Mayday fair words added under count, layout, full event name, date, and flower motif kept, text clear of decoration."
+  }
+]

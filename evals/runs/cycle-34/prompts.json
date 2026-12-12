@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c34-cal-small-bakery",
+    "prompt": "today's date in large serif numerals with the weekday under it, bakery morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c34-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled violet circle, weekends in a darker violet tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit violet family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c34-countdown-medium-cider",
+    "prompt": "countdown to the cider festival on October 18, 2027, days big on the left with the full event named, the date and a small apple-press-line motif on the right, cider copper",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit copper palette with apple-press-line motif (warm subject)."
+  },
+  {
+    "id": "c34-countdown-small-chimney",
+    "prompt": "days until the chimney sweep on January 29, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c34-habits-medium-kiln",
+    "prompt": "kiln shed jobs Wednesday: stack the shelves, mix the glaze, sweep the floor, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c34-habits-small-cards",
+    "prompt": "thank-you cards written today, all seven cards, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c34-budget-small-accordion",
+    "prompt": "accordion fund saved 445 of 890 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "445 of 890 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c34-budget-all-market",
+    "prompt": "market costs this month: stall fee 150, crates 85, signage 120, transport 230, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 585 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c34-recipe-large-frittata",
+    "prompt": "spinach frittata tonight: eggs, spinach, feta, cherry tomatoes, 18 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c34-recipe-small-compote",
+    "prompt": "one recipe card: plum compote, 22 minutes, serves three, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c34-training-medium-triathlon",
+    "prompt": "triathlon week: Monday brick session, Wednesday open-water swim, Saturday long ride, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c34-training-small-core2",
+    "prompt": "core circuit done today, 11 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the circuit and minutes at small; done-state text rule retest."
+  },
+  {
+    "id": "c34-travel-large-vineyard2",
+    "prompt": "two days in the wine valley: day one the terrace rows at dawn, day two the barrel hall at dusk, both days named in text, layered valley scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide valley band retests smooth path drawing."
+  },
+  {
+    "id": "c34-travel-medium-foragekit",
+    "prompt": "forage kit: basket, pocket knife, field guide, canvas tote, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c34-reading-small-valley",
+    "prompt": "one line every evening: the valley keeps its last light. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c34-reading-medium-finish30",
+    "prompt": "finishing this month: two books left, Vanity Fair by William Makepeace Thackeray and Adam Bede by George Eliot, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c34-weather-small-stockholm",
+    "prompt": "Stockholm right now, temperature only, snow cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Stockholm named; hero-temperature rule retest."
+  },
+  {
+    "id": "c34-weather-large-five",
+    "prompt": "Stockholm the next five days: today and the four days after, temperature and snow or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c34-progress-small-lemons",
+    "prompt": "lemons zested today, 9 of 18 lemons done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "9 of 18 lemons with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c34-progress-all-curtains",
+    "prompt": "this week so far: 10 of 20 curtains sewn and 100 of 200 embroidery minutes logged, ticks for curtains and a ring for embroidery minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 20-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c34-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in violet",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c34-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c34-edit-countdown-cider",
+    "prompt": "add the words festival day under the count and keep the apple-press-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c34-countdown-medium-cider",
+    "intent": "Festival day words added under count, layout, full event name, date, and apple-press-line motif kept."
+  }
+]

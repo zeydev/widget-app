@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "name": "Cider festival countdown",
+  "data": {
+    "event": "Cider Festival",
+    "dateLabel": "October 18, 2027"
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-10-18"
+    }
+  },
+  "palette": {
+    "ground": "#FAF1E3",
+    "ink": "#2A170C",
+    "muted": "#6E4B32",
+    "accent": "#93400E"
+  },
+  "paletteDark": {
+    "ground": "#201209",
+    "ink": "#FFF1DE",
+    "muted": "#C7A27E",
+    "accent": "#EFA45E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "frame": {
+            "width": 164
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.event }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "width": 130
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.28,
+                    0.06
+                  ]
+                },
+                {
+                  "line": [
+                    0.72,
+                    0.06
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.06
+                  ]
+                },
+                {
+                  "line": [
+                    0.5,
+                    0.38
+                  ]
+                },
+                {
+                  "move": [
+                    0.08,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    0.92,
+                    0.38
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    0.5,
+                    0.62
+                  ]
+                },
+                {
+                  "move": [
+                    0.34,
+                    0.62
+                  ]
+                },
+                {
+                  "line": [
+                    0.66,
+                    0.62
+                  ]
+                },
+                {
+                  "move": [
+                    0.34,
+                    0.62
+                  ]
+                },
+                {
+                  "line": [
+                    0.3,
+                    0.88
+                  ]
+                },
+                {
+                  "line": [
+                    0.7,
+                    0.88
+                  ]
+                },
+                {
+                  "line": [
+                    0.66,
+                    0.62
+                  ]
+                },
+                {
+                  "move": [
+                    0.4,
+                    0.75
+                  ]
+                },
+                {
+                  "line": [
+                    0.6,
+                    0.75
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 116,
+                "height": 60
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.dateLabel }}",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 2
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "name": "Stockholm next five days",
+  "data": {
+    "forecast": [
+      {
+        "day": "Today",
+        "temp": -1,
+        "cond": "Snow"
+      },
+      {
+        "day": "Day 2",
+        "temp": -3,
+        "cond": "Cloudy"
+      },
+      {
+        "day": "Day 3",
+        "temp": -2,
+        "cond": "Snow"
+      },
+      {
+        "day": "Day 4",
+        "temp": 0,
+        "cond": "Cloudy"
+      },
+      {
+        "day": "Day 5",
+        "temp": -4,
+        "cond": "Snow"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EAF2F8",
+    "ink": "#0F1D2E",
+    "muted": "#47586A",
+    "accent": "#1F5C8B",
+    "line": "#C9D9E8"
+  },
+  "paletteDark": {
+    "ground": "#0F1E2E",
+    "ink": "#F2F7FB",
+    "muted": "#A9C0D4",
+    "accent": "#8EC8F5",
+    "line": "#24405C"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Stockholm",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 30,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.forecast",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 7
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 13,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 64,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "snowflake",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "item.cond == \"Snow\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.fill",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "item.cond == \"Cloudy\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 20,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 52,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.cond }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "muted"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "Sample data · -4° to 0°",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

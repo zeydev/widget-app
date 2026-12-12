@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "name": "Books to finish this month",
+  "data": {
+    "books": [
+      {
+        "title": "Vanity Fair",
+        "author": "William Makepeace Thackeray"
+      },
+      {
+        "title": "Adam Bede",
+        "author": "George Eliot"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F1EBF3",
+    "ink": "#21162B",
+    "muted": "#5C466E",
+    "accent": "#8A2F66",
+    "line": "#D8C9E2"
+  },
+  "paletteDark": {
+    "ground": "#19101F",
+    "ink": "#F6EFF9",
+    "muted": "#C4B2D4",
+    "accent": "#EEA9D6",
+    "line": "#3E2A4E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "book.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "center",
+              "frame": {
+                "width": 76
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.books) }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "books left",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "vstack",
+              "spacing": 10,
+              "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity"
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.books",
+                  "child": {
+                    "type": "vstack",
+                    "spacing": 1,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 17,
+                          "weight": "semibold",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.author }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

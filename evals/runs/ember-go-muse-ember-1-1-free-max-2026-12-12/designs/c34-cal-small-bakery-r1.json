@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "name": "Bakery morning date",
+  "palette": {
+    "ground": "#F8EEDD",
+    "ink": "#2E1B10",
+    "muted": "#7C5A3E",
+    "accent": "#8F4A1A",
+    "sunrise": "#E7B078"
+  },
+  "paletteDark": {
+    "ground": "#211510",
+    "ink": "#FFF1DE",
+    "muted": "#C9A687",
+    "accent": "#E8A05C",
+    "sunrise": "#8A5527"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 2,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.monthName }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center",
+          "frame": {
+            "height": 15,
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 64,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.6
+              ]
+            },
+            {
+              "quad": [
+                0.5,
+                0,
+                1,
+                0.6
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "sunrise",
+          "frame": {
+            "height": 12,
+            "maxWidth": "infinity"
+          },
+          "padding": {
+            "top": 2
+          }
+        }
+      ]
+    }
+  }
+}

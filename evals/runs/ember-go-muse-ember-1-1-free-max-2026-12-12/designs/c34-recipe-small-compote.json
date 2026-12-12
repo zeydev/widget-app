@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "Plum compote",
+  "palette": {
+    "ground": "#F8EFF3",
+    "ink": "#2E1222",
+    "accent": "#7A264E",
+    "muted": "#71475C"
+  },
+  "paletteDark": {
+    "ground": "#20101A",
+    "ink": "#FFF0F5",
+    "accent": "#E58CB0",
+    "muted": "#CFA6BB"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "shape",
+          "shape": "circle",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "type": "text",
+          "value": "Plum compote",
+          "font": {
+            "size": 23,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2,
+          "minimumScaleFactor": 0.75
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "22 minutes",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "center",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Serves three",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "center",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

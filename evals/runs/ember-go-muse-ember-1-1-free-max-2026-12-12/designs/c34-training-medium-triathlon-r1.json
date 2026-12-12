@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "name": "Triathlon week",
+  "data": {
+    "days": [
+      {
+        "day": "Monday",
+        "label": "Brick session",
+        "active": true
+      },
+      {
+        "day": "Tuesday",
+        "label": "Rest",
+        "active": false
+      },
+      {
+        "day": "Wednesday",
+        "label": "Open-water swim",
+        "active": true
+      },
+      {
+        "day": "Thursday",
+        "label": "Rest",
+        "active": false
+      },
+      {
+        "day": "Friday",
+        "label": "Rest",
+        "active": false
+      },
+      {
+        "day": "Saturday",
+        "label": "Long ride",
+        "active": true
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFF3",
+    "ink": "#12242E",
+    "muted": "#43565F",
+    "accent": "#0A6B5E",
+    "track": "#C7D4DA"
+  },
+  "paletteDark": {
+    "ground": "#0D1B22",
+    "ink": "#EFF6F7",
+    "muted": "#A9BFC7",
+    "accent": "#63CDBB",
+    "track": "#2A424B"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Triathlon week",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 15
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Rest days between",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 8,
+                  "height": 8
+                },
+                "if": "item.active"
+              },
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "track",
+                "frame": {
+                  "width": 8,
+                  "height": 8
+                },
+                "if": "!item.active"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "muted",
+                "tracking": 0.04,
+                "uppercase": true,
+                "lineLimit": 1,
+                "align": "leading",
+                "frame": {
+                  "width": 78,
+                  "height": 15,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 14,
+                  "weight": "semibold",
+                  "design": "default"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "if": "item.active"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 11,
+                  "weight": "regular",
+                  "design": "default"
+                },
+                "color": "muted",
+                "lineLimit": 1,
+                "if": "!item.active"
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 26,
+                  "height": 5
+                },
+                "if": "item.active"
+              },
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "track",
+                "frame": {
+                  "width": 26,
+                  "height": 5
+                },
+                "if": "!item.active"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

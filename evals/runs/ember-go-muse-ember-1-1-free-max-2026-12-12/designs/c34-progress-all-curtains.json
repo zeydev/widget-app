@@ -1,0 +1,776 @@
+{
+  "version": 1,
+  "name": "This week so far: curtains and embroidery",
+  "data": {
+    "curtainsDone": 10,
+    "curtainsTotal": 20,
+    "embroideryDone": 100,
+    "embroideryTotal": 200,
+    "ticks": [
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": true
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      },
+      {
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F7F1F8",
+    "ink": "#261D2E",
+    "muted": "#62506B",
+    "accent": "#7C2D5E",
+    "track": "#C9B0CB"
+  },
+  "paletteDark": {
+    "ground": "#1D1426",
+    "ink": "#F6EFF9",
+    "muted": "#CBBCD6",
+    "accent": "#EBA9D4",
+    "track": "#4A3459"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "THIS WEEK SO FAR",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.09,
+          "uppercase": true,
+          "lineLimit": 1,
+          "frame": {
+            "height": 15,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.embroideryDone / data.embroideryTotal",
+              "lineWidth": 7,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 60,
+                "height": 60
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ format(data.embroideryDone / data.embroideryTotal * 100, \"0\") }}%",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "width": 68
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.embroideryDone }} of {{ data.embroideryTotal }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.85
+                },
+                {
+                  "type": "text",
+                  "value": "embroidery minutes",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.curtainsDone }} of {{ data.curtainsTotal }} curtains",
+          "font": {
+            "size": 13,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 2.5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.ticks",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 4,
+                  "height": 12
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 4,
+                      "height": 12
+                    },
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "frame": {
+                      "width": 4,
+                      "height": 12
+                    },
+                    "if": "!item.done"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS WEEK SO FAR",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.09,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 15,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 124
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.curtainsDone }} of {{ data.curtainsTotal }}",
+                  "font": {
+                    "size": 23,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.8,
+                  "frame": {
+                    "height": 30,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "curtains sewn",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "frame": {
+                    "height": 16,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 2,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.ticks",
+                      "child": {
+                        "type": "zstack",
+                        "alignment": "center",
+                        "frame": {
+                          "width": 4,
+                          "height": 14
+                        },
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "capsule",
+                            "fill": "accent",
+                            "frame": {
+                              "width": 4,
+                              "height": 14
+                            },
+                            "if": "item.done"
+                          },
+                          {
+                            "type": "shape",
+                            "shape": "capsule",
+                            "fill": "track",
+                            "frame": {
+                              "width": 4,
+                              "height": 14
+                            },
+                            "if": "!item.done"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "muted",
+              "opacity": 0.45
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.embroideryDone / data.embroideryTotal",
+                  "lineWidth": 8,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 84,
+                    "height": 84
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ format(data.embroideryDone / data.embroideryTotal * 100, \"0\") }}%",
+                    "font": {
+                      "size": 15,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  }
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 3,
+                  "alignment": "leading",
+                  "frame": {
+                    "width": 78
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ data.embroideryDone }} of {{ data.embroideryTotal }}",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "minimumScaleFactor": 0.85,
+                      "frame": {
+                        "height": 17,
+                        "alignment": "leading"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "embroidery minutes logged",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 3,
+                      "frame": {
+                        "height": 47,
+                        "alignment": "leading"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "50% of each measure this week",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "height": 16,
+            "alignment": "leading"
+          }
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS WEEK SO FAR",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.1,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.curtainsDone }} of {{ data.curtainsTotal }}",
+                  "font": {
+                    "size": 36,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.75,
+                  "frame": {
+                    "height": 47,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 2,
+                  "alignment": "leading",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "curtains sewn",
+                      "font": {
+                        "size": 16,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "50% sewn",
+                      "font": {
+                        "size": 13,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 4,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.ticks",
+                  "child": {
+                    "type": "zstack",
+                    "alignment": "center",
+                    "frame": {
+                      "width": 12,
+                      "height": 22
+                    },
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "capsule",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 12,
+                          "height": 22
+                        },
+                        "if": "item.done"
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "capsule",
+                        "fill": "track",
+                        "frame": {
+                          "width": 12,
+                          "height": 22
+                        },
+                        "if": "!item.done"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "muted",
+          "opacity": 0.4
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.embroideryDone / data.embroideryTotal",
+              "lineWidth": 12,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 152,
+                "height": 152
+              },
+              "overlay": {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "center",
+                "frame": {
+                  "width": 110,
+                  "height": 64,
+                  "alignment": "center"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ format(data.embroideryDone / data.embroideryTotal * 100, \"0\") }}%",
+                    "font": {
+                      "size": 30,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ data.embroideryDone }} / {{ data.embroideryTotal }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "align": "center",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "frame": {
+                "width": 140
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.embroideryDone }} of {{ data.embroideryTotal }}",
+                  "font": {
+                    "size": 22,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.75,
+                  "frame": {
+                    "height": 29,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "embroidery minutes logged",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "frame": {
+                    "height": 40,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "zstack",
+                  "alignment": "leading",
+                  "frame": {
+                    "width": 140,
+                    "height": 10
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "capsule",
+                      "fill": "track",
+                      "frame": {
+                        "width": 140,
+                        "height": 10
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "capsule",
+                      "fill": "accent",
+                      "frame": {
+                        "width": 70,
+                        "height": 10
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Both measures halfway this week",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "height": 16,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

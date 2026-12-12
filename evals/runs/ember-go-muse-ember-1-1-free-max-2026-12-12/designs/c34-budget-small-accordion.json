@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "name": "Accordion fund",
+  "palette": {
+    "ground": "#F7EEF2",
+    "ink": "#21131D",
+    "muted": "#6E5361",
+    "accent": "#9A2B5E",
+    "track": "#E3C9D4"
+  },
+  "paletteDark": {
+    "ground": "#1C1219",
+    "ink": "#FBF0F4",
+    "muted": "#C9AAB8",
+    "accent": "#F08AB4",
+    "track": "#3E2434"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Accordion fund",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "music.note",
+              "color": "accent",
+              "fontSize": 14
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "$445",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "saved of $890",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "ink"
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "padding": {
+            "top": 4
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "width": 142,
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 71,
+                "height": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Halfway there",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

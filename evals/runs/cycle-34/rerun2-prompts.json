@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c34-cal-small-bakery-r2",
+    "prompt": "today's date in large serif numerals with the weekday under it, bakery morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Second focused rerun after prompt strengthening: no decorative dome or shape may rise into the weekday line under the numeral; text renders on top of any decoration."
+  },
+  {
+    "id": "c34-training-medium-triathlon-r1",
+    "prompt": "triathlon week: Monday brick session, Wednesday open-water swim, Saturday long ride, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt strengthening: the wave hill crest stays clear of the rest-days footer line; all text fully readable."
+  }
+]

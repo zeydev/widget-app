@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "name": "Valley last light",
+  "palette": {
+    "ground": "#DCE4EA",
+    "ink": "#202A38",
+    "muted": "#475468",
+    "accent": "#B76E41"
+  },
+  "paletteDark": {
+    "ground": "#141B26",
+    "ink": "#EDF0F3",
+    "muted": "#A3AEC0",
+    "accent": "#DFA05F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 18,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every evening",
+          "font": {
+            "size": 10,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "The valley keeps its last light.",
+          "font": {
+            "size": 19,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 3
+          }
+        }
+      ]
+    }
+  }
+}

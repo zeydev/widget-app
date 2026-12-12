@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "name": "Chimney sweep countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-01-29"
+    }
+  },
+  "palette": {
+    "ground": "#D9E1E8",
+    "ink": "#16202B",
+    "muted": "#4D5D6E",
+    "accent": "#9E4218"
+  },
+  "paletteDark": {
+    "ground": "#101922",
+    "ink": "#F4F7FA",
+    "muted": "#A9BACA",
+    "accent": "#F5A66B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Chimney sweep",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "bottom": 9
+              }
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 3
+          }
+        },
+        {
+          "type": "text",
+          "value": "January 29, 2027",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

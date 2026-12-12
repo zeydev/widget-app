@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "name": "Thank-you cards written today",
+  "palette": {
+    "ground": "#F3EDF7",
+    "ink": "#2A1A33",
+    "muted": "#5B4766",
+    "accent": "#8A3B6E"
+  },
+  "paletteDark": {
+    "ground": "#1D1426",
+    "ink": "#F8F1FA",
+    "muted": "#CBBDD3",
+    "accent": "#E3A6CE"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 18
+        },
+        {
+          "type": "text",
+          "value": "7 of 7",
+          "font": {
+            "size": 46,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "Thank-you cards written today",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "muted",
+          "lineLimit": 2,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

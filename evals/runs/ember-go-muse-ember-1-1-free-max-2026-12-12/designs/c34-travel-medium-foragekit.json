@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "name": "Forage kit",
+  "data": {
+    "items": [
+      {
+        "name": "Basket"
+      },
+      {
+        "name": "Pocket knife"
+      },
+      {
+        "name": "Field guide"
+      },
+      {
+        "name": "Canvas tote"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E7EEE0",
+    "ink": "#1E2E22",
+    "muted": "#556653",
+    "accent": "#3D6B2F",
+    "line": "#C3D2B4"
+  },
+  "paletteDark": {
+    "ground": "#17251B",
+    "ink": "#EEF3E7",
+    "muted": "#AEC3A7",
+    "accent": "#A9CB8A",
+    "line": "#31493A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 120
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Forage kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "symbol",
+              "name": "basket.fill",
+              "color": "accent",
+              "fontSize": 60
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.8
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.1,
+                    0.55,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.85,
+                    1,
+                    0.4
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "line",
+              "frame": {
+                "width": 120,
+                "height": 18
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 165
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} items to bring",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "name": "Bakery morning date",
+  "palette": {
+    "ground": "#FAF1E3",
+    "ink": "#2E1F14",
+    "muted": "#6E5339",
+    "accent": "#9E4A1E"
+  },
+  "paletteDark": {
+    "ground": "#1C130C",
+    "ink": "#FAF1E3",
+    "muted": "#C8AB8D",
+    "accent": "#E9A86B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ dateFormat(date.now, \"MMMM\") }} {{ date.year }}",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "frame": {
+            "height": 14
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 64,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "frame": {
+            "height": 86
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 36,
+            "height": 3
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "{{ date.weekdayName }}",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 17
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

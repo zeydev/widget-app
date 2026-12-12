@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "name": "Spinach frittata tonight",
+  "data": {
+    "ingredients": [
+      "Eggs",
+      "Spinach",
+      "Feta",
+      "Cherry tomatoes"
+    ],
+    "timeLabel": "18 minutes",
+    "servingsLabel": "Serves two"
+  },
+  "palette": {
+    "ground": "#EEF2E6",
+    "ink": "#1A2E1F",
+    "muted": "#55665A",
+    "accent": "#2E6B34",
+    "line": "#CBD8BE"
+  },
+  "paletteDark": {
+    "ground": "#101A12",
+    "ink": "#F0F5EA",
+    "muted": "#A9BFA9",
+    "accent": "#93D69B",
+    "line": "#2C402E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 20
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Spinach frittata tonight",
+          "font": {
+            "size": 30,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 3
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 7,
+                  "height": 7
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 18,
+                  "weight": "regular"
+                },
+                "color": "ink"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "timer",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "{{ data.timeLabel }} · {{ data.servingsLabel }}",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

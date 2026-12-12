@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "name": "Kiln shed jobs Wednesday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Stack the shelves",
+        "done": false
+      },
+      {
+        "name": "Mix the glaze",
+        "done": false
+      },
+      {
+        "name": "Sweep the floor",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F3EDE3",
+    "ink": "#211915",
+    "muted": "#6A5D55",
+    "accent": "#A64A2B"
+  },
+  "paletteDark": {
+    "ground": "#1C1714",
+    "ink": "#F3EDE3",
+    "muted": "#B6A79C",
+    "accent": "#E08A63"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Wednesday",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }}",
+              "font": {
+                "size": 38,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "none done yet",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 46,
+                "height": 28
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.06,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.06,
+                        0.48
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.06,
+                        0.1,
+                        0.5,
+                        0.06
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.94,
+                        0.1,
+                        0.94,
+                        0.48
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.94,
+                        1
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "accent",
+                  "frame": {
+                    "width": 46,
+                    "height": 28
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.06,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.06,
+                        0.48
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.06,
+                        0.1,
+                        0.5,
+                        0.06
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.94,
+                        0.1,
+                        0.94,
+                        0.48
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.94,
+                        1
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "ground",
+                  "frame": {
+                    "width": 20,
+                    "height": 16
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 176
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Kiln shed jobs",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 9,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 15,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 15,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

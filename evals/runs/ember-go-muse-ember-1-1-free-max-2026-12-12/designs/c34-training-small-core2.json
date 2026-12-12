@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "name": "Core circuit done today",
+  "palette": {
+    "ground": "#EEF3EE",
+    "ink": "#131713",
+    "muted": "#55665A",
+    "accent": "#166F3A"
+  },
+  "paletteDark": {
+    "ground": "#121815",
+    "ink": "#F3F7F2",
+    "muted": "#A9B8AD",
+    "accent": "#8FE0A8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 44
+        },
+        {
+          "type": "text",
+          "value": "Core circuit done today",
+          "font": {
+            "size": 17,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "11 minutes",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "monospacedDigits": true
+        }
+      ]
+    }
+  }
+}

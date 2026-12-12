@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c34-cal-small-bakery-r1",
+    "prompt": "today's date in large serif numerals with the weekday under it, bakery morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after the batch attempt failed on a provider server_error with no design returned."
+  }
+]

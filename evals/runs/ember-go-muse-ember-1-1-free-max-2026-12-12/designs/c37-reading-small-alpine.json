@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "name": "The valley keeps its cold stars",
+  "palette": {
+    "ground": "#17203C",
+    "ink": "#F0EFE6",
+    "muted": "#AAB6D3",
+    "accent": "#E3CFA0"
+  },
+  "paletteDark": {
+    "ground": "#0B1024",
+    "ink": "#F5F4EC",
+    "muted": "#A8B4D0",
+    "accent": "#EBD8AC"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "moon.stars.fill",
+          "color": "accent",
+          "fontSize": 16
+        },
+        {
+          "type": "text",
+          "value": "the valley keeps its cold stars.",
+          "font": {
+            "size": 19,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "text",
+          "value": "Every evening",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1,
+          "frame": {
+            "height": 14,
+            "alignment": "center"
+          }
+        }
+      ]
+    }
+  }
+}

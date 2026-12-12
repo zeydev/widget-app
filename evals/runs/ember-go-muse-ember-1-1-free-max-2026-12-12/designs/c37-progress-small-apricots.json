@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "name": "Apricots halved today",
+  "palette": {
+    "ground": "#FFF4E8",
+    "ink": "#2B1A12",
+    "muted": "#6E4A36",
+    "accent": "#A64E0C",
+    "track": "#F2D7BC"
+  },
+  "paletteDark": {
+    "ground": "#201209",
+    "ink": "#FFEFE0",
+    "muted": "#D9B79E",
+    "accent": "#F59A3D",
+    "track": "#3A2415"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Apricots halved\ntoday",
+          "font": {
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "center"
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 68,
+                "height": 68
+              }
+            },
+            {
+              "type": "text",
+              "value": "50%",
+              "font": {
+                "size": 17,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "lineLimit": 1,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "8 of 16 apricots done",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "name": "Studio windows washed",
+  "palette": {
+    "ground": "#E6F0F5",
+    "ink": "#10202B",
+    "muted": "#46606E",
+    "accent": "#17677A"
+  },
+  "paletteDark": {
+    "ground": "#0D1820",
+    "ink": "#EEF6F8",
+    "muted": "#A9BEC6",
+    "accent": "#7CC7D6"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Studio windows",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "Washed today",
+          "font": {
+            "size": 32,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "center"
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 16
+            },
+            {
+              "type": "text",
+              "value": "All six",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

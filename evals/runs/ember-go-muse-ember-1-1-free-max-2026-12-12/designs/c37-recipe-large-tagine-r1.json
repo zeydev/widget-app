@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "name": "Vegetable tagine tonight",
+  "data": {
+    "ingredients": [
+      "Chickpeas",
+      "Apricots",
+      "Courgette",
+      "Harissa"
+    ]
+  },
+  "palette": {
+    "ground": "#F8EFE2",
+    "ink": "#2A1B12",
+    "muted": "#6E5A4E",
+    "accent": "#B33E16",
+    "line": "#E3D2BE"
+  },
+  "paletteDark": {
+    "ground": "#1D130E",
+    "ink": "#FFF6EA",
+    "muted": "#C9A98F",
+    "accent": "#F08A56",
+    "line": "#412A1E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "fork.knife",
+              "color": "accent",
+              "fontSize": 16
+            },
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 17,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Vegetable tagine",
+          "font": {
+            "size": 36,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading"
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.78
+                  ]
+                },
+                {
+                  "quad": [
+                    0.5,
+                    0.02,
+                    1,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    0.96
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    0.96
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "accent",
+              "frame": {
+                "width": 150,
+                "height": 20
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 7,
+                  "height": 7
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 17,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "frame": {
+                  "height": 23,
+                  "alignment": "leading"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "35 minutes · Serves three",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "frame": {
+            "height": 18,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

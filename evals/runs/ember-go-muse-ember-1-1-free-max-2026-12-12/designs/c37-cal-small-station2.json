@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "name": "Station morning today",
+  "palette": {
+    "ground": "#EEF1F3",
+    "mist": "#DCE8EF",
+    "ink": "#16202B",
+    "muted": "#4C5A66",
+    "accent": "#2E5A7B"
+  },
+  "paletteDark": {
+    "ground": "#10171F",
+    "mist": "#1B2835",
+    "ink": "#EFF3F6",
+    "muted": "#AAB8C2",
+    "accent": "#8FB6D8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "center",
+      "background": {
+        "kind": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "mist",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 54,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "accent",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.75
+        },
+        {
+          "type": "text",
+          "value": "{{ upper(date.monthName) }} {{ date.year }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "align": "center",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.75
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "accent"
+        },
+        {
+          "type": "divider",
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

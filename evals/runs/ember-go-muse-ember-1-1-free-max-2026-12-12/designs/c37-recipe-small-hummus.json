@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "name": "Roasted pepper hummus",
+  "palette": {
+    "ground": "#FFF7ED",
+    "ink": "#2A1A12",
+    "muted": "#7A5A4C",
+    "accent": "#B84A2B"
+  },
+  "paletteDark": {
+    "ground": "#1C120E",
+    "ink": "#FFF3E8",
+    "muted": "#C4A08D",
+    "accent": "#F08A5C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Roasted pepper hummus",
+          "font": {
+            "size": 21,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 3
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.05,
+                0.45
+              ]
+            },
+            {
+              "quad": [
+                0.5,
+                0.95,
+                0.95,
+                0.45
+              ]
+            },
+            {
+              "line": [
+                0.95,
+                1
+              ]
+            },
+            {
+              "line": [
+                0.05,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "width": 76,
+            "height": 14
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "15 minutes",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Serves four",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

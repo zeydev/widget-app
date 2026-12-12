@@ -1,0 +1,453 @@
+{
+  "version": 1,
+  "name": "Two days in the alpine valley",
+  "palette": {
+    "ground": "#EAF0F5",
+    "ink": "#16233A",
+    "muted": "#4E5F75",
+    "accent": "#9C5410",
+    "ridgeFar": "#AFC6DA",
+    "ridgeMid": "#64809E",
+    "ridgeNear": "#263E5D",
+    "warm": "#FFDF9F"
+  },
+  "paletteDark": {
+    "ground": "#111D2F",
+    "ink": "#EEF2F8",
+    "muted": "#A9BACD",
+    "accent": "#EDA85E",
+    "ridgeFar": "#38597A",
+    "ridgeMid": "#29445F",
+    "ridgeNear": "#1C3049",
+    "warm": "#FFDF9F"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Alpine valley",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "mountain.2.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "Day one",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1,
+                  "frame": {
+                    "height": 13,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Cable car at dawn",
+              "font": {
+                "size": 25,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.9,
+              "frame": {
+                "height": 34,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "Up through mist into first light.",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "height": 17,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "ridgeFar"
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "moon.fill",
+                  "color": "accent",
+                  "fontSize": 13
+                },
+                {
+                  "type": "text",
+                  "value": "Day two",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1,
+                  "frame": {
+                    "height": 13,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Mountain inn at dusk",
+              "font": {
+                "size": 25,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.9,
+              "frame": {
+                "height": 34,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "Wood smoke, warm windows, rest.",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "height": 17,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "height": 112,
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.14,
+                    0.3,
+                    0.28,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.4,
+                    0.18,
+                    0.54,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.7,
+                    0.24,
+                    0.86,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.94,
+                    0.62,
+                    1,
+                    0.6
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridgeFar",
+              "frame": {
+                "height": 92,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.76
+                  ]
+                },
+                {
+                  "quad": [
+                    0.2,
+                    0.36,
+                    0.4,
+                    0.6
+                  ]
+                },
+                {
+                  "quad": [
+                    0.6,
+                    0.28,
+                    0.79,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.91,
+                    0.7,
+                    1,
+                    0.64
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridgeMid",
+              "frame": {
+                "height": 64,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.03,
+                    0.34
+                  ]
+                },
+                {
+                  "line": [
+                    0.22,
+                    0.26
+                  ]
+                },
+                {
+                  "line": [
+                    0.45,
+                    0.18
+                  ]
+                },
+                {
+                  "move": [
+                    0.22,
+                    0.26
+                  ]
+                },
+                {
+                  "line": [
+                    0.22,
+                    0.34
+                  ]
+                }
+              ],
+              "stroke": "ink",
+              "strokeWidth": 2.5,
+              "frame": {
+                "height": 112,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "accent",
+              "frame": {
+                "width": 18,
+                "height": 12
+              },
+              "offset": {
+                "x": -91,
+                "y": -64
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.74
+                  ]
+                },
+                {
+                  "quad": [
+                    0.26,
+                    0.38,
+                    0.52,
+                    0.64
+                  ]
+                },
+                {
+                  "quad": [
+                    0.76,
+                    0.36,
+                    1,
+                    0.68
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridgeNear",
+              "frame": {
+                "height": 38,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "house.fill",
+              "color": "warm",
+              "fontSize": 22,
+              "offset": {
+                "x": 110,
+                "y": -13
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

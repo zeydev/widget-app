@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c37-recipe-large-tagine-r1",
+    "prompt": "vegetable tagine tonight: chickpeas, apricots, courgette, harissa, 35 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt strengthening: footer text gets a full-height frame with glyph bottoms inside the bottom padding; no sliced baseline."
+  }
+]

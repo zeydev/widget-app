@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "name": "Flute fund",
+  "palette": {
+    "ground": "#F4EFF7",
+    "ink": "#251631",
+    "muted": "#63506E",
+    "accent": "#7B2D8B",
+    "track": "#DFD3E8"
+  },
+  "paletteDark": {
+    "ground": "#21162A",
+    "ink": "#F9F2FC",
+    "muted": "#C9B4D6",
+    "accent": "#D6A6EA",
+    "track": "#3E2D4D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "FLUTE FUND",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "musicalnote.fill",
+              "color": "accent",
+              "fontSize": 15
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "$330",
+          "font": {
+            "size": 52,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "background": "track",
+          "cornerRadius": 6,
+          "clip": true,
+          "frame": {
+            "width": 138,
+            "height": 12,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 69,
+                "height": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "saved toward $660",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "c58-habits-medium-smokehouse-r1",
+    "prompt": "smokehouse jobs Friday: hang the fish, stoke the kiln, brush the soot, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: a giant decorative dome covered list rows two and three and the footer in both modes. Dome-height clause added before this rerun. Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c58-budget-small-clarinet-r1",
+    "prompt": "clarinet fund saved 450 of 900 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: tracked header truncated to CLARINET FU... with ellipsis beside its icon at small. Small-tile header frame-budget sentence added before this rerun. Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c58-travel-large-hillfarm-r1",
+    "prompt": "two days on a hill farm: day one the lambing shed at dawn, day two the stone wall at dusk, both days named in text, layered hill scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after verified P0s: sun disc covered a headline letter, captions and footer sat on the scene panel, and the scene floated as an inset panel above an empty field. Scene-element placement clause added before this rerun. Generated via T3 subagent endpoint."
+  }
+]

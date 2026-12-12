@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c58-cal-small-canalbridge",
+    "prompt": "today's date in large serif numerals with the weekday under it, canal bridge morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c58-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled navy circle, weekends in a darker navy tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit navy family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c58-countdown-medium-thanksgiving",
+    "prompt": "countdown to the harvest thanksgiving service on November 26, 2027, days big on the left with the full event named, the date and a gift.fill symbol motif on the right, burgundy",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit burgundy palette; gift motif from the gift.fill symbol, clear of all text."
+  },
+  {
+    "id": "c58-countdown-small-boilerflush",
+    "prompt": "days until the boiler flushing on January 19, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c58-habits-medium-smokehouse",
+    "prompt": "smokehouse jobs Friday: hang the fish, stoke the kiln, brush the soot, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c58-habits-small-cobnuts",
+    "prompt": "cobnuts picked today, all fourteen cobnuts, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c58-budget-small-clarinet",
+    "prompt": "clarinet fund saved 450 of 900 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "450 of 900 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c58-budget-all-printstudio",
+    "prompt": "print studio costs this month: paper 130, ink 210, plates 75, binding 145, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 560 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c58-recipe-large-nettlesoup",
+    "prompt": "nettle soup tonight: nettles, potatoes, onion, vegetable stock, 20 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c58-recipe-small-pancakes",
+    "prompt": "one recipe card: pancakes, 15 minutes, serves three, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c58-training-medium-judo",
+    "prompt": "judo week: Tuesday throws practice, Thursday randori, Saturday grading, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative waves only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c58-training-small-stretches",
+    "prompt": "stretches done today, 10 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the duration at small; done-state text rule retest."
+  },
+  {
+    "id": "c58-travel-large-hillfarm",
+    "prompt": "two days on a hill farm: day one the lambing shed at dawn, day two the stone wall at dusk, both days named in text, layered hill scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide hill band tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c58-travel-medium-badmintonkit",
+    "prompt": "badminton kit: racket, shuttlecocks, towel, water bottle, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c58-reading-small-woodshade",
+    "prompt": "one line every morning: the wood keeps its blue shade. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c58-reading-medium-finish54",
+    "prompt": "finishing this month: two books left, Brideshead Revisited by Evelyn Waugh and Vile Bodies by Evelyn Waugh, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c58-weather-small-sundsvall",
+    "prompt": "Sundsvall right now, temperature only, hail cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Sundsvall named; hero-temperature rule retest."
+  },
+  {
+    "id": "c58-weather-large-five",
+    "prompt": "Sundsvall the next five days: today and the four days after, temperature and hail or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c58-progress-small-quinceslices",
+    "prompt": "quince slices dried today, 4 of 8 slices done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "4 of 8 slices with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c58-progress-all-toolhandles",
+    "prompt": "this week so far: 6 of 12 tool handles fitted and 25 of 50 sharpening minutes logged, ticks for handles and a ring for sharpening minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 12-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c58-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in navy",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c58-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c58-edit-countdown-thanksgiving",
+    "prompt": "add the words thanksgiving under the count and keep the gift.fill symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c58-countdown-medium-thanksgiving",
+    "intent": "Thanksgiving words added under count, layout, full event name, date, and gift motif kept, text clear of decoration."
+  }
+]

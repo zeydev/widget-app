@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1072.
+Run date: 2026-12-12. Prompts: 1097.
 
 ## Pass rates
 
-- Valid on the first try: 879/1072 (82.0%)
-- Valid after one repair: 112/1072 (10.4%)
-- Valid final: 1028/1072 (95.9%)
+- Valid on the first try: 902/1097 (82.2%)
+- Valid after one repair: 114/1097 (10.4%)
+- Valid final: 1053/1097 (96.0%)
 
 ## Automatic rubric
 
-- Renders: 1031/1072 (96.2%)
-- Fits: 988/1072 (92.2%)
+- Renders: 1056/1097 (96.3%)
+- Fits: 1010/1097 (92.1%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1072.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 514 | 522 | 98.5% |
-| medium | 377 | 384 | 98.2% |
-| large | 343 | 378 | 90.7% |
+| small | 526 | 534 | 98.5% |
+| medium | 386 | 393 | 98.2% |
+| large | 351 | 386 | 90.9% |
 
 ## Failures by checker error code
 
@@ -91,11 +91,11 @@ Run date: 2026-12-12. Prompts: 1072.
 
 | Code | Count |
 |---|---|
-| contrast-low | 37 |
-| text-overflow | 17 |
+| contrast-low | 39 |
+| text-overflow | 18 |
 | path-jagged | 7 |
 | foreach-axis | 4 |
-| scene-stripes | 3 |
+| scene-stripes | 4 |
 | contrast-gradient | 1 |
 
 ## Per prompt
@@ -1174,6 +1174,31 @@ Run date: 2026-12-12. Prompts: 1072.
 | c57-edit-countdown-solsticemarket | pass | 1 | - |
 | c57-cal-small-signalbox-r1 | pass | 1 | - |
 | c57-training-medium-athletics-r1 | pass | 1 | - |
+| c58-cal-small-canalbridge | pass | 1 | - |
+| c58-cal-large-month | pass | 1 | contrast-low |
+| c58-countdown-medium-thanksgiving | pass | 1 | - |
+| c58-countdown-small-boilerflush | pass | 1 | - |
+| c58-habits-medium-smokehouse | pass | 1 | - |
+| c58-habits-small-cobnuts | pass | 1 | - |
+| c58-budget-small-clarinet | pass | 1 | text-overflow |
+| c58-budget-all-printstudio | pass | 1 | - |
+| c58-recipe-large-nettlesoup | pass | 1 | - |
+| c58-recipe-small-pancakes | pass | 1 | - |
+| c58-training-medium-judo | pass | 1 | - |
+| c58-training-small-stretches | pass | 1 | - |
+| c58-travel-large-hillfarm | pass | 1 | scene-stripes |
+| c58-travel-medium-badmintonkit | pass | 1 | - |
+| c58-reading-small-woodshade | pass | 1 | - |
+| c58-reading-medium-finish54 | pass | 1 | - |
+| c58-weather-small-sundsvall | pass | 1 | - |
+| c58-weather-large-five | pass | 2 | - |
+| c58-progress-small-quinceslices | pass | 1 | - |
+| c58-progress-all-toolhandles | pass | 1 | - |
+| c58-edit-cal-slate | pass | 1 | contrast-low |
+| c58-edit-countdown-thanksgiving | pass | 1 | - |
+| c58-habits-medium-smokehouse-r1 | pass | 2 | - |
+| c58-budget-small-clarinet-r1 | pass | 1 | - |
+| c58-travel-large-hillfarm-r1 | pass | 1 | - |
 
 ## First look
 

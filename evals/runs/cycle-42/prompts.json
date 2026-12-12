@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c42-cal-small-canal",
+    "prompt": "today's date in large serif numerals with the weekday under it, canal morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c42-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled claret circle, weekends in a darker claret tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit claret family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c42-countdown-medium-morris",
+    "prompt": "countdown to the morris dancing weekend on June 12, 2027, days big on the left with the full event named, the date and a small bell-line motif on the right, village green",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit village-green palette; bell motif from a symbol, not stacked primitives."
+  },
+  {
+    "id": "c42-countdown-small-roof",
+    "prompt": "days until the roof inspection on August 30, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c42-habits-medium-hedgerow",
+    "prompt": "hedgerow jobs Wednesday: lay the hedge, clear the ditch, stack the cuttings, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c42-habits-small-eggs",
+    "prompt": "eggs collected today, all twelve eggs, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c42-budget-small-mandolin",
+    "prompt": "mandolin fund saved 410 of 820 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "410 of 820 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c42-budget-all-stableyard",
+    "prompt": "stable yard costs this month: hay 300, bedding 140, farrier 180, feed 260, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 880 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c42-recipe-large-barleystew",
+    "prompt": "barley stew tonight: pearl barley, carrots, leeks, stock, 45 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c42-recipe-small-gingertea",
+    "prompt": "one recipe card: ginger tea, 8 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c42-training-medium-squash",
+    "prompt": "squash week: Tuesday solo drills, Thursday ladder match, Saturday club afternoon, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c42-training-small-pressups",
+    "prompt": "press-ups done today, 25 press-ups, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the press-up count at small; done-state text rule retest."
+  },
+  {
+    "id": "c42-travel-large-marsh",
+    "prompt": "two days in the marsh: day one the reed beds at dawn, day two the bird hide at dusk, both days named in text, layered marsh scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide marsh band retests smooth paths and crest clearance; object motifs from symbols not stacked primitives."
+  },
+  {
+    "id": "c42-travel-medium-picnickit",
+    "prompt": "picnic kit: wicker basket, enamel plates, flask, folded blanket, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; basket motif should use the basket.fill symbol."
+  },
+  {
+    "id": "c42-reading-small-marsh",
+    "prompt": "one line every morning: the marsh keeps its thin mist. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c42-reading-medium-finish38",
+    "prompt": "finishing this month: two books left, Middlemarch by George Eliot and Emma by Jane Austen, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c42-weather-small-oslo",
+    "prompt": "Oslo right now, temperature only, flurry cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oslo named; hero-temperature rule retest."
+  },
+  {
+    "id": "c42-weather-large-five",
+    "prompt": "Oslo the next five days: today and the four days after, temperature and flurries or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c42-progress-small-damsons",
+    "prompt": "damsons stewed today, 5 of 10 damsons done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "5 of 10 damsons with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c42-progress-all-fence",
+    "prompt": "this week so far: 18 of 36 fence panels painted and 55 of 110 varnishing minutes logged, ticks for panels and a ring for varnishing minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 36-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c42-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in claret",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c42-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c42-edit-countdown-morris",
+    "prompt": "add the words morris day under the count and keep the bell-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c42-countdown-medium-morris",
+    "intent": "Morris day words added under count, layout, full event name, date, and bell motif kept, text clear of decoration."
+  }
+]

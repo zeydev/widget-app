@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "Press-ups done today",
+  "palette": {
+    "ground": "#191D24",
+    "ink": "#FFFFFF",
+    "muted": "#B9BFC9",
+    "accent": "#FF7A2F"
+  },
+  "paletteDark": {
+    "ground": "#0E1014",
+    "ink": "#F5F7FA",
+    "muted": "#AAB2BF",
+    "accent": "#FF8F4D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 26
+        },
+        {
+          "type": "text",
+          "value": "25",
+          "font": {
+            "size": 64,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "Press-ups done today",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

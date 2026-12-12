@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "Ginger tea recipe",
+  "palette": {
+    "ground": "#F6EBD8",
+    "ink": "#2A1C0F",
+    "muted": "#6E563E",
+    "accent": "#A85B14"
+  },
+  "paletteDark": {
+    "ground": "#1D130B",
+    "ink": "#F7ECDA",
+    "muted": "#CBB59A",
+    "accent": "#EEA94E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "mug.fill",
+          "color": "accent",
+          "fontSize": 26
+        },
+        {
+          "type": "text",
+          "value": "Ginger tea",
+          "font": {
+            "size": 30,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "8 minutes · Serves one",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

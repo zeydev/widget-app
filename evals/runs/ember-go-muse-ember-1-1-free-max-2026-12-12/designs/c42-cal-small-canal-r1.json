@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "name": "Canal morning date",
+  "palette": {
+    "ground": "#D9E6E4",
+    "ink": "#10242E",
+    "muted": "#36555E",
+    "accent": "#256E69"
+  },
+  "paletteDark": {
+    "ground": "#0C1C22",
+    "ink": "#EAF3F0",
+    "muted": "#A9C2C6",
+    "accent": "#6FB8AD"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 68,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 13,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.1,
+                0.5,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.95,
+                1,
+                0.55
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 12,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

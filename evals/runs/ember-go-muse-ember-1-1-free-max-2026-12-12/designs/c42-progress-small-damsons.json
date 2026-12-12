@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "name": "Damsons stewed today",
+  "palette": {
+    "ground": "#F5EEF8",
+    "ink": "#221129",
+    "muted": "#5A435F",
+    "accent": "#6E2B7E",
+    "track": "#DECBE8"
+  },
+  "paletteDark": {
+    "ground": "#190E22",
+    "ink": "#F9F1FB",
+    "muted": "#C9AFD3",
+    "accent": "#C99BE0",
+    "track": "#3D244E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Damsons stewed today",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 86,
+                "height": 86
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "50%",
+                  "font": {
+                    "size": 22,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "align": "center",
+                  "lineLimit": 1,
+                  "monospacedDigits": true,
+                  "minimumScaleFactor": 0.7
+                },
+                {
+                  "type": "text",
+                  "value": "Halfway",
+                  "font": {
+                    "size": 9,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "accent",
+                  "align": "center",
+                  "lineLimit": 1,
+                  "uppercase": true,
+                  "tracking": 0.13
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "5 of 10 damsons done",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        }
+      ]
+    }
+  }
+}

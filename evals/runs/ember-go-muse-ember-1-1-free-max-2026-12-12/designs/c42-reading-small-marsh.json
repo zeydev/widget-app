@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "name": "Morning marsh line",
+  "palette": {
+    "ground": "#E8EFE9",
+    "ink": "#182A20",
+    "muted": "#4C5E53",
+    "accent": "#7D9C8A"
+  },
+  "paletteDark": {
+    "ground": "#0F1813",
+    "ink": "#E9F1EA",
+    "muted": "#ACC2B2",
+    "accent": "#5F7F6D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "The marsh keeps its thin mist.",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.65
+              ]
+            },
+            {
+              "quad": [
+                0.28,
+                0.15,
+                0.52,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.76,
+                0.95,
+                1,
+                0.5
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 20,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

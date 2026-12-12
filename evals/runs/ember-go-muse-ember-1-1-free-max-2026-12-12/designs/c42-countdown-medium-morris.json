@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "name": "Morris dancing weekend countdown",
+  "data": {
+    "bells": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-06-12"
+    }
+  },
+  "palette": {
+    "ground": "#E8EFE0",
+    "ink": "#182A1D",
+    "muted": "#4F6452",
+    "accent": "#27633A"
+  },
+  "paletteDark": {
+    "ground": "#122016",
+    "ink": "#EFF3E4",
+    "muted": "#A9BCA6",
+    "accent": "#93C79E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "width": 176
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 7,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 54,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "medium"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 6
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Morris dancing weekend",
+              "font": {
+                "size": 17,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 174
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "center",
+          "frame": {
+            "width": 122
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "12 June 2027",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "align": "center",
+              "frame": {
+                "width": 122
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 5,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.bells",
+                  "child": {
+                    "type": "symbol",
+                    "name": "bell.fill",
+                    "color": "accent",
+                    "fontSize": 16
+                  }
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 1,
+              "fill": "accent",
+              "frame": {
+                "width": 104,
+                "height": 2
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

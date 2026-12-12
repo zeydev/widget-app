@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "name": "Oslo five-day sample forecast",
+  "data": {
+    "forecast": [
+      {
+        "day": "Today",
+        "temp": -1,
+        "word": "Flurries",
+        "kind": "snow"
+      },
+      {
+        "day": "Day 2",
+        "temp": 0,
+        "word": "Cloudy",
+        "kind": "cloud"
+      },
+      {
+        "day": "Day 3",
+        "temp": -3,
+        "word": "Flurries",
+        "kind": "snow"
+      },
+      {
+        "day": "Day 4",
+        "temp": -2,
+        "word": "Cloudy",
+        "kind": "cloud"
+      },
+      {
+        "day": "Day 5",
+        "temp": 1,
+        "word": "Cloudy",
+        "kind": "cloud"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E7EEF3",
+    "ink": "#13222E",
+    "muted": "#556B7A",
+    "accent": "#2E637F",
+    "line": "#B9CBD8",
+    "ridge": "#C3D4DF"
+  },
+  "paletteDark": {
+    "ground": "#0E1A24",
+    "ink": "#EAF2F8",
+    "muted": "#A8BECC",
+    "accent": "#93BDD8",
+    "line": "#2A4356",
+    "ridge": "#1E3446"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Oslo",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 27,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.forecast",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 22
+                },
+                "if": "index == 0"
+              },
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "line",
+                "frame": {
+                  "width": 3,
+                  "height": 22
+                },
+                "if": "index > 0"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 70,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "snowflake",
+                "color": "accent",
+                "fontSize": 17,
+                "if": "item.kind == \"snow\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.fill",
+                "color": "accent",
+                "fontSize": 17,
+                "if": "item.kind == \"cloud\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.word }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "frame": {
+                  "width": 110,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 18,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 56,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "value": "Sample temperatures in °C",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "frame": {
+            "height": 15,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.7
+              ]
+            },
+            {
+              "quad": [
+                0.3,
+                0.2,
+                0.55,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.8,
+                0.75,
+                1,
+                0.4
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "ridge",
+          "frame": {
+            "height": 20,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

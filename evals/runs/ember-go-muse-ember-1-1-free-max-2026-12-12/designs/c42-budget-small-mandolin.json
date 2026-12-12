@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "name": "Mandolin fund",
+  "palette": {
+    "ground": "#EEF3E9",
+    "ink": "#102018",
+    "muted": "#4D5E4F",
+    "accent": "#2E6B3D",
+    "track": "#CBDAC3"
+  },
+  "paletteDark": {
+    "ground": "#0F2016",
+    "ink": "#F0F5EA",
+    "muted": "#A9BFA9",
+    "accent": "#8FC97F",
+    "track": "#2C4433"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Mandolin fund",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "symbol",
+              "name": "music.note",
+              "color": "accent",
+              "fontSize": 15
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "$410",
+          "font": {
+            "size": 52,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "width": 138,
+            "height": 10,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "width": 138,
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 69,
+                "height": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "of $820",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "text",
+              "value": "50% saved",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "accent",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

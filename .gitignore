@@ -16,3 +16,4 @@ out/
 Widget/Info.generated.plist
 build/
 out/
+__pycache__/

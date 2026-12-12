@@ -204,6 +204,16 @@ private struct SillHomeScreenMock: View {
             .frame(width: width, height: outerHeight * 0.95, alignment: .top)
             .background(wallpaper)
             .clipShape(RoundedRectangle(cornerRadius: width * 0.145, style: .continuous))
+            .overlay(alignment: .top) {
+                // Island at Apple geometry (126 by 37.33pt on a 402pt
+                // screen, top 11.33pt). The device asset island was
+                // removed on the left and center, keeping only the
+                // lens disc, so this capsule shows through the cutout.
+                Capsule()
+                    .fill(.black)
+                    .frame(width: width * 0.3134, height: width * 0.0929)
+                    .padding(.top, width * 0.0282)
+            }
             .offset(x: outerWidth * 0.0526, y: outerHeight * 0.025)
             Image("iphone-device")
                 .resizable()
@@ -237,29 +247,30 @@ private struct SillHomeScreenMock: View {
     private func statusBar(width: CGFloat) -> some View {
         HStack(spacing: 0) {
             if UIImage(named: "statusbar-levels") != nil {
-                // Kit composition inside the device screen: SF Pro time
-                // at the real left margin (0.081 of screen width,
-                // measured on a real iPhone screenshot), kit levels
-                // glyphs at the reference right position (0.745 to
-                // 0.947 of screen width). The device asset placed over
-                // this content supplies the Dynamic Island, centered
-                // on this row.
+                // Official consensus geometry (Apple kit component
+                // and a genuine iOS screenshot, both measured): time
+                // glyphs start at 0.137 of screen width and span
+                // about 0.063 to 0.094 vertically. The levels PNG ink
+                // fraction inside its crop is 0.0667 to 0.9333, so a
+                // 0.2215 wide image with its right edge at 0.9257 puts
+                // the ink at 0.719 to 0.911. Row vertical centering
+                // matches the consensus glyph band. The island
+                // capsule under the device image sits at Apple
+                // geometry (126 by 37.33pt, top 11.33pt).
                 Text("9:41")
                     .font(.system(size: width * 17 / 402, weight: .semibold))
-                    .padding(.leading, width * 0.081)
+                    .padding(.leading, width * 0.137)
                 Spacer(minLength: 0)
                 Image("statusbar-levels")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: width * 0.233)
-                    .frame(width: width * 0.270, alignment: .trailing)
-                Color.clear
-                    .frame(width: width * 0.037)
+                    .frame(width: width * 0.2215)
+                    .frame(width: width * 0.2958, alignment: .trailing)
             } else {
                 Text("9:41")
                     .font(.system(size: width * 17 / 402, weight: .semibold))
                     .frame(width: width * 0.20, alignment: .leading)
-                    .padding(.leading, width * 0.081)
+                    .padding(.leading, width * 0.137)
                 Spacer(minLength: 0)
                 HStack(alignment: .center, spacing: width * 0.014) {
                     HStack(alignment: .bottom, spacing: width * 0.005) {
@@ -280,7 +291,7 @@ private struct SillHomeScreenMock: View {
                             .padding(.leading, width * 0.004)
                     }
                 }
-                .padding(.trailing, width * 0.053)
+                .padding(.trailing, width * 0.089)
             }
         }
         .foregroundStyle(.white)

@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "name": "Paper stars folded today",
+  "data": {
+    "done": 7,
+    "total": 14
+  },
+  "palette": {
+    "ground": "#F3EEFC",
+    "ink": "#241B3D",
+    "muted": "#5E5578",
+    "accent": "#5B3DF0",
+    "track": "#D9D1F2"
+  },
+  "paletteDark": {
+    "ground": "#17112E",
+    "ink": "#F6F1FF",
+    "muted": "#B9AFD4",
+    "accent": "#B7A6FF",
+    "track": "#382E5E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 12,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "star.fill",
+              "color": "accent",
+              "fontSize": 11
+            },
+            {
+              "type": "symbol",
+              "name": "star.fill",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "symbol",
+              "name": "star.fill",
+              "color": "accent",
+              "fontSize": 11
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 84,
+            "height": 84
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.done / data.total",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 84,
+                "height": 84
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.done }}",
+                  "font": {
+                    "size": 36,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center"
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.total }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "paper stars folded today, halfway mark",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

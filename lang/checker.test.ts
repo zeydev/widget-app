@@ -322,6 +322,18 @@ test("overflow lint warns when text exceeds its line limit", () => {
   assert.ok(result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
 });
 
+test("overflow lint allows a calendar header to use more space than its weekday tag", () => {
+  const d = validDesign();
+  const title = { type: "text", value: "{{ date.monthName }} {{ date.year }}", font: { size: 28, weight: "semibold" }, color: "ink", lineLimit: 1 };
+  const tag = { type: "text", value: "{{ dateFormat(date.now, \"EEE\") }}", font: { size: 11 }, color: "ink", lineLimit: 1 };
+  d.layouts.large = { type: "hstack", spacing: 8, children: [title, { type: "spacer", minLength: 8 }, tag] };
+  const fit = check(d);
+  assert.ok(!fit.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(fit.warnings));
+  title.value = "A long calendar heading that cannot fit on this row";
+  const overflow = check(d);
+  assert.ok(overflow.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(overflow.warnings));
+});
+
 test("overflow lint estimates serif text wider than default text", () => {
   const d = validDesign();
   firstText(d).value = "Twelve chars";

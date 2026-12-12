@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "name": "Archery week",
+  "data": {
+    "days": [
+      {
+        "day": "Tuesday",
+        "label": "form drills",
+        "session": true
+      },
+      {
+        "day": "Wednesday",
+        "label": "rest",
+        "session": false
+      },
+      {
+        "day": "Thursday",
+        "label": "target rounds",
+        "session": true
+      },
+      {
+        "day": "Friday",
+        "label": "rest",
+        "session": false
+      },
+      {
+        "day": "Saturday",
+        "label": "woodland shoot",
+        "session": true
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EAF0E2",
+    "ink": "#17251A",
+    "muted": "#4A5741",
+    "accent": "#2F5D3A",
+    "track": "#B7C6A8"
+  },
+  "paletteDark": {
+    "ground": "#121D14",
+    "ink": "#F3F6ED",
+    "muted": "#B3C4A8",
+    "accent": "#9CCB86",
+    "track": "#354D39"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 214
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Archery week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.days",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "item.session"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "muted",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "!item.session"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "frame": {
+                      "width": 78
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "if": "item.session"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "if": "!item.session"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 88,
+            "height": 88
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "track",
+              "stroke": "ink",
+              "strokeWidth": 2,
+              "frame": {
+                "width": 88,
+                "height": 88
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "muted",
+              "frame": {
+                "width": 62,
+                "height": 62
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "track",
+              "frame": {
+                "width": 38,
+                "height": 38
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 16,
+                "height": 16
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

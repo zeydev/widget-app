@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "Headphones fund",
+  "data": {
+    "saved": 260,
+    "goal": 520
+  },
+  "palette": {
+    "ground": "#EAF0F6",
+    "ink": "#102033",
+    "muted": "#52637A",
+    "accent": "#2456D6",
+    "track": "#C8D5E5"
+  },
+  "paletteDark": {
+    "ground": "#0D1624",
+    "ink": "#F3F7FF",
+    "muted": "#A9BAD0",
+    "accent": "#8FB0FF",
+    "track": "#26384F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "trailing",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "bottomTrailing"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "music.note",
+              "color": "accent",
+              "fontSize": 12
+            },
+            {
+              "type": "text",
+              "value": "Headphone fund",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "${{ data.saved }}",
+          "font": {
+            "size": 52,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "trailing"
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "width": 138,
+            "height": 10,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "track",
+              "radius": 5,
+              "frame": {
+                "width": 138,
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 5,
+              "frame": {
+                "width": 69,
+                "height": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "saved, halfway to ${{ data.goal }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "trailing",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

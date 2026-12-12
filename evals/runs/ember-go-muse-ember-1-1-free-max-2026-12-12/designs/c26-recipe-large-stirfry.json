@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "name": "Beef stir-fry tonight",
+  "data": {
+    "ingredients": [
+      "Beef strips",
+      "Peppers",
+      "Soy sauce",
+      "Broccoli"
+    ]
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#221A13",
+    "muted": "#6E5F52",
+    "accent": "#B83A22",
+    "line": "#DDD2C0"
+  },
+  "paletteDark": {
+    "ground": "#1C1712",
+    "ink": "#FFF3E4",
+    "muted": "#BFAE9F",
+    "accent": "#F26B4A",
+    "line": "#3A2F26"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.2,
+                    0.9
+                  ]
+                },
+                {
+                  "curve": [
+                    0.05,
+                    0.65,
+                    0.35,
+                    0.5,
+                    0.2,
+                    0.15
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.9
+                  ]
+                },
+                {
+                  "curve": [
+                    0.35,
+                    0.65,
+                    0.65,
+                    0.5,
+                    0.5,
+                    0.15
+                  ]
+                },
+                {
+                  "move": [
+                    0.8,
+                    0.9
+                  ]
+                },
+                {
+                  "curve": [
+                    0.65,
+                    0.65,
+                    0.95,
+                    0.5,
+                    0.8,
+                    0.15
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 2.5,
+              "frame": {
+                "width": 42,
+                "height": 18
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Beef stir-fry tonight",
+          "font": {
+            "size": 31,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading"
+        },
+        {
+          "type": "divider",
+          "color": "accent"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 8,
+                  "height": 8
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 17,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "timer",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "15 minutes · Serves two",
+              "font": {
+                "size": 13,
+                "weight": "medium"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

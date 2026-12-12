@@ -987,7 +987,7 @@ class Checker {
     return lines;
   }
 
-  checkTextOverflow(node: { [k: string]: unknown }, path: string, availW: number, canvasH: number): void {
+  textMetrics(node: { [k: string]: unknown }): { text: string; size: number; factor: number; tracking: number } | undefined {
     const font = node["font"];
     if (!isObj(font) || !isNum(font["size"])) return;
     const size = font["size"] as number;
@@ -1004,6 +1004,13 @@ class Checker {
     if (font["design"] === "monospaced" || font["design"] === "serif") factor = 0.62;
     else if (["semibold", "bold", "heavy", "black"].includes(weight)) factor = 0.6;
     const tracking = isNum(node["tracking"]) ? (node["tracking"] as number) : 0;
+    return { text, size, factor, tracking };
+  }
+
+  checkTextOverflow(node: { [k: string]: unknown }, path: string, availW: number, canvasH: number): void {
+    const metrics = this.textMetrics(node);
+    if (metrics === undefined) return;
+    const { text, size, factor, tracking } = metrics;
     const lines = this.wrapLines(text, size, factor, tracking, availW);
     const lineLimit = isNum(node["lineLimit"]) ? (node["lineLimit"] as number) : null;
     const scaleFactor = isNum(node["minimumScaleFactor"]) ? (node["minimumScaleFactor"] as number) : null;
@@ -1035,18 +1042,28 @@ class Checker {
     } else if (type === "hstack" && Array.isArray(node["children"])) {
       const children = node["children"] as unknown[];
       const spacing = isNum(node["spacing"]) ? (node["spacing"] as number) : 0;
-      let fixed = 0;
-      let flexible = 0;
-      for (const c of children) {
-        const fw = this.fixedWidth(c);
-        if (fw === null) flexible++;
-        else fixed += fw;
-      }
+      const fixedWidths = children.map((child) => this.fixedWidth(child));
+      const fixed = fixedWidths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
+      const flexible = fixedWidths.filter((width) => width === null).length;
       const spacingTotal = spacing * Math.max(0, children.length - 1);
-      const flexW = flexible > 0 ? Math.max(0, (inner - fixed - spacingTotal) / flexible) : inner;
-      children.forEach((c, i) => {
-        const fw = this.fixedWidth(c);
-        this.walkOverflow(c, `${path}.children[${i}]`, fw ?? flexW, canvasH);
+      const available = Math.max(0, inner - fixed - spacingTotal);
+      const flexW = flexible > 0 ? available / flexible : inner;
+      // Unframed one-line labels can take their intrinsic widths when the
+      // row has space for all of them. Preserve the general estimate otherwise.
+      const labelWidths = children.map((child, i) => {
+        if (fixedWidths[i] !== null) return 0;
+        if (!isObj(child) || child["type"] !== "text" || child["lineLimit"] !== 1 || child["frame"] !== undefined) return null;
+        const metrics = this.textMetrics(child);
+        if (!metrics || metrics.text.includes("\n")) return null;
+        const { text, size, factor, tracking } = metrics;
+        const insets = this.paddingInsets(child);
+        return [...text].length * size * (factor + tracking) + insets.l + insets.r;
+      });
+      const totalLabels = labelWidths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
+      const labelsFit = !labelWidths.includes(null) && totalLabels <= available;
+      children.forEach((child, i) => {
+        const width = labelsFit ? available - totalLabels + (labelWidths[i] ?? 0) : flexW;
+        this.walkOverflow(child, `${path}.children[${i}]`, fixedWidths[i] ?? width, canvasH);
       });
     } else if (type === "foreach") {
       if (node["child"] !== undefined) this.walkOverflow(node["child"], `${path}.child`, inner, canvasH);

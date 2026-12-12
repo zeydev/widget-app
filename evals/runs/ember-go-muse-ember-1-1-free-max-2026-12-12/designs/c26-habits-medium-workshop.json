@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "name": "Tuesday workshop jobs",
+  "data": {
+    "jobs": [
+      {
+        "name": "Oil the planes",
+        "done": false
+      },
+      {
+        "name": "Sharpen the chisels",
+        "done": false
+      },
+      {
+        "name": "Sweep the bench",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F3EDE2",
+    "ink": "#211A12",
+    "muted": "#5E574B",
+    "accent": "#8F3E0E"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F6EFE3",
+    "muted": "#B3A692",
+    "accent": "#E8A05C"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "width": 124
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Tuesday",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.jobs, \"done\") }}",
+              "font": {
+                "size": 56,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "of {{ len(data.jobs) }} done",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "text",
+              "value": "None done yet",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink"
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 182
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Workshop jobs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.1,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 9,
+                "alignment": "center",
+                "padding": {
+                  "bottom": 6
+                },
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 16
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "ink",
+              "frame": {
+                "width": 182,
+                "height": 5
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

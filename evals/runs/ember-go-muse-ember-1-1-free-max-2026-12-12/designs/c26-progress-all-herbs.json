@@ -1,0 +1,571 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "potsLabelled": 12,
+    "potsTotal": 18,
+    "walkDone": 100,
+    "walkGoal": 200,
+    "labelledPots": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "unlabelledPots": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "palette": {
+    "ground": "#EEF3E6",
+    "ink": "#14231A",
+    "muted": "#4B5B4F",
+    "accent": "#2F6B3E",
+    "track": "#C9DCC0"
+  },
+  "paletteDark": {
+    "ground": "#12211A",
+    "ink": "#F0F5EA",
+    "muted": "#A9BFA9",
+    "accent": "#8FCB8A",
+    "track": "#3E5B47"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 14,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "THIS WEEK SO FAR",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.walkDone / data.walkGoal",
+              "lineWidth": 6,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 52,
+                "height": 52
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ format(data.walkDone / data.walkGoal * 100, \"0\") }}%",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.walkDone }}",
+                  "font": {
+                    "size": 30,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.walkGoal }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "walking minutes logged",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.potsLabelled }} of {{ data.potsTotal }} herb pots labelled",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 3,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.labelledPots",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "accent",
+                "frame": {
+                  "width": 4,
+                  "height": 14
+                }
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.unlabelledPots",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "track",
+                "stroke": "muted",
+                "strokeWidth": 1,
+                "frame": {
+                  "width": 4,
+                  "height": 14
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 150
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS WEEK SO FAR",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.walkDone / data.walkGoal",
+                  "lineWidth": 7,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 76,
+                    "height": 76
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ format(data.walkDone / data.walkGoal * 100, \"0\") }}%",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center"
+                  }
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 1,
+                  "alignment": "leading",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ data.walkDone }}",
+                      "font": {
+                        "size": 34,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "minimumScaleFactor": 0.6
+                    },
+                    {
+                      "type": "text",
+                      "value": "of {{ data.walkGoal }}",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "walking minutes logged",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 154
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.potsLabelled }} of {{ data.potsTotal }} herb pots labelled",
+              "font": {
+                "size": 15,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 2
+            },
+            {
+              "type": "hstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.labelledPots",
+                  "child": {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 5,
+                      "height": 20
+                    }
+                  }
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.unlabelledPots",
+                  "child": {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "stroke": "muted",
+                    "strokeWidth": 1,
+                    "frame": {
+                      "width": 5,
+                      "height": 20
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.potsTotal - data.potsLabelled }} pots still to label",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS WEEK SO FAR",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.walkDone / data.walkGoal",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 150,
+                "height": 150
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ format(data.walkDone / data.walkGoal * 100, \"0\") }}%",
+                "font": {
+                  "size": 17,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.walkDone }}",
+                  "font": {
+                    "size": 68,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.walkGoal }} walking minutes logged",
+                  "font": {
+                    "size": 16,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "text",
+          "value": "{{ data.potsLabelled }} of {{ data.potsTotal }} herb pots labelled",
+          "font": {
+            "size": 19,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.labelledPots",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "accent",
+                "frame": {
+                  "width": 12,
+                  "height": 34
+                }
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.unlabelledPots",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "track",
+                "stroke": "muted",
+                "strokeWidth": 1,
+                "frame": {
+                  "width": 12,
+                  "height": 34
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 12,
+                "height": 12
+              }
+            },
+            {
+              "type": "text",
+              "value": "labelled",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "stroke": "muted",
+              "strokeWidth": 1,
+              "frame": {
+                "width": 12,
+                "height": 12
+              },
+              "padding": {
+                "leading": 10
+              }
+            },
+            {
+              "type": "text",
+              "value": "still to label",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.potsTotal - data.potsLabelled }} pots to go · {{ format(data.walkDone / data.walkGoal * 100, \"0\") }}% through the walking minutes",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

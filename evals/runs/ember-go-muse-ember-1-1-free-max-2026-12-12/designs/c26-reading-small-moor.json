@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "name": "Moor morning line",
+  "palette": {
+    "ground": "#E7EAE2",
+    "ink": "#1D2621",
+    "muted": "#4E5D52",
+    "accent": "#7C4A63",
+    "hill": "#9AA793"
+  },
+  "paletteDark": {
+    "ground": "#151A16",
+    "ink": "#F2F1E9",
+    "muted": "#A9B5AA",
+    "accent": "#C99AB2",
+    "hill": "#2E3A31"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Morning line",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "the moor keeps its own weather.",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4,
+          "minimumScaleFactor": 0.9
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.72
+              ]
+            },
+            {
+              "quad": [
+                0.32,
+                0.18,
+                0.58,
+                0.48
+              ]
+            },
+            {
+              "quad": [
+                0.78,
+                0.68,
+                1,
+                0.38
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "hill",
+          "frame": {
+            "height": 16,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "name": "Kayak kit",
+  "data": {
+    "items": [
+      {
+        "name": "Paddle pair"
+      },
+      {
+        "name": "Dry bag"
+      },
+      {
+        "name": "Spray deck"
+      },
+      {
+        "name": "Paddle leash"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#DCE9EC",
+    "ink": "#11242E",
+    "muted": "#3F5F6B",
+    "accent": "#0A6655",
+    "line": "#B7CDD3"
+  },
+  "paletteDark": {
+    "ground": "#0F2029",
+    "ink": "#EEF5F5",
+    "muted": "#A9C2C9",
+    "accent": "#4CC9A8",
+    "line": "#2A4753"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 140
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "KAYAK KIT",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "What to bring",
+              "font": {
+                "size": 25,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "minimumScaleFactor": 0.7
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} pieces",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.05,
+                    0.5,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.95,
+                    1,
+                    0.45
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "accent",
+              "frame": {
+                "width": 136,
+                "height": 18
+              }
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "line",
+          "frame": {
+            "width": 1,
+            "height": 112
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 147
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "name": "Orchard camping weekend countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-09-18T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#E9F0E4",
+    "ink": "#12261A",
+    "muted": "#556556",
+    "accent": "#2E6B3E"
+  },
+  "paletteDark": {
+    "ground": "#0E1D13",
+    "ink": "#EDF3E9",
+    "muted": "#A9BCA8",
+    "accent": "#8CC79A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 165
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 60,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }} to the orchard camping weekend",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 3,
+              "frame": {
+                "width": 165
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 128
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 36,
+                "height": 2
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.05,
+                    0.85
+                  ]
+                },
+                {
+                  "line": [
+                    0.95,
+                    0.85
+                  ]
+                },
+                {
+                  "move": [
+                    0.2,
+                    0.85
+                  ]
+                },
+                {
+                  "line": [
+                    0.5,
+                    0.22
+                  ]
+                },
+                {
+                  "line": [
+                    0.8,
+                    0.85
+                  ]
+                },
+                {
+                  "move": [
+                    0.43,
+                    0.85
+                  ]
+                },
+                {
+                  "line": [
+                    0.5,
+                    0.55
+                  ]
+                },
+                {
+                  "line": [
+                    0.57,
+                    0.85
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.22
+                  ]
+                },
+                {
+                  "line": [
+                    0.5,
+                    0.1
+                  ]
+                },
+                {
+                  "line": [
+                    0.63,
+                    0.16
+                  ]
+                },
+                {
+                  "line": [
+                    0.5,
+                    0.22
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 118,
+                "height": 62
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

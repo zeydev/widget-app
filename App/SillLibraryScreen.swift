@@ -89,7 +89,7 @@ struct SillLibraryScreen: View {
                 }
             }
             Spacer(minLength: 0)
-            SillRoundButton(symbol: "plus", label: "Create a widget") { onCreate(nil) }
+            SillRoundButton(symbol: "plus", label: "Create a widget", tinted: true) { onCreate(nil) }
                 .accessibilityIdentifier(widgets.isEmpty ? "create-widget-top-empty" : "create-widget")
         }
         .frame(minHeight: 44)

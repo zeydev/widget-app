@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "name": "Eggs collected today",
+  "data": {
+    "eggs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "palette": {
+    "ground": "#DDE8CC",
+    "ink": "#1B2E20",
+    "muted": "#405246",
+    "accent": "#2F6B3A",
+    "shell": "#FFF7EB"
+  },
+  "paletteDark": {
+    "ground": "#16261D",
+    "ink": "#F2F5EC",
+    "muted": "#B9C7B3",
+    "accent": "#9CCB86",
+    "shell": "#FFF0D9"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 11,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Eggs collected today",
+          "font": {
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.eggs",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "shell",
+                "frame": {
+                  "width": 18,
+                  "height": 28
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "6 of 6 · all six",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

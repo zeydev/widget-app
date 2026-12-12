@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c31-cal-small-harbour",
+    "prompt": "today's date in large serif numerals with the weekday under it, harbour morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c31-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled indigo circle, weekends in a darker indigo tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit indigo family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c31-countdown-medium-solstice",
+    "prompt": "countdown to the winter solstice market on December 21, 2027, days big on the left with the full event named, the date and a small candle-line motif on the right, candle amber",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit candle amber palette with candle-line motif."
+  },
+  {
+    "id": "c31-countdown-small-librarycard",
+    "prompt": "days until the library card renewal on August 30, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c31-habits-medium-quilt",
+    "prompt": "quilting jobs Monday: cut the batting, piece the border, baste the layers, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c31-habits-small-eggs",
+    "prompt": "eggs collected today, all six eggs, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c31-budget-small-telescope",
+    "prompt": "telescope fund saved 620 of 1240 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "620 of 1240 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c31-budget-all-studio",
+    "prompt": "studio costs this month: rent 480, pigments 110, paper 85, frames 150, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 825 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c31-recipe-large-stew",
+    "prompt": "lentil stew tonight: red lentils, sweet potato, coconut milk, spinach, 30 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c31-recipe-small-muffins",
+    "prompt": "one recipe card: bran muffins, 25 minutes, serves four, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c31-training-medium-swimming",
+    "prompt": "swimming week: Tuesday technique laps, Thursday endurance sets, Saturday open-water swim, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c31-training-small-yoga",
+    "prompt": "morning yoga done today, 20 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the session and minutes at small; done-state text rule retest."
+  },
+  {
+    "id": "c31-travel-large-lighthouse",
+    "prompt": "two days at the lighthouse: day one the lamp room at dawn, day two the rocky shore at dusk, both days named in text, layered coastal scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide coastal band retests smooth path drawing."
+  },
+  {
+    "id": "c31-travel-medium-campkit",
+    "prompt": "camp kit: dome tent, sleeping rolls, enamel mugs, storm lantern, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c31-reading-small-lighthouse",
+    "prompt": "one line every night: the lighthouse keeps its own hour. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c31-reading-medium-finish27",
+    "prompt": "finishing this month: two books left, Jane Eyre by Charlotte Bronte and Wuthering Heights by Emily Bronte, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c31-weather-small-bergen",
+    "prompt": "Bergen right now, temperature only, rain cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Bergen named; hero-temperature rule retest."
+  },
+  {
+    "id": "c31-weather-large-five",
+    "prompt": "Bergen the next five days: today and the four days after, temperature and rain or drizzle words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c31-progress-small-scarves",
+    "prompt": "scarves knitted today, 3 of 6 scarves done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "3 of 6 scarves with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c31-progress-all-notebooks",
+    "prompt": "this week so far: 17 of 34 notebooks bound and 75 of 150 sketching minutes logged, ticks for notebooks and a ring for sketching minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 34-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c31-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in indigo",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c31-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c31-edit-countdown-solstice",
+    "prompt": "add the words market day under the count and keep the candle-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c31-countdown-medium-solstice",
+    "intent": "Market day words added under count, layout, full event name, date, and candle-line motif kept."
+  }
+]

@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "name": "Morning yoga done",
+  "palette": {
+    "ground": "#E9EFE3",
+    "ink": "#18261B",
+    "muted": "#435344",
+    "accent": "#2E5B38"
+  },
+  "paletteDark": {
+    "ground": "#131F16",
+    "ink": "#EFF5EA",
+    "muted": "#AEC3AB",
+    "accent": "#9CCB86"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 16,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 60,
+            "height": 60
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "1",
+              "lineWidth": 5,
+              "color": "accent",
+              "track": "accent",
+              "frame": {
+                "width": 60,
+                "height": 60
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "checkmark",
+              "color": "accent",
+              "fontSize": 28
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Morning yoga",
+          "font": {
+            "size": 18,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Done today",
+          "font": {
+            "size": 12,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "accent",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "20 minutes",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "name": "Quilting Monday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Cut the batting",
+        "done": false
+      },
+      {
+        "name": "Piece the border",
+        "done": false
+      },
+      {
+        "name": "Baste the layers",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E8EFE6",
+    "ink": "#21302A",
+    "muted": "#4F6455",
+    "accent": "#9C3D2E",
+    "leaf": "#2F4A3A",
+    "patch": "#A98A5F"
+  },
+  "paletteDark": {
+    "ground": "#16211B",
+    "ink": "#F0F3E9",
+    "muted": "#A9BCAF",
+    "accent": "#E07A5F",
+    "leaf": "#4A7A5E",
+    "patch": "#C0A87E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 210
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Monday · Quilting",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 9,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 14,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 14,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "None done yet · {{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 5,
+              "fill": "accent",
+              "frame": {
+                "width": 36,
+                "height": 36
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 5,
+              "fill": "leaf",
+              "frame": {
+                "width": 36,
+                "height": 36
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 5,
+              "fill": "patch",
+              "frame": {
+                "width": 36,
+                "height": 36
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

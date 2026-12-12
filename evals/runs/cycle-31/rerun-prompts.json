@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c31-travel-large-lighthouse-r1",
+    "prompt": "two days at the lighthouse: day one the lamp room at dawn, day two the rocky shore at dusk, both days named in text, layered coastal scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt strengthening: the tracked header fits one line at full line height with tracking counted, glyph bottoms never sliced by the rule under it."
+  },
+  {
+    "id": "c31-training-medium-swimming-r1",
+    "prompt": "swimming week: Tuesday technique laps, Thursday endurance sets, Saturday open-water swim, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt strengthening: the Swimming title word fits its split column whole at scale 1, wrapping only at word boundaries."
+  }
+]

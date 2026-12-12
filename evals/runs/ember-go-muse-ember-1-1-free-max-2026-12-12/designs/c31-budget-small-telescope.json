@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "name": "Telescope fund",
+  "data": {
+    "saved": 620,
+    "goal": 1240
+  },
+  "palette": {
+    "ground": "#E9EEF6",
+    "ink": "#142033",
+    "muted": "#4B5A73",
+    "accent": "#9A5F08",
+    "track": "#C3CEDF"
+  },
+  "paletteDark": {
+    "ground": "#0D1526",
+    "ink": "#F2F5FA",
+    "muted": "#A9B4C8",
+    "accent": "#E8A93D",
+    "track": "#2B3852"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "moon.fill",
+              "color": "accent",
+              "fontSize": 11
+            },
+            {
+              "type": "text",
+              "value": "Telescope fund",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "${{ format(data.saved, \"#,##0\") }}",
+          "font": {
+            "size": 52,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "of ${{ format(data.goal, \"#,##0\") }} saved",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "width": 138,
+            "height": 10,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "track",
+              "radius": 5,
+              "frame": {
+                "width": 138,
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 5,
+              "frame": {
+                "width": 69,
+                "height": 10
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

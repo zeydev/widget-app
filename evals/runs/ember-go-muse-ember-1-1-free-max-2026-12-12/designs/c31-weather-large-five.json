@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "name": "Bergen next five days",
+  "data": {
+    "forecast": [
+      {
+        "day": "Today",
+        "cond": "Light rain",
+        "temp": 5
+      },
+      {
+        "day": "Day 2",
+        "cond": "Drizzle",
+        "temp": 7
+      },
+      {
+        "day": "Day 3",
+        "cond": "Rain",
+        "temp": 6
+      },
+      {
+        "day": "Day 4",
+        "cond": "Drizzle",
+        "temp": 4
+      },
+      {
+        "day": "Day 5",
+        "cond": "Light rain",
+        "temp": 8
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E6EDF3",
+    "ink": "#121E29",
+    "muted": "#455667",
+    "accent": "#1B4F7A"
+  },
+  "paletteDark": {
+    "ground": "#0E1620",
+    "ink": "#EFF5FA",
+    "muted": "#A9BCCB",
+    "accent": "#92C2E8"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "cloud.rain.fill",
+              "color": "accent",
+              "fontSize": 16
+            },
+            {
+              "type": "text",
+              "value": "Bergen",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.08,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 30,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "foreach",
+          "items": "data.forecast",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 9
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 68,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.rain.fill",
+                "color": "accent",
+                "fontSize": 19
+              },
+              {
+                "type": "text",
+                "value": "{{ item.cond }}",
+                "font": {
+                  "size": 15,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 17,
+                  "weight": "semibold"
+                },
+                "color": "accent",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "align": "trailing",
+                "frame": {
+                  "width": 44,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Sample forecast · rain or drizzle each day",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

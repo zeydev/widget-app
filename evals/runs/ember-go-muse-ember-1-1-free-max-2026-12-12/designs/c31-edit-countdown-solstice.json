@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "name": "Winter solstice market countdown",
+  "data": {
+    "candles": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-12-21"
+    }
+  },
+  "palette": {
+    "ground": "#1B1426",
+    "ink": "#FFF3DF",
+    "muted": "#CBB59E",
+    "accent": "#F2A93B",
+    "wax": "#FFE8C2",
+    "line": "#3D2F4D"
+  },
+  "paletteDark": {
+    "ground": "#0E0A1A",
+    "ink": "#FFF6E9",
+    "muted": "#BFAE9D",
+    "accent": "#FFB84D",
+    "wax": "#FFEDCE",
+    "line": "#2A203E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "width": 162
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 52,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "market day",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Winter Solstice Market",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 162
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 120
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Market day",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "December 21, 2027",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 120
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 10
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "center",
+              "frame": {
+                "width": 120
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.candles",
+                      "child": {
+                        "type": "vstack",
+                        "spacing": 1,
+                        "alignment": "center",
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "capsule",
+                            "fill": "accent",
+                            "frame": {
+                              "width": 7,
+                              "height": 11
+                            }
+                          },
+                          {
+                            "type": "shape",
+                            "shape": "roundedRect",
+                            "radius": 2,
+                            "fill": "wax",
+                            "frame": {
+                              "width": 8,
+                              "height": 16
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 1,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 100,
+                    "height": 2
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

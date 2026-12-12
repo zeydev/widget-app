@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "name": "Scarves knitted today",
+  "data": {
+    "scarves": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "palette": {
+    "ground": "#F6EFE6",
+    "ink": "#33231D",
+    "muted": "#6B5A52",
+    "accent": "#9C3B22",
+    "track": "#E3D5C4"
+  },
+  "paletteDark": {
+    "ground": "#211714",
+    "ink": "#F6EFE6",
+    "muted": "#C9B6A8",
+    "accent": "#EE9B76",
+    "track": "#5A463A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Scarves knitted today",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.03,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.9
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 8,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 64,
+                "height": 64
+              }
+            },
+            {
+              "type": "text",
+              "value": "50%",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "3 of 6 scarves done",
+          "font": {
+            "size": 13,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.9
+        },
+        {
+          "type": "text",
+          "value": "Halfway mark",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.scarves",
+              "child": {
+                "type": "hstack",
+                "spacing": 0,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 9,
+                      "height": 9
+                    },
+                    "if": "item"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "track",
+                    "stroke": "muted",
+                    "strokeWidth": 1,
+                    "frame": {
+                      "width": 9,
+                      "height": 9
+                    },
+                    "if": "!item"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "name": "Bran muffins",
+  "palette": {
+    "ground": "#F6EAD8",
+    "ink": "#2B1D11",
+    "muted": "#654B33",
+    "accent": "#9A6A33",
+    "cup": "#E3C9A0"
+  },
+  "paletteDark": {
+    "ground": "#20140C",
+    "ink": "#F7EEDD",
+    "muted": "#D0B69C",
+    "accent": "#C48B4A",
+    "cup": "#8D6236"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.06,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.08,
+                    0.28,
+                    0.3,
+                    0.1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.5,
+                    0,
+                    0.7,
+                    0.1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.92,
+                    0.28,
+                    0.94,
+                    0.72
+                  ]
+                },
+                {
+                  "line": [
+                    0.84,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.16,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "accent",
+              "frame": {
+                "width": 56,
+                "height": 32
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.09,
+                    0
+                  ]
+                },
+                {
+                  "line": [
+                    0.91,
+                    0
+                  ]
+                },
+                {
+                  "line": [
+                    0.84,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.16,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "cup",
+              "frame": {
+                "width": 50,
+                "height": 14
+              },
+              "offset": {
+                "x": 0,
+                "y": 8
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "ground",
+              "frame": {
+                "width": 5,
+                "height": 5
+              },
+              "offset": {
+                "x": -13,
+                "y": -8
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "ground",
+              "frame": {
+                "width": 5,
+                "height": 5
+              },
+              "offset": {
+                "x": 1,
+                "y": -11
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "ground",
+              "frame": {
+                "width": 5,
+                "height": 5
+              },
+              "offset": {
+                "x": 14,
+                "y": -7
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Bran\nmuffins",
+          "font": {
+            "size": 25,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "25 minutes",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Serves four",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

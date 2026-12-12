@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "name": "Library card renewal countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-08-30"
+    }
+  },
+  "palette": {
+    "ground": "#F0F1E8",
+    "ink": "#1C2A21",
+    "muted": "#5C6E62",
+    "accent": "#2E5A3C"
+  },
+  "paletteDark": {
+    "ground": "#101A13",
+    "ink": "#F0F3EA",
+    "muted": "#A9B8AB",
+    "accent": "#9CCB86"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Library card renewal",
+          "font": {
+            "size": 14,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 54,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "accent",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.targetLabel }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

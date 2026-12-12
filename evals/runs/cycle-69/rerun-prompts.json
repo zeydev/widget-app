@@ -1,0 +1,23 @@
+[
+  {
+    "id": "c69-training-medium-triathlon2-r1",
+    "prompt": "triathlon week: Tuesday open water swim, Thursday bike intervals, Saturday brick session, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: a giant central dome covered rows two to four of the session list and the footer in both modes. Giant-dome example added to the dome-past-first-row clause in line 69 before this rerun. Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c69-travel-large-coastalpath2-r1",
+    "prompt": "two days on a coastal path: day one the cliff steps at dawn, day two the lifeboat station at dusk, both days named in text, layered coastal scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: the scene band top edge cut through both day blocks, its sun disc covered a day-label letter, its focal icon sat on a headline word, and the panel floated above an empty lower field in both modes. Panel-through-day-blocks example added to the scene stack-budget clause in line 69 before this rerun. Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c69-travel-large-coastalpath2-r2",
+    "prompt": "two days on a coastal path: day one the cliff steps at dawn, day two the lifeboat station at dusk, both days named in text, layered coastal scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Second focused attempt for the coastal slot: the first rerun attempt still overlaid the scene across the day-two block and floated above an empty field, rejected on coordinator view before scoring. Scored design builds one vstack with the scene as the last child in a measured remaining-height frame. Generated via T3 subagent endpoint."
+  }
+]

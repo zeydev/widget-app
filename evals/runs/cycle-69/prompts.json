@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c69-cal-small-weirpool2",
+    "prompt": "today's date in large serif numerals with the weekday under it, weir pool morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c69-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled forest green circle, weekends in a darker forest green tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit forest green family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c69-countdown-medium-solsticeswim2",
+    "prompt": "countdown to the winter solstice swim on December 21, 2027, days big on the left with the full event named, the date and a waves symbol motif on the right, deep blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit deep blue palette; waves glyph motif clear of all text."
+  },
+  {
+    "id": "c69-countdown-small-hedgelaying2",
+    "prompt": "days until the hedge laying on February 6, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c69-habits-medium-bakeryglaze2",
+    "prompt": "bakery glaze Friday: glaze the Chelsea buns, dust the bench, rack the tins, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c69-habits-small-sloes3",
+    "prompt": "sloes pricked today, all sixteen sloes, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c69-budget-small-bassoon2",
+    "prompt": "bassoon fund saved 660 of 1320 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "660 of 1320 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c69-budget-all-bakerystallhire2",
+    "prompt": "bakery stall hire this month: pitch fee 110, canopy 85, tables 60, crates 95, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 350 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c69-recipe-large-parsnippearsoup2",
+    "prompt": "parsnip and pear soup tonight: parsnips, pears, onion, vegetable stock, 30 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c69-recipe-small-fruitscones2",
+    "prompt": "one recipe card: fruit scones, 18 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c69-training-medium-triathlon2",
+    "prompt": "triathlon week: Tuesday open water swim, Thursday bike intervals, Saturday brick session, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative waves only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c69-training-small-stepups3",
+    "prompt": "step ups done today, 40 step ups, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c69-travel-large-coastalpath2",
+    "prompt": "two days on a coastal path: day one the cliff steps at dawn, day two the lifeboat station at dusk, both days named in text, layered coastal scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide coastal band tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c69-travel-medium-cyclingkit2",
+    "prompt": "cycling kit: helmet, pump, puncture kit, lights, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c69-reading-small-nightferry3",
+    "prompt": "one line every evening: the harbour keeps its night ferry. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c69-reading-medium-finish65",
+    "prompt": "finishing this month: two books left, The Master and Margarita by Mikhail Bulgakov and Heart of a Dog by Mikhail Bulgakov, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c69-weather-small-rovaniemi2",
+    "prompt": "Rovaniemi right now, temperature only, snow cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Rovaniemi named; hero-temperature rule retest."
+  },
+  {
+    "id": "c69-weather-large-five",
+    "prompt": "Rovaniemi the next five days: today and the four days after, temperature and snow or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c69-progress-small-hawthorndried2",
+    "prompt": "hawthorn hips dried today, 4 of 8 bunches done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "4 of 8 bunches with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c69-progress-all-beanpoles3",
+    "prompt": "this week so far: 12 of 24 bean poles tied and 50 of 100 watering minutes logged, ticks for poles and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 24-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c69-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in forest green",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c69-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c69-edit-countdown-solsticeswim",
+    "prompt": "add the words solstice swim under the count and keep the waves symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c69-countdown-medium-solsticeswim2",
+    "intent": "Solstice swim words added under count, layout, full event name, date, and waves motif kept, text clear of decoration."
+  }
+]

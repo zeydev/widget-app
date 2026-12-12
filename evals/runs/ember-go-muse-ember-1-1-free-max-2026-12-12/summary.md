@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1330.
+Run date: 2026-12-12. Prompts: 1354.
 
 ## Pass rates
 
-- Valid on the first try: 1124/1330 (84.5%)
-- Valid after one repair: 125/1330 (9.4%)
-- Valid final: 1286/1330 (96.7%)
+- Valid on the first try: 1146/1354 (84.6%)
+- Valid after one repair: 127/1354 (9.4%)
+- Valid final: 1310/1354 (96.8%)
 
 ## Automatic rubric
 
-- Renders: 1289/1330 (96.9%)
-- Fits: 1214/1330 (91.3%)
+- Renders: 1313/1354 (97.0%)
+- Fits: 1236/1354 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1330.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 644 | 652 | 98.8% |
-| medium | 469 | 476 | 98.5% |
-| large | 423 | 458 | 92.4% |
+| small | 655 | 663 | 98.8% |
+| medium | 478 | 485 | 98.6% |
+| large | 431 | 466 | 92.5% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1330.
 
 | Code | Count |
 |---|---|
-| contrast-low | 64 |
+| contrast-low | 66 |
 | text-overflow | 25 |
 | scene-stripes | 11 |
 | path-jagged | 9 |
@@ -1432,6 +1432,30 @@ Run date: 2026-12-12. Prompts: 1330.
 | c68-edit-countdown-kitefestival | pass | 2 | - |
 | c68-weather-small-pori-r2 | pass | 2 | - |
 | c68-training-medium-fellrunning-r1 | pass | 1 | - |
+| c69-cal-small-weirpool2 | pass | 1 | - |
+| c69-cal-large-month | pass | 1 | contrast-low |
+| c69-countdown-medium-solsticeswim2 | pass | 1 | - |
+| c69-countdown-small-hedgelaying2 | pass | 1 | - |
+| c69-habits-medium-bakeryglaze2 | pass | 2 | - |
+| c69-habits-small-sloes3 | pass | 1 | - |
+| c69-budget-small-bassoon2 | pass | 1 | - |
+| c69-budget-all-bakerystallhire2 | pass | 1 | - |
+| c69-recipe-large-parsnippearsoup2 | pass | 1 | - |
+| c69-recipe-small-fruitscones2 | pass | 1 | - |
+| c69-training-medium-triathlon2 | pass | 1 | - |
+| c69-training-small-stepups3 | pass | 1 | - |
+| c69-travel-large-coastalpath2 | pass | 1 | - |
+| c69-travel-medium-cyclingkit2 | pass | 1 | - |
+| c69-reading-small-nightferry3 | pass | 1 | - |
+| c69-reading-medium-finish65 | pass | 1 | - |
+| c69-weather-small-rovaniemi2 | pass | 1 | - |
+| c69-weather-large-five | pass | 1 | - |
+| c69-progress-small-hawthorndried2 | pass | 1 | - |
+| c69-progress-all-beanpoles3 | pass | 2 | - |
+| c69-edit-cal-slate | pass | 1 | contrast-low |
+| c69-edit-countdown-solsticeswim | pass | 1 | - |
+| c69-training-medium-triathlon2-r1 | pass | 1 | - |
+| c69-travel-large-coastalpath2-r2 | pass | 2 | - |
 
 ## First look
 

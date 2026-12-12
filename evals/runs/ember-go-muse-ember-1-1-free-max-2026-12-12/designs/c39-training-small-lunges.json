@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "Lunge set done",
+  "palette": {
+    "ground": "#EAF2E8",
+    "ink": "#122018",
+    "muted": "#3F5A44",
+    "accent": "#256D35"
+  },
+  "paletteDark": {
+    "ground": "#0F1D13",
+    "ink": "#EFF7EE",
+    "muted": "#A9BFAE",
+    "accent": "#8FD19A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Lunge set done",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "frame": {
+            "height": 15
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 34
+            },
+            {
+              "type": "text",
+              "value": "30",
+              "font": {
+                "size": 64,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "lunges today",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "frame": {
+            "height": 17
+          }
+        }
+      ]
+    }
+  }
+}

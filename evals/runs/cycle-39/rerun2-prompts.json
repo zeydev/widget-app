@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c39-budget-all-glazier-r1",
+    "prompt": "glazier costs this month: glass panes 240, putty 45, frames 175, delivery 90, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt strengthening: large chart labels sit under their own bars in one two-line row and the whole stack fits 382 points with every item visible."
+  }
+]

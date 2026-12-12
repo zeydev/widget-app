@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "name": "Dunes every morning",
+  "palette": {
+    "ground": "#F3E9D7",
+    "ink": "#221A12",
+    "muted": "#6F604D",
+    "accent": "#B08847"
+  },
+  "paletteDark": {
+    "ground": "#191410",
+    "ink": "#F5EAD8",
+    "muted": "#BFAE97",
+    "accent": "#D9B073"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 10,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the dunes keep their slow slip.",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.62
+              ]
+            },
+            {
+              "quad": [
+                0.32,
+                0.08,
+                0.62,
+                0.52
+              ]
+            },
+            {
+              "quad": [
+                0.84,
+                0.82,
+                1,
+                0.48
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 16,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

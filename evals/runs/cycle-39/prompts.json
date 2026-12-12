@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c39-cal-small-station3",
+    "prompt": "today's date in large serif numerals with the weekday under it, platform morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c39-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled copper circle, weekends in a darker copper tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit copper family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c39-countdown-medium-sailing",
+    "prompt": "countdown to the sailing week on August 22, 2027, days big on the left with the full event named, the date and a sailboat symbol motif on the right, harbour teal",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit teal palette; sailboat motif should use the sailboat.fill symbol under the symbol-first policy."
+  },
+  {
+    "id": "c39-countdown-small-optician",
+    "prompt": "days until the optician appointment on June 3, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c39-habits-medium-brewery",
+    "prompt": "brewery jobs Thursday: clean the fermenters, seal the barrels, label the crates, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c39-habits-small-apples2",
+    "prompt": "apples sorted today, all fifteen apples, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c39-budget-small-harp",
+    "prompt": "harp fund saved 890 of 1780 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "890 of 1780 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c39-budget-all-glazier",
+    "prompt": "glazier costs this month: glass panes 240, putty 45, frames 175, delivery 90, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 550 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c39-recipe-large-ratatouille",
+    "prompt": "ratatouille tonight: aubergine, courgette, peppers, tomatoes, 40 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c39-recipe-small-cider2",
+    "prompt": "one recipe card: mulled cider, 20 minutes, serves four, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c39-training-medium-orienteering",
+    "prompt": "orienteering week: Tuesday contour practice, Thursday night score event, Saturday forest race, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c39-training-small-lunges",
+    "prompt": "lunge set done today, 30 lunges, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the set count at small; done-state text rule retest."
+  },
+  {
+    "id": "c39-travel-large-dunes",
+    "prompt": "two days on the dunes: day one the ridge walk at dawn, day two the beach huts at dusk, both days named in text, layered dune scene along the bottom edge, header glyphs complete at full line height, object motifs from symbols not stacked primitives",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide dune band retests smooth paths; motif-craft probe for the symbol-first policy with the expanded glyph list."
+  },
+  {
+    "id": "c39-travel-medium-sewingkit",
+    "prompt": "sewing kit: needle book, thread spools, measuring tape, fabric scissors, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; scissors object should use the scissors symbol."
+  },
+  {
+    "id": "c39-reading-small-dunes",
+    "prompt": "one line every morning: the dunes keep their slow slip. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c39-reading-medium-finish35",
+    "prompt": "finishing this month: two books left, Anna Karenina by Leo Tolstoy and War and Peace by Leo Tolstoy, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c39-weather-small-goteborg",
+    "prompt": "Gothenburg right now, temperature only, hail cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Gothenburg named; hero-temperature rule retest."
+  },
+  {
+    "id": "c39-weather-large-five",
+    "prompt": "Gothenburg the next five days: today and the four days after, temperature and hail or rain words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c39-progress-small-plums",
+    "prompt": "plums halved today, 9 of 18 plums done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "9 of 18 plums with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c39-progress-all-rugs",
+    "prompt": "this week so far: 14 of 28 rug rows woven and 80 of 160 loom minutes logged, ticks for rows and a ring for loom minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 28-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c39-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in copper",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c39-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c39-edit-countdown-sailing",
+    "prompt": "add the words sailing week under the count and keep the sailboat symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c39-countdown-medium-sailing",
+    "intent": "Sailing week words added under count, layout, full event name, date, and sailboat motif kept."
+  }
+]

@@ -1,0 +1,528 @@
+{
+  "version": 1,
+  "name": "Rug rows and loom minutes this week",
+  "data": {
+    "rowsDone": 14,
+    "rowsTotal": 28,
+    "minutesDone": 80,
+    "minutesTotal": 160,
+    "doneTicks": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "leftTicks": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "palette": {
+    "ground": "#F4EEE3",
+    "ink": "#241D18",
+    "muted": "#5F5247",
+    "accent": "#9A3A1F",
+    "track": "#9C8268"
+  },
+  "paletteDark": {
+    "ground": "#1D1512",
+    "ink": "#F4EEE3",
+    "muted": "#C9B49E",
+    "accent": "#EFA071",
+    "track": "#8C7663"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.09,
+          "uppercase": true,
+          "frame": {
+            "height": 14,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "text",
+          "value": "14 of 28 rug rows woven",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.doneTicks",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 20
+                }
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.leftTicks",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "track",
+                "frame": {
+                  "width": 3,
+                  "height": 20
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.minutesDone / data.minutesTotal",
+              "lineWidth": 6,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 48,
+                "height": 48
+              },
+              "overlay": {
+                "type": "text",
+                "value": "50%",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "text",
+              "value": "80 of 160 loom minutes logged",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 3,
+              "frame": {
+                "width": 84,
+                "alignment": "leading"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 16,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 130
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.09,
+              "uppercase": true,
+              "frame": {
+                "height": 13,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "ring",
+              "progress": "data.minutesDone / data.minutesTotal",
+              "lineWidth": 7,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 72,
+                "height": 72
+              },
+              "overlay": {
+                "type": "text",
+                "value": "50%",
+                "font": {
+                  "size": 13,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "text",
+              "value": "80 of 160",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "monospacedDigits": true
+            },
+            {
+              "type": "text",
+              "value": "loom minutes logged",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "ink"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 174
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "14 of 28",
+              "font": {
+                "size": 28,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "monospacedDigits": true
+            },
+            {
+              "type": "text",
+              "value": "rug rows woven",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "ink"
+            },
+            {
+              "type": "hstack",
+              "spacing": 2,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.doneTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 4,
+                      "height": 28
+                    }
+                  }
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.leftTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "frame": {
+                      "width": 4,
+                      "height": 28
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "14 rows still to weave",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.1,
+              "uppercase": true,
+              "frame": {
+                "height": 15,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "14 of 28",
+              "font": {
+                "size": 44,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "monospacedDigits": true
+            },
+            {
+              "type": "text",
+              "value": "rug rows woven",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "accent"
+            },
+            {
+              "type": "hstack",
+              "spacing": 4,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.doneTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 36
+                    }
+                  }
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.leftTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "frame": {
+                      "width": 7,
+                      "height": 36
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "14 rows still to weave",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.minutesDone / data.minutesTotal",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 120,
+                "height": 120
+              },
+              "overlay": {
+                "type": "text",
+                "value": "50%",
+                "font": {
+                  "size": 22,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "frame": {
+                "width": 180
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "80 of 160",
+                  "font": {
+                    "size": 32,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6,
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "text",
+                  "value": "loom minutes logged",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "accent"
+                },
+                {
+                  "type": "text",
+                  "value": "80 minutes still to log",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

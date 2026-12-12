@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "name": "Sewing kit",
+  "data": {
+    "items": [
+      {
+        "name": "Needle book"
+      },
+      {
+        "name": "Thread spools"
+      },
+      {
+        "name": "Measuring tape"
+      },
+      {
+        "name": "Fabric scissors"
+      }
+    ],
+    "stitches": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "palette": {
+    "ground": "#F3EDF2",
+    "ink": "#2E1A2E",
+    "muted": "#6F556E",
+    "accent": "#9C2B5E"
+  },
+  "paletteDark": {
+    "ground": "#221426",
+    "ink": "#FBF0F7",
+    "muted": "#C9A8C4",
+    "accent": "#F08AB4"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 24,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 10,
+              "alignment": "leading",
+              "frame": {
+                "width": 120
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Sewing kit",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "symbol",
+                  "name": "scissors",
+                  "color": "accent",
+                  "fontSize": 52
+                },
+                {
+                  "type": "text",
+                  "value": "{{ len(data.items) }} pieces",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 10,
+              "alignment": "leading",
+              "frame": {
+                "width": 175
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.items",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "ink",
+                        "frame": {
+                          "width": 7,
+                          "height": 7
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 16,
+                          "weight": "regular",
+                          "design": "default"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.stitches",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "accent",
+                "frame": {
+                  "width": 14,
+                  "height": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "name": "Apples sorted today",
+  "palette": {
+    "ground": "#EDF1E4",
+    "ink": "#172116",
+    "muted": "#46503F",
+    "accent": "#A61C12"
+  },
+  "paletteDark": {
+    "ground": "#101711",
+    "ink": "#F2F5EC",
+    "muted": "#A8B3A2",
+    "accent": "#FF8F80"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 18
+        },
+        {
+          "type": "text",
+          "value": "15 apples",
+          "font": {
+            "size": 24,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "text",
+          "value": "sorted today",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "text",
+          "value": "all fifteen",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

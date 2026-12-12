@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "name": "Finishing this month",
+  "data": {
+    "books": [
+      {
+        "title": "Anna Karenina",
+        "author": "Leo Tolstoy"
+      },
+      {
+        "title": "War and Peace",
+        "author": "Leo Tolstoy"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F4EEF6",
+    "ink": "#22172E",
+    "muted": "#5C4F6B",
+    "accent": "#77225E",
+    "line": "#D9C8E2"
+  },
+  "paletteDark": {
+    "ground": "#181020",
+    "ink": "#F7F0F9",
+    "muted": "#C2B3CC",
+    "accent": "#F2A9D3",
+    "line": "#382744"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 0,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 100,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS MONTH",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.books) }}",
+              "font": {
+                "size": 54,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "books left",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ date.monthName }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 12
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "spacer",
+          "minLength": 12
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 190,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "TO FINISH",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.books",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "top",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 4,
+                      "height": 38
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "frame": {
+                      "width": 172,
+                      "alignment": "leading"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 18,
+                          "weight": "semibold",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "by {{ item.author }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

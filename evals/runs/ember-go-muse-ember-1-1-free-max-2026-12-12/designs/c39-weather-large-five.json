@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "name": "Gothenburg next five days",
+  "data": {
+    "forecast": [
+      {
+        "day": "Today",
+        "temp": 3,
+        "precip": "Light rain",
+        "kind": "rain"
+      },
+      {
+        "day": "Day 2",
+        "temp": 2,
+        "precip": "Rain showers",
+        "kind": "rain"
+      },
+      {
+        "day": "Day 3",
+        "temp": 1,
+        "precip": "Hail showers",
+        "kind": "hail"
+      },
+      {
+        "day": "Day 4",
+        "temp": 4,
+        "precip": "Light rain",
+        "kind": "rain"
+      },
+      {
+        "day": "Day 5",
+        "temp": 2,
+        "precip": "Rain",
+        "kind": "rain"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFF3",
+    "ink": "#0F1D27",
+    "muted": "#405363",
+    "accent": "#1F679E",
+    "line": "#C4D3DD",
+    "wave": "#A9C6D8"
+  },
+  "paletteDark": {
+    "ground": "#0C1520",
+    "ink": "#EEF4F7",
+    "muted": "#ACBEC8",
+    "accent": "#84B8DE",
+    "line": "#263A48",
+    "wave": "#2C4A61"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Gothenburg",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 30,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "frame": {
+            "height": 40,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.forecast",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 8
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 14,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 74,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 17,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 48,
+                  "alignment": "trailing"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.rain.fill",
+                "color": "accent",
+                "fontSize": 18,
+                "if": "item.kind == \"rain\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.snow.fill",
+                "color": "accent",
+                "fontSize": 18,
+                "if": "item.kind == \"hail\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.precip }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "Sample data for Gothenburg",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "height": 17,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.12,
+                0.5,
+                0.48
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.85,
+                1,
+                0.42
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "wave",
+          "frame": {
+            "height": 26,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

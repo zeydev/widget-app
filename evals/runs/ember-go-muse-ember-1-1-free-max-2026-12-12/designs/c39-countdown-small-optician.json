@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "name": "Optician appointment countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-06-03"
+    }
+  },
+  "palette": {
+    "ground": "#EDF2F4",
+    "ink": "#12242E",
+    "muted": "#526873",
+    "accent": "#0B6E63"
+  },
+  "paletteDark": {
+    "ground": "#0E1D24",
+    "ink": "#F0F5F6",
+    "muted": "#A7BCC3",
+    "accent": "#4CC3B1"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "stroke": "accent",
+              "strokeWidth": 2.5,
+              "frame": {
+                "width": 14,
+                "height": 14
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 6,
+                "height": 3
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "stroke": "accent",
+              "strokeWidth": 2.5,
+              "frame": {
+                "width": 14,
+                "height": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 50,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 14,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Optician appointment",
+          "font": {
+            "size": 15,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2,
+          "minimumScaleFactor": 0.7
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.targetLabel }}",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

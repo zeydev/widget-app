@@ -1,0 +1,312 @@
+{
+  "version": 1,
+  "name": "Current month calendar",
+  "data": {
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      [
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ]
+    ],
+    "monthLengths": [
+      31,
+      28,
+      31,
+      30,
+      31,
+      30,
+      31,
+      31,
+      30,
+      31,
+      30,
+      31
+    ],
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ]
+  },
+  "palette": {
+    "ground": "#FAF6EF",
+    "ink": "#2B211A",
+    "muted": "#6E5F52",
+    "accent": "#9C5A24",
+    "onAccent": "#FFFFFF",
+    "weekend": "#7A3E14"
+  },
+  "paletteDark": {
+    "ground": "#1C1712",
+    "ink": "#F6EEE3",
+    "muted": "#B7A693",
+    "accent": "#9C5A24",
+    "onAccent": "#FFFFFF",
+    "weekend": "#DBA76B"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.monthName }} {{ date.year }}",
+          "font": {
+            "size": 26,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "leading",
+          "minimumScaleFactor": 0.75,
+          "frame": {
+            "height": 36,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.weekdays",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 44,
+                  "height": 18
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{item}}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "muted",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "align": "center",
+                    "frame": {
+                      "width": 44,
+                      "height": 18,
+                      "alignment": "center"
+                    },
+                    "if": "index!=0&&index!=6"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{item}}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold",
+                      "design": "default"
+                    },
+                    "color": "weekend",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "align": "center",
+                    "frame": {
+                      "width": 44,
+                      "height": 18,
+                      "alignment": "center"
+                    },
+                    "if": "index==0||index==6"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.slots",
+          "child": {
+            "type": "hstack",
+            "spacing": 2,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "foreach",
+                "items": "item",
+                "child": {
+                  "type": "zstack",
+                  "alignment": "center",
+                  "frame": {
+                    "width": 44,
+                    "height": 34
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "circle",
+                      "fill": "accent",
+                      "frame": {
+                        "width": 32,
+                        "height": 32
+                      },
+                      "if": "item-(date.weekday-date.day+35)%7+1==date.day"
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{item-(date.weekday-date.day+35)%7+1}}",
+                      "font": {
+                        "size": 14,
+                        "weight": "semibold",
+                        "design": "default"
+                      },
+                      "color": "onAccent",
+                      "align": "center",
+                      "lineLimit": 1,
+                      "monospacedDigits": true,
+                      "if": "item-(date.weekday-date.day+35)%7+1==date.day"
+                    },
+                    {
+                      "type": "zstack",
+                      "alignment": "center",
+                      "if": "item-(date.weekday-date.day+35)%7+1>=1&&item-(date.weekday-date.day+35)%7+1!=date.day",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "{{item-(date.weekday-date.day+35)%7+1}}",
+                          "font": {
+                            "size": 14,
+                            "weight": "regular",
+                            "design": "default"
+                          },
+                          "color": "ink",
+                          "align": "center",
+                          "lineLimit": 1,
+                          "monospacedDigits": true,
+                          "if": "item-(date.weekday-date.day+35)%7+1<=data.monthLengths[date.month-1]+(date.month==2&&date.year%4==0&&(date.year%100!=0||date.year%400==0)?1:0)&&index!=0&&index!=6"
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{item-(date.weekday-date.day+35)%7+1}}",
+                          "font": {
+                            "size": 14,
+                            "weight": "semibold",
+                            "design": "default"
+                          },
+                          "color": "weekend",
+                          "align": "center",
+                          "lineLimit": 1,
+                          "monospacedDigits": true,
+                          "if": "item-(date.weekday-date.day+35)%7+1<=data.monthLengths[date.month-1]+(date.month==2&&date.year%4==0&&(date.year%100!=0||date.year%400==0)?1:0)&&(index==0||index==6)"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 8,
+                "height": 8
+              }
+            },
+            {
+              "type": "text",
+              "value": "Today · {{dateFormat(date.now,\"EEE, MMM d\")}}",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "frame": {
+                "height": 18,
+                "alignment": "leading"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

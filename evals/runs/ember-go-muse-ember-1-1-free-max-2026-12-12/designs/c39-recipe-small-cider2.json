@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "Mulled cider",
+  "palette": {
+    "ground": "#FAF1E3",
+    "ink": "#2E1B12",
+    "muted": "#77563F",
+    "accent": "#B04A20"
+  },
+  "paletteDark": {
+    "ground": "#201410",
+    "ink": "#FFF3E2",
+    "muted": "#D8BFA6",
+    "accent": "#F09A52"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "mug.fill",
+          "color": "accent",
+          "fontSize": 21
+        },
+        {
+          "type": "text",
+          "value": "Mulled cider",
+          "font": {
+            "size": 26,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "text",
+          "value": "20 minutes\nServes four",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 2
+        }
+      ]
+    }
+  }
+}

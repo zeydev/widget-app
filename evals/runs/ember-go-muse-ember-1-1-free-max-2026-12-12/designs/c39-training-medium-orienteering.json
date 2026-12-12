@@ -1,0 +1,334 @@
+{
+  "version": 1,
+  "name": "Orienteering week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Tuesday",
+        "name": "Contour practice"
+      },
+      {
+        "day": "Thursday",
+        "name": "Night score event"
+      },
+      {
+        "day": "Saturday",
+        "name": "Forest race"
+      }
+    ],
+    "week": [
+      {
+        "label": "Mon",
+        "session": false
+      },
+      {
+        "label": "Tue",
+        "session": true
+      },
+      {
+        "label": "Wed",
+        "session": false
+      },
+      {
+        "label": "Thu",
+        "session": true
+      },
+      {
+        "label": "Fri",
+        "session": false
+      },
+      {
+        "label": "Sat",
+        "session": true
+      },
+      {
+        "label": "Sun",
+        "session": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E7EDE1",
+    "ink": "#14231A",
+    "muted": "#4F6152",
+    "accent": "#1C6238",
+    "track": "#A8B8A0",
+    "line": "#C3CDB6"
+  },
+  "paletteDark": {
+    "ground": "#0E1912",
+    "ink": "#EFF4E9",
+    "muted": "#A7BAA4",
+    "accent": "#86CB97",
+    "track": "#33493A",
+    "line": "#26392C"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Orienteering week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 15
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 12
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.3
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.08,
+                    0.5,
+                    0.32
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.56,
+                    1,
+                    0.24
+                  ]
+                },
+                {
+                  "move": [
+                    0,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.36,
+                    0.5,
+                    0.6
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.84,
+                    1,
+                    0.52
+                  ]
+                },
+                {
+                  "move": [
+                    0,
+                    0.86
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.64,
+                    0.5,
+                    0.88
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.96,
+                    1,
+                    0.8
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 2.5,
+              "frame": {
+                "width": 76,
+                "height": 20
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 64,
+                      "height": 16,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 16,
+                      "weight": "medium"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "height": 21
+                    }
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "stroke": "accent",
+                    "strokeWidth": 2,
+                    "frame": {
+                      "width": 11,
+                      "height": 11
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.week",
+              "child": {
+                "type": "hstack",
+                "spacing": 4,
+                "alignment": "center",
+                "frame": {
+                  "width": 42
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    },
+                    "if": "item.session"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "track",
+                    "frame": {
+                      "width": 5,
+                      "height": 5
+                    },
+                    "if": "!item.session"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 24,
+                      "height": 14,
+                      "alignment": "leading"
+                    },
+                    "if": "item.session"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 24,
+                      "height": 14,
+                      "alignment": "leading"
+                    },
+                    "if": "!item.session"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

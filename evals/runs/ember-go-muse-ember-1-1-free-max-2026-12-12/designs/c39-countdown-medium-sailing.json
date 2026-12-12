@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "name": "Sailing week countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-08-22"
+    }
+  },
+  "palette": {
+    "ground": "#E3F0ED",
+    "ink": "#0B2B2C",
+    "muted": "#436665",
+    "accent": "#0A5F5B",
+    "line": "#BFD8D2"
+  },
+  "paletteDark": {
+    "ground": "#0A2124",
+    "ink": "#EDF6F3",
+    "muted": "#9DBFB9",
+    "accent": "#45C8BC",
+    "line": "#1E3D40"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 168
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Sailing week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 64,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }} to go",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "width": 118
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "sailboat.fill",
+              "color": "accent",
+              "fontSize": 60
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 56,
+                "height": 4
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

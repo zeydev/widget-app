@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "name": "Plums halved today",
+  "data": {
+    "done": 9,
+    "total": 18
+  },
+  "palette": {
+    "ground": "#FAF0F3",
+    "ink": "#2E1220",
+    "muted": "#71475D",
+    "accent": "#8A2557",
+    "track": "#D8ABC0"
+  },
+  "paletteDark": {
+    "ground": "#22111B",
+    "ink": "#FBEFF4",
+    "muted": "#CDA6B8",
+    "accent": "#EE8BB5",
+    "track": "#4A2B3D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Plums halved today",
+          "font": {
+            "size": 13,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center"
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 84,
+            "height": 84
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.done / data.total",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 84,
+                "height": 84
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ round(data.done * 100 / data.total) }}%",
+                  "font": {
+                    "size": 26,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "align": "center",
+                  "lineLimit": 1,
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "text",
+                  "value": "halfway",
+                  "font": {
+                    "size": 10,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.done }} of {{ data.total }} plums done",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

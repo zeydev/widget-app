@@ -2,19 +2,25 @@
 
 Do these in order. Each step links to the detailed guide.
 
+> **Decision (2026-12-12): Sill ships local-only. There are no user accounts.**
+> No sign-in, no Supabase Auth, no cross-device sync, no server-side user data.
+> Widgets live in the on-device store and reach the widget extension through the
+> App Group. Account-related steps below are marked SKIP and do not apply.
+> Supabase, if used at all, is only a host for the AI edge functions.
+
 ## Accounts and identifiers
 
 1. [ ] Apple Developer account active, Paid Applications agreement signed. ([apple.md](apple.md), [revenuecat.md](revenuecat.md) step 1)
-2. [ ] App ID registered with Sign in with Apple, the App Group enabled on both the app and widget App IDs, and Push Notifications enabled if you use remote push. URL scheme added in Xcode. ([apple.md](apple.md) steps 1 and 2)
+2. [ ] App Group enabled on both the app and widget App IDs. (Sign in with Apple and push are SKIP: no accounts by decision above.) ([apple.md](apple.md) steps 1 and 2)
 3. [ ] App record created in App Store Connect with the same bundle ID.
 
 ## Backend
 
-4. [ ] Supabase project created. URL and anon key in `Config.xcconfig`. ([supabase.md](supabase.md) steps 1 and 2)
-5. [ ] Resend domain verified and custom SMTP set in Supabase. Templates edited. ([resend.md](resend.md))
-6. [ ] Supabase redirect URLs set. Apple provider enabled. ([supabase.md](supabase.md) steps 3 and 4)
-7. [ ] Migrations pushed and both functions deployed. ([supabase.md](supabase.md) step 5)
-8. [ ] Apple revocation key created and its secrets set. ([apple.md](apple.md) step 3)
+4. [ ] Backend host for the AI edge functions decided and created (Supabase project, or another function host). URL and key in `Config.xcconfig`. Auth is not used. ([supabase.md](supabase.md) steps 1 and 2)
+5. [ ] SKIP (no accounts, so no auth email). ([resend.md](resend.md))
+6. [ ] SKIP (no redirect URLs or auth providers without accounts). ([supabase.md](supabase.md) steps 3 and 4)
+7. [ ] AI functions (`generate-widget`, `edit-widget`) deployed with the provider API key as a server secret. ([supabase.md](supabase.md) step 5)
+8. [ ] SKIP (no Apple sign-in, so no revocation key). ([apple.md](apple.md) step 3)
 
 ## Billing
 
@@ -38,13 +44,13 @@ Do these in order. Each step links to the detailed guide.
 ## End-to-end checks
 
 19. [ ] Fresh install shows onboarding. "Get started" stays disabled until the terms toggle is on. The choice survives a relaunch.
-20. [ ] Email sign-up, confirm link, sign-in, password reset all work on a device.
-21. [ ] Sign in with Apple works on a device.
+20. [ ] SKIP (no accounts by decision).
+21. [ ] SKIP (no accounts by decision).
 22. [ ] Camera, Photos and Face ID prompts show the usage strings, and the Settings rows update after a change in iOS Settings.
 23. [ ] Sandbox purchase sets `isPremium`, restore works on a fresh install, `user_entitlements_active` has a row.
 24. [ ] Paywall shows localized prices, trial copy only for an eligible account, and a working Restore.
 25. [ ] No analytics events before consent. Events after consent carry only allowlisted properties. A debug crash arrives as a non-fatal error when consent is on.
-26. [ ] Delete account: auth user gone, synced rows gone, PostHog person gone, Apple app link revoked.
+26. [ ] SKIP (no accounts, so no server-side user data to delete).
 27. [ ] Widget gallery offers Compact and Detailed, and a placed widget redraws after the app publishes.
 28. [ ] Offline banner appears when the network is off and clears when it returns.
 29. [ ] Run every Verify section in the guides above.
@@ -52,6 +58,6 @@ Do these in order. Each step links to the detailed guide.
 ## Store submission
 
 30. [ ] Privacy nutrition label filled in and `PrivacyInfo.xcprivacy` present. ([apple.md](apple.md) step 5)
-31. [ ] In-app account deletion is easy to find. ([apple.md](apple.md) step 4)
+31. [ ] Not applicable: App Review only requires in-app account deletion when the app offers account creation. Sill has none, so nothing to add. ([apple.md](apple.md) step 4)
 32. [ ] Subscription products attached to the first app version submission.
 33. [ ] Privacy policy URL and terms (EULA) linked in App Store Connect and on the paywall.

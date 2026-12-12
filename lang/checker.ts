@@ -14,7 +14,7 @@
 
 import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, staticCheckDetailed } from "./expr.ts";
-import type { Scope } from "./expr.ts";
+import type { Ctx, Scope, Value } from "./expr.ts";
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
@@ -792,8 +792,8 @@ class Checker {
     let value: unknown = null;
     try {
       const before = this.sampleCtx;
-      const ctx = scope.inForeach
-        ? { ...before, item: scope.itemValue, index: 0 }
+      const ctx: Ctx = scope.inForeach
+        ? { ...before, item: scope.itemValue as Value, index: 0 }
         : before;
       value = evaluate(itemsSrc.trim(), ctx);
     } catch {

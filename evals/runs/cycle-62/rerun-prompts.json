@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c62-cal-small-millrace-r1",
+    "prompt": "today's date in large serif numerals with the weekday under it, mill race morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: the wave band sliced through the weekday word, covering its lower glyph parts in both modes. Stack-order brief restated (numeral, weekday full-height frame, clear gap, decoration). Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c62-weather-small-joensuu-r1",
+    "prompt": "Joensuu right now, temperature only, fog cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: blue hill shape covered the first letters of the Sample caption in both modes. Small-tile caption example added to the no-text-on-decoration rule before this rerun. Generated via T3 subagent endpoint."
+  }
+]

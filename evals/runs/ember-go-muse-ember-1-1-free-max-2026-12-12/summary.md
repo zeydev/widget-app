@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1167.
+Run date: 2026-12-12. Prompts: 1191.
 
 ## Pass rates
 
-- Valid on the first try: 969/1167 (83.0%)
-- Valid after one repair: 117/1167 (10.0%)
-- Valid final: 1123/1167 (96.2%)
+- Valid on the first try: 993/1191 (83.4%)
+- Valid after one repair: 117/1191 (9.8%)
+- Valid final: 1147/1191 (96.3%)
 
 ## Automatic rubric
 
-- Renders: 1126/1167 (96.5%)
-- Fits: 1071/1167 (91.8%)
+- Renders: 1150/1191 (96.6%)
+- Fits: 1092/1191 (91.7%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1167.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 560 | 568 | 98.6% |
-| medium | 411 | 418 | 98.3% |
-| large | 374 | 409 | 91.4% |
+| small | 573 | 581 | 98.6% |
+| medium | 419 | 426 | 98.4% |
+| large | 381 | 416 | 91.6% |
 
 ## Failures by checker error code
 
@@ -91,10 +91,10 @@ Run date: 2026-12-12. Prompts: 1167.
 
 | Code | Count |
 |---|---|
-| contrast-low | 49 |
-| text-overflow | 19 |
+| contrast-low | 51 |
+| text-overflow | 21 |
 | path-jagged | 8 |
-| scene-stripes | 7 |
+| scene-stripes | 8 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
 
@@ -1269,6 +1269,30 @@ Run date: 2026-12-12. Prompts: 1167.
 | c61-edit-cal-slate | pass | 1 | contrast-low |
 | c61-edit-countdown-lanternprocession | pass | 1 | - |
 | c61-travel-large-markettown-r1 | pass | 1 | scene-stripes |
+| c62-cal-small-millrace | pass | 1 | - |
+| c62-cal-large-month | pass | 1 | contrast-low |
+| c62-countdown-medium-solsticeswim | pass | 1 | - |
+| c62-countdown-small-orchardthinning | pass | 1 | - |
+| c62-habits-medium-smokehousepacking | pass | 1 | text-overflow |
+| c62-habits-small-sloes | pass | 1 | - |
+| c62-budget-small-horn | pass | 1 | - |
+| c62-budget-all-bakeryoven | pass | 1 | - |
+| c62-recipe-large-cauliflowersoup | pass | 1 | - |
+| c62-recipe-small-dropscones | pass | 1 | - |
+| c62-training-medium-kayaking | pass | 1 | - |
+| c62-training-small-stepups | pass | 1 | - |
+| c62-travel-large-woodland | pass | 1 | scene-stripes |
+| c62-travel-medium-archerykit | pass | 1 | - |
+| c62-reading-small-ferrybell | pass | 1 | - |
+| c62-reading-medium-finish58 | pass | 1 | - |
+| c62-weather-small-joensuu | pass | 1 | - |
+| c62-weather-large-five | pass | 1 | - |
+| c62-progress-small-hawthorndried | pass | 1 | - |
+| c62-progress-all-raisedbedswatered | pass | 1 | - |
+| c62-edit-cal-slate | pass | 1 | contrast-low |
+| c62-edit-countdown-solsticeswim | pass | 1 | - |
+| c62-cal-small-millrace-r1 | pass | 1 | - |
+| c62-weather-small-joensuu-r1 | pass | 1 | - |
 
 ## First look
 

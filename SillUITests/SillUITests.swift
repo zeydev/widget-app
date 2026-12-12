@@ -44,17 +44,12 @@ final class SillUITests: XCTestCase {
         // The composer is typing-only (no mic button). The tinted plus
         // button opens the Camera, Photos, and Files pop-up.
         sillTap(app, SillID.composerPlus)
-        sillWaitFor(app, SillID.attachMenu)
-        // Diagnostic until the row-identifier issue is understood: the
-        // screenshot shows whether the rows render, and the hierarchy
-        // dump shows what identifiers the tree actually carries.
-        sillAttachScreenshot("chat-attach-open")
-        print(app.debugDescription)
-        // Rows can register a frame after the container during the appear
-        // transition, so wait for each one instead of snapshotting.
-        sillWaitFor(app, SillID.attachCamera)
-        sillWaitFor(app, SillID.attachPhotos)
-        sillWaitFor(app, SillID.attachFiles)
+        // Match rows by label: a hierarchy dump showed the container's
+        // identifier cascading onto every row button, overriding their
+        // own identifiers. Labels are stable and unique on this screen.
+        sillWaitForButton(app, "Camera")
+        sillWaitForButton(app, "Photos")
+        sillWaitForButton(app, "Files")
         sillAttachScreenshot("chat-attach-menu")
     }
 

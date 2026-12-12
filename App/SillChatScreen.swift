@@ -17,9 +17,9 @@ import WidgetCore
 ///
 /// Accessibility identifiers: `widget-prompt`, `send-prompt`, `open-preview`,
 /// `generation-loading`, `generation-error`, `retry-generation`,
-/// `save-chat-widget`, `composer-plus`, `attach-menu`, `attach-camera`,
-/// `attach-photos`, `attach-files`, and `remove-attachment`. The full
-/// preview screen keeps `save-widget`.
+/// `save-chat-widget`, `composer-plus`, `attach-camera`, `attach-photos`,
+/// `attach-files`, and `remove-attachment`. The full preview screen keeps
+/// `save-widget`.
 struct SillChatScreen: View {
     @Bindable var session: SillChatSession
     let onPreview: () -> Void
@@ -718,7 +718,9 @@ struct SillChatScreen: View {
         .padding(8)
         .sillGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .shadow(color: .black.opacity(0.18), radius: 24, x: 0, y: 10)
-        .accessibilityIdentifier("attach-menu")
+        // No identifier on the container: SwiftUI cascades it into every
+        // child element, overriding the row buttons' own identifiers in
+        // the accessibility tree (seen in a UI test hierarchy dump).
     }
 
     private func attachRow(symbol: String, title: String, action: @escaping () -> Void) -> some View {

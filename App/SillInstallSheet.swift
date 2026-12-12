@@ -43,8 +43,8 @@ struct SillInstallSheet: View {
                         .padding(.vertical, 15)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .foregroundStyle(theme.accent)
-                        .background(theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .buttonStyle(.plain)
+                        .background(theme.background, in: Capsule())
+                        .buttonStyle(PressButtonStyle())
                         .accessibilityIdentifier("dismiss-saved")
                 }
             }
@@ -57,14 +57,19 @@ struct SillInstallSheet: View {
         .presentationBackground(theme.surface)
         .presentationDragIndicator(.visible)
         .presentationDetents(
-            showingGuide || size == .large || textSize.isAccessibilitySize ? [.large] : [.height(500), .large]
+            // The guide fits one fitted detent at default sizes (all three
+            // steps plus the button zone). Accessibility sizes keep large
+            // and scroll inside it.
+            showingGuide
+                ? (textSize.isAccessibilitySize ? [.large] : [.height(640), .large])
+                : (size == .large || textSize.isAccessibilitySize ? [.large] : [.height(500), .large])
         )
     }
 
     private var saved: some View {
         VStack(spacing: 13) {
             Image(systemName: "checkmark")
-                .font(theme.display(size: 20))
+                .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(theme.surface)
                 .frame(width: 52, height: 52)
                 .background(theme.positive, in: Circle())
@@ -99,7 +104,7 @@ struct SillInstallSheet: View {
             }
             step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
                 HStack(spacing: 11) {
-                    SillHomeIcons(rows: 1, iconWidth: 32)
+                    SillHomeIcons(rows: 1, iconWidth: 32, showsLabels: false, jiggles: true)
                     Image(systemName: "hand.tap.fill")
                         .font(theme.display(size: 22))
                         .foregroundStyle(theme.accent)
@@ -119,7 +124,7 @@ struct SillInstallSheet: View {
                 }
                 .font(theme.body(size: 15).weight(.medium))
                 .padding(12)
-                .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
+                .background(theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
         }
         .foregroundStyle(theme.text)
@@ -141,7 +146,7 @@ struct SillInstallSheet: View {
                 illustration()
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(10)
-                    .background(theme.background, in: RoundedRectangle(cornerRadius: 18))
+                    .background(theme.background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .padding(.top, 5)
                     .accessibilityHidden(true)
             }

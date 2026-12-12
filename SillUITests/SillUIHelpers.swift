@@ -30,6 +30,8 @@ enum SillID {
     static let continueSize = "continue-size"
     static let widgetPrompt = "widget-prompt"
     static let sendPrompt = "send-prompt"
+    static let composerPlus = "composer-plus"
+    static let removeAttachment = "remove-attachment"
     static let openPreview = "open-preview"
     static let saveWidget = "save-widget"
     static let addToHomeScreen = "add-to-home-screen"
@@ -130,6 +132,26 @@ extension XCTestCase {
             line: line
         )
         return element
+    }
+
+    /// Waits for a button by its accessibility label. Used where row
+    /// identifiers cascade from an ancestor in the accessibility tree.
+    @discardableResult
+    func sillWaitForButton(
+        _ app: XCUIApplication,
+        _ label: String,
+        timeout: TimeInterval = 15,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> XCUIElement {
+        let button = app.buttons[label]
+        XCTAssertTrue(
+            button.waitForExistence(timeout: timeout),
+            "Timed out waiting for button labelled \(label)",
+            file: file,
+            line: line
+        )
+        return button
     }
 
     func sillWaitGone(
@@ -309,6 +331,9 @@ extension XCTestCase {
     /// attachments from the `.xcresult` bundle and renames the file whose
     /// suggested name starts with `name` to a stable `<name>.png`.
     func sillAttachScreenshot(_ name: String, element: XCUIElement? = nil) {
+        // Let entrance and fade animations settle so captures show the
+        // steady state, not a mid-transition composite frame.
+        Thread.sleep(forTimeInterval: 0.4)
         let screenshot = element?.screenshot() ?? XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name

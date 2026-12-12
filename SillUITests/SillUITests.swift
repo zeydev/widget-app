@@ -39,8 +39,18 @@ final class SillUITests: XCTestCase {
         sillTap(app, SillID.continueSize)
 
         sillWaitFor(app, SillID.widgetPrompt)
-        XCTAssertTrue(sillIsPresent(app, SillID.sendPrompt))
         sillAttachScreenshot("chat-empty")
+
+        // The composer is typing-only (no mic button). The tinted plus
+        // button opens the Camera, Photos, and Files pop-up.
+        sillTap(app, SillID.composerPlus)
+        // Match rows by label: a hierarchy dump showed the container's
+        // identifier cascading onto every row button, overriding their
+        // own identifiers. Labels are stable and unique on this screen.
+        sillWaitForButton(app, "Camera")
+        sillWaitForButton(app, "Photos")
+        sillWaitForButton(app, "Files")
+        sillAttachScreenshot("chat-attach-menu")
     }
 
     /// Sending a prompt generates a preview that can be opened.
@@ -159,6 +169,30 @@ final class SillUITests: XCTestCase {
         sillOpenPreview(app)
         XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
         XCTAssertFalse(sillIsPresent(app, SillID.generationError))
+    }
+
+    /// Edit sentence after a failed generation restores the prompt and
+    /// raises the keyboard. The transcript tap-to-dismiss handler also
+    /// fires for that tap and must not steal the focus back.
+    func testEditSentenceRaisesKeyboard() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-fail-once"])
+
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+
+        sillWaitFor(app, SillID.generationError, timeout: 30)
+        let edit = app.buttons["Edit sentence"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        edit.tap()
+
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(
+            keyboard.waitForExistence(timeout: 10),
+            "Keyboard should rise after Edit sentence"
+        )
+        let prompt = sillElement(app, SillID.widgetPrompt)
+        XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+        XCTAssertEqual(prompt.value as? String, "a quiet evening countdown")
     }
 
     /// With `-sill-ui-slow-generation` the loading status is visible

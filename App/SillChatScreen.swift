@@ -1,5 +1,8 @@
 import DesignKit
+import PhotosUI
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 import WidgetCore
 
 /// B1 create and chat-first edit screen. Layout and local UI state only: the
@@ -13,8 +16,10 @@ import WidgetCore
 /// change the wording first.
 ///
 /// Accessibility identifiers: `widget-prompt`, `send-prompt`, `open-preview`,
-/// `generation-loading`, `generation-error`, `retry-generation`, and
-/// `save-chat-widget`. The full preview screen keeps `save-widget`.
+/// `generation-loading`, `generation-error`, `retry-generation`,
+/// `save-chat-widget`, `composer-plus`, `attach-camera`, `attach-photos`,
+/// `attach-files`, and `remove-attachment`. The full preview screen keeps
+/// `save-widget`.
 struct SillChatScreen: View {
     @Bindable var session: SillChatSession
     let onPreview: () -> Void
@@ -23,7 +28,21 @@ struct SillChatScreen: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     @FocusState private var composerFocused: Bool
+
+    // Attach flow. The plus button toggles a glass pop-up with Camera,
+    // Photos, and Files. A picked item becomes a chip above the composer;
+    // sending with a chip and no typed prompt uses the chip as the prompt
+    // until real image input lands. There is no mic button: dictation
+    // comes from the native iOS keyboard.
+    @State private var showAttachMenu = false
+    @State private var attachmentName: String?
+    @State private var showPhotoPicker = false
+    @State private var photoItem: PhotosPickerItem?
+    @State private var showCameraPicker = false
+    @State private var cameraUnavailable = false
+    @State private var showFileImporter = false
 
     private static let bottomAnchorID = "sill-chat-bottom"
 
@@ -50,10 +69,26 @@ struct SillChatScreen: View {
         session.sizeLabel.isEmpty ? session.size.title : session.sizeLabel
     }
 
-    /// Theme has no fill token, so bubble, chip, and field fills derive from
-    /// the text color. That adapts in light and dark mode on any theme.
+    /// Doop fill token: flat grey at 12 percent in light mode, 24 percent in
+    /// dark mode. Used for bubbles, chips, and placeholder fills.
     private var fillColor: Color {
-        theme.text.opacity(0.08)
+        Color(uiColor: UIColor { traits in
+            let alpha: CGFloat = traits.userInterfaceStyle == .dark ? 0.24 : 0.12
+            return UIColor(red: 118 / 255, green: 118 / 255, blue: 128 / 255, alpha: alpha)
+        })
+    }
+
+    /// Doop label 3 token for placeholder text only.
+    private var placeholderColor: Color {
+        Color(uiColor: UIColor { traits in
+            let value: UInt32 = traits.userInterfaceStyle == .dark ? 0x8B8F98 : 0x6C7079
+            return UIColor(
+                red: CGFloat((value >> 16) & 255) / 255,
+                green: CGFloat((value >> 8) & 255) / 255,
+                blue: CGFloat(value & 255) / 255,
+                alpha: 1
+            )
+        })
     }
 
     private var trimmedPrompt: String {
@@ -61,11 +96,11 @@ struct SillChatScreen: View {
     }
 
     private var canSend: Bool {
-        !trimmedPrompt.isEmpty && !session.isGenerating
+        (!trimmedPrompt.isEmpty || attachmentName != nil) && !session.isGenerating
     }
 
     private var placeholderText: String {
-        if session.isEditing || session.design != nil || session.isGenerating {
+        if session.isEditing || session.design != nil {
             return "Describe a change"
         }
         return "Describe a widget"
@@ -92,54 +127,110 @@ struct SillChatScreen: View {
     }
 
     var body: some View {
-        chatContent
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden(true)
-            .toolbar { toolbarItems }
-            .toolbarBackground(theme.surface, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+        // A custom header, not a system toolbar. On iOS 26 the system groups
+        // leading and trailing bar items into glass pills that can overlap
+        // the centered title. The Doop frames use plain glass circles and a
+        // solid capsule Save button with the title centered between them.
+        VStack(spacing: 0) {
+            headerBar
+            chatContent
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), !data.isEmpty {
+                    attachmentName = "Photo"
+                }
+            }
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.data, .image]) { result in
+            if case let .success(url) = result {
+                attachmentName = url.lastPathComponent
+            }
+        }
+        .sheet(isPresented: $showCameraPicker) {
+            SillCameraPicker { _ in attachmentName = "Photo" }
+        }
+        .alert("Camera is not available", isPresented: $cameraUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("This device has no camera, or Sill does not have permission to use it.")
+        }
+        .onChange(of: composerFocused) { _, focused in
+            if focused { showAttachMenu = false }
+        }
     }
 
     // MARK: Toolbar
 
-    @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+    private var headerBar: some View {
+        Group {
+            if textSize.isAccessibilitySize {
+                VStack(spacing: 6) {
+                    headerButtons
+                    headerTitle
+                        .padding(.horizontal, 8)
+                }
+            } else {
+                ZStack {
+                    headerTitle
+                        .padding(.horizontal, 104)
+                    headerButtons
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(theme.background)
+    }
+
+    private var headerTitle: some View {
+        VStack(spacing: 1) {
+            Text(titleText)
+                .font(theme.body(size: 17).weight(.semibold))
+                .foregroundStyle(theme.text)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+            Text(sizeLabelText)
+                .font(theme.body(size: 12))
+                .foregroundStyle(theme.textMuted)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var headerButtons: some View {
+        HStack(alignment: .center, spacing: 12) {
             SillRoundButton(
                 symbol: session.isEditing ? "chevron.left" : "xmark",
                 label: session.isEditing ? "Back" : "Close"
             ) {
                 dismiss()
             }
-        }
-
-        ToolbarItem(placement: .principal) {
-            VStack(spacing: 0) {
-                Text(titleText)
-                    .font(theme.body(size: 17).weight(.semibold))
-                    .foregroundStyle(theme.text)
-                    .lineLimit(1)
-                Text(sizeLabelText)
-                    .font(theme.body(size: 12))
-                    .foregroundStyle(theme.textMuted)
-                    .lineLimit(1)
-            }
-            .accessibilityElement(children: .combine)
-        }
-
-        if session.canSave {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { onSave() } label: {
-                    Text("Save")
-                        .font(theme.body(size: 17).weight(.semibold))
-                        .foregroundStyle(theme.background)
-                        .padding(.horizontal, 18)
-                        .frame(height: 44)
-                        .background(theme.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-                .accessibilityLabel("Save widget")
-                .accessibilityIdentifier("save-chat-widget")
+            Spacer(minLength: 0)
+            if session.canSave {
+                saveButton
             }
         }
+        .accessibilitySortPriority(1)
+    }
+
+    private var saveButton: some View {
+        Button { onSave() } label: {
+            Text("Save")
+                .font(theme.body(size: 17).weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 44)
+                .background(SillTheme().actionFill, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressButtonStyle())
+        .accessibilityLabel("Save widget")
+        .accessibilityIdentifier("save-chat-widget")
     }
 
     // MARK: Transcript
@@ -151,7 +242,23 @@ struct SillChatScreen: View {
                     transcript(proxyHeight: proxy.size.height)
                 }
                 .scrollIndicators(.hidden)
-                .background(theme.surface.ignoresSafeArea())
+                // Dragging the chat dismisses the keyboard, and so does
+                // tapping anywhere in the transcript. The tap gesture is
+                // simultaneous so card buttons keep working. Edit sentence
+                // re-raises focus on the next runloop so it wins over this
+                // handler regardless of action ordering. The gesture only
+                // clears keyboard focus, never the attach menu: it can
+                // also fire for taps on the composer in the bottom inset,
+                // which would race the plus button and close the menu it
+                // just opened. The menu closes on toggle, row selection,
+                // field focus, or send.
+                .scrollDismissesKeyboard(.interactively)
+                .simultaneousGesture(
+                    TapGesture().onEnded {
+                        composerFocused = false
+                    }
+                )
+                .background(theme.background.ignoresSafeArea())
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     composerArea
                 }
@@ -183,7 +290,7 @@ struct SillChatScreen: View {
 
             if isEmptyState {
                 emptyHero
-                    .padding(.top, proxyHeight * 0.24)
+                    .padding(.top, textSize.isAccessibilitySize ? 8 : proxyHeight * 0.24)
             }
 
             ForEach(session.turns) { turn in
@@ -202,7 +309,10 @@ struct SillChatScreen: View {
                 errorCard
             }
 
-            if session.isGenerating {
+            // Cards carry their own progress (center spinner on a first
+            // build, header spinner while refining). The row is only for
+            // edits, where the pinned card shows no spinner.
+            if session.isGenerating && session.isEditing {
                 loadingRow
             }
 
@@ -230,10 +340,12 @@ struct SillChatScreen: View {
         VStack(spacing: 16) {
             SillChatMarkView()
             Text("Tell me what you want on your Home Screen. A sentence is enough.")
-                .font(theme.body(size: 20).weight(.semibold))
+                // One step down at accessibility sizes so the whole hero
+                // fits above the suggestion row without scrolling.
+                .font(theme.body(size: textSize.isAccessibilitySize ? 17 : 20).weight(.semibold))
                 .foregroundStyle(theme.text)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 320)
+                .frame(maxWidth: textSize.isAccessibilitySize ? 340 : 320)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 16)
@@ -258,7 +370,6 @@ struct SillChatScreen: View {
                     .font(theme.body(size: 17))
                     .foregroundStyle(theme.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -278,7 +389,7 @@ struct SillChatScreen: View {
             Button { onPreview() } label: {
                 buildCardContent(design: design, building: false)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Open preview, \(designName(design))")
             .accessibilityIdentifier("open-preview")
@@ -286,7 +397,7 @@ struct SillChatScreen: View {
     }
 
     private func buildCardContent(design: WidgetDesign, building: Bool) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(designName(design))
                     .font(theme.body(size: 15).weight(.semibold))
@@ -296,10 +407,10 @@ struct SillChatScreen: View {
                 if building {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(theme.textMuted)
+                        .tint(theme.accent)
                     Text("Building")
-                        .font(theme.body(size: 13))
-                        .foregroundStyle(theme.textMuted)
+                        .font(theme.body(size: 13).weight(.semibold))
+                        .foregroundStyle(theme.accent)
                 } else {
                     Text(sizeLabelText)
                         .font(theme.body(size: 13))
@@ -307,10 +418,13 @@ struct SillChatScreen: View {
                 }
             }
             .padding(.horizontal, 4)
+            .padding(.top, 2)
+            .padding(.bottom, 10)
 
             SillWidgetTile(design: design, size: session.size)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
                 .opacity(building ? 0.55 : 1)
+                .saturation(building ? 0.6 : 1)
 
             if !building {
                 HStack(spacing: 6) {
@@ -324,6 +438,8 @@ struct SillChatScreen: View {
                         .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 4)
+                .padding(.top, 12)
+                .padding(.bottom, 2)
             }
         }
         .padding(12)
@@ -340,12 +456,9 @@ struct SillChatScreen: View {
                     .foregroundStyle(theme.text)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(theme.textMuted)
                 Text("Building")
-                    .font(theme.body(size: 13))
-                    .foregroundStyle(theme.textMuted)
+                    .font(theme.body(size: 13).weight(.semibold))
+                    .foregroundStyle(theme.accent)
             }
             .padding(.horizontal, 4)
 
@@ -358,6 +471,11 @@ struct SillChatScreen: View {
             .frame(height: session.size == .large ? 240 : 170)
         }
         .padding(12)
+        // The loading identifier lives here during a first build and on the
+        // loading row during an edit. The two never show at the same time.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Building your widget")
+        .accessibilityIdentifier("generation-loading")
         .sillCardChrome()
     }
 
@@ -374,7 +492,7 @@ struct SillChatScreen: View {
             Button { onPreview() } label: {
                 pinnedDesignContent(design)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Preview \(designName(design))")
             .accessibilityIdentifier("open-preview")
@@ -405,7 +523,7 @@ struct SillChatScreen: View {
         .padding(.horizontal, 12)
         .padding(.top, 14)
         .padding(.bottom, 10)
-        .sillCardChrome(radius: 28)
+        .sillCardChrome(radius: 24)
     }
 
     // MARK: Loading and error
@@ -465,23 +583,23 @@ struct SillChatScreen: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(SillTheme().actionFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(SillTheme().actionFill, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle())
         .accessibilityIdentifier("retry-generation")
 
         Button {
             session.editFailedPrompt()
-            composerFocused = true
+            DispatchQueue.main.async { composerFocused = true }
         } label: {
             Text("Edit sentence")
                 .font(theme.body(size: 15).weight(.medium))
                 .foregroundStyle(theme.text)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(fillColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(fillColor, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle())
     }
 
     // MARK: Composer
@@ -492,16 +610,56 @@ struct SillChatScreen: View {
                 suggestionsRow
                     .transition(.opacity)
             }
+            if let attachmentName {
+                attachmentChip(attachmentName)
+                    .transition(.opacity)
+            }
             composerRow
                 .padding(.horizontal, 16)
         }
         .padding(.top, 10)
         .padding(.bottom, 8)
-        .background(theme.surface)
+        .background(theme.background)
         .animation(
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
             value: suggestions.isEmpty
         )
+        .animation(
+            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
+            value: attachmentName != nil
+        )
+        .animation(
+            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
+            value: showAttachMenu
+        )
+    }
+
+    private func attachmentChip(_ name: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "paperclip")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(theme.textMuted)
+            Text(name)
+                .font(theme.body(size: 15).weight(.medium))
+                .foregroundStyle(theme.text)
+                .lineLimit(1)
+            Button {
+                attachmentName = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressButtonStyle())
+            .accessibilityLabel("Remove attachment")
+            .accessibilityIdentifier("remove-attachment")
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 2)
+        .background(fillColor, in: Capsule())
+        .padding(.horizontal, 16)
     }
 
     private var suggestionsRow: some View {
@@ -520,7 +678,7 @@ struct SillChatScreen: View {
                             .background(fillColor, in: Capsule())
                             .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressButtonStyle())
                     .accessibilityHint("Fills the message box. Nothing is sent yet.")
                 }
             }
@@ -529,10 +687,118 @@ struct SillChatScreen: View {
     }
 
     private var composerRow: some View {
+        innerComposerRow
+            // The pop-up floats above the composer instead of pushing the
+            // transcript up. It anchors to the leading edge, under the plus
+            // button, and clears it by the button height plus spacing.
+            .overlay(alignment: .bottomLeading) {
+                if showAttachMenu {
+                    attachMenu
+                        .padding(.bottom, 56)
+                        .transition(.opacity.combined(with: .offset(y: 6)))
+                }
+            }
+    }
+
+    @ViewBuilder private var innerComposerRow: some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer(spacing: 8) { composerInner }
+        } else {
+            composerInner
+        }
+    }
+
+    private var attachMenu: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            attachRow(symbol: "camera", title: "Camera") { openCamera() }
+            attachRow(symbol: "photo", title: "Photos") { showPhotoPicker = true }
+            attachRow(symbol: "folder", title: "Files") { showFileImporter = true }
+        }
+        .frame(width: 264, alignment: .leading)
+        .padding(8)
+        .sillGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 24, x: 0, y: 10)
+        // No identifier on the container: SwiftUI cascades it into every
+        // child element, overriding the row buttons' own identifiers in
+        // the accessibility tree (seen in a UI test hierarchy dump).
+    }
+
+    private func attachRow(symbol: String, title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            showAttachMenu = false
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(theme.text)
+                    .frame(width: 38, height: 38)
+                    .background(fillColor, in: Circle())
+                Text(title)
+                    .font(theme.body(size: 17).weight(.semibold))
+                    .foregroundStyle(theme.text)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressButtonStyle())
+        .accessibilityIdentifier("attach-\(title.lowercased())")
+    }
+
+    private func openCamera() {
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            showCameraPicker = true
+        } else {
+            cameraUnavailable = true
+        }
+    }
+
+    private func toggleAttachMenu() {
+        if showAttachMenu {
+            showAttachMenu = false
+        } else {
+            composerFocused = false
+            showAttachMenu = true
+        }
+    }
+
+    @ViewBuilder private var composerInner: some View {
+        // At accessibility sizes the field text is several times larger, so
+        // the plus button stacks above the field and the field gets the
+        // full width instead of truncating the placeholder sooner.
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                composerPlusButton
+                composerField
+            }
+        } else {
+            HStack(alignment: .bottom, spacing: 8) {
+                composerPlusButton
+                composerField
+            }
+        }
+    }
+
+    private var composerPlusButton: some View {
+        // Tinted Liquid Glass marks this as the composer's primary action.
+        // Tapping again (now an xmark) closes the attach pop-up.
+        SillRoundButton(
+            symbol: showAttachMenu ? "xmark" : "plus",
+            label: showAttachMenu ? "Close attachments" : "Attach a photo or file",
+            tinted: true
+        ) {
+            toggleAttachMenu()
+        }
+        .accessibilityIdentifier("composer-plus")
+    }
+
+    private var composerField: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
                 placeholderText, text: $session.prompt,
-                prompt: Text(placeholderText).foregroundStyle(theme.textMuted),
+                prompt: Text(placeholderText).foregroundStyle(placeholderColor),
                 axis: .vertical
             )
                 .focused($composerFocused)
@@ -540,7 +806,7 @@ struct SillChatScreen: View {
                 .foregroundStyle(theme.text)
                 .lineLimit(1...5)
                 .padding(.leading, 16)
-                .padding(.vertical, 10)
+                .padding(.vertical, 12)
                 .accessibilityLabel(placeholderText)
                 .accessibilityIdentifier("widget-prompt")
 
@@ -548,41 +814,49 @@ struct SillChatScreen: View {
                 .padding(.trailing, 4)
                 .padding(.bottom, 4)
         }
-        .background(fillColor, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(theme.rule.opacity(0.6), lineWidth: 1)
-        }
+        .sillGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     @ViewBuilder private var trailingButton: some View {
         if session.isGenerating {
             Button { session.stop() } label: {
-                Image(systemName: "square.fill")
-                    .font(theme.body(size: 12).weight(.bold))
-                    .foregroundStyle(theme.background)
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(theme.background)
+                    .frame(width: 14, height: 14)
                     .frame(width: 36, height: 36)
                     .background(theme.text, in: Circle())
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressButtonStyle())
             .accessibilityLabel("Stop generating")
+        } else if trimmedPrompt.isEmpty && attachmentName == nil {
+            // Typing only. No mic button: dictation comes from the native
+            // iOS keyboard when it is up. The clear slot keeps the field
+            // trailing padding stable.
+            Color.clear
+                .frame(width: 36, height: 36)
+                .frame(width: 44, height: 44)
+                .accessibilityHidden(true)
         } else {
             Button {
                 composerFocused = false
+                showAttachMenu = false
+                if trimmedPrompt.isEmpty, let attachmentName {
+                    session.prompt = "Make a widget from \(attachmentName)"
+                }
+                attachmentName = nil
                 session.send()
             } label: {
                 Image(systemName: "arrow.up")
-                    .font(theme.body(size: 17).weight(.bold))
-                    .foregroundStyle(canSend ? theme.background : theme.textMuted)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Color.white)
                     .frame(width: 36, height: 36)
-                    .background(canSend ? theme.accent : Color.clear, in: Circle())
+                    .background(theme.accent, in: Circle())
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .disabled(!canSend)
+            .buttonStyle(PressButtonStyle())
             .accessibilityLabel("Send prompt")
             .accessibilityIdentifier("send-prompt")
         }
@@ -613,6 +887,54 @@ private extension View {
     }
 }
 
+// MARK: - Camera picker
+
+/// Minimal camera bridge for the attach pop-up. The captured image only
+/// becomes an attachment chip for now; the chat session does not consume
+/// pixels until real generation replaces the sample generator.
+private struct SillCameraPicker: UIViewControllerRepresentable {
+    var onImage: (UIImage) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onImage: onImage, dismiss: dismiss)
+    }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        private let onImage: (UIImage) -> Void
+        private let dismiss: DismissAction
+
+        init(onImage: @escaping (UIImage) -> Void, dismiss: DismissAction) {
+            self.onImage = onImage
+            self.dismiss = dismiss
+        }
+
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
+            if let image = info[.originalImage] as? UIImage {
+                onImage(image)
+            }
+            dismiss()
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            dismiss()
+        }
+    }
+}
+
 // MARK: - Local mark
 
 /// Two-layer rounded-rectangle Sill mark for the empty state. The shared
@@ -630,5 +952,34 @@ private struct SillChatMarkView: View {
                 .frame(width: 10, height: 10)
         }
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Previews
+
+#Preview("Create chat, empty") {
+    NavigationStack {
+        SillChatScreen(
+            session: SillChatSession(choice: .all, prompt: nil, testOptions: SillUITestOptions()),
+            onPreview: {},
+            onSave: {}
+        )
+    }
+}
+
+#Preview("Edit chat, built") {
+    if let design = ExampleLibrary.design(kind: .mountTam) {
+        NavigationStack {
+            SillChatScreen(
+                session: SillChatSession(
+                    widget: SavedWidget(id: "preview-mount-tam", name: design.name, designJSON: "{}", updatedAt: .now),
+                    design: design,
+                    size: .medium,
+                    testOptions: SillUITestOptions()
+                ),
+                onPreview: {},
+                onSave: {}
+            )
+        }
     }
 }

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 931.
+Run date: 2026-12-12. Prompts: 954.
 
 ## Pass rates
 
-- Valid on the first try: 744/931 (79.9%)
-- Valid after one repair: 106/931 (11.4%)
-- Valid final: 887/931 (95.3%)
+- Valid on the first try: 766/954 (80.3%)
+- Valid after one repair: 107/954 (11.2%)
+- Valid final: 910/954 (95.4%)
 
 ## Automatic rubric
 
-- Renders: 890/931 (95.6%)
-- Fits: 862/931 (92.6%)
+- Renders: 913/954 (95.7%)
+- Fits: 882/954 (92.5%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 931.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 444 | 452 | 98.2% |
-| medium | 326 | 333 | 97.9% |
-| large | 299 | 334 | 89.5% |
+| small | 456 | 464 | 98.3% |
+| medium | 334 | 341 | 97.9% |
+| large | 306 | 341 | 89.7% |
 
 ## Failures by checker error code
 
@@ -91,8 +91,8 @@ Run date: 2026-12-12. Prompts: 931.
 
 | Code | Count |
 |---|---|
-| contrast-low | 25 |
-| text-overflow | 15 |
+| contrast-low | 27 |
+| text-overflow | 16 |
 | path-jagged | 7 |
 | foreach-axis | 4 |
 | scene-stripes | 2 |
@@ -1032,6 +1032,29 @@ Run date: 2026-12-12. Prompts: 931.
 | c51-progress-all-shelfbrackets | pass | 1 | - |
 | c51-edit-cal-slate | pass | 1 | contrast-low |
 | c51-edit-countdown-cheesefest | pass | 1 | - |
+| c52-cal-small-pierhead | pass | 1 | - |
+| c52-cal-large-month | pass | 1 | contrast-low |
+| c52-countdown-medium-skatinggala | pass | 1 | - |
+| c52-countdown-small-boilerservice | pass | 1 | - |
+| c52-habits-medium-printroom | pass | 1 | - |
+| c52-habits-small-apples | pass | 1 | - |
+| c52-budget-small-cello | pass | 1 | - |
+| c52-budget-all-candlemaking | pass | 1 | - |
+| c52-recipe-large-spinachpasta | pass | 1 | - |
+| c52-recipe-small-mugcake | pass | 1 | - |
+| c52-training-medium-archery | pass | 1 | - |
+| c52-training-small-lunges | pass | 1 | - |
+| c52-travel-large-volcanicshore | pass | 1 | text-overflow |
+| c52-travel-medium-foragingkit | pass | 1 | - |
+| c52-reading-small-shore | pass | 1 | - |
+| c52-reading-medium-finish48 | pass | 1 | - |
+| c52-weather-small-akureyri | pass | 1 | - |
+| c52-weather-large-five | pass | 1 | - |
+| c52-progress-small-plums | pass | 1 | - |
+| c52-progress-all-orchardstakes | pass | 1 | - |
+| c52-edit-cal-slate | pass | 1 | contrast-low |
+| c52-edit-countdown-skatinggala | pass | 1 | - |
+| c52-cal-small-pierhead-r1 | pass | 2 | - |
 
 ## First look
 

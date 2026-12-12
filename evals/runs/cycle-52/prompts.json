@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c52-cal-small-pierhead",
+    "prompt": "today's date in large serif numerals with the weekday under it, pierhead morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette. Buffer recreated after the 2026-12-12 worktree reset."
+  },
+  {
+    "id": "c52-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled ochre circle, weekends in a darker ochre tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit ochre family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c52-countdown-medium-skatinggala",
+    "prompt": "countdown to the winter skating gala on February 6, 2028, days big on the left with the full event named, the date and a star.fill symbol motif on the right, ice blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit ice blue palette; star motif from the star.fill symbol, clear of all text."
+  },
+  {
+    "id": "c52-countdown-small-boilerservice",
+    "prompt": "days until the boiler service on April 24, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c52-habits-medium-printroom",
+    "prompt": "print room jobs Thursday: wash the rollers, stack the proofs, oil the guillotine, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c52-habits-small-apples",
+    "prompt": "apples pressed today, all thirty apples, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c52-budget-small-cello",
+    "prompt": "cello fund saved 720 of 1440 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "720 of 1440 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c52-budget-all-candlemaking",
+    "prompt": "candlemaking costs this month: wax 110, wicks 35, jars 160, fragrance 90, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 395 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c52-recipe-large-spinachpasta",
+    "prompt": "spinach and ricotta pasta tonight: spinach, ricotta, penne, parmesan, 20 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c52-recipe-small-mugcake",
+    "prompt": "one recipe card: mug cake, 4 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small, servings line present after the cycle 45 rule; no explicit palette."
+  },
+  {
+    "id": "c52-training-medium-archery",
+    "prompt": "archery week: Tuesday target practice, Thursday field course, Saturday club shoot, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c52-training-small-lunges",
+    "prompt": "lunges done today, 30 lunges, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c52-travel-large-volcanicshore",
+    "prompt": "two days on a volcanic shore: day one the lava stacks at dawn, day two the black beach at dusk, both days named in text, layered shore scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c52-travel-medium-foragingkit",
+    "prompt": "foraging kit: basket, field guide, gloves, notebook, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c52-reading-small-shore",
+    "prompt": "one line every evening: the shore keeps its black hush. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c52-reading-medium-finish48",
+    "prompt": "finishing this month: two books left, Rebecca by Daphne du Maurier and Jamaica Inn by Daphne du Maurier, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c52-weather-small-akureyri",
+    "prompt": "Akureyri right now, temperature only, hail cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Akureyri named; hero-temperature rule retest."
+  },
+  {
+    "id": "c52-weather-large-five",
+    "prompt": "Akureyri the next five days: today and the four days after, temperature and hail or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c52-progress-small-plums",
+    "prompt": "plums dried today, 6 of 12 plums done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "6 of 12 plums with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c52-progress-all-orchardstakes",
+    "prompt": "this week so far: 15 of 30 orchard stakes driven and 50 of 100 tying minutes logged, ticks for stakes and a ring for tying minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 30-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c52-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in ochre",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c52-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c52-edit-countdown-skatinggala",
+    "prompt": "add the words skating gala under the count and keep the star.fill symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c52-countdown-medium-skatinggala",
+    "intent": "Skating gala words added under count, layout, full event name, date, and star motif kept, text clear of decoration."
+  }
+]

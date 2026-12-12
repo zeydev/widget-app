@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c52-cal-small-pierhead-r1",
+    "prompt": "today's date in large serif numerals with the weekday under it, pierhead morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: stroked wave line crossed through the weekday letters in both modes. Weekday-clearance rule extended to stroked wave lines before this rerun. Generated via T3 subagent endpoint."
+  }
+]

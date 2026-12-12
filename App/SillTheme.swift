@@ -105,6 +105,8 @@ struct SillRoundButton: View {
 
 /// Liquid Glass surface with a material fallback below iOS 26. Interactive
 /// glass is only for elements that respond to touch, per Apple guidance.
+/// With Reduce Transparency on, every OS renders the solid surface
+/// fallback instead of glass.
 private struct SillGlassModifier<S: Shape>: ViewModifier {
     let shape: S
     let interactive: Bool
@@ -119,7 +121,26 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
-            if interactive && tint {
+            if reduceTransparency {
+                // Solid fallback matching the pre-iOS 26 branch below. The
+                // accent wash sits over the opaque surface (applied first,
+                // so it renders behind the content but in front of the
+                // surface) to keep the tint intent for tinted variants.
+                if tint {
+                    content
+                        .background(theme.accent.opacity(interactive ? 0.9 : 0.35), in: shape)
+                        .background(theme.surface, in: shape)
+                        .overlay {
+                            shape.stroke(theme.rule, lineWidth: 0.5)
+                        }
+                } else {
+                    content
+                        .background(theme.surface, in: shape)
+                        .overlay {
+                            shape.stroke(theme.rule, lineWidth: 0.5)
+                        }
+                }
+            } else if interactive && tint {
                 content.glassEffect(.regular.tint(theme.accent.opacity(0.9)).interactive(), in: shape)
             } else if interactive {
                 content.glassEffect(.regular.interactive(), in: shape)

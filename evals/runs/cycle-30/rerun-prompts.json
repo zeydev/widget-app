@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c30-budget-all-workshop-r1",
+    "prompt": "workshop costs this month: timber 260, hardware 95, finishes 140, blades 75, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt fix: the tracked WORKSHOP header fits its split column on one line at small (untracked, or scope words moved), never split mid-word."
+  }
+]

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "name": "Plank challenge done",
+  "palette": {
+    "ground": "#E9F1EA",
+    "ink": "#12211A",
+    "muted": "#4E6055",
+    "accent": "#176B44"
+  },
+  "paletteDark": {
+    "ground": "#0E1D15",
+    "ink": "#EEF4ED",
+    "muted": "#A9BCAE",
+    "accent": "#84D3A7"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 44
+        },
+        {
+          "type": "text",
+          "value": "4 minutes",
+          "font": {
+            "size": 27,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "monospacedDigits": true,
+          "minimumScaleFactor": 0.6,
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "Plank challenge done today",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 2,
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center"
+          }
+        }
+      ]
+    }
+  }
+}

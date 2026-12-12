@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "name": "Tallinn next five days",
+  "data": {
+    "days": [
+      {
+        "label": "Today",
+        "temp": 1,
+        "condition": "Sleet"
+      },
+      {
+        "label": "Day 2",
+        "temp": 0,
+        "condition": "Cloudy"
+      },
+      {
+        "label": "Day 3",
+        "temp": 2,
+        "condition": "Cloudy"
+      },
+      {
+        "label": "Day 4",
+        "temp": -1,
+        "condition": "Sleet"
+      },
+      {
+        "label": "Day 5",
+        "temp": 1,
+        "condition": "Sleet"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E2EBF1",
+    "ink": "#16242E",
+    "muted": "#3E5565",
+    "accent": "#1D5A76",
+    "line": "#AFC6D3"
+  },
+  "paletteDark": {
+    "ground": "#101E27",
+    "ink": "#EEF4F7",
+    "muted": "#AEC6D4",
+    "accent": "#86B9D2",
+    "line": "#2D4454"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tallinn",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "cloud.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 32,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 3
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 17,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 70,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.snow.fill",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "item.condition == \"Sleet\""
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.fill",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "item.condition == \"Cloudy\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.condition }}",
+                "font": {
+                  "size": 15,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 76,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 20,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "align": "trailing",
+                "frame": {
+                  "width": 54,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "text",
+          "value": "Sample forecast",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

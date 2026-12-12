@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "name": "Cycling week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Tuesday",
+        "name": "Hill repeats"
+      },
+      {
+        "day": "Thursday",
+        "name": "Recovery spin"
+      },
+      {
+        "day": "Sunday",
+        "name": "Long ride"
+      }
+    ],
+    "days": [
+      {
+        "label": "Mon",
+        "ride": false
+      },
+      {
+        "label": "Tue",
+        "ride": true
+      },
+      {
+        "label": "Wed",
+        "ride": false
+      },
+      {
+        "label": "Thu",
+        "ride": true
+      },
+      {
+        "label": "Fri",
+        "ride": false
+      },
+      {
+        "label": "Sat",
+        "ride": false
+      },
+      {
+        "label": "Sun",
+        "ride": true
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFE3",
+    "ink": "#17261B",
+    "accent": "#2E5A34",
+    "muted": "#516355",
+    "track": "#7E967F"
+  },
+  "paletteDark": {
+    "ground": "#132015",
+    "ink": "#F0F5EA",
+    "accent": "#A8D69A",
+    "muted": "#AFC2AA",
+    "track": "#49604D"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Cycling week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Rest days between",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "leading",
+                "frame": {
+                  "width": 98
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 26,
+                      "height": 4
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.1,
+                    "uppercase": true,
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 18,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 2,
+                    "frame": {
+                      "width": 98
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.days",
+              "child": {
+                "type": "vstack",
+                "spacing": 3,
+                "alignment": "center",
+                "frame": {
+                  "width": 42
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "item.ride"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "track",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "!item.ride"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "if": "item.ride"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "if": "!item.ride"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "name": "Red curry tonight",
+  "data": {
+    "ingredients": [
+      "Coconut milk",
+      "Red paste",
+      "Bamboo shoots",
+      "Thai basil"
+    ]
+  },
+  "palette": {
+    "ground": "#FAF0E6",
+    "ink": "#261512",
+    "muted": "#6E4A40",
+    "accent": "#B33A2B",
+    "line": "#E4CDBD"
+  },
+  "paletteDark": {
+    "ground": "#211210",
+    "ink": "#FFF1E6",
+    "muted": "#D8BBAE",
+    "accent": "#FF8A6B",
+    "line": "#4A2E28"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 24,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "flame.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Red curry",
+          "font": {
+            "size": 46,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ pad(index + 1, 2) }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold",
+                  "design": "monospaced"
+                },
+                "color": "accent",
+                "monospacedDigits": true,
+                "frame": {
+                  "width": 28,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 19,
+                  "weight": "medium"
+                },
+                "color": "ink"
+              }
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.08,
+                0.15
+              ]
+            },
+            {
+              "quad": [
+                0.5,
+                0.92,
+                0.92,
+                0.15
+              ]
+            },
+            {
+              "line": [
+                0.08,
+                0.15
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 20,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "20 minutes",
+              "font": {
+                "size": 13,
+                "weight": "medium"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Serves two",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

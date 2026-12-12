@@ -1,0 +1,339 @@
+{
+  "version": 1,
+  "name": "Harvest Supper countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-09-26"
+    }
+  },
+  "palette": {
+    "ground": "#FBF1D8",
+    "ink": "#241B09",
+    "muted": "#665B3B",
+    "accent": "#8A5E00",
+    "line": "#E0CCA0"
+  },
+  "paletteDark": {
+    "ground": "#1A1508",
+    "ink": "#F9F0D7",
+    "muted": "#D3C294",
+    "accent": "#EDBE55",
+    "line": "#3E3319"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 175
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Harvest Supper",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "supper day",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "line",
+          "frame": {
+            "width": 1,
+            "height": 84
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "trailing",
+          "frame": {
+            "width": 116
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.5,
+                    0.96
+                  ]
+                },
+                {
+                  "curve": [
+                    0.47,
+                    0.68,
+                    0.53,
+                    0.38,
+                    0.5,
+                    0.1
+                  ]
+                },
+                {
+                  "move": [
+                    0.34,
+                    0.96
+                  ]
+                },
+                {
+                  "curve": [
+                    0.31,
+                    0.7,
+                    0.27,
+                    0.45,
+                    0.22,
+                    0.18
+                  ]
+                },
+                {
+                  "move": [
+                    0.66,
+                    0.96
+                  ]
+                },
+                {
+                  "curve": [
+                    0.69,
+                    0.7,
+                    0.73,
+                    0.45,
+                    0.78,
+                    0.18
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.42
+                  ]
+                },
+                {
+                  "line": [
+                    0.38,
+                    0.28
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.42
+                  ]
+                },
+                {
+                  "line": [
+                    0.62,
+                    0.28
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.3
+                  ]
+                },
+                {
+                  "line": [
+                    0.39,
+                    0.17
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.3
+                  ]
+                },
+                {
+                  "line": [
+                    0.61,
+                    0.17
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.2
+                  ]
+                },
+                {
+                  "line": [
+                    0.42,
+                    0.09
+                  ]
+                },
+                {
+                  "move": [
+                    0.5,
+                    0.2
+                  ]
+                },
+                {
+                  "line": [
+                    0.58,
+                    0.09
+                  ]
+                },
+                {
+                  "move": [
+                    0.29,
+                    0.5
+                  ]
+                },
+                {
+                  "line": [
+                    0.19,
+                    0.38
+                  ]
+                },
+                {
+                  "move": [
+                    0.29,
+                    0.5
+                  ]
+                },
+                {
+                  "line": [
+                    0.38,
+                    0.39
+                  ]
+                },
+                {
+                  "move": [
+                    0.25,
+                    0.36
+                  ]
+                },
+                {
+                  "line": [
+                    0.17,
+                    0.25
+                  ]
+                },
+                {
+                  "move": [
+                    0.71,
+                    0.5
+                  ]
+                },
+                {
+                  "line": [
+                    0.81,
+                    0.38
+                  ]
+                },
+                {
+                  "move": [
+                    0.71,
+                    0.5
+                  ]
+                },
+                {
+                  "line": [
+                    0.62,
+                    0.39
+                  ]
+                },
+                {
+                  "move": [
+                    0.75,
+                    0.36
+                  ]
+                },
+                {
+                  "line": [
+                    0.83,
+                    0.25
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 104,
+                "height": 58
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "monospacedDigits": true,
+              "align": "trailing"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

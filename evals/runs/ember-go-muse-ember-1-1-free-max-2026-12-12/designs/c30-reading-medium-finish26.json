@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "name": "December reading list",
+  "data": {
+    "books": [
+      {
+        "title": "Middlemarch",
+        "author": "George Eliot"
+      },
+      {
+        "title": "Bleak House",
+        "author": "Charles Dickens"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F2EFE6",
+    "ink": "#1B231C",
+    "muted": "#4E5D51",
+    "accent": "#2F4D3E",
+    "line": "#D9DCD0"
+  },
+  "paletteDark": {
+    "ground": "#131915",
+    "ink": "#EDEAE0",
+    "muted": "#AAB8AB",
+    "accent": "#93BFA3",
+    "line": "#2C362E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "FINISHING THIS MONTH",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(date.monthName) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 108
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.books) }}",
+                  "font": {
+                    "size": 54,
+                    "weight": "regular",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "books left",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "this month",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "line",
+              "frame": {
+                "width": 1,
+                "height": 96
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 12,
+              "alignment": "leading",
+              "frame": {
+                "width": 182
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.books",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "top",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "accent",
+                        "frame": {
+                          "width": 3,
+                          "height": 38
+                        }
+                      },
+                      {
+                        "type": "vstack",
+                        "spacing": 1,
+                        "alignment": "leading",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ item.title }}",
+                            "font": {
+                              "size": 19,
+                              "weight": "medium",
+                              "design": "serif"
+                            },
+                            "color": "ink",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.author }}",
+                            "font": {
+                              "size": 12,
+                              "weight": "regular"
+                            },
+                            "color": "muted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

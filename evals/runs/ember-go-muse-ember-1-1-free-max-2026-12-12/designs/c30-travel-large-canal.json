@@ -1,0 +1,531 @@
+{
+  "version": 1,
+  "name": "Two days on the canal",
+  "palette": {
+    "ground": "#E8EFE6",
+    "ink": "#18231E",
+    "muted": "#4D5D52",
+    "accent": "#9E471F",
+    "bank": "#AFC6A9",
+    "water": "#6F9F98",
+    "towpath": "#AC9E7E",
+    "silhouette": "#26382B",
+    "glow": "#E9A44A"
+  },
+  "paletteDark": {
+    "ground": "#111A16",
+    "ink": "#EEF2EA",
+    "muted": "#A9BBA9",
+    "accent": "#E39A63",
+    "bank": "#38503D",
+    "water": "#3A736A",
+    "towpath": "#6E6046",
+    "silhouette": "#0A110D",
+    "glow": "#F0B25E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Canal · two days",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Lock to inn",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 18,
+                    "height": 3
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "Day one · dawn",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Lock gates at dawn",
+              "font": {
+                "size": 26,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "First light on still water.",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 18,
+                    "height": 3
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "Day two · dusk",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Towpath inn at dusk",
+              "font": {
+                "size": 26,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Towpath quiet, windows lit.",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 120
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.66
+                  ]
+                },
+                {
+                  "quad": [
+                    0.22,
+                    0.3,
+                    0.45,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.68,
+                    0.72,
+                    1,
+                    0.46
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "bank",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 120
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.74
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.54,
+                    0.52,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.76,
+                    0.86,
+                    1,
+                    0.66
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "water",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 120
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.86
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.7,
+                    0.62,
+                    0.86
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.98,
+                    1,
+                    0.88
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "towpath",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 120
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "bottom",
+              "padding": {
+                "horizontal": 12,
+                "bottom": 3
+              },
+              "children": [
+                {
+                  "type": "vstack",
+                  "spacing": 0,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "roundedRect",
+                      "radius": 2,
+                      "fill": "silhouette",
+                      "frame": {
+                        "width": 64,
+                        "height": 7
+                      }
+                    },
+                    {
+                      "type": "hstack",
+                      "spacing": 3,
+                      "alignment": "center",
+                      "overlay": {
+                        "type": "shape",
+                        "shape": "rect",
+                        "fill": "towpath",
+                        "frame": {
+                          "width": 54,
+                          "height": 5
+                        }
+                      },
+                      "children": [
+                        {
+                          "type": "shape",
+                          "shape": "rect",
+                          "fill": "silhouette",
+                          "frame": {
+                            "width": 27,
+                            "height": 35
+                          },
+                          "rotation": -11
+                        },
+                        {
+                          "type": "shape",
+                          "shape": "rect",
+                          "fill": "silhouette",
+                          "frame": {
+                            "width": 27,
+                            "height": 35
+                          },
+                          "rotation": 11
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 3,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "rect",
+                      "fill": "silhouette",
+                      "frame": {
+                        "width": 3,
+                        "height": 15
+                      },
+                      "rotation": -9
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "rect",
+                      "fill": "silhouette",
+                      "frame": {
+                        "width": 3,
+                        "height": 23
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "rect",
+                      "fill": "silhouette",
+                      "frame": {
+                        "width": 3,
+                        "height": 18
+                      },
+                      "rotation": 9
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 20
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 0,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "path",
+                      "commands": [
+                        {
+                          "move": [
+                            0,
+                            1
+                          ]
+                        },
+                        {
+                          "line": [
+                            0.5,
+                            0.05
+                          ]
+                        },
+                        {
+                          "line": [
+                            1,
+                            1
+                          ]
+                        },
+                        {
+                          "close": true
+                        }
+                      ],
+                      "fill": "silhouette",
+                      "frame": {
+                        "width": 68,
+                        "height": 24
+                      }
+                    },
+                    {
+                      "type": "shape",
+                      "shape": "rect",
+                      "fill": "silhouette",
+                      "frame": {
+                        "width": 54,
+                        "height": 36
+                      },
+                      "overlay": {
+                        "type": "hstack",
+                        "spacing": 9,
+                        "alignment": "center",
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "roundedRect",
+                            "radius": 2,
+                            "fill": "glow",
+                            "frame": {
+                              "width": 10,
+                              "height": 12
+                            }
+                          },
+                          {
+                            "type": "shape",
+                            "shape": "roundedRect",
+                            "radius": 2,
+                            "fill": "glow",
+                            "frame": {
+                              "width": 10,
+                              "height": 12
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "name": "Oat pancakes",
+  "palette": {
+    "ground": "#F8EFE3",
+    "ink": "#2A1E14",
+    "muted": "#6E5843",
+    "accent": "#C07A35",
+    "pancake": "#DFA15C",
+    "top": "#EFC27F",
+    "butter": "#FBE3A1"
+  },
+  "paletteDark": {
+    "ground": "#201611",
+    "ink": "#FBF1E2",
+    "muted": "#D3B99F",
+    "accent": "#CE8A44",
+    "pancake": "#E3A862",
+    "top": "#F2C184",
+    "butter": "#FCE9B8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 80,
+            "height": 36
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 76,
+                "height": 11
+              },
+              "offset": {
+                "x": 0,
+                "y": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "pancake",
+              "frame": {
+                "width": 62,
+                "height": 11
+              },
+              "offset": {
+                "x": 0,
+                "y": 2
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "top",
+              "frame": {
+                "width": 48,
+                "height": 10
+              },
+              "offset": {
+                "x": 0,
+                "y": -6
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "butter",
+              "radius": 3,
+              "frame": {
+                "width": 16,
+                "height": 10
+              },
+              "offset": {
+                "x": 14,
+                "y": -13
+              },
+              "rotation": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Oat pancakes",
+          "font": {
+            "size": 26,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "12 minutes",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "uppercase": true,
+              "tracking": 0.06,
+              "align": "center",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Serves two",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "uppercase": true,
+              "tracking": 0.06,
+              "align": "center",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

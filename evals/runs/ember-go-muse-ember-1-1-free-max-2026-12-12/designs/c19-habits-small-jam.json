@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "name": "Jam jars sealed today",
+  "palette": {
+    "ground": "#8C2B22",
+    "ink": "#FFF6EC",
+    "muted": "#F0C4B3",
+    "accent": "#F2C063"
+  },
+  "paletteDark": {
+    "ground": "#571B16",
+    "ink": "#FFF6EC",
+    "muted": "#E8B4A6",
+    "accent": "#F2C063"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 22
+        },
+        {
+          "type": "text",
+          "value": "Jam jars sealed today",
+          "font": {
+            "size": 17,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "12 of 12",
+          "font": {
+            "size": 29,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
+        }
+      ]
+    }
+  }
+}

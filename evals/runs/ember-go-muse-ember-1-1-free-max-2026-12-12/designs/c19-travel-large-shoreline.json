@@ -1,0 +1,484 @@
+{
+  "version": 1,
+  "name": "Quiet lake: two days",
+  "palette": {
+    "ground": "#EAF0EC",
+    "ink": "#16292E",
+    "muted": "#4D666F",
+    "accent": "#D98A54",
+    "line": "#C6D4CE",
+    "far": "#AFC6BE",
+    "water": "#7EA6B3",
+    "shore": "#47665E",
+    "boat": "#16292E"
+  },
+  "paletteDark": {
+    "ground": "#0F1E25",
+    "ink": "#EDF2EA",
+    "muted": "#ABC0B6",
+    "accent": "#E8A86B",
+    "line": "#2C4A44",
+    "far": "#3A5750",
+    "water": "#48788F",
+    "shore": "#1E3833",
+    "boat": "#060D11"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "QUIET LAKE",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "TWO DAYS",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "frame": {
+                "width": 150
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "sun.max.fill",
+                      "color": "accent",
+                      "fontSize": 12
+                    },
+                    {
+                      "type": "text",
+                      "value": "DAY ONE",
+                      "font": {
+                        "size": 11,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "tracking": 0.13,
+                      "uppercase": true
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "Shoreline path",
+                  "font": {
+                    "size": 26,
+                    "weight": "regular",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "minimumScaleFactor": 0.8
+                },
+                {
+                  "type": "text",
+                  "value": "at dawn",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "line",
+              "frame": {
+                "width": 1,
+                "height": 112
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "frame": {
+                "width": 150
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "moon.fill",
+                      "color": "accent",
+                      "fontSize": 12
+                    },
+                    {
+                      "type": "text",
+                      "value": "DAY TWO",
+                      "font": {
+                        "size": 11,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "tracking": 0.13,
+                      "uppercase": true
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "Rowboat crossing",
+                  "font": {
+                    "size": 26,
+                    "weight": "regular",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "minimumScaleFactor": 0.8
+                },
+                {
+                  "type": "text",
+                  "value": "at dusk",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 138
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 30,
+                "height": 30
+              },
+              "offset": {
+                "x": -112,
+                "y": -28
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.22,
+                    0.36,
+                    0.48,
+                    0.56
+                  ]
+                },
+                {
+                  "quad": [
+                    0.74,
+                    0.72,
+                    1,
+                    0.5
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "far",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 138
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.8
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.7,
+                    0.58,
+                    0.81
+                  ]
+                },
+                {
+                  "quad": [
+                    0.82,
+                    0.9,
+                    1,
+                    0.82
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "water",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 138
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.93
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.85,
+                    0.62,
+                    0.95
+                  ]
+                },
+                {
+                  "quad": [
+                    0.85,
+                    0.99,
+                    1,
+                    0.94
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "shore",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 138
+              }
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 88,
+                "height": 40
+              },
+              "offset": {
+                "x": 82,
+                "y": 30
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.08,
+                        0.12
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.92,
+                        0.96
+                      ]
+                    }
+                  ],
+                  "stroke": "boat",
+                  "strokeWidth": 3,
+                  "frame": {
+                    "width": 40,
+                    "height": 28
+                  },
+                  "offset": {
+                    "x": 18,
+                    "y": 4
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 3,
+                  "fill": "boat",
+                  "frame": {
+                    "width": 7,
+                    "height": 16
+                  },
+                  "offset": {
+                    "x": -10,
+                    "y": -3
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "boat",
+                  "frame": {
+                    "width": 11,
+                    "height": 11
+                  },
+                  "offset": {
+                    "x": -10,
+                    "y": -13
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.06,
+                        0.38
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.94,
+                        0.38
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.79,
+                        0.92
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.21,
+                        0.92
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "boat",
+                  "frame": {
+                    "width": 88,
+                    "height": 24
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": 8
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

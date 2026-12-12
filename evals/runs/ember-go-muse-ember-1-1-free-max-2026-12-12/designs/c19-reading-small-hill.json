@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "name": "Morning line",
+  "palette": {
+    "ground": "#EAF0E8",
+    "ink": "#1D2F26",
+    "muted": "#55695D",
+    "accent": "#6B8F67"
+  },
+  "paletteDark": {
+    "ground": "#131E17",
+    "ink": "#F0F4EE",
+    "muted": "#A8BFA9",
+    "accent": "#8FB573"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the hill keeps the weather waiting.",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.9
+              ]
+            },
+            {
+              "quad": [
+                0.5,
+                0.05,
+                1,
+                0.9
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "width": 56,
+            "height": 10
+          }
+        }
+      ]
+    }
+  }
+}

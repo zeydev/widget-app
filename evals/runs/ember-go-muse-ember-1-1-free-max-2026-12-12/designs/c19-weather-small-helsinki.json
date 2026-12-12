@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "name": "Helsinki now",
+  "data": {
+    "place": "Helsinki",
+    "temp": -6
+  },
+  "palette": {
+    "ground": "#E8F1F7",
+    "ink": "#0E2635",
+    "muted": "#44606E",
+    "accent": "#155E7E"
+  },
+  "paletteDark": {
+    "ground": "#0E1F2C",
+    "ink": "#F4F9FB",
+    "muted": "#AFC9D6",
+    "accent": "#8FD0EE"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 14
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 64,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "Frost right now",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

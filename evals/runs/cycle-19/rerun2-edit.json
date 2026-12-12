@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c19-edit-cal-slate-r2",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in teal",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c19-cal-large-month-r2",
+    "intent": "Slate weekends with teal today and a fully readable month title; second focused rerun after the first cascaded from an incomplete base."
+  }
+]

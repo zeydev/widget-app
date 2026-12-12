@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "name": "Harbour morning date",
+  "palette": {
+    "ground": "#DFECEF",
+    "deep": "#B8D2D9",
+    "ink": "#122B36",
+    "muted": "#4A636F",
+    "accent": "#146B70"
+  },
+  "paletteDark": {
+    "ground": "#0F232E",
+    "deep": "#173847",
+    "ink": "#EDF5F6",
+    "muted": "#A9BFC8",
+    "accent": "#86C8D1"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 2,
+      "alignment": "center",
+      "background": {
+        "kind": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "deep",
+            "at": 1
+          }
+        ]
+      },
+      "padding": {
+        "top": 18,
+        "leading": 16,
+        "bottom": 12,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 72,
+            "weight": "bold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 14,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.16,
+                0.08,
+                0.33,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.5,
+                0.92,
+                0.66,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.83,
+                0.08,
+                1,
+                0.5
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 16,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

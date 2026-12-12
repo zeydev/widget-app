@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "name": "Fish tacos tonight",
+  "data": {
+    "ingredients": [
+      "White fish",
+      "Shredded cabbage",
+      "Lime",
+      "Tortillas"
+    ],
+    "time": "20 minutes",
+    "servings": "Serves two"
+  },
+  "palette": {
+    "ground": "#F3EFE0",
+    "ink": "#22301F",
+    "muted": "#55634A",
+    "accent": "#C25E28",
+    "line": "#D8DCC2",
+    "tortilla": "#DFAF4E"
+  },
+  "paletteDark": {
+    "ground": "#1A2418",
+    "ink": "#F4F1E3",
+    "muted": "#B0BEA4",
+    "accent": "#F09A5A",
+    "line": "#33402E",
+    "tortilla": "#C99B4A"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "rounded"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.5,
+                    0,
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "tortilla",
+              "frame": {
+                "width": 56,
+                "height": 28
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Fish tacos",
+              "font": {
+                "size": 44,
+                "weight": "bold",
+                "design": "rounded"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 48,
+                "height": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 9,
+                  "height": 9
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 19,
+                  "weight": "medium",
+                  "design": "rounded"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "{{ data.time }} · {{ data.servings }}",
+          "font": {
+            "size": 13,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

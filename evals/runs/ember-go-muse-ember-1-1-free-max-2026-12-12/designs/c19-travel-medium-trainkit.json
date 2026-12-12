@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "name": "Train trip kit",
+  "data": {
+    "items": [
+      "Paperback novel",
+      "Neck pillow",
+      "Water bottle",
+      "Headphones"
+    ]
+  },
+  "palette": {
+    "ground": "#E9E1CF",
+    "ink": "#18202C",
+    "muted": "#555963",
+    "accent": "#A33E22",
+    "line": "#B8AA8A",
+    "track": "#8F8266"
+  },
+  "paletteDark": {
+    "ground": "#211D16",
+    "ink": "#F4EFE3",
+    "muted": "#BDB5A3",
+    "accent": "#E58A5F",
+    "line": "#57503F",
+    "track": "#6B6250"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 148
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "ON BOARD",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Train trip kit",
+              "font": {
+                "size": 24,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} things to bring",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 8,
+                    "height": 8
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "track",
+                  "frame": {
+                    "width": 86,
+                    "height": 2
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "ink",
+                  "frame": {
+                    "width": 8,
+                    "height": 8
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 9,
+          "alignment": "leading",
+          "frame": {
+            "width": 140
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "TO BRING",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 6,
+                      "height": 6
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

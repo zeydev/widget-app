@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "name": "Allotment jobs Wednesday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Thin the carrots",
+        "done": false
+      },
+      {
+        "name": "Water the courgettes",
+        "done": false
+      },
+      {
+        "name": "Tie the sweet peas",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EDF2E6",
+    "ink": "#18301F",
+    "muted": "#445C4E",
+    "accent": "#2E6638",
+    "track": "#CBDDBB",
+    "line": "#C3D4B2"
+  },
+  "paletteDark": {
+    "ground": "#132219",
+    "ink": "#EFF5E9",
+    "muted": "#ADBFA6",
+    "accent": "#9CCB8A",
+    "track": "#2A4433",
+    "line": "#2E4A37"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 112
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Allotment",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.jobs, \"done\") }}",
+              "font": {
+                "size": 52,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "of {{ len(data.jobs) }} done",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 54,
+                    "height": 5
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 84,
+                    "height": 5
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 2,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 66,
+                    "height": 5
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 174
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "accent",
+                  "fontSize": 14
+                },
+                {
+                  "type": "text",
+                  "value": "Wednesday jobs",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "padding": {
+                  "bottom": 9
+                },
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 15,
+                    "if": "item.done"
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 15,
+                    "if": "!item.done"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "None done yet",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

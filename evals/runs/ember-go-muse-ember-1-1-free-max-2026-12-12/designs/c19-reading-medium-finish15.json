@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "name": "Finish this month",
+  "data": {
+    "books": [
+      {
+        "title": "Jane Eyre",
+        "author": "Charlotte Bronte"
+      },
+      {
+        "title": "Middlemarch",
+        "author": "George Eliot"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F7F2E9",
+    "ink": "#1C1B24",
+    "muted": "#5C5A66",
+    "accent": "#7C2D3E",
+    "line": "#D8CFC0"
+  },
+  "paletteDark": {
+    "ground": "#17141F",
+    "ink": "#F4EFE6",
+    "muted": "#B8B2C4",
+    "accent": "#F0B7C2",
+    "line": "#342D45"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "FINISHING THIS MONTH",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.08,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(dateFormat(date.now, \"MMM\")) }} {{ date.year }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 92,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "2",
+                  "font": {
+                    "size": 56,
+                    "weight": "regular",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "books left",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "vstack",
+              "spacing": 8,
+              "alignment": "leading",
+              "frame": {
+                "width": 182,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.books",
+                  "child": {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "spacing": 8,
+                        "alignment": "center",
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "roundedRect",
+                            "radius": 2,
+                            "fill": "accent",
+                            "frame": {
+                              "width": 4,
+                              "height": 28
+                            }
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.title }}",
+                            "font": {
+                              "size": 21,
+                              "weight": "semibold",
+                              "design": "serif"
+                            },
+                            "color": "ink",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.author }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "tracking": 0.05,
+                        "uppercase": true,
+                        "lineLimit": 1,
+                        "padding": {
+                          "leading": 12
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

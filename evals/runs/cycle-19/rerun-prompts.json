@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c19-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled teal circle, weekends in a darker teal tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Full stack height counted including padding and spacing; focused rerun for the sliced month title."
+  },
+  {
+    "id": "c19-training-medium-climbing-r1",
+    "prompt": "climbing week: Tuesday boulder session, Thursday route practice, Sunday crag day, rest days between, each session named in text, no invented grades",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Day strip labels complete with no ellipsised labels; focused rerun for the truncated weekday labels."
+  }
+]

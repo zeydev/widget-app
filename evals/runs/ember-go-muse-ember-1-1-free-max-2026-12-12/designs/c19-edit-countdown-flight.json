@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "name": "Morning flight countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-02-18"
+    }
+  },
+  "palette": {
+    "ground": "#DDEEF8",
+    "ink": "#102A43",
+    "muted": "#3F5A73",
+    "accent": "#0B578E",
+    "line": "#9FC2DD"
+  },
+  "paletteDark": {
+    "ground": "#0C2238",
+    "ink": "#EEF6FD",
+    "muted": "#A9C2D8",
+    "accent": "#7FB8EC",
+    "line": "#2A4A66"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Morning flight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 17,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "boarding day",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 30,
+                "height": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 158
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Departure",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 19,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.7
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "padding": {
+                "top": 10
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 7,
+                    "height": 7
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.02,
+                        0.78
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.38,
+                        0.02,
+                        0.68,
+                        0.38
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.82,
+                        0.58,
+                        0.98,
+                        0.32
+                      ]
+                    }
+                  ],
+                  "stroke": "accent",
+                  "strokeWidth": 2.5,
+                  "frame": {
+                    "width": 96,
+                    "height": 32
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "airplane",
+                  "color": "accent",
+                  "fontSize": 22,
+                  "rotation": 45
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

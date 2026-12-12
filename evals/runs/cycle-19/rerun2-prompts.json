@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c19-cal-large-month-r2",
+    "prompt": "a month calendar for the current month, today in a filled teal circle, weekends in a darker teal tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Full stack height counted including padding and spacing; second focused rerun after the first returned incomplete JSON."
+  }
+]

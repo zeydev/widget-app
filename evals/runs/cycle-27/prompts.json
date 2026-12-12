@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c27-cal-small-station",
+    "prompt": "today's date in large serif numerals with the weekday under it, station morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c27-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled crimson circle, weekends in a darker crimson tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle; explicit crimson family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c27-countdown-medium-harbour",
+    "prompt": "countdown to the harbour festival on June 20, 2027, days big on the left with the full event named, the date and a small lighthouse-line motif on the right, harbour blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit harbour blue palette with lighthouse-line motif."
+  },
+  {
+    "id": "c27-countdown-small-windowcleaner",
+    "prompt": "days until the window cleaner visit on April 3, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c27-habits-medium-allotment",
+    "prompt": "allotment jobs Friday: sharpen the hoes, sow the broad beans, mend the netting, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c27-habits-small-books",
+    "prompt": "library books returned today, all four books, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with book count at small; done-state text rule retest."
+  },
+  {
+    "id": "c27-budget-small-watch",
+    "prompt": "watch fund saved 340 of 680 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "340 of 680 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c27-budget-all-bakery",
+    "prompt": "bakery costs this month: flour 310, butter 175, sugar 80, eggs 130, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c27-recipe-large-chickenpie",
+    "prompt": "chicken pie tonight: chicken pieces, leeks, carrots, puff pastry, 40 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c27-recipe-small-peartart",
+    "prompt": "one recipe card: pear tart, 50 minutes, serves four, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c27-training-medium-fencing",
+    "prompt": "fencing week: Tuesday footwork, Thursday bout practice, Saturday open piste, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c27-training-small-breathwork",
+    "prompt": "breathwork session done today, 9 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the session and minutes at small; done-state text rule retest."
+  },
+  {
+    "id": "c27-travel-large-reservoir",
+    "prompt": "two days at the reservoir: day one the dam wall at dawn, day two the sailing club at dusk, both days named in text, layered reservoir scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide reservoir band retests smooth path drawing."
+  },
+  {
+    "id": "c27-travel-medium-picnickit",
+    "prompt": "picnic kit: wicker basket, tartan blanket, thermos, paper cups, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c27-reading-small-reservoir",
+    "prompt": "one line every evening: the reservoir keeps the morning. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c27-reading-medium-finish23",
+    "prompt": "finishing this month: two books left, Shogun by James Clavell and The Pillars of the Earth by Ken Follett, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c27-weather-small-hamburg",
+    "prompt": "Hamburg right now, temperature only, thunderstorm cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Hamburg named; hero-temperature rule retest."
+  },
+  {
+    "id": "c27-weather-large-five",
+    "prompt": "Hamburg the next five days: today and the four days after, temperature and storm or rain words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows."
+  },
+  {
+    "id": "c27-progress-small-seeds",
+    "prompt": "seed packets sorted today, 9 of 18 packets done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "9 of 18 packets with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c27-progress-all-strokes",
+    "prompt": "this week so far: 15 of 30 calligraphy strokes practised and 65 of 130 knitting minutes logged, ticks for strokes and a ring for knitting minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 30-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c27-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in crimson",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c27-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c27-edit-countdown-harbour",
+    "prompt": "add the words festival day under the count and keep the lighthouse-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c27-countdown-medium-harbour",
+    "intent": "Festival day words added under count, layout, full event name, date, and lighthouse-line motif kept."
+  }
+]

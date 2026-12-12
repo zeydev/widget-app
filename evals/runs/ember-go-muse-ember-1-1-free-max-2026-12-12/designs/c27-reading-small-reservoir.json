@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "name": "Reservoir keeps the morning",
+  "palette": {
+    "ground": "#E9EFED",
+    "ink": "#182A30",
+    "muted": "#4F666B",
+    "accent": "#2E6B64"
+  },
+  "paletteDark": {
+    "ground": "#101E23",
+    "ink": "#F1ECE0",
+    "muted": "#A9BFC2",
+    "accent": "#93C4B8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every evening",
+          "font": {
+            "size": 10,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the reservoir keeps the morning.",
+          "font": {
+            "size": 17,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 3
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "muted",
+              "frame": {
+                "width": 20,
+                "height": 3
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

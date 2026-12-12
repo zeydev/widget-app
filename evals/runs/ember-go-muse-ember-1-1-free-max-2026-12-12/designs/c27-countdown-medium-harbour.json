@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "name": "Harbour festival countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-06-20"
+    }
+  },
+  "palette": {
+    "ground": "#E9F1F7",
+    "ink": "#102F4A",
+    "accent": "#1765A6",
+    "muted": "#496A84"
+  },
+  "paletteDark": {
+    "ground": "#0A1F33",
+    "ink": "#EEF5FA",
+    "accent": "#6FB2E3",
+    "muted": "#A9C1D4"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 185
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 62,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 16,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 36,
+                "height": 3
+              }
+            },
+            {
+              "type": "text",
+              "value": "Harbour festival",
+              "font": {
+                "size": 17,
+                "weight": "semibold"
+              },
+              "color": "ink"
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "center",
+          "frame": {
+            "width": 115
+          },
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 76,
+                "height": 58
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.34,
+                        0.92
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.42,
+                        0.36
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.58,
+                        0.36
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.66,
+                        0.92
+                      ]
+                    },
+                    {
+                      "close": true
+                    },
+                    {
+                      "move": [
+                        0.4,
+                        0.36
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.4,
+                        0.24
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.6,
+                        0.24
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.6,
+                        0.36
+                      ]
+                    },
+                    {
+                      "close": true
+                    },
+                    {
+                      "move": [
+                        0.38,
+                        0.24
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.5,
+                        0.12
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.62,
+                        0.24
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "ink",
+                  "frame": {
+                    "width": 76,
+                    "height": 58
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 11,
+                    "height": 11
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": -12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 68,
+                "height": 3
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "align": "center"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

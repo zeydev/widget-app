@@ -1,0 +1,434 @@
+{
+  "version": 1,
+  "name": "Bakery costs this month",
+  "data": {
+    "total": 695,
+    "amounts": [
+      310,
+      175,
+      80,
+      130
+    ],
+    "items": [
+      {
+        "name": "Flour",
+        "amount": 310
+      },
+      {
+        "name": "Butter",
+        "amount": 175
+      },
+      {
+        "name": "Sugar",
+        "amount": 80
+      },
+      {
+        "name": "Eggs",
+        "amount": 130
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FAF1E4",
+    "ink": "#2A1C10",
+    "muted": "#66584A",
+    "accent": "#8F4A14",
+    "line": "#E3D3BC",
+    "track": "#E8D9C2"
+  },
+  "paletteDark": {
+    "ground": "#1B130C",
+    "ink": "#FBF3E6",
+    "muted": "#C9B8A3",
+    "accent": "#E8A15C",
+    "line": "#3A2B1C",
+    "track": "#3A2B1C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Bakery costs",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "foreach",
+          "items": "data.items",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "ink"
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 13,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true
+              }
+            ]
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Total this month",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "ink"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "monospacedDigits": true
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 130
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Bakery costs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 54,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "total this month",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "text",
+              "value": "{{ date.monthName }} {{ date.year }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 160
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Breakdown",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink"
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.amount }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "Flour is the largest cost.",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Bakery costs",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "This month",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.total }}",
+              "font": {
+                "size": 68,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Total this month",
+                  "font": {
+                    "size": 16,
+                    "weight": "semibold"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "{{ date.monthName }} {{ date.year }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "bars",
+          "values": "data.amounts",
+          "color": "accent",
+          "highlightIndex": 0,
+          "gap": 8,
+          "radius": 4,
+          "frame": {
+            "height": 105,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "vstack",
+                "spacing": 1,
+                "alignment": "center",
+                "frame": {
+                  "width": 76
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.amount }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "medium"
+                    },
+                    "color": "muted",
+                    "align": "center",
+                    "monospacedDigits": true
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Flour is the largest cost.",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "name": "Finish this month",
+  "data": {
+    "books": [
+      {
+        "title": "Shogun",
+        "author": "James Clavell"
+      },
+      {
+        "title": "The Pillars of the Earth",
+        "author": "Ken Follett"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EEF1E6",
+    "ink": "#1C261C",
+    "muted": "#5A6655",
+    "accent": "#2F5D3A",
+    "line": "#D5DCC8"
+  },
+  "paletteDark": {
+    "ground": "#162016",
+    "ink": "#EEF3E6",
+    "muted": "#A9B8A0",
+    "accent": "#9CCB86",
+    "line": "#2C3B2C"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "book.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 88
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "2",
+                  "font": {
+                    "size": 56,
+                    "weight": "regular",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6,
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "text",
+                  "value": "books left",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "vstack",
+              "spacing": 0,
+              "alignment": "leading",
+              "frame": {
+                "width": 200
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.books",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "top",
+                    "padding": {
+                      "bottom": 8
+                    },
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "accent",
+                        "frame": {
+                          "width": 3,
+                          "height": 32
+                        },
+                        "if": "index == 0"
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "line",
+                        "frame": {
+                          "width": 3,
+                          "height": 32
+                        },
+                        "if": "index > 0"
+                      },
+                      {
+                        "type": "vstack",
+                        "spacing": 2,
+                        "alignment": "leading",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ item.title }}",
+                            "font": {
+                              "size": 14,
+                              "weight": "semibold",
+                              "design": "serif"
+                            },
+                            "color": "ink",
+                            "lineLimit": 2
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.author }}",
+                            "font": {
+                              "size": 12,
+                              "weight": "regular"
+                            },
+                            "color": "muted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

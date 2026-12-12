@@ -1,0 +1,416 @@
+{
+  "version": 1,
+  "name": "Two days at the reservoir",
+  "palette": {
+    "ground": "#DDE8E4",
+    "ink": "#14282E",
+    "muted": "#4B6461",
+    "accent": "#8C4A1D",
+    "glow": "#C9742F",
+    "hillFar": "#8FAE9F",
+    "hillMid": "#3E6B5E",
+    "water": "#2F6B7A",
+    "sail": "#FFF3DF",
+    "line": "#B7C9BF"
+  },
+  "paletteDark": {
+    "ground": "#101E22",
+    "ink": "#F2F6EF",
+    "muted": "#AFC4BB",
+    "accent": "#E09A52",
+    "glow": "#E8A65E",
+    "hillFar": "#47685F",
+    "hillMid": "#2A4B44",
+    "water": "#2E6378",
+    "sail": "#F7EBCF",
+    "line": "#2E443E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "RESERVOIR",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Dawn to dusk",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Two days",
+              "font": {
+                "size": 28,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "at the reservoir",
+              "font": {
+                "size": 28,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Day one",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13
+            },
+            {
+              "type": "text",
+              "value": "Dam wall at dawn",
+              "font": {
+                "size": 22,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.75
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Day two",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13
+            },
+            {
+              "type": "text",
+              "value": "Sailing club at dusk",
+              "font": {
+                "size": 22,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.75
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 96,
+            "alignment": "bottom"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "glow",
+              "frame": {
+                "width": 38,
+                "height": 38
+              },
+              "offset": {
+                "x": -118,
+                "y": -30
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.22,
+                    0.22,
+                    0.48,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.74,
+                    0.62,
+                    1,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "hillFar",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 76
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.18,
+                    0.58,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.82,
+                    0.62,
+                    1,
+                    0.34
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "hillMid",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 56
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.2,
+                    0.58,
+                    0.38
+                  ]
+                },
+                {
+                  "quad": [
+                    0.82,
+                    0.52,
+                    1,
+                    0.32
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "water",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 34
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.42,
+                    0.04
+                  ]
+                },
+                {
+                  "line": [
+                    0.42,
+                    0.72
+                  ]
+                },
+                {
+                  "line": [
+                    0.86,
+                    0.72
+                  ]
+                },
+                {
+                  "close": true
+                },
+                {
+                  "move": [
+                    0.42,
+                    0.18
+                  ]
+                },
+                {
+                  "line": [
+                    0.42,
+                    0.72
+                  ]
+                },
+                {
+                  "line": [
+                    0.14,
+                    0.72
+                  ]
+                },
+                {
+                  "close": true
+                },
+                {
+                  "move": [
+                    0.12,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.9,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.78,
+                    0.96
+                  ]
+                },
+                {
+                  "line": [
+                    0.24,
+                    0.96
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sail",
+              "frame": {
+                "width": 52,
+                "height": 40
+              },
+              "offset": {
+                "x": 102,
+                "y": -12
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "Breathwork done",
+  "palette": {
+    "ground": "#E7EEE8",
+    "ink": "#14201A",
+    "muted": "#43554C",
+    "accent": "#2F6B4F"
+  },
+  "paletteDark": {
+    "ground": "#101A15",
+    "ink": "#EEF3EE",
+    "muted": "#A9B8AE",
+    "accent": "#8FC7A3"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 40
+        },
+        {
+          "type": "text",
+          "value": "9 minutes",
+          "font": {
+            "size": 24,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Breathwork session done today",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 2
+        }
+      ]
+    }
+  }
+}

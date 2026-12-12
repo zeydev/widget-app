@@ -1,0 +1,585 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "knitDone": 65,
+    "knitTotal": 130,
+    "ticksDone": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "ticksRemaining": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "palette": {
+    "ground": "#F4EFF7",
+    "ink": "#251B30",
+    "muted": "#5E5266",
+    "accent": "#6D28D9",
+    "track": "#A793B8"
+  },
+  "paletteDark": {
+    "ground": "#1E1629",
+    "ink": "#F7F1FB",
+    "muted": "#C0B1D1",
+    "accent": "#BE9CFF",
+    "track": "#584A6E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.12,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "Calligraphy strokes",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "15 of 30 practised",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 1.5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.ticksDone",
+              "child": {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 1,
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 13
+                }
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.ticksRemaining",
+              "child": {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 1,
+                "fill": "track",
+                "frame": {
+                  "width": 3,
+                  "height": 13
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.knitDone / data.knitTotal",
+              "lineWidth": 6,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 54,
+                "height": 54
+              },
+              "overlay": {
+                "type": "text",
+                "value": "50%",
+                "font": {
+                  "size": 11,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Knitting minutes",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 74,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "65 of 130 logged",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 74,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 14,
+        "bottom": 14,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 10,
+              "alignment": "leading",
+              "frame": {
+                "width": 140
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Calligraphy strokes",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2
+                },
+                {
+                  "type": "text",
+                  "value": "15 of 30 practised",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 8,
+                  "alignment": "leading",
+                  "children": [
+                    {
+                      "type": "hstack",
+                      "spacing": 4,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "foreach",
+                          "items": "data.ticksDone",
+                          "child": {
+                            "type": "shape",
+                            "shape": "roundedRect",
+                            "radius": 2,
+                            "fill": "accent",
+                            "frame": {
+                              "width": 5,
+                              "height": 22
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "hstack",
+                      "spacing": 4,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "foreach",
+                          "items": "data.ticksRemaining",
+                          "child": {
+                            "type": "shape",
+                            "shape": "roundedRect",
+                            "radius": 2,
+                            "fill": "track",
+                            "frame": {
+                              "width": 5,
+                              "height": 22
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "track"
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.knitDone / data.knitTotal",
+                  "lineWidth": 8,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 92,
+                    "height": 92
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "50%",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center"
+                  }
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 4,
+                  "alignment": "leading",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Knitting minutes",
+                      "font": {
+                        "size": 12,
+                        "weight": "semibold"
+                      },
+                      "color": "ink",
+                      "lineLimit": 2,
+                      "frame": {
+                        "width": 66,
+                        "alignment": "leading"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "65 of 130 logged",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 2,
+                      "frame": {
+                        "width": 66,
+                        "alignment": "leading"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 14,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 12,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Calligraphy strokes",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "15 of 30 practised",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 2
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.ticksDone",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 4,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 14,
+                      "height": 26
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.ticksRemaining",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 4,
+                    "fill": "track",
+                    "frame": {
+                      "width": 14,
+                      "height": 26
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.knitDone / data.knitTotal",
+              "lineWidth": 12,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 150,
+                "height": 150
+              },
+              "overlay": {
+                "type": "text",
+                "value": "50%",
+                "font": {
+                  "size": 22,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Knitting minutes",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2
+                },
+                {
+                  "type": "text",
+                  "value": "65 of 130 logged",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

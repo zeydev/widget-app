@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "name": "Hamburg now",
+  "data": {
+    "place": "Hamburg",
+    "temp": 11
+  },
+  "palette": {
+    "ground": "#DCE7F0",
+    "ink": "#0D1B2A",
+    "muted": "#40566E",
+    "accent": "#2E4A73"
+  },
+  "paletteDark": {
+    "ground": "#0F1B29",
+    "ink": "#F0F5FA",
+    "muted": "#A9BED6",
+    "accent": "#93B4DC"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Hamburg",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "cloud.heavyrain.fill",
+              "color": "accent",
+              "fontSize": 22
+            },
+            {
+              "type": "symbol",
+              "name": "bolt.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 64,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "Sample data",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center"
+          }
+        }
+      ]
+    }
+  }
+}

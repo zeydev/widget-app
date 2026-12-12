@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "name": "Chicken pie tonight",
+  "data": {
+    "ingredients": [
+      "Chicken pieces",
+      "Leeks",
+      "Carrots",
+      "Puff pastry"
+    ]
+  },
+  "palette": {
+    "ground": "#FAF2E6",
+    "ink": "#241910",
+    "muted": "#6E5745",
+    "accent": "#A34E22",
+    "crust": "#B7792C"
+  },
+  "paletteDark": {
+    "ground": "#211A14",
+    "ink": "#FFF3E2",
+    "muted": "#CBB59D",
+    "accent": "#F0A868",
+    "crust": "#D9A45B"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Chicken pie",
+          "font": {
+            "size": 42,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "Ingredients",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "frame": {
+                  "width": 7,
+                  "height": 7
+                },
+                "fill": "accent"
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 17,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.17,
+                0.05,
+                0.33,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.5,
+                0.95,
+                0.67,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.83,
+                0.05,
+                1,
+                0.5
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "crust",
+          "frame": {
+            "height": 22,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "40 minutes · Serves three",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

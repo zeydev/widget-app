@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "name": "Pear tart recipe",
+  "palette": {
+    "ground": "#FAF1DE",
+    "ink": "#2E2117",
+    "muted": "#6E5B47",
+    "accent": "#82652A"
+  },
+  "paletteDark": {
+    "ground": "#211912",
+    "ink": "#F7ECD9",
+    "muted": "#CDB59B",
+    "accent": "#C9A35C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.5,
+                0.04
+              ]
+            },
+            {
+              "quad": [
+                0.67,
+                0.1,
+                0.69,
+                0.27
+              ]
+            },
+            {
+              "quad": [
+                0.9,
+                0.47,
+                0.79,
+                0.77
+              ]
+            },
+            {
+              "quad": [
+                0.69,
+                0.97,
+                0.5,
+                0.97
+              ]
+            },
+            {
+              "quad": [
+                0.31,
+                0.97,
+                0.21,
+                0.77
+              ]
+            },
+            {
+              "quad": [
+                0.1,
+                0.47,
+                0.31,
+                0.27
+              ]
+            },
+            {
+              "quad": [
+                0.33,
+                0.1,
+                0.5,
+                0.04
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 32
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 0,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Pear",
+              "font": {
+                "size": 27,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Tart",
+              "font": {
+                "size": 27,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 2
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "50 minutes",
+              "font": {
+                "size": 10,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "·",
+              "font": {
+                "size": 10,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Serves four",
+              "font": {
+                "size": 10,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

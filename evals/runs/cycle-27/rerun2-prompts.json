@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c27-edit-cal-slate-r2",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in crimson",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c27-cal-large-month-r1",
+    "intent": "Second slate-edit replay from the fixed calendar base after the first replay returned incomplete JSON on all attempts."
+  }
+]

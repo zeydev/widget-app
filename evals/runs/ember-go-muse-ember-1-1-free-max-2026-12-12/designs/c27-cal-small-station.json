@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "name": "Station morning",
+  "palette": {
+    "ground": "#E8EDF0",
+    "ink": "#16212E",
+    "muted": "#546274",
+    "accent": "#9E3B2E"
+  },
+  "paletteDark": {
+    "ground": "#111820",
+    "ink": "#EFF3F6",
+    "muted": "#9FB0BE",
+    "accent": "#E08A6D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 72,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "monospacedDigits": true,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "accent",
+          "frame": {
+            "width": 36,
+            "height": 2
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 13,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

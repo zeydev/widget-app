@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "name": "Seed packets halfway",
+  "data": {
+    "done": 9,
+    "total": 18
+  },
+  "palette": {
+    "ground": "#E9EFE0",
+    "ink": "#142018",
+    "muted": "#425344",
+    "accent": "#2F5D3A",
+    "track": "#C7D5B8"
+  },
+  "paletteDark": {
+    "ground": "#132017",
+    "ink": "#F2F5EC",
+    "muted": "#AEBFA9",
+    "accent": "#A5D08D",
+    "track": "#2A3D2E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "SEED PACKETS",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 72,
+                "height": 72
+              }
+            },
+            {
+              "type": "text",
+              "value": "50%",
+              "font": {
+                "size": 20,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.done }} of {{ data.total }} packets done",
+          "font": {
+            "size": 12,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Sorted today · halfway",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

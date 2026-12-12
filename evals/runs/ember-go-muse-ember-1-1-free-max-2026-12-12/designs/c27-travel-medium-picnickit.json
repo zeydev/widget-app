@@ -1,0 +1,289 @@
+{
+  "version": 1,
+  "name": "Picnic kit",
+  "data": {
+    "rows": [
+      [
+        {
+          "name": "Wicker basket"
+        },
+        {
+          "name": "Tartan blanket"
+        }
+      ],
+      [
+        {
+          "name": "Thermos"
+        },
+        {
+          "name": "Paper cups"
+        }
+      ]
+    ],
+    "check": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "strip": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+    ]
+  },
+  "palette": {
+    "ground": "#EEF2E6",
+    "ink": "#1C2E21",
+    "muted": "#52665A",
+    "accent": "#9E3B2E"
+  },
+  "paletteDark": {
+    "ground": "#17231B",
+    "ink": "#EFF4E8",
+    "muted": "#A9BFA9",
+    "accent": "#E58A6B"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.rows) * len(data.rows[0]) }} items",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Picnic kit",
+              "font": {
+                "size": 28,
+                "weight": "semibold",
+                "design": "rounded"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.85,
+              "frame": {
+                "width": 185,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 72
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.check",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 4,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "foreach",
+                        "items": "item",
+                        "child": {
+                          "type": "zstack",
+                          "alignment": "center",
+                          "frame": {
+                            "width": 34,
+                            "height": 16
+                          },
+                          "children": [
+                            {
+                              "type": "shape",
+                              "shape": "roundedRect",
+                              "radius": 3,
+                              "fill": "accent",
+                              "frame": {
+                                "width": 34,
+                                "height": 16
+                              },
+                              "if": "item == 1"
+                            },
+                            {
+                              "type": "shape",
+                              "shape": "roundedRect",
+                              "radius": 3,
+                              "fill": "ink",
+                              "frame": {
+                                "width": 34,
+                                "height": 16
+                              },
+                              "if": "item == 0"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.rows",
+              "child": {
+                "type": "hstack",
+                "spacing": 20,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "foreach",
+                    "items": "item",
+                    "child": {
+                      "type": "hstack",
+                      "spacing": 8,
+                      "alignment": "center",
+                      "frame": {
+                        "width": 148,
+                        "alignment": "leading"
+                      },
+                      "children": [
+                        {
+                          "type": "shape",
+                          "shape": "roundedRect",
+                          "radius": 2,
+                          "fill": "accent",
+                          "frame": {
+                            "width": 8,
+                            "height": 8
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item.name }}",
+                          "font": {
+                            "size": 16,
+                            "weight": "regular",
+                            "design": "rounded"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.strip",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 34,
+                  "height": 10
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 34,
+                      "height": 10
+                    },
+                    "if": "item == 1"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "ink",
+                    "frame": {
+                      "width": 34,
+                      "height": 10
+                    },
+                    "if": "item == 0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

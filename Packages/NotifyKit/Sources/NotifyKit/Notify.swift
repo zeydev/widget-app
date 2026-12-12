@@ -124,7 +124,11 @@ public enum Notify {
 
     /// Call once at launch, before scheduling anything.
     public static func installDelegate() {
-        center.delegate = delegate
+        // Bypasses the seam on purpose: the delegate must land on the
+        // real system center, and assigning through the get-only
+        // existential `center` does not compile. Tests never install
+        // the delegate, so the fake never needs this path.
+        UNUserNotificationCenter.current().delegate = delegate
     }
 
     public static func permission() async -> NotifyPermission {

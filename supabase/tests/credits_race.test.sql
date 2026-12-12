@@ -32,7 +32,7 @@ select is((select ok from attempt_two), false, 'second consume of the last credi
 select is((select reason from attempt_two), 'out_of_credits', 'losing consume is out_of_credits');
 select ok((select usage_id from attempt_one) is not null, 'winning consume returns a usage id');
 select ok((select usage_id from attempt_two) is null, 'losing consume returns no usage id');
-select is(balance, 0, 'balance stops at zero after the race'
+select is(balance, 0, 'balance stops at zero after the race')
   from public.generation_credits where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 select is(
   (select count(*)::int from public.generation_usage
@@ -56,7 +56,7 @@ select is(
   (select count(*)::int from race_results where reason = 'out_of_credits'),
   1, 'the refused racing consume is out_of_credits'
 );
-select is(balance, 0, 'batch race leaves the balance at zero'
+select is(balance, 0, 'batch race leaves the balance at zero')
   from public.generation_credits where user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 select is(
   (select count(*)::int from public.generation_usage
@@ -70,7 +70,7 @@ create temp table attempt_three as
 
 select is((select ok from attempt_three), false, 'consume after the race is still refused');
 select is((select reason from attempt_three), 'out_of_credits', 'consume after the race is out_of_credits');
-select is(balance, 0, 'balance never goes negative after the race'
+select is(balance, 0, 'balance never goes negative after the race')
   from public.generation_credits where user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 select is(
   (select count(*)::int from public.generation_usage

@@ -9,7 +9,8 @@ import XCTest
 /// `continue-size`, `send-prompt`, `open-preview`, `save-widget`,
 /// `add-to-home-screen`, `finish-guide`, `edit-widget`, `widget-menu`,
 /// `delete-widget`, `confirm-delete-widget`, `retry-generation`,
-/// `dismiss-saved`.
+/// `dismiss-saved`, `composer-plus`, `attach-camera`, `attach-photos`,
+/// `attach-files`, `remove-attachment`.
 ///
 /// Field: `widget-prompt`. Row: `saved-widget`.
 ///
@@ -31,6 +32,9 @@ enum SillID {
     static let widgetPrompt = "widget-prompt"
     static let sendPrompt = "send-prompt"
     static let composerPlus = "composer-plus"
+    static let attachCamera = "attach-camera"
+    static let attachPhotos = "attach-photos"
+    static let attachFiles = "attach-files"
     static let removeAttachment = "remove-attachment"
     static let openPreview = "open-preview"
     static let saveWidget = "save-widget"
@@ -134,26 +138,6 @@ extension XCTestCase {
         return element
     }
 
-    /// Waits for a button by its accessibility label. Used where row
-    /// identifiers cascade from an ancestor in the accessibility tree.
-    @discardableResult
-    func sillWaitForButton(
-        _ app: XCUIApplication,
-        _ label: String,
-        timeout: TimeInterval = 15,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) -> XCUIElement {
-        let button = app.buttons[label]
-        XCTAssertTrue(
-            button.waitForExistence(timeout: timeout),
-            "Timed out waiting for button labelled \(label)",
-            file: file,
-            line: line
-        )
-        return button
-    }
-
     func sillWaitGone(
         _ app: XCUIApplication,
         _ id: String,
@@ -232,6 +216,30 @@ extension XCTestCase {
         sillTap(app, sizeID)
         sillTap(app, SillID.continueSize)
         sillWaitFor(app, SillID.widgetPrompt)
+    }
+
+    /// Opens the attach pop-up from the composer plus button and asserts
+    /// all three rows are present as tappable buttons by identifier.
+    func sillOpenAttachMenu(
+        _ app: XCUIApplication,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        sillTap(app, SillID.composerPlus)
+        for id in [SillID.attachCamera, SillID.attachPhotos, SillID.attachFiles] {
+            sillWaitFor(app, id, file: file, line: line)
+            // Poll: the pop-up animates in, so hittability can lag existence.
+            let deadline = Date().addingTimeInterval(10)
+            while sillHittable(app, id) == nil, Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.25)
+            }
+            XCTAssertNotNil(
+                sillHittable(app, id),
+                "\(id) should be a tappable button",
+                file: file,
+                line: line
+            )
+        }
     }
 
     func sillSendPrompt(_ app: XCUIApplication, _ text: String) {

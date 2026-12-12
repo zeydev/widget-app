@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "name": "Snowy morning",
+  "palette": {
+    "ground": "#E8F1F8",
+    "ink": "#132A3E",
+    "muted": "#49657E",
+    "accent": "#2E648F",
+    "snow": "#A9CCE8"
+  },
+  "paletteDark": {
+    "ground": "#0F2236",
+    "ink": "#F1F7FB",
+    "muted": "#A9BFD2",
+    "accent": "#8FC1E9",
+    "snow": "#DFF2FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "trailing"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "snow",
+              "frame": {
+                "width": 7,
+                "height": 7
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "snow",
+              "frame": {
+                "width": 4,
+                "height": 4
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "snow",
+              "frame": {
+                "width": 6,
+                "height": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ upper(date.monthName) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 64,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 17,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

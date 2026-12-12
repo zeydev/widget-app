@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "name": "Coastal cliffs, two days",
+  "data": {
+    "days": [
+      {
+        "label": "Day one · Dawn",
+        "title": "The Lighthouse Path",
+        "note": "First light on the cliff top"
+      },
+      {
+        "label": "Day two · Noon",
+        "title": "The Cove Stairs",
+        "note": "Steps down to the water"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9F0EB",
+    "ink": "#122A32",
+    "muted": "#47626B",
+    "accent": "#A64124",
+    "sea": "#4E8F87",
+    "cliff": "#2C5E69",
+    "rock": "#14313A",
+    "line": "#C3D1C9"
+  },
+  "paletteDark": {
+    "ground": "#0E1E24",
+    "ink": "#EDF3F0",
+    "muted": "#AEC6C6",
+    "accent": "#F09A72",
+    "sea": "#4A8F86",
+    "cliff": "#2E616D",
+    "rock": "#0A181E",
+    "line": "#26404A"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 16,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 24,
+        "bottom": 24
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "padding": {
+            "horizontal": 20
+          },
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Coastal cliffs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.12,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE\") }} · {{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Two days on coastal cliffs",
+          "font": {
+            "size": 28,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "padding": {
+            "horizontal": 20
+          },
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "top",
+            "padding": {
+              "horizontal": 20,
+              "bottom": 14
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 50
+                },
+                "if": "index == 0"
+              },
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "line",
+                "frame": {
+                  "width": 3,
+                  "height": 50
+                },
+                "if": "index > 0"
+              },
+              {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.label }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.1,
+                    "uppercase": true
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 19,
+                      "weight": "semibold"
+                    },
+                    "color": "ink"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.note }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "muted"
+                  }
+                ]
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ pad(index + 1, 2) }}",
+                "font": {
+                  "size": 26,
+                  "weight": "light"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

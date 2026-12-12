@@ -1,0 +1,565 @@
+{
+  "version": 1,
+  "name": "Cafe running costs",
+  "data": {
+    "items": [
+      {
+        "name": "Beans",
+        "amount": 780
+      },
+      {
+        "name": "Milk",
+        "amount": 340
+      },
+      {
+        "name": "Cups",
+        "amount": 150
+      },
+      {
+        "name": "Staff meals",
+        "amount": 260
+      }
+    ],
+    "total": 1530
+  },
+  "palette": {
+    "ground": "#F4EEE3",
+    "ink": "#211A14",
+    "muted": "#655B4F",
+    "accent": "#9E441F",
+    "line": "#C9BBA6"
+  },
+  "paletteDark": {
+    "ground": "#1C1712",
+    "ink": "#F6EFE3",
+    "muted": "#C2B3A0",
+    "accent": "#E39A6B",
+    "line": "#4A3E33"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 14,
+        "vertical": 11
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "CAFE · THIS QUARTER",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.06,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "foreach",
+          "items": "data.items",
+          "child": {
+            "type": "hstack",
+            "spacing": 6,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "£{{ format(item.amount, \"#,##0\") }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 72,
+                "height": 5
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "ink",
+              "opacity": 0.62,
+              "frame": {
+                "width": 32,
+                "height": 5
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "ink",
+              "opacity": 0.34,
+              "frame": {
+                "width": 14,
+                "height": 5
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "ink",
+              "opacity": 0.48,
+              "frame": {
+                "width": 24,
+                "height": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "TOTAL",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "£{{ format(data.total, \"#,##0\") }}",
+              "font": {
+                "size": 24,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 150
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS QUARTER",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "£{{ format(data.total, \"#,##0\") }}",
+              "font": {
+                "size": 40,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "Cafe running costs",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 0,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 76,
+                    "height": 6
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "ink",
+                  "opacity": 0.62,
+                  "frame": {
+                    "width": 33,
+                    "height": 6
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "ink",
+                  "opacity": 0.34,
+                  "frame": {
+                    "width": 15,
+                    "height": 6
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "ink",
+                  "opacity": 0.48,
+                  "frame": {
+                    "width": 26,
+                    "height": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 158
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "BREAKDOWN",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 6,
+                "alignment": "center",
+                "padding": {
+                  "vertical": 2
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 8
+                  },
+                  {
+                    "type": "text",
+                    "value": "£{{ format(item.amount, \"#,##0\") }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "CAFE RUNNING COSTS",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "THIS QUARTER",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "TOTAL",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.14,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "£{{ format(data.total, \"#,##0\") }}",
+              "font": {
+                "size": 66,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "Beans is just over half of the spend.",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 165,
+                "height": 9
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "ink",
+              "opacity": 0.62,
+              "frame": {
+                "width": 72,
+                "height": 9
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "ink",
+              "opacity": 0.34,
+              "frame": {
+                "width": 32,
+                "height": 9
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "ink",
+              "opacity": 0.48,
+              "frame": {
+                "width": 55,
+                "height": 9
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.items",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "padding": {
+              "vertical": 3
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 15,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "£{{ format(item.amount, \"#,##0\") }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              },
+              {
+                "type": "text",
+                "value": "{{ format(item.amount / data.total * 100, \"0\") }}%",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 36,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "October to December",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

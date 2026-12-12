@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c16-weather-small-reykjavik-r1",
+    "prompt": "Reykjavik right now, temperature only, wind cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Temperature as hero at 48 points or more, centered stack; focused rerun for the corner-label hierarchy flaw seen in cycles 15 and 16."
+  }
+]

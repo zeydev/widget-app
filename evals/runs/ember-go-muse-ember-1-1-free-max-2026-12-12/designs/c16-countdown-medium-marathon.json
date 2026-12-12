@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "name": "Autumn marathon countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-09-26T07:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#9A3F10",
+    "ink": "#FFF7ED",
+    "muted": "#FFE3C2",
+    "accent": "#FFBE78"
+  },
+  "paletteDark": {
+    "ground": "#712C0D",
+    "ink": "#FFF3E6",
+    "muted": "#FFDCBC",
+    "accent": "#FFB877"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 148
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Autumn marathon",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 68,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 134
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "September 26, 2027",
+              "font": {
+                "size": 17,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.02,
+                    0.62
+                  ]
+                },
+                {
+                  "curve": [
+                    0.22,
+                    0.12,
+                    0.38,
+                    0.95,
+                    0.58,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.08,
+                    0.98,
+                    0.38
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3.5,
+              "frame": {
+                "width": 134,
+                "height": 44
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

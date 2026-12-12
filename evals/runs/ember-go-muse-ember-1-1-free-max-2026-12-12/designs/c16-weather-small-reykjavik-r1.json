@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "name": "Reykjavik right now",
+  "data": {
+    "place": "Reykjavik",
+    "temp": -2
+  },
+  "palette": {
+    "ground": "#E7EFF6",
+    "ink": "#102334",
+    "muted": "#4B6478",
+    "accent": "#176F9F"
+  },
+  "paletteDark": {
+    "ground": "#0C1622",
+    "ink": "#F4F8FB",
+    "muted": "#AEC6D8",
+    "accent": "#8AC8EC"
+  },
+  "layouts": {
+    "small": {
+      "type": "zstack",
+      "alignment": "center",
+      "background": "ground",
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "center",
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "align": "center"
+            },
+            {
+              "type": "text",
+              "value": "{{ data.temp }}°",
+              "font": {
+                "size": 64,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "symbol",
+          "name": "wind",
+          "color": "accent",
+          "fontSize": 20,
+          "offset": {
+            "x": 61,
+            "y": -68
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "trailing",
+          "offset": {
+            "x": 55,
+            "y": 69
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 3
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 22,
+                "height": 3
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 28,
+                "height": 3
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

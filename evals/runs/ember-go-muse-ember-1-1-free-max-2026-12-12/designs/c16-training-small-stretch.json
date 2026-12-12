@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "Stretching session done today",
+  "palette": {
+    "ground": "#EAF0E2",
+    "ink": "#17251B",
+    "muted": "#42513F",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#121E15",
+    "ink": "#F0F5E9",
+    "muted": "#A9BBA5",
+    "accent": "#8FC77E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 60
+        },
+        {
+          "type": "text",
+          "value": "Stretching session",
+          "font": {
+            "size": 17,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "20 minutes · done today",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

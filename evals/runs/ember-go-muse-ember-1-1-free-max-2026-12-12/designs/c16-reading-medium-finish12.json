@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "name": "Two books left",
+  "data": {
+    "books": [
+      {
+        "title": "Klara and the Sun",
+        "author": "Kazuo Ishiguro"
+      },
+      {
+        "title": "Project Hail Mary",
+        "author": "Andy Weir"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#182233",
+    "ink": "#F3EFE6",
+    "muted": "#B4BECD",
+    "accent": "#E3B26A",
+    "track": "#2E3B52"
+  },
+  "paletteDark": {
+    "ground": "#0C1320",
+    "ink": "#F3EFE6",
+    "muted": "#9FB0C6",
+    "accent": "#E3B26A",
+    "track": "#223048"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.06,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 104
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.books) }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "books left",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "track"
+            },
+            {
+              "type": "vstack",
+              "spacing": 12,
+              "alignment": "leading",
+              "frame": {
+                "width": 180
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.books",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "roundedRect",
+                        "radius": 2,
+                        "fill": "accent",
+                        "frame": {
+                          "width": 3,
+                          "height": 34
+                        }
+                      },
+                      {
+                        "type": "vstack",
+                        "spacing": 1,
+                        "alignment": "leading",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ item.title }}",
+                            "font": {
+                              "size": 15,
+                              "weight": "semibold",
+                              "design": "serif"
+                            },
+                            "color": "ink",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.author }}",
+                            "font": {
+                              "size": 12,
+                              "weight": "regular"
+                            },
+                            "color": "muted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

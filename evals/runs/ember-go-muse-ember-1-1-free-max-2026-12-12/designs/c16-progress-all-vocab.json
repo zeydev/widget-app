@@ -1,0 +1,653 @@
+{
+  "version": 1,
+  "name": "This week so far",
+  "data": {
+    "vocabDone": 11,
+    "vocabTotal": 15,
+    "pianoDone": 180,
+    "pianoTotal": 300,
+    "ticks": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFF5",
+    "ink": "#122233",
+    "muted": "#4E6378",
+    "accent": "#8A5E0E",
+    "track": "#6C87A3"
+  },
+  "paletteDark": {
+    "ground": "#0F1E30",
+    "ink": "#F2F6FA",
+    "muted": "#AEC2D4",
+    "accent": "#E9B85F",
+    "track": "#52749B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.1,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.pianoDone / data.pianoTotal",
+              "lineWidth": 6,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 54,
+                "height": 54
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ data.pianoDone }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center",
+                "monospacedDigits": true,
+                "minimumScaleFactor": 0.6,
+                "lineLimit": 1
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 80
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Piano minutes",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.pianoTotal }} practised",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Vocabulary sets",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.vocabDone }} of {{ data.vocabTotal }} learned",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.ticks",
+                  "child": {
+                    "type": "zstack",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "capsule",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 6,
+                          "height": 16
+                        },
+                        "if": "index < data.vocabDone"
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "capsule",
+                        "fill": "track",
+                        "stroke": "muted",
+                        "strokeWidth": 1,
+                        "frame": {
+                          "width": 6,
+                          "height": 16
+                        },
+                        "if": "index >= data.vocabDone"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.1,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 14,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 148
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Vocabulary sets learned",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 7,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ data.vocabDone }}",
+                      "font": {
+                        "size": 42,
+                        "weight": "regular"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "minimumScaleFactor": 0.6,
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "value": "of {{ data.vocabTotal }}",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "monospacedDigits": true,
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 3,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.ticks",
+                      "child": {
+                        "type": "zstack",
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "capsule",
+                            "fill": "accent",
+                            "frame": {
+                              "width": 6,
+                              "height": 18
+                            },
+                            "if": "index < data.vocabDone"
+                          },
+                          {
+                            "type": "shape",
+                            "shape": "capsule",
+                            "fill": "track",
+                            "stroke": "muted",
+                            "strokeWidth": 1,
+                            "frame": {
+                              "width": 6,
+                              "height": 18
+                            },
+                            "if": "index >= data.vocabDone"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "track"
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "frame": {
+                "width": 148
+              },
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.pianoDone / data.pianoTotal",
+                  "lineWidth": 7,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 76,
+                    "height": 76
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ data.pianoDone }}",
+                    "font": {
+                      "size": 18,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true,
+                    "minimumScaleFactor": 0.6,
+                    "lineLimit": 1
+                  }
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 2,
+                  "alignment": "leading",
+                  "frame": {
+                    "width": 64
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Piano minutes",
+                      "font": {
+                        "size": 11,
+                        "weight": "semibold"
+                      },
+                      "color": "ink"
+                    },
+                    {
+                      "type": "text",
+                      "value": "of {{ data.pianoTotal }} practised",
+                      "font": {
+                        "size": 11,
+                        "weight": "regular"
+                      },
+                      "color": "muted"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.1,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.pianoDone / data.pianoTotal",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 124,
+                "height": 124
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ data.pianoDone }}",
+                "font": {
+                  "size": 28,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center",
+                "monospacedDigits": true,
+                "minimumScaleFactor": 0.6,
+                "lineLimit": 1
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Piano minutes",
+                  "font": {
+                    "size": 16,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.pianoTotal }} practised",
+                  "font": {
+                    "size": 16,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ format(data.pianoDone / data.pianoTotal * 100, \"0\") }}% of the goal",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "frame": {
+                "maxWidth": "infinity"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Vocabulary sets",
+                  "font": {
+                    "size": 16,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "{{ format(data.vocabDone / data.vocabTotal * 100, \"0\") }}% learned",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.vocabDone }}",
+                  "font": {
+                    "size": 56,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "minimumScaleFactor": 0.6,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.vocabTotal }}",
+                  "font": {
+                    "size": 16,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.ticks",
+                  "child": {
+                    "type": "zstack",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "capsule",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 14,
+                          "height": 28
+                        },
+                        "if": "index < data.vocabDone"
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "capsule",
+                        "fill": "track",
+                        "stroke": "muted",
+                        "strokeWidth": 1,
+                        "frame": {
+                          "width": 14,
+                          "height": 28
+                        },
+                        "if": "index >= data.vocabDone"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Each tick is one vocabulary set",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

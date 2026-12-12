@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "name": "Turntable fund",
+  "data": {
+    "saved": 430,
+    "goal": 900,
+    "remaining": 470
+  },
+  "palette": {
+    "ground": "#17203A",
+    "ink": "#FFFFFF",
+    "muted": "#B8C0D8",
+    "accent": "#F0A92E",
+    "track": "#39466B",
+    "vinyl": "#0B0E1A"
+  },
+  "paletteDark": {
+    "ground": "#0B0F20",
+    "ink": "#FFFFFF",
+    "muted": "#AEB8D0",
+    "accent": "#FFB84D",
+    "track": "#2C3757",
+    "vinyl": "#05060C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "TURNTABLE FUND",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.04,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 20,
+                "height": 20
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "vinyl",
+                  "stroke": "track",
+                  "strokeWidth": 1.5,
+                  "frame": {
+                    "width": 20,
+                    "height": 20
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 7,
+                    "height": 7
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "${{ data.saved }}",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "saved toward ${{ data.goal }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 10
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 70,
+                "height": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "${{ data.remaining }} still to go",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

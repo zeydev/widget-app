@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "name": "Passport renewal countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-05-05T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#EAF0F7",
+    "ink": "#12233F",
+    "muted": "#46586F",
+    "accent": "#1D4ED8"
+  },
+  "paletteDark": {
+    "ground": "#0E1E36",
+    "ink": "#F2F6FF",
+    "muted": "#A9BEDD",
+    "accent": "#93B8FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "bottomLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Passport renewal",
+              "font": {
+                "size": 9,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 24,
+                "height": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 64,
+            "weight": "light"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 9,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

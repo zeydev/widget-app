@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "name": "Red coconut curry tonight",
+  "data": {
+    "ingredients": [
+      {
+        "name": "Coconut milk",
+        "detail": "one tin, creamy"
+      },
+      {
+        "name": "Red curry paste",
+        "detail": "2 tbsp"
+      },
+      {
+        "name": "Sweet potato",
+        "detail": "peeled & cubed"
+      },
+      {
+        "name": "Lime",
+        "detail": "juice + zest"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FBEEE3",
+    "ink": "#2A1510",
+    "muted": "#6F5347",
+    "accent": "#A83226",
+    "line": "#DEBEA8"
+  },
+  "paletteDark": {
+    "ground": "#1C110E",
+    "ink": "#FFF3E8",
+    "muted": "#C9A797",
+    "accent": "#FF8B6B",
+    "line": "#54362B"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "flame.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "TONIGHT",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Red coconut curry",
+          "font": {
+            "size": 29,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 11
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ pad(index + 1, 2) }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 28,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 18,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.detail }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "clock",
+              "color": "muted",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "35 minutes · Serves three",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

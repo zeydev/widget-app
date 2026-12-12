@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c16x-cliffs-minimal",
+    "prompt": "remove the layered cliff scene along the bottom edge and center the two days with more air, keep both day names",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c16-travel-large-cliffs",
+    "intent": "Cliff motif removed; both days stay named and readable with centered composition."
+  }
+]

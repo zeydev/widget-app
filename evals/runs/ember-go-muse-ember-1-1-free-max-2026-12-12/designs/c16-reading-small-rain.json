@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "name": "Rain on the tent",
+  "data": {
+    "line": "Rain on the tent, all night long."
+  },
+  "palette": {
+    "ground": "#2B3644",
+    "ink": "#F8F4EC",
+    "muted": "#C4D0DD",
+    "accent": "#B4CFEE"
+  },
+  "paletteDark": {
+    "ground": "#131A22",
+    "ink": "#F6F2E9",
+    "muted": "#ACBAC8",
+    "accent": "#A5C4E6"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every evening",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.08,
+                0.88
+              ]
+            },
+            {
+              "line": [
+                0.5,
+                0.18
+              ]
+            },
+            {
+              "line": [
+                0.92,
+                0.88
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "stroke": "accent",
+          "strokeWidth": 2.5,
+          "frame": {
+            "width": 52,
+            "height": 24
+          }
+        }
+      ]
+    }
+  }
+}

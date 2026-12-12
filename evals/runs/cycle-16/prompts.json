@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c16-cal-small-snow",
+    "prompt": "today's date in large serif numerals with the weekday under it, snowy morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; cold subject cue, no explicit palette."
+  },
+  {
+    "id": "c16-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled forest circle, weekends in a darker forest tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid with aligned header, bounded today circle, explicit forest family."
+  },
+  {
+    "id": "c16-countdown-medium-marathon",
+    "prompt": "countdown to the autumn marathon on September 26, 2027, days big on the left with the full event named, the date and a small route-line motif on the right, burnt orange field",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit burnt orange field with route-line motif."
+  },
+  {
+    "id": "c16-countdown-small-passport",
+    "prompt": "days until the passport renewal on May 5, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown keeping the renewal qualifier; no color specified."
+  },
+  {
+    "id": "c16-habits-medium-greenhouse",
+    "prompt": "greenhouse jobs Friday: mist the seedlings, tie in the tomatoes, empty the compost bin, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c16-habits-small-plants",
+    "prompt": "houseplants watered today, all six pots, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with pot count at small; no color specified."
+  },
+  {
+    "id": "c16-budget-small-turntable",
+    "prompt": "turntable fund saved 430 of 900 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "430 of 900 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c16-budget-all-cafe",
+    "prompt": "cafe running costs this quarter: beans 780, milk 340, cups 150, staff meals 260, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total, and this-quarter scope in every size; no color specified."
+  },
+  {
+    "id": "c16-recipe-large-curry",
+    "prompt": "red coconut curry tonight: coconut milk, red curry paste, sweet potato, lime, 35 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c16-recipe-small-lassi",
+    "prompt": "one recipe card: mango lassi, 6 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c16-training-medium-rowing",
+    "prompt": "rowing week: Monday steady paddle, Wednesday interval session, Sunday long row, rest days between, each session named in text, no invented split times",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no color specified."
+  },
+  {
+    "id": "c16-training-small-stretch",
+    "prompt": "stretching session done today, 20 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with minutes at small; no color specified."
+  },
+  {
+    "id": "c16-travel-large-cliffs",
+    "prompt": "two days on coastal cliffs: day one the lighthouse path at dawn, day two the cove stairs at noon, both days named in text, layered cliff scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide cliff band retests smooth path drawing."
+  },
+  {
+    "id": "c16-travel-medium-mountainkit",
+    "prompt": "mountain walk kit: map, head torch, spare batteries, trail snacks, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width; no color specified."
+  },
+  {
+    "id": "c16-reading-small-rain",
+    "prompt": "one line every evening: rain on the tent, all night long. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c16-reading-medium-finish12",
+    "prompt": "finishing this month: two books left, Klara and the Sun by Kazuo Ishiguro and Project Hail Mary by Andy Weir, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium; alignment retest from cycle 15 taste pass."
+  },
+  {
+    "id": "c16-weather-small-reykjavik",
+    "prompt": "Reykjavik right now, temperature only, wind cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Reykjavik named; small-weather hierarchy retest from cycle 15 taste pass."
+  },
+  {
+    "id": "c16-weather-large-five",
+    "prompt": "Reykjavik the next five days: today and the four days after, temperature and sun or rain words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows."
+  },
+  {
+    "id": "c16-progress-small-jigsaw",
+    "prompt": "jigsaw puzzle today, 300 of 500 pieces placed, words and a ring over half full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "300 of 500 pieces with ring over half full at small; no color specified."
+  },
+  {
+    "id": "c16-progress-all-vocab",
+    "prompt": "this week so far: 11 of 15 vocabulary sets learned and 180 of 300 piano minutes practised, ticks for vocabulary sets and a ring for piano minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 15-tick row retests the foreach axis rule."
+  },
+  {
+    "id": "c16-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in forest green",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c16-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c16-edit-countdown-route",
+    "prompt": "add the words race day under the count and keep the route-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c16-countdown-medium-marathon",
+    "intent": "Race day words added under count, layout, full event name, date, and route-line motif kept."
+  }
+]

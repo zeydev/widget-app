@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "name": "Mango lassi recipe",
+  "palette": {
+    "ground": "#FFF3D9",
+    "ink": "#2A1804",
+    "muted": "#6E4E24",
+    "accent": "#A65300"
+  },
+  "paletteDark": {
+    "ground": "#1E1307",
+    "ink": "#FFEFD2",
+    "muted": "#C7A97E",
+    "accent": "#F5A742"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Recipe",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "rotation": -18,
+              "frame": {
+                "width": 26,
+                "height": 18
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 0,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Mango",
+              "font": {
+                "size": 35,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Lassi",
+              "font": {
+                "size": 35,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "6 minutes · Serves one",
+          "font": {
+            "size": 11,
+            "weight": "medium"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

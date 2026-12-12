@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c16x2-cliffs-back",
+    "prompt": "add back a smooth layered cliff scene along the bottom edge in deep teal solid fills, keep the two days and every day name",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c16x-cliffs-minimal",
+    "intent": "Smooth solid-fill cliff band returns at the bottom edge; both days and names preserved."
+  }
+]

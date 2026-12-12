@@ -45,6 +45,11 @@ final class SillUITests: XCTestCase {
         // button opens the Camera, Photos, and Files pop-up.
         sillTap(app, SillID.composerPlus)
         sillWaitFor(app, SillID.attachMenu)
+        // Diagnostic until the row-identifier issue is understood: the
+        // screenshot shows whether the rows render, and the hierarchy
+        // dump shows what identifiers the tree actually carries.
+        sillAttachScreenshot("chat-attach-open")
+        print(app.debugDescription)
         // Rows can register a frame after the container during the appear
         // transition, so wait for each one instead of snapshotting.
         sillWaitFor(app, SillID.attachCamera)

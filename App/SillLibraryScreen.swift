@@ -74,12 +74,9 @@ struct SillLibraryScreen: View {
     // MARK: Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Spacer()
-                SillRoundButton(symbol: "plus", label: "Create a widget") { onCreate(nil) }
-                    .accessibilityIdentifier(widgets.isEmpty ? "create-widget-top-empty" : "create-widget")
-            }
+        // The plus button sits in line with the "Widgets" title, top
+        // aligned, instead of on its own row above it.
+        HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Widgets")
                     .font(theme.display(size: 34))
@@ -91,6 +88,9 @@ struct SillLibraryScreen: View {
                         .foregroundStyle(theme.textMuted)
                 }
             }
+            Spacer(minLength: 0)
+            SillRoundButton(symbol: "plus", label: "Create a widget") { onCreate(nil) }
+                .accessibilityIdentifier(widgets.isEmpty ? "create-widget-top-empty" : "create-widget")
         }
         .frame(minHeight: 44)
     }

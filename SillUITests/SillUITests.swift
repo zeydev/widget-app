@@ -45,9 +45,11 @@ final class SillUITests: XCTestCase {
         // button opens the Camera, Photos, and Files pop-up.
         sillTap(app, SillID.composerPlus)
         sillWaitFor(app, SillID.attachMenu)
-        XCTAssertTrue(sillIsPresent(app, SillID.attachCamera))
-        XCTAssertTrue(sillIsPresent(app, SillID.attachPhotos))
-        XCTAssertTrue(sillIsPresent(app, SillID.attachFiles))
+        // Rows can register a frame after the container during the appear
+        // transition, so wait for each one instead of snapshotting.
+        sillWaitFor(app, SillID.attachCamera)
+        sillWaitFor(app, SillID.attachPhotos)
+        sillWaitFor(app, SillID.attachFiles)
         sillAttachScreenshot("chat-attach-menu")
     }
 

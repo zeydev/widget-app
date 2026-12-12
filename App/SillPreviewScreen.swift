@@ -33,18 +33,11 @@ struct SillPreviewScreen: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 8) {
-                    Text("Preview on your Home Screen")
-                        .font(theme.body(size: 12))
-                        .foregroundStyle(theme.textMuted)
-                        .multilineTextAlignment(.center)
                     SillHomeScreenMock(design: design, size: size, isDark: isDark)
                         .frame(width: min(
                             320,
                             proxy.size.width * 0.69,
-                            // The subtitle above the mock grows several
-                            // lines at accessibility sizes. Leave room for
-                            // it so the dock stays in the first viewport.
-                            max(135, proxy.size.height - (textSize.isAccessibilitySize ? 140 : 30)) * 0.46
+                            max(135, proxy.size.height - 30) * 0.489
                         ))
                         .accessibilityIdentifier("widget-preview")
                 }
@@ -164,8 +157,16 @@ private struct SillHomeScreenMock: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let width = proxy.size.width
+            let outerWidth = proxy.size.width
+            let outerHeight = proxy.size.height
+            // Screen rectangle inside the bundled iPhone device frame
+            // (Doop kit "iPhone 17 Pro / Silver"), measured from the
+            // asset alpha: x 0.0526 to 0.9467, y 0.025 to 0.975 of the
+            // device image. Content is laid out in screen coordinates
+            // and the device image sits on top for bezel and island.
+            let width = outerWidth * 0.8941
             let inset = width * 0.056
+            ZStack(alignment: .topLeading) {
             VStack(spacing: width * 0.035) {
                 statusBar(width: width)
                     .padding(.horizontal, -inset)
@@ -200,21 +201,20 @@ private struct SillHomeScreenMock: View {
             .padding(.horizontal, inset)
             .padding(.top, width * 0.035)
             .padding(.bottom, width * 0.03)
-            .frame(width: width, height: proxy.size.height, alignment: .top)
+            .frame(width: width, height: outerHeight * 0.95, alignment: .top)
             .background(wallpaper)
-            .clipShape(RoundedRectangle(cornerRadius: width * 0.142, style: .continuous))
-            .overlay {
-                ZStack {
-                    // Black bezel ring like the reference device frame,
-                    // under a hairline highlight on the glass edge.
-                    RoundedRectangle(cornerRadius: width * 0.142, style: .continuous)
-                        .stroke(.black, lineWidth: width * 0.03)
-                    RoundedRectangle(cornerRadius: width * 0.142, style: .continuous)
-                        .stroke(Color.white.opacity(0.35), lineWidth: 0.5)
-                }
+            .clipShape(RoundedRectangle(cornerRadius: width * 0.145, style: .continuous))
+            .offset(x: outerWidth * 0.0526, y: outerHeight * 0.025)
+            Image("iphone-device")
+                .resizable()
+                .scaledToFit()
+                .frame(width: outerWidth, height: outerHeight)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
+            .frame(width: outerWidth, height: outerHeight, alignment: .topLeading)
         }
-        .aspectRatio(0.46, contentMode: .fit)
+        .aspectRatio(1350.0 / 2760.0, contentMode: .fit)
         // The dock glass follows the mock appearance toggle, not the
         // system appearance.
         .environment(\.colorScheme, isDark ? .dark : .light)
@@ -235,74 +235,55 @@ private struct SillHomeScreenMock: View {
     }
 
     private func statusBar(width: CGFloat) -> some View {
-        ZStack {
+        HStack(spacing: 0) {
             if UIImage(named: "statusbar-levels") != nil {
-                // The Doop phone mockups compose the kit "Status bar -
-                // iPhone" component (402pt wide): SF Pro 17pt weight 590
-                // for the time, SVG glyphs for the levels cluster. The
-                // levels keep the exported kit glyphs (white on
-                // transparent, crop of the same 4x export). The time
-                // renders as native SF text, because an exported PNG
-                // bakes in whatever fallback font the Doop renderer
-                // substitutes for SF Pro.
-                HStack(spacing: 0) {
-                    Text("9:41")
-                        .font(.system(size: width * 17 / 402, weight: .semibold))
-                        .frame(width: width * 0.368)
-                    Spacer(minLength: 0)
-                    Image("statusbar-levels")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: width * 0.224)
-                        .frame(width: width * 0.297, alignment: .trailing)
-                    Color.clear
-                        .frame(width: width * 0.073)
-                }
-                .foregroundStyle(.white)
-                .frame(width: width, height: width * 0.09)
+                // Kit composition inside the device screen: SF Pro time
+                // at the real left margin (0.081 of screen width,
+                // measured on a real iPhone screenshot), kit levels
+                // glyphs at the reference right position (0.745 to
+                // 0.947 of screen width). The device asset placed over
+                // this content supplies the Dynamic Island, centered
+                // on this row.
+                Text("9:41")
+                    .font(.system(size: width * 17 / 402, weight: .semibold))
+                    .padding(.leading, width * 0.081)
+                Spacer(minLength: 0)
+                Image("statusbar-levels")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: width * 0.233)
+                    .frame(width: width * 0.270, alignment: .trailing)
+                Color.clear
+                    .frame(width: width * 0.037)
             } else {
-                HStack(alignment: .center, spacing: 0) {
-                    Text("9:41")
-                        .font(.system(size: width * 0.042, weight: .semibold))
-                        .frame(width: width * 0.24, alignment: .leading)
-                    Spacer(minLength: 0)
-                    HStack(alignment: .center, spacing: width * 0.014) {
-                        HStack(alignment: .bottom, spacing: width * 0.005) {
-                            ForEach([0.35, 0.55, 0.75, 1.0], id: \.self) { fraction in
-                                Capsule()
-                                    .frame(width: width * 0.011, height: width * 0.045 * fraction)
-                            }
-                        }
-                        Image(systemName: "wifi")
-                            .font(.system(size: width * 0.04, weight: .semibold))
-                        ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: width * 0.011, style: .continuous)
-                                .stroke(.white.opacity(0.65), lineWidth: 1)
-                                .frame(width: width * 0.072, height: width * 0.036)
-                            RoundedRectangle(cornerRadius: width * 0.006, style: .continuous)
-                                .fill(.white)
-                                .frame(width: width * 0.052, height: width * 0.026)
-                                .padding(.leading, width * 0.004)
+                Text("9:41")
+                    .font(.system(size: width * 17 / 402, weight: .semibold))
+                    .frame(width: width * 0.20, alignment: .leading)
+                    .padding(.leading, width * 0.081)
+                Spacer(minLength: 0)
+                HStack(alignment: .center, spacing: width * 0.014) {
+                    HStack(alignment: .bottom, spacing: width * 0.005) {
+                        ForEach([0.35, 0.55, 0.75, 1.0], id: \.self) { fraction in
+                            Capsule()
+                                .frame(width: width * 0.011, height: width * 0.045 * fraction)
                         }
                     }
-                    .frame(width: width * 0.24, alignment: .trailing)
+                    Image(systemName: "wifi")
+                        .font(.system(size: width * 0.04, weight: .semibold))
+                    ZStack(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: width * 0.011, style: .continuous)
+                            .stroke(.white.opacity(0.65), lineWidth: 1)
+                            .frame(width: width * 0.072, height: width * 0.036)
+                        RoundedRectangle(cornerRadius: width * 0.006, style: .continuous)
+                            .fill(.white)
+                            .frame(width: width * 0.052, height: width * 0.026)
+                            .padding(.leading, width * 0.004)
+                    }
                 }
-                .foregroundStyle(.white)
-                .frame(width: width, height: width * 0.09)
+                .padding(.trailing, width * 0.053)
             }
-            // Dynamic Island at the iPhone proportions (about 126 by 37
-            // points on a 402 point screen). The kit status bar frame
-            // has no island, so it stays drawn above the asset.
-            Capsule()
-                .fill(.black)
-                .frame(width: width * 0.31, height: width * 0.09)
-                .overlay(alignment: .trailing) {
-                    Circle()
-                        .fill(Color(hex: 0x1C1C30))
-                        .frame(width: width * 0.05, height: width * 0.05)
-                        .padding(.trailing, width * 0.032)
-                }
         }
+        .foregroundStyle(.white)
         .frame(width: width, height: width * 0.09)
         .accessibilityHidden(true)
     }

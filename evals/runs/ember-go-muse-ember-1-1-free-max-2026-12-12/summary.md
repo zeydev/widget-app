@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1002.
+Run date: 2026-12-12. Prompts: 1026.
 
 ## Pass rates
 
-- Valid on the first try: 811/1002 (80.9%)
-- Valid after one repair: 110/1002 (11.0%)
-- Valid final: 958/1002 (95.6%)
+- Valid on the first try: 835/1026 (81.4%)
+- Valid after one repair: 110/1026 (10.7%)
+- Valid final: 982/1026 (95.7%)
 
 ## Automatic rubric
 
-- Renders: 961/1002 (95.9%)
-- Fits: 925/1002 (92.3%)
+- Renders: 985/1026 (96.0%)
+- Fits: 947/1026 (92.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1002.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 480 | 488 | 98.4% |
-| medium | 351 | 358 | 98.0% |
-| large | 321 | 356 | 90.2% |
+| small | 491 | 499 | 98.4% |
+| medium | 360 | 367 | 98.1% |
+| large | 329 | 364 | 90.4% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1002.
 
 | Code | Count |
 |---|---|
-| contrast-low | 31 |
+| contrast-low | 33 |
 | text-overflow | 17 |
 | path-jagged | 7 |
 | foreach-axis | 4 |
@@ -1103,6 +1103,30 @@ Run date: 2026-12-12. Prompts: 1002.
 | c54-edit-countdown-craftfair | pass | 1 | - |
 | c54-cal-small-harbourwall-r1 | pass | 1 | - |
 | c54-weather-large-five-r1 | pass | 1 | - |
+| c55-cal-small-boatyard | pass | 1 | - |
+| c55-cal-large-month | pass | 1 | contrast-low |
+| c55-countdown-medium-harvestsupper | pass | 1 | - |
+| c55-countdown-small-windowreseal | pass | 1 | - |
+| c55-habits-medium-joinerybench | pass | 1 | - |
+| c55-habits-small-blackberries | pass | 1 | - |
+| c55-budget-small-accordion | pass | 1 | - |
+| c55-budget-all-floristcosts | pass | 1 | - |
+| c55-recipe-large-lentilstew | pass | 1 | - |
+| c55-recipe-small-oatcakes | pass | 1 | - |
+| c55-training-medium-cycling | pass | 1 | - |
+| c55-training-small-squats | pass | 1 | - |
+| c55-travel-large-river | pass | 1 | - |
+| c55-travel-medium-camerakit | pass | 1 | - |
+| c55-reading-small-lane | pass | 1 | - |
+| c55-reading-medium-finish51 | pass | 1 | - |
+| c55-weather-small-turku | pass | 1 | - |
+| c55-weather-large-five | pass | 1 | - |
+| c55-progress-small-sloes | pass | 1 | - |
+| c55-progress-all-gateposts | pass | 1 | - |
+| c55-edit-cal-slate | pass | 1 | contrast-low |
+| c55-edit-countdown-harvestsupper | pass | 1 | - |
+| c55-travel-large-river-r1 | pass | 1 | - |
+| c55-training-medium-cycling-r1 | pass | 1 | - |
 
 ## First look
 

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c55-travel-large-river-r1",
+    "prompt": "two days on a river: day one the ferry crossing at dawn, day two the willow bank at dusk, both days named in text, layered river scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after verified P0s: captions sat on the scene decoration and the scene floated as an inset panel ending well above the tile bottom. No-text-on-decoration and bottom-anchor sentences added before this rerun. Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c55-training-medium-cycling-r1",
+    "prompt": "cycling week: Monday hill repeats, Wednesday steady ride, Saturday sportive, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: decorative wavy bands passed through the footer line glyphs in both modes. No-text-on-decoration sentence added before this rerun. Generated via T3 subagent endpoint."
+  }
+]

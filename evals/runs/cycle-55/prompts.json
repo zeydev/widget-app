@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c55-cal-small-boatyard",
+    "prompt": "today's date in large serif numerals with the weekday under it, boatyard morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c55-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled indigo circle, weekends in a darker indigo tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit indigo family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c55-countdown-medium-harvestsupper",
+    "prompt": "countdown to the harvest supper on September 24, 2027, days big on the left with the full event named, the date and a wheat symbol motif on the right, amber",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit amber palette; wheat motif from the wheat glyph, clear of all text."
+  },
+  {
+    "id": "c55-countdown-small-windowreseal",
+    "prompt": "days until the window resealing on March 30, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c55-habits-medium-joinerybench",
+    "prompt": "joinery bench Friday: sharpen the chisels, oil the plane, stack the offcuts, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c55-habits-small-blackberries",
+    "prompt": "blackberries picked today, all six punnets, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c55-budget-small-accordion",
+    "prompt": "accordion fund saved 315 of 630 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "315 of 630 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c55-budget-all-floristcosts",
+    "prompt": "florist costs this month: roses 175, lilies 120, ribbon 45, vases 240, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 580 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c55-recipe-large-lentilstew",
+    "prompt": "lentil and carrot stew tonight: lentils, carrots, onion, thyme, 35 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c55-recipe-small-oatcakes",
+    "prompt": "one recipe card: oatcakes, 20 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c55-training-medium-cycling",
+    "prompt": "cycling week: Monday hill repeats, Wednesday steady ride, Saturday sportive, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative waves only in the bottom strip; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c55-training-small-squats",
+    "prompt": "squats done today, 40 squats, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c55-travel-large-river",
+    "prompt": "two days on a river: day one the ferry crossing at dawn, day two the willow bank at dusk, both days named in text, layered river scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide river band tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c55-travel-medium-camerakit",
+    "prompt": "camera kit: camera body, two lenses, tripod, memory cards, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c55-reading-small-lane",
+    "prompt": "one line every evening: the lane keeps its wet leaves. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c55-reading-medium-finish51",
+    "prompt": "finishing this month: two books left, The Remains of the Day by Kazuo Ishiguro and Never Let Me Go by Kazuo Ishiguro, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c55-weather-small-turku",
+    "prompt": "Turku right now, temperature only, sleet cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Turku named; hero-temperature rule retest."
+  },
+  {
+    "id": "c55-weather-large-five",
+    "prompt": "Turku the next five days: today and the four days after, temperature and sleet or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c55-progress-small-sloes",
+    "prompt": "sloes pricked today, 4 of 8 sloes done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "4 of 8 sloes with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c55-progress-all-gateposts",
+    "prompt": "this week so far: 10 of 20 gate posts set and 55 of 110 varnishing minutes logged, ticks for posts and a ring for varnishing minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 20-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c55-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in indigo",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c55-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c55-edit-countdown-harvestsupper",
+    "prompt": "add the words harvest supper under the count and keep the wheat symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c55-countdown-medium-harvestsupper",
+    "intent": "Harvest supper words added under count, layout, full event name, date, and wheat motif kept, text clear of decoration."
+  }
+]

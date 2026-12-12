@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c15-cal-small-frost",
+    "prompt": "today's date in large rounded numerals with the weekday under it, frosty blue morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; cool subject cue with no explicit palette."
+  },
+  {
+    "id": "c15-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled plum circle, weekends in a darker plum tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid with aligned header, bounded today circle, explicit plum family."
+  },
+  {
+    "id": "c15-countdown-medium-visa",
+    "prompt": "countdown to the visa appointment on March 18, 2027, days big on the left with the full event named, the date and a small passport stamp motif on the right, ink navy",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit ink navy palette with stamp motif."
+  },
+  {
+    "id": "c15-countdown-small-boiler",
+    "prompt": "days until the boiler service on February 9, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full qualifier; no color specified, default palette test."
+  },
+  {
+    "id": "c15-habits-medium-orchard",
+    "prompt": "orchard jobs Sunday: prune the apple tree, mulch the beds, check the windfall basket, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified, default palette test."
+  },
+  {
+    "id": "c15-habits-small-sourdough",
+    "prompt": "sourdough starter fed today, fourth feed this week, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with feed count at small; no color specified."
+  },
+  {
+    "id": "c15-budget-small-bike",
+    "prompt": "bicycle fund saved 840 of 2000 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "840 of 2000 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c15-budget-all-market",
+    "prompt": "market stall costs this month: pitch fees 420, produce 650, ice 90, transport 210, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c15-recipe-large-ramen",
+    "prompt": "miso ramen tonight: ramen noodles, miso paste, soft egg, spring onion, 25 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c15-recipe-small-matcha",
+    "prompt": "one recipe card: iced matcha latte, 4 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; green subject, no explicit palette."
+  },
+  {
+    "id": "c15-training-medium-swim",
+    "prompt": "swimming week: Tuesday technique drills, Thursday endurance set, Saturday open-water swim, rest days between, each session named in text, no invented paces",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no color specified."
+  },
+  {
+    "id": "c15-training-small-yoga",
+    "prompt": "yoga session done today, 30 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with minutes at small; no color specified."
+  },
+  {
+    "id": "c15-travel-large-lake",
+    "prompt": "three days at a mountain lake: day one the sunrise ridge walk, day two the boat crossing at noon, day three the lakeside forest trail at dusk, every day named in text, layered ridge scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Three days with named events and complete footer; wide ridge band at the bottom edge tests smooth path drawing."
+  },
+  {
+    "id": "c15-travel-medium-coastkit",
+    "prompt": "coastal walk kit: windproof jacket, tide chart, dry socks, thermos, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width; no color specified."
+  },
+  {
+    "id": "c15-reading-small-tide",
+    "prompt": "one line every morning: the tide keeps its own hours. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; water subject, no explicit palette."
+  },
+  {
+    "id": "c15-reading-medium-finish11",
+    "prompt": "finishing this month: two books left, Piranesi by Susanna Clarke and The Left Hand of Darkness by Ursula K. Le Guin, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium; no color specified."
+  },
+  {
+    "id": "c15-weather-small-tromsoe",
+    "prompt": "Tromsoe right now, temperature only, snow cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Tromsoe named; no color specified."
+  },
+  {
+    "id": "c15-weather-large-five",
+    "prompt": "Tromsoe the next five days: today and the four days after, temperature and sun or snow words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows."
+  },
+  {
+    "id": "c15-progress-small-knit",
+    "prompt": "blanket squares today, 7 of 12 squares finished, words and a ring over half full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "7 of 12 squares with ring over half full at small; no color specified."
+  },
+  {
+    "id": "c15-progress-all-pages",
+    "prompt": "this week so far: 7 of 18 pages read and 4 of 6 practice sessions done, ticks for pages and a ring for practice sessions, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 18-tick row tests the foreach axis rule again."
+  },
+  {
+    "id": "c15-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in plum",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c15-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c15-edit-countdown-stamp",
+    "prompt": "add the words appointment day under the count and keep the stamp motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c15-countdown-medium-visa",
+    "intent": "Appointment day words added under count, layout, full event name, date, and stamp motif kept."
+  }
+]

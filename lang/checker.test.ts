@@ -426,6 +426,84 @@ test("shape with no fill or stroke warns", () => {
   assert.ok(result.warnings.some((w) => w.code === "shape-empty"), JSON.stringify(result.warnings));
 });
 
+test("filled path of straight peaks warns as jagged", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "path",
+    commands: [
+      { move: [0, 0.8] }, { line: [0.2, 0.4] }, { line: [0.4, 0.7] }, { line: [0.6, 0.3] },
+      { line: [0.8, 0.6] }, { line: [1, 0.5] }, { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "path-jagged"), JSON.stringify(result.warnings));
+});
+
+test("filled path with curves stays quiet", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "path",
+    commands: [
+      { move: [0, 0.8] }, { quad: [0.3, 0.3, 0.6, 0.6] }, { quad: [0.8, 0.8, 1, 0.5] },
+      { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "path-jagged"), JSON.stringify(result.warnings));
+});
+
+test("hairline path stroke warns", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "path",
+    commands: [{ move: [0, 0.5] }, { quad: [0.5, 0.2, 1, 0.5] }],
+    stroke: "accent",
+    strokeWidth: 1,
+  };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "path-hairline"), JSON.stringify(result.warnings));
+});
+
+test("decorative foreach directly in a vstack warns about the axis", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "foreach",
+    items: "data.habits",
+    child: { type: "shape", shape: "rect", fill: "accent", frame: { width: 5, height: 12 } },
+  };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
+});
+
+test("decorative foreach inside an hstack stays quiet", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "hstack",
+    children: [
+      {
+        type: "foreach",
+        items: "data.habits",
+        child: { type: "shape", shape: "rect", fill: "accent", frame: { width: 5, height: 12 } },
+      },
+    ],
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
+});
+
+test("foreach of text rows in a vstack stays quiet", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "foreach",
+    items: "data.habits",
+    child: { type: "text", value: "{{ item.name }}", font: { size: 12 } },
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
+});
+
 test("formatIssues numbers the errors", () => {
   const result = check({ version: 2 });
   const text = formatIssues(result);

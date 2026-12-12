@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "name": "Tromsoe right now",
+  "data": {
+    "place": "Tromsoe",
+    "temp": -6
+  },
+  "palette": {
+    "ground": "#E9F1F8",
+    "ink": "#102033",
+    "muted": "#41566E",
+    "accent": "#2F6FBE"
+  },
+  "paletteDark": {
+    "ground": "#101E33",
+    "ink": "#F2F7FF",
+    "muted": "#A9BED6",
+    "accent": "#8FC1FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Right now",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.temp }}°",
+                  "font": {
+                    "size": 28,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "vstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "snowflake",
+                  "color": "accent",
+                  "fontSize": 20
+                },
+                {
+                  "type": "symbol",
+                  "name": "snowflake",
+                  "color": "accent",
+                  "fontSize": 13,
+                  "opacity": 0.75
+                },
+                {
+                  "type": "symbol",
+                  "name": "snowflake",
+                  "color": "accent",
+                  "fontSize": 16,
+                  "opacity": 0.9
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

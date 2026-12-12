@@ -1,0 +1,18 @@
+[
+  {
+    "id": "c15e2-cal-swap-b",
+    "prompt": "swap them: make today filled in rose and the weekends plum, keep everything else the same",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c15e-cal-rose-b",
+    "intent": "Today and weekend tones swap roles; grid, header, and footer preserved through the second edit."
+  },
+  {
+    "id": "c15e2-visa-nostamp-b",
+    "prompt": "remove the stamp motif entirely, keep the appointment day words, the visa appointment name, and the date",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c15e-visa-teal-b",
+    "intent": "Stamp motif gone; count, unit, appointment day, name, and date preserved through the second edit."
+  }
+]

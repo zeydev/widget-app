@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "name": "Miso ramen tonight",
+  "data": {
+    "ingredients": [
+      {
+        "name": "Ramen noodles",
+        "note": "fresh"
+      },
+      {
+        "name": "Miso paste",
+        "note": "2 tbsp"
+      },
+      {
+        "name": "Soft egg",
+        "note": "6 minutes"
+      },
+      {
+        "name": "Spring onion",
+        "note": "sliced"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FAF1E3",
+    "ink": "#24150E",
+    "muted": "#6E5847",
+    "accent": "#9E4A1E",
+    "line": "#E3CDB0"
+  },
+  "paletteDark": {
+    "ground": "#1E140E",
+    "ink": "#FFF4E4",
+    "muted": "#CBB29C",
+    "accent": "#E99A55",
+    "line": "#403023"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 3
+              }
+            },
+            {
+              "type": "text",
+              "value": "Miso ramen",
+              "font": {
+                "size": 40,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.7
+            },
+            {
+              "type": "text",
+              "value": "A warm bowl for a cold night.",
+              "font": {
+                "size": 14,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ pad(index + 1, 2) }}",
+                "font": {
+                  "size": 11,
+                  "weight": "regular",
+                  "design": "monospaced"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 22,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 16,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.note }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "align": "trailing",
+                "frame": {
+                  "width": 84,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.05,
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.95,
+                1,
+                0.5
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 16,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "timer",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "25 minutes",
+              "font": {
+                "size": 12,
+                "weight": "medium"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "person.fill",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "Serves two",
+              "font": {
+                "size": 12,
+                "weight": "medium"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

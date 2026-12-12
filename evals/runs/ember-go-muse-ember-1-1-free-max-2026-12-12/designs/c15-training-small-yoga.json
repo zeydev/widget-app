@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "Yoga session done",
+  "palette": {
+    "ground": "#E7EEE0",
+    "ink": "#18301F",
+    "muted": "#425A45",
+    "accent": "#2E6B3B"
+  },
+  "paletteDark": {
+    "ground": "#101E14",
+    "ink": "#F0F5EA",
+    "muted": "#A9BFA5",
+    "accent": "#8CC084"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 64
+        },
+        {
+          "type": "text",
+          "value": "Yoga session",
+          "font": {
+            "size": 19,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Done today · 30 minutes",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

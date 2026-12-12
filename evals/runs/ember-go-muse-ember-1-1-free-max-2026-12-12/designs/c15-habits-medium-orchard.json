@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "name": "Orchard jobs Sunday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Prune the apple tree",
+        "done": false
+      },
+      {
+        "name": "Mulch the beds",
+        "done": false
+      },
+      {
+        "name": "Check the windfall basket",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EEF3E6",
+    "ink": "#182418",
+    "muted": "#4F6152",
+    "accent": "#2E6B3E",
+    "line": "#AFC3A0"
+  },
+  "paletteDark": {
+    "ground": "#111C12",
+    "ink": "#EFF5E9",
+    "muted": "#A9BCA6",
+    "accent": "#8FCB9B",
+    "line": "#334A36"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 98
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "accent",
+                  "fontSize": 14
+                },
+                {
+                  "type": "text",
+                  "value": "SUNDAY",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.jobs) }}",
+                  "font": {
+                    "size": 60,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "jobs",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "None done yet",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 2
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "ORCHARD",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "padding": {
+                  "bottom": 6
+                },
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 16
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 2
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

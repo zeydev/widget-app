@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "name": "Sourdough starter fed today",
+  "palette": {
+    "ground": "#F8F1E6",
+    "ink": "#2B211A",
+    "muted": "#6E5F52",
+    "accent": "#A84E2B"
+  },
+  "paletteDark": {
+    "ground": "#211A15",
+    "ink": "#F8F1E6",
+    "muted": "#CBB69E",
+    "accent": "#E9A87C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 18,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Sourdough starter",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.04,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 14
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 0,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Fed",
+                  "font": {
+                    "size": 20,
+                    "weight": "medium",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "today",
+                  "font": {
+                    "size": 20,
+                    "weight": "medium",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 2
+            },
+            {
+              "type": "vstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 6,
+                    "height": 6
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 12,
+                    "height": 12
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Fourth feed this week",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

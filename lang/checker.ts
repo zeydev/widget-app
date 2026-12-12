@@ -545,6 +545,31 @@ class Checker {
               this.error(`${path}.children`, "limit-children", `Stack has ${children.length} children. The limit is ${MAX_CHILDREN}.`);
             }
             children.forEach((c, i) => this.validateNode(c, `${path}.children[${i}]`, depth + 1));
+            if (type === "vstack") {
+              children.forEach((c, i) => {
+                if (!isObj(c) || c["type"] !== "foreach" || !isObj(c["child"])) return;
+                let hasText = false;
+                let hasShape = false;
+                const walk = (n: unknown): void => {
+                  if (Array.isArray(n)) {
+                    n.forEach(walk);
+                    return;
+                  }
+                  if (!isObj(n)) return;
+                  if (n["type"] === "text") hasText = true;
+                  if (n["type"] === "shape" || n["type"] === "path" || n["type"] === "ring" || n["type"] === "bars") hasShape = true;
+                  Object.values(n).forEach(walk);
+                };
+                walk(c["child"]);
+                if (hasShape && !hasText) {
+                  this.warn(
+                    `${path}.children[${i}]`,
+                    "foreach-axis",
+                    "Decorative foreach sits directly in a vstack, so each item renders on its own row and the column overflows the tile. Put a horizontal row of ticks or dots inside an hstack instead.",
+                  );
+                }
+              });
+            }
           }
         }
         break;
@@ -649,6 +674,19 @@ class Checker {
         if (node["fill"] !== undefined) this.checkFill(node["fill"], `${path}.fill`);
         if (node["stroke"] !== undefined) this.checkColorValue(node["stroke"], `${path}.stroke`);
         this.numField(node, "strokeWidth", path, 0);
+        if (node["stroke"] !== undefined) {
+          const sw = node["strokeWidth"];
+          if (sw === undefined || (isNum(sw) && sw < 2.5)) {
+            this.warn(path, "path-hairline", "Path stroke is under 2.5pt and renders as a dirty hairline. Raise strokeWidth or drop the stroke.");
+          }
+        }
+        if (node["fill"] !== undefined && Array.isArray(commands)) {
+          const lines = commands.filter((c) => isObj(c) && "line" in c).length;
+          const curves = commands.filter((c) => isObj(c) && ("quad" in c || "curve" in c)).length;
+          if (lines >= 6 && curves === 0) {
+            this.warn(path, "path-jagged", "Filled path built from straight line peaks reads as jagged sawteeth. Use quad or curve segments for ridges and waves.");
+          }
+        }
         break;
       }
       case "gradient": {

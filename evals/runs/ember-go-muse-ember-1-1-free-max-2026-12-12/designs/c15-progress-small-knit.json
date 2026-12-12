@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "name": "Blanket squares today",
+  "data": {
+    "squares": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "palette": {
+    "ground": "#FAF1E8",
+    "ink": "#2B1D16",
+    "muted": "#6F5B4C",
+    "accent": "#B4532A",
+    "track": "#DEC9AC"
+  },
+  "paletteDark": {
+    "ground": "#211711",
+    "ink": "#F7EDE3",
+    "muted": "#C4AD9A",
+    "accent": "#E58A5C",
+    "track": "#4A3527"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "BLANKET SQUARES",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 76,
+            "height": 76
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5833",
+              "lineWidth": 8,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 76,
+                "height": 76
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "7",
+                  "font": {
+                    "size": 28,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center"
+                },
+                {
+                  "type": "text",
+                  "value": "of 12",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "squares finished today",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 3,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.squares",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "item == 1"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "track",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "item == 0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

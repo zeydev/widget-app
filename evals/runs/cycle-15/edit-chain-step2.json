@@ -1,0 +1,42 @@
+[
+  {
+    "id": "c15e2-cal-swap",
+    "prompt": "swap them: make today filled in rose and the weekends plum, keep everything else the same",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c15e-cal-rose",
+    "intent": "Today and weekend tones swap roles; grid, header, and footer preserved through the second edit."
+  },
+  {
+    "id": "c15e2-visa-nostamp",
+    "prompt": "remove the stamp motif entirely, keep the appointment day words, the visa appointment name, and the date",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c15e-visa-teal",
+    "intent": "Stamp motif gone; count, unit, appointment day, name, and date preserved through the second edit."
+  },
+  {
+    "id": "c15e2-market-big",
+    "prompt": "make the amounts larger and drop the footer claim, keep the total and the this month scope in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "edit",
+    "base": "c15e-market-footer",
+    "intent": "Footer claim removed and amounts emphasized; total and scope preserved in every size through the second edit."
+  },
+  {
+    "id": "c15e2-lake-ridge",
+    "prompt": "add back a smooth layered ridge scene along the bottom edge in deep blue solid fills, keep the centered days and every day name",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c15e-lake-minimal",
+    "intent": "Smooth solid-fill ridge band returns at the bottom edge; centered days and names preserved."
+  },
+  {
+    "id": "c15e2-pages-ticks",
+    "prompt": "bring back tick marks for pages as one horizontal row instead of the bar, keep the ring for practice sessions and both counts and names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "edit",
+    "base": "c15e-pages-bar",
+    "intent": "Horizontal tick row returns for pages; ring, both counts, and both names preserved in every size."
+  }
+]

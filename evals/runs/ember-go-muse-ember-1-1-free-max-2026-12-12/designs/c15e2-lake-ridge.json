@@ -1,0 +1,360 @@
+{
+  "version": 1,
+  "name": "Three days at a mountain lake",
+  "data": {
+    "days": [
+      {
+        "label": "Day one",
+        "title": "Sunrise ridge walk",
+        "note": "Before first light"
+      },
+      {
+        "label": "Day two",
+        "title": "Boat crossing at noon",
+        "note": "Lunch on far shore"
+      },
+      {
+        "label": "Day three",
+        "title": "Lakeside forest trail at dusk",
+        "note": "As light fades"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EAF0EB",
+    "ink": "#14231D",
+    "muted": "#46594E",
+    "accent": "#23614B",
+    "sun": "#D98E32",
+    "ridgeFar": "#7FA3C8",
+    "ridgeMid": "#2F5E8F",
+    "ridgeNear": "#16324F"
+  },
+  "paletteDark": {
+    "ground": "#0F1D18",
+    "ink": "#EEF5F0",
+    "muted": "#A9BCB0",
+    "accent": "#8FC9AA",
+    "sun": "#F2B25C",
+    "ridgeFar": "#527FA8",
+    "ridgeMid": "#2E557E",
+    "ridgeNear": "#162E47"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 0,
+      "alignment": "leading",
+      "background": "ground",
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "clip": true,
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "padding": {
+            "top": 18,
+            "bottom": 10,
+            "horizontal": 22
+          },
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "THREE DAYS · MOUNTAIN LAKE",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "symbol",
+                  "name": "mappin.and.ellipse",
+                  "color": "accent",
+                  "fontSize": 14
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Sunrise to dusk",
+              "font": {
+                "size": 32,
+                "weight": "medium",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.9
+            },
+            {
+              "type": "foreach",
+              "items": "data.days",
+              "child": {
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "top",
+                "padding": {
+                  "vertical": 7
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 3,
+                      "height": 38
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 3,
+                    "alignment": "leading",
+                    "frame": {
+                      "maxWidth": "infinity",
+                      "alignment": "leading"
+                    },
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "spacing": 8,
+                        "alignment": "center",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ item.label }}",
+                            "font": {
+                              "size": 11,
+                              "weight": "semibold"
+                            },
+                            "color": "accent",
+                            "tracking": 0.08,
+                            "uppercase": true,
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "spacer",
+                            "minLength": 8
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.note }}",
+                            "font": {
+                              "size": 12,
+                              "weight": "regular"
+                            },
+                            "color": "muted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 18,
+                          "weight": "medium"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1,
+                        "minimumScaleFactor": 0.85
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "North shore basecamp",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottomLeading",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 64
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.22,
+                    0.48,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.72,
+                    0.68,
+                    1,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridgeFar",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 64
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.78
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.5,
+                    0.52,
+                    0.68
+                  ]
+                },
+                {
+                  "quad": [
+                    0.76,
+                    0.88,
+                    1,
+                    0.58
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridgeMid",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 64
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.9
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.66,
+                    0.56,
+                    0.84
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.98,
+                    1,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridgeNear",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 64
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

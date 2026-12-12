@@ -1,0 +1,707 @@
+{
+  "version": 1,
+  "name": "Market stall costs",
+  "data": {
+    "total": 1370,
+    "costs": [
+      {
+        "name": "Pitch fees",
+        "amount": 420
+      },
+      {
+        "name": "Produce",
+        "amount": 650
+      },
+      {
+        "name": "Ice",
+        "amount": 90
+      },
+      {
+        "name": "Transport",
+        "amount": 210
+      }
+    ],
+    "stripes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ]
+  },
+  "palette": {
+    "ground": "#EEF0E2",
+    "ink": "#192114",
+    "muted": "#4E5B45",
+    "accent": "#3F6428",
+    "soft": "#8FAF6B",
+    "sand": "#B9822E",
+    "line": "#D3DBC0"
+  },
+  "paletteDark": {
+    "ground": "#131A0E",
+    "ink": "#F1F3E3",
+    "muted": "#ADB89E",
+    "accent": "#ABC97F",
+    "soft": "#6F8A51",
+    "sand": "#D3A24E",
+    "line": "#35452A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 12,
+        "vertical": 10
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 1,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.stripes",
+              "child": {
+                "type": "zstack",
+                "frame": {
+                  "width": 7,
+                  "height": 7
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    },
+                    "if": "index % 2 == 0"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "soft",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    },
+                    "if": "index % 2 == 1"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "cart.fill",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "MARKET STALL",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.costs",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "padding": {
+              "vertical": 1
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 4,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Total this month",
+              "font": {
+                "size": 10,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 2,
+              "frame": {
+                "width": 94,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 2
+            },
+            {
+              "type": "text",
+              "value": "{{ format(data.total, \"#,##0\") }}",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Largest cost: Produce",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "lineLimit": 1
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.stripes",
+              "child": {
+                "type": "zstack",
+                "frame": {
+                  "width": 16,
+                  "height": 8
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 16,
+                      "height": 8
+                    },
+                    "if": "index % 2 == 0"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "soft",
+                    "frame": {
+                      "width": 16,
+                      "height": 8
+                    },
+                    "if": "index % 2 == 1"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 150
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "MARKET STALL",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ format(data.total, \"#,##0\") }}",
+                  "font": {
+                    "size": 48,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "Total this month",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 154
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "BY ITEM",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "foreach",
+                  "items": "data.costs",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "padding": {
+                      "vertical": 2
+                    },
+                    "frame": {
+                      "maxWidth": "infinity"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 13,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "spacer",
+                        "minLength": 8
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.amount }}",
+                        "font": {
+                          "size": 13,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true,
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Largest cost: Produce · 650",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "lineLimit": 1
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.stripes",
+              "child": {
+                "type": "zstack",
+                "frame": {
+                  "width": 16,
+                  "height": 8
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 16,
+                      "height": 8
+                    },
+                    "if": "index % 2 == 0"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "rect",
+                    "fill": "soft",
+                    "frame": {
+                      "width": 16,
+                      "height": 8
+                    },
+                    "if": "index % 2 == 1"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "MARKET STALL",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "THIS MONTH",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ format(data.total, \"#,##0\") }}",
+              "font": {
+                "size": 64,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "total",
+              "font": {
+                "size": 16,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.costs",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 3
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 15,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ format(item.amount / data.total * 100, \"0\") }}%",
+                "font": {
+                  "size": 12,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "SHARE OF TOTAL",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Pitch · Produce · Ice · Transport",
+              "font": {
+                "size": 9,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 2,
+              "frame": {
+                "width": 172,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 98,
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "ink",
+              "frame": {
+                "width": 148,
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "soft",
+              "frame": {
+                "width": 20,
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "sand",
+              "frame": {
+                "width": 48,
+                "height": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ dateFormat(date.now, \"MMMM\") }} {{ date.year }} · 4 costs",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Largest cost: Produce · 650",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

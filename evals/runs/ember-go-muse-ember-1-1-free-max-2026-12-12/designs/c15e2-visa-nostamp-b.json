@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "name": "Visa appointment countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-03-18T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#0E1E38",
+    "ink": "#FFFFFF",
+    "muted": "#A9B8CF",
+    "accent": "#3EC6B0",
+    "teal": "#0B6E63"
+  },
+  "paletteDark": {
+    "ground": "#081426",
+    "ink": "#FFFFFF",
+    "muted": "#9FB0C8",
+    "accent": "#4AD3BE",
+    "teal": "#08544D"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Visa appointment",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 16,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Appointment day",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 12
+        },
+        {
+          "type": "vstack",
+          "spacing": 9,
+          "alignment": "center",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Appointment",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "align": "center",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

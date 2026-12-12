@@ -1,0 +1,18 @@
+[
+  {
+    "id": "c15e-cal-rose-b",
+    "prompt": "make the weekends rose instead of plum, keep today filled in plum, keep the grid and header exactly as they are",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c15-cal-large-month",
+    "intent": "Weekend tone swaps plum to rose at readable contrast; today, grid, header, and footer preserved. Rerun after provider server error."
+  },
+  {
+    "id": "c15e-visa-teal-b",
+    "prompt": "turn the stamp motif deep teal and add the words appointment day under the count, keep the visa appointment name, the date, and the layout",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c15-countdown-medium-visa",
+    "intent": "Stamp recolors to teal and appointment day words appear under the count; name, date, count, and layout preserved. Rerun after provider server error."
+  }
+]

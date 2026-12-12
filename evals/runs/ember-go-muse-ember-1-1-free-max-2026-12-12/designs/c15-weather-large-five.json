@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "name": "Tromsø next five days",
+  "data": {
+    "place": "Tromsø",
+    "days": [
+      {
+        "temp": -4,
+        "cond": "Snow"
+      },
+      {
+        "temp": -2,
+        "cond": "Sun"
+      },
+      {
+        "temp": -6,
+        "cond": "Snow"
+      },
+      {
+        "temp": -3,
+        "cond": "Snow"
+      },
+      {
+        "temp": -1,
+        "cond": "Sun"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9F1F8",
+    "ink": "#102434",
+    "muted": "#465A6D",
+    "accent": "#0F63AE",
+    "hill": "#ABCBE6",
+    "line": "#C3D5E6"
+  },
+  "paletteDark": {
+    "ground": "#0B1826",
+    "ink": "#F1F6FB",
+    "muted": "#A7BDD1",
+    "accent": "#8ACBFF",
+    "hill": "#1D3852",
+    "line": "#263F59"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 30,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ dateFormat(date.now, \"MMM\") }} {{ date.day + index }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "monospacedDigits": true,
+                "frame": {
+                  "width": 70,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 17,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 58,
+                  "alignment": "trailing"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "snowflake",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "item.cond == \"Snow\""
+              },
+              {
+                "type": "symbol",
+                "name": "sun.max.fill",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "item.cond == \"Sun\""
+              },
+              {
+                "type": "text",
+                "value": "{{ item.cond }}",
+                "font": {
+                  "size": 15,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 62,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "Today",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold"
+                },
+                "color": "accent",
+                "tracking": 0.08,
+                "uppercase": true,
+                "if": "index == 0"
+              }
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.65
+              ]
+            },
+            {
+              "quad": [
+                0.3,
+                0.15,
+                0.58,
+                0.52
+              ]
+            },
+            {
+              "quad": [
+                0.82,
+                0.78,
+                1,
+                0.42
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "hill",
+          "frame": {
+            "height": 40,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ len(data.days) }} days · {{ dateFormat(date.now, \"MMM d\") }}–{{ date.day + 4 }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "monospacedDigits": true
+        }
+      ]
+    }
+  }
+}

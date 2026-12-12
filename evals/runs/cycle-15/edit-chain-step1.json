@@ -1,0 +1,42 @@
+[
+  {
+    "id": "c15e-cal-rose",
+    "prompt": "make the weekends rose instead of plum, keep today filled in plum, keep the grid and header exactly as they are",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c15-cal-large-month",
+    "intent": "Weekend tone swaps plum to rose at readable contrast; today, grid, header, and footer preserved."
+  },
+  {
+    "id": "c15e-visa-teal",
+    "prompt": "turn the stamp motif deep teal and add the words appointment day under the count, keep the visa appointment name, the date, and the layout",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c15-countdown-medium-visa",
+    "intent": "Stamp recolors to teal and appointment day words appear under the count; name, date, count, and layout preserved."
+  },
+  {
+    "id": "c15e-market-footer",
+    "prompt": "add a footer line naming produce as the largest cost, keep every amount, the total, and the this month scope in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "edit",
+    "base": "c15-budget-all-market",
+    "intent": "True largest-cost footer added (produce 650); amounts, total, and scope preserved in every size."
+  },
+  {
+    "id": "c15e-lake-minimal",
+    "prompt": "remove the ridge scene along the bottom edge and center the three days with more air, keep every day name",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c15-travel-large-lake",
+    "intent": "Ridge motif removed; all three days stay named and readable with centered composition."
+  },
+  {
+    "id": "c15e-pages-bar",
+    "prompt": "replace the tick marks for pages with one bar for pages, keep the ring for practice sessions, and keep both counts and both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "edit",
+    "base": "c15-progress-all-pages",
+    "intent": "Ticks become a single page bar; ring, both counts, and both names preserved in every size."
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "name": "Frosty morning",
+  "palette": {
+    "ground": "#E3F0F9",
+    "ink": "#0F2B45",
+    "muted": "#4A6B84",
+    "accent": "#1B5E8A"
+  },
+  "paletteDark": {
+    "ground": "#0C2236",
+    "ink": "#EDF6FD",
+    "muted": "#A9C6DC",
+    "accent": "#8CC8F0"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 2,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 72,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 20,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "accent",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

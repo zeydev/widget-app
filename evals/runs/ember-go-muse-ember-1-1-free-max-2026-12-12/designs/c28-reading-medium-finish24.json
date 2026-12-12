@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "name": "Finishing this month",
+  "data": {
+    "books": [
+      {
+        "title": "Dune",
+        "author": "Frank Herbert"
+      },
+      {
+        "title": "Neuromancer",
+        "author": "William Gibson"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F2EEF3",
+    "ink": "#201A2E",
+    "muted": "#5A5266",
+    "accent": "#7A2E4F",
+    "line": "#D8D0DE"
+  },
+  "paletteDark": {
+    "ground": "#17131F",
+    "ink": "#F2EEF5",
+    "muted": "#BDB2CC",
+    "accent": "#E8A9C6",
+    "line": "#342B42"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 130
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.books) }}",
+                  "font": {
+                    "size": 60,
+                    "weight": "regular",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "books left",
+                  "font": {
+                    "size": 13,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 52
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "this month",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 12,
+          "alignment": "leading",
+          "frame": {
+            "width": 155
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.books",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "top",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 4,
+                      "height": 38
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 16,
+                          "weight": "semibold",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.author }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

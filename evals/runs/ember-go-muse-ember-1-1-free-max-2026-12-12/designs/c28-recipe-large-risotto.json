@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "name": "Mushroom risotto tonight",
+  "data": {
+    "ingredients": [
+      "Arborio rice",
+      "Mushrooms",
+      "Parmesan",
+      "Thyme"
+    ]
+  },
+  "palette": {
+    "ground": "#F6EFE3",
+    "ink": "#2E2118",
+    "muted": "#6E5F52",
+    "accent": "#9A4A2B",
+    "soft": "#E9DCC6",
+    "line": "#DDCBB2"
+  },
+  "paletteDark": {
+    "ground": "#1C1712",
+    "ink": "#F3EAD9",
+    "muted": "#B8A793",
+    "accent": "#E59A6B",
+    "soft": "#33291E",
+    "line": "#3A2E22"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 13
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Mushroom risotto",
+              "font": {
+                "size": 36,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 200,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 84,
+                "height": 84,
+                "alignment": "center"
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "soft",
+                  "frame": {
+                    "width": 80,
+                    "height": 80
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.1,
+                        0.82
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.5,
+                        0.02,
+                        0.9,
+                        0.82
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.9,
+                        0.95
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.1,
+                        0.95
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "accent",
+                  "frame": {
+                    "width": 56,
+                    "height": 36
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": -10
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 5,
+                  "fill": "muted",
+                  "frame": {
+                    "width": 16,
+                    "height": 20
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": 12
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "ground",
+                  "frame": {
+                    "width": 6,
+                    "height": 6
+                  },
+                  "offset": {
+                    "x": -12,
+                    "y": -4
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "ground",
+                  "frame": {
+                    "width": 5,
+                    "height": 5
+                  },
+                  "offset": {
+                    "x": 11,
+                    "y": -1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line",
+          "frame": {
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 4
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 7,
+                  "height": 7
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 18,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "divider",
+          "color": "line",
+          "frame": {
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "35 minutes",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Serves two",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

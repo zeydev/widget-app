@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "name": "Market morning date",
+  "palette": {
+    "ground": "#F6EFE3",
+    "ink": "#201812",
+    "muted": "#6B5D4F",
+    "accent": "#B4532A"
+  },
+  "paletteDark": {
+    "ground": "#171310",
+    "ink": "#F3EAD9",
+    "muted": "#B8A695",
+    "accent": "#E08A5A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 80,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "accent",
+          "tracking": 0.04,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "name": "Oslo now",
+  "data": {
+    "place": "Oslo",
+    "temp": -3
+  },
+  "palette": {
+    "ground": "#EAF3F9",
+    "ink": "#0F2233",
+    "muted": "#405A6E",
+    "accent": "#256F9F"
+  },
+  "paletteDark": {
+    "ground": "#0D1A24",
+    "ink": "#EFF6FB",
+    "muted": "#AFC9DA",
+    "accent": "#93C7EC"
+  },
+  "layouts": {
+    "small": {
+      "type": "zstack",
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }} NOW",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.temp }}°",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "minimumScaleFactor": 0.6,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "symbol",
+          "name": "snowflake",
+          "color": "accent",
+          "fontSize": 20,
+          "offset": {
+            "x": 56,
+            "y": -58
+          }
+        }
+      ]
+    }
+  }
+}

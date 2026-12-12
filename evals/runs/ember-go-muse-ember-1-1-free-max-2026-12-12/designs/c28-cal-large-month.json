@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "name": "Month calendar",
+  "data": {
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      [
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ]
+    ],
+    "monthLengths": [
+      31,
+      28,
+      31,
+      30,
+      31,
+      30,
+      31,
+      31,
+      30,
+      31,
+      30,
+      31
+    ],
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ]
+  },
+  "palette": {
+    "ground": "#F7FAF8",
+    "ink": "#0B1F17",
+    "muted": "#50665A",
+    "accent": "#065F46",
+    "onAccent": "#FFFFFF",
+    "weekend": "#064E3B",
+    "line": "#DCE6DF"
+  },
+  "paletteDark": {
+    "ground": "#0A1410",
+    "ink": "#ECF4EF",
+    "muted": "#A9BFB2",
+    "accent": "#0B825E",
+    "onAccent": "#FFFFFF",
+    "weekend": "#4CC38A",
+    "line": "#24382E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.monthName }} {{ date.year }}",
+          "font": {
+            "size": 30,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 20
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.weekdays",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 42,
+                  "height": 20
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "weekend",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "align": "center",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 42,
+                      "alignment": "center"
+                    },
+                    "if": "index == 0 || index == 6"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "tracking": 0.13,
+                    "uppercase": true,
+                    "align": "center",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 42,
+                      "alignment": "center"
+                    },
+                    "if": "index != 0 && index != 6"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.slots",
+          "child": {
+            "type": "hstack",
+            "spacing": 5,
+            "alignment": "center",
+            "frame": {
+              "maxWidth": "infinity",
+              "height": 30
+            },
+            "children": [
+              {
+                "type": "foreach",
+                "items": "item",
+                "child": {
+                  "type": "zstack",
+                  "alignment": "center",
+                  "frame": {
+                    "width": 42,
+                    "height": 30
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "circle",
+                      "fill": "accent",
+                      "frame": {
+                        "width": 28,
+                        "height": 28
+                      },
+                      "if": "(item - (date.weekday - date.day + 35) % 7 + 1) == date.day"
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ date.day }}",
+                      "font": {
+                        "size": 14,
+                        "weight": "semibold"
+                      },
+                      "color": "onAccent",
+                      "background": "accent",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "align": "center",
+                      "if": "(item - (date.weekday - date.day + 35) % 7 + 1) == date.day"
+                    },
+                    {
+                      "type": "zstack",
+                      "alignment": "center",
+                      "if": "(item - (date.weekday - date.day + 35) % 7 + 1) >= 1",
+                      "children": [
+                        {
+                          "type": "zstack",
+                          "alignment": "center",
+                          "if": "(item - (date.weekday - date.day + 35) % 7 + 1) <= (data.monthLengths[date.month - 1] + (date.month == 2 && date.year % 4 == 0 && (date.year % 100 != 0 || date.year % 400 == 0) ? 1 : 0))",
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "{{ item - (date.weekday - date.day + 35) % 7 + 1 }}",
+                              "font": {
+                                "size": 14,
+                                "weight": "regular"
+                              },
+                              "color": "ink",
+                              "lineLimit": 1,
+                              "align": "center",
+                              "if": "(item - (date.weekday - date.day + 35) % 7 + 1) != date.day && index != 0 && index != 6"
+                            },
+                            {
+                              "type": "text",
+                              "value": "{{ item - (date.weekday - date.day + 35) % 7 + 1 }}",
+                              "font": {
+                                "size": 14,
+                                "weight": "semibold"
+                              },
+                              "color": "weekend",
+                              "lineLimit": 1,
+                              "align": "center",
+                              "if": "(item - (date.weekday - date.day + 35) % 7 + 1) != date.day && (index == 0 || index == 6)"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Today · {{ dateFormat(date.now, \"EEE, MMM d\") }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

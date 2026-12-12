@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "name": "The vineyard keeps its quiet",
+  "palette": {
+    "ground": "#EFE9E4",
+    "ink": "#221D24",
+    "muted": "#6E626A",
+    "accent": "#7C3448"
+  },
+  "paletteDark": {
+    "ground": "#1D1820",
+    "ink": "#F2EAE5",
+    "muted": "#B7A8B0",
+    "accent": "#DA9EB3"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every night",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the vineyard keeps its quiet.",
+          "font": {
+            "size": 19,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.15,
+                0.5,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.9,
+                1,
+                0.55
+              ]
+            }
+          ],
+          "stroke": "accent",
+          "strokeWidth": 2.5,
+          "frame": {
+            "width": 104,
+            "height": 12
+          }
+        }
+      ]
+    }
+  }
+}

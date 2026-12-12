@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "name": "Oslo five-day sample forecast",
+  "data": {
+    "place": "Oslo",
+    "days": [
+      {
+        "label": "Today",
+        "temp": -2,
+        "cond": "Snow",
+        "snow": true
+      },
+      {
+        "label": "Day 2",
+        "temp": -4,
+        "cond": "Snow",
+        "snow": true
+      },
+      {
+        "label": "Day 3",
+        "temp": -1,
+        "cond": "Cloudy",
+        "snow": false
+      },
+      {
+        "label": "Day 4",
+        "temp": 0,
+        "cond": "Snow",
+        "snow": true
+      },
+      {
+        "label": "Day 5",
+        "temp": -3,
+        "cond": "Cloudy",
+        "snow": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EEF3F8",
+    "ink": "#162636",
+    "muted": "#475E73",
+    "accent": "#1E5FA8",
+    "line": "#CBDCEA",
+    "track": "#D7E5F1"
+  },
+  "paletteDark": {
+    "ground": "#101E2C",
+    "ink": "#F2F7FB",
+    "muted": "#AFC3D6",
+    "accent": "#8FC0FF",
+    "line": "#27405A",
+    "track": "#1D324A"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 32,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 16,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 68,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.snow.fill",
+                "color": "accent",
+                "fontSize": 18,
+                "frame": {
+                  "width": 26,
+                  "alignment": "center"
+                },
+                "if": "item.snow"
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.fill",
+                "color": "muted",
+                "fontSize": 18,
+                "frame": {
+                  "width": 26,
+                  "alignment": "center"
+                },
+                "if": "!item.snow"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.cond }}",
+                "font": {
+                  "size": 16,
+                  "weight": "regular"
+                },
+                "color": "accent",
+                "if": "item.snow"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.cond }}",
+                "font": {
+                  "size": 16,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "if": "!item.snow"
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 18,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 54,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.7
+              ]
+            },
+            {
+              "quad": [
+                0.28,
+                0.08,
+                0.52,
+                0.48
+              ]
+            },
+            {
+              "quad": [
+                0.76,
+                0.88,
+                1,
+                0.38
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "track",
+          "frame": {
+            "height": 36,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "Coldest: Day 2 at -4°",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

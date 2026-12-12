@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "Apples picked today",
+  "palette": {
+    "ground": "#E8EFE0",
+    "ink": "#22301E",
+    "muted": "#50604A",
+    "accent": "#AE3822"
+  },
+  "paletteDark": {
+    "ground": "#192219",
+    "ink": "#EFF4E6",
+    "muted": "#AFC2A4",
+    "accent": "#F09278"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Orchard",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "All twelve apples picked today",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 3
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "12 of 12",
+              "font": {
+                "size": 13,
+                "weight": "medium"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

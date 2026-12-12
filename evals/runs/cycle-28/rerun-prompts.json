@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c28-weather-large-five-r1",
+    "prompt": "Oslo the next five days: today and the four days after, temperature and snow or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt fix: the headline above the divider rule gets its full line height plus spacing, glyph bottoms never sliced."
+  },
+  {
+    "id": "c28-recipe-large-risotto-r1",
+    "prompt": "mushroom risotto tonight: arborio rice, mushrooms, parmesan, thyme, 35 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt fix: the title beside the motif wraps at word boundaries or shrinks to one line, never splits a word mid-line."
+  }
+]

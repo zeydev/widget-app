@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "name": "Postcards written today",
+  "palette": {
+    "ground": "#F6EFE3",
+    "ink": "#21262E",
+    "muted": "#6A6259",
+    "accent": "#9C3B2A",
+    "track": "#DED2BB"
+  },
+  "paletteDark": {
+    "ground": "#171B22",
+    "ink": "#F3EDE0",
+    "muted": "#ABA196",
+    "accent": "#E58A6E",
+    "track": "#2C333D"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "POSTCARDS TODAY",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 82,
+            "height": 82
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 8,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 80,
+                "height": 80
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 0,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "6",
+                  "font": {
+                    "size": 32,
+                    "weight": "light"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "align": "center"
+                },
+                {
+                  "type": "text",
+                  "value": "of 12",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Postcards written today",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "6 of 12 done · halfway",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

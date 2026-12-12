@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "name": "Farm kit",
+  "data": {
+    "items": [
+      {
+        "name": "Harvest gloves"
+      },
+      {
+        "name": "Twine ball"
+      },
+      {
+        "name": "Pruning shears"
+      },
+      {
+        "name": "Crate labels"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E7EDD9",
+    "ink": "#1C2A18",
+    "muted": "#48543D",
+    "accent": "#2F5D3A"
+  },
+  "paletteDark": {
+    "ground": "#131F14",
+    "ink": "#EFF4E4",
+    "muted": "#A9B79C",
+    "accent": "#A9CF8A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 130
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "HARVEST LIST",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Farm kit",
+              "font": {
+                "size": 25,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.85
+            },
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 34
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} items",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 168
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "ITEMS",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "frame": {
+                  "height": 26,
+                  "maxWidth": "infinity"
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "name": "Apiary jobs · Friday",
+  "data": {
+    "jobs": [
+      "Check the supers",
+      "Feed the bees",
+      "Mend the fence"
+    ]
+  },
+  "palette": {
+    "ground": "#FBF2DC",
+    "ink": "#201806",
+    "muted": "#6B5B3A",
+    "accent": "#8C6208",
+    "line": "#E3D2A8"
+  },
+  "paletteDark": {
+    "ground": "#191207",
+    "ink": "#FFF3D6",
+    "muted": "#C9B78A",
+    "accent": "#E9B94E",
+    "line": "#3D3013"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 118
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "APIARY",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "0",
+                  "font": {
+                    "size": 56,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "of 3",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "none done yet",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 158
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "FRIDAY",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 4
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 7,
+                    "height": 7
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 7,
+                    "height": 7
+                  }
+                }
+              ]
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 16
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "name": "Electrician visit countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-04-19"
+    }
+  },
+  "palette": {
+    "ground": "#EDF1F7",
+    "ink": "#0E1626",
+    "muted": "#4A5568",
+    "accent": "#1D4ED8"
+  },
+  "paletteDark": {
+    "ground": "#0C1322",
+    "ink": "#FFFFFF",
+    "muted": "#9AA8C0",
+    "accent": "#8FB0FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 16,
+        "vertical": 10
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Electrician visit",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.08,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 64,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.targetLabel }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

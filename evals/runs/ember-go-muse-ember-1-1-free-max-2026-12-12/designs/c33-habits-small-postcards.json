@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "Postcards mailed today",
+  "palette": {
+    "ground": "#E7EDF0",
+    "ink": "#17222B",
+    "muted": "#4F6170",
+    "accent": "#166B52"
+  },
+  "paletteDark": {
+    "ground": "#10181D",
+    "ink": "#F1F5F7",
+    "muted": "#A9BCC6",
+    "accent": "#7ED3AC"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark",
+          "color": "accent",
+          "fontSize": 24
+        },
+        {
+          "type": "text",
+          "value": "All eight postcards",
+          "font": {
+            "size": 24,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "8 of 8 · mailed today",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

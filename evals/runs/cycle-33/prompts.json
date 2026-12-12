@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c33-cal-small-greenhouse",
+    "prompt": "today's date in large serif numerals with the weekday under it, greenhouse morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c33-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled forest-green circle, weekends in a darker forest-green tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit forest-green family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c33-countdown-medium-orchard",
+    "prompt": "countdown to the apple harvest on October 11, 2027, days big on the left with the full event named, the date and a small apple-line motif on the right, orchard red",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit orchard red palette with apple-line motif (warm subject)."
+  },
+  {
+    "id": "c33-countdown-small-electrician",
+    "prompt": "days until the electrician visit on April 19, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c33-habits-medium-apiary",
+    "prompt": "apiary jobs Friday: check the supers, feed the bees, mend the fence, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c33-habits-small-postcards",
+    "prompt": "postcards mailed today, all eight postcards, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c33-budget-small-drone",
+    "prompt": "drone fund saved 295 of 590 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "295 of 590 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c33-budget-all-bakery2",
+    "prompt": "bakery costs this month: flour 340, butter 190, sugar 95, eggs 150, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 775 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c33-recipe-large-goulash",
+    "prompt": "beef goulash tonight: beef cubes, onions, paprika, potatoes, 45 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c33-recipe-small-flatbread",
+    "prompt": "one recipe card: garlic flatbread, 18 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c33-training-medium-kayak",
+    "prompt": "kayak week: Tuesday paddle strokes, Thursday river laps, Saturday coastal paddle, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c33-training-small-steps",
+    "prompt": "steps walked done today, 6000 steps, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the steps count at small; done-state text rule retest."
+  },
+  {
+    "id": "c33-travel-large-orchard",
+    "prompt": "two days in the orchard: day one the blossom rows at dawn, day two the cider press at dusk, both days named in text, layered orchard scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide orchard band retests smooth path drawing."
+  },
+  {
+    "id": "c33-travel-medium-farmkit",
+    "prompt": "farm kit: harvest gloves, twine ball, pruning shears, crate labels, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c33-reading-small-orchard",
+    "prompt": "one line every evening: the orchard keeps its blossom. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c33-reading-medium-finish29",
+    "prompt": "finishing this month: two books left, The Iliad by Homer and Don Quixote by Miguel de Cervantes, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c33-weather-small-vienna",
+    "prompt": "Vienna right now, temperature only, rain cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Vienna named; hero-temperature rule retest."
+  },
+  {
+    "id": "c33-weather-large-five",
+    "prompt": "Vienna the next five days: today and the four days after, temperature and rain or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c33-progress-small-oranges",
+    "prompt": "oranges juiced today, 5 of 10 oranges done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "5 of 10 oranges with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c33-progress-all-plantpots",
+    "prompt": "this week so far: 13 of 26 plant pots repotted and 85 of 170 watering minutes logged, ticks for pots and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 26-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c33-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in forest green",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c33-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c33-edit-countdown-orchard",
+    "prompt": "add the words harvest day under the count and keep the apple-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c33-countdown-medium-orchard",
+    "intent": "Harvest day words added under count, layout, full event name, date, and apple-line motif kept."
+  }
+]

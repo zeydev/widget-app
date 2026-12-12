@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "name": "Apple harvest countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-10-11"
+    }
+  },
+  "palette": {
+    "ground": "#FFF6EE",
+    "ink": "#2A1512",
+    "accent": "#B3261E",
+    "muted": "#6E4A3E",
+    "leaf": "#3E7C33"
+  },
+  "paletteDark": {
+    "ground": "#211210",
+    "ink": "#FFF1E8",
+    "accent": "#FF7A63",
+    "muted": "#D2B3A4",
+    "leaf": "#A5D69A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 164
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Apple harvest",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 10
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "trailing",
+          "frame": {
+            "width": 132
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Harvest date",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 104,
+                "height": 64
+              },
+              "padding": {
+                "top": 2
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "roundedRect",
+                  "radius": 1,
+                  "fill": "accent",
+                  "frame": {
+                    "width": 96,
+                    "height": 2
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": 20
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 44,
+                    "height": 44
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": -2
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "radius": 2,
+                  "fill": "ink",
+                  "frame": {
+                    "width": 4,
+                    "height": 12
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": -23
+                  },
+                  "rotation": 12
+                },
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "leaf",
+                  "fontSize": 16,
+                  "offset": {
+                    "x": 14,
+                    "y": -24
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

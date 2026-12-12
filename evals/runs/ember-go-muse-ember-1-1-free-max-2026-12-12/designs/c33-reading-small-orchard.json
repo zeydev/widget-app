@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "name": "One line every evening",
+  "data": {
+    "line": "the orchard keeps its blossom."
+  },
+  "palette": {
+    "ground": "#FAF2F0",
+    "ink": "#2E1B24",
+    "muted": "#6E5A63",
+    "accent": "#9E4A63"
+  },
+  "paletteDark": {
+    "ground": "#21141D",
+    "ink": "#FBEFEA",
+    "muted": "#C9ADB6",
+    "accent": "#E8A0B4"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every evening",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "symbol",
+          "name": "leaf.fill",
+          "color": "accent",
+          "fontSize": 15
+        }
+      ]
+    }
+  }
+}

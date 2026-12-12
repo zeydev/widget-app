@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "name": "Steps walked today",
+  "data": {
+    "steps": 6000
+  },
+  "palette": {
+    "ground": "#E8EFE4",
+    "ink": "#142116",
+    "muted": "#435546",
+    "accent": "#277A3D"
+  },
+  "paletteDark": {
+    "ground": "#12211A",
+    "ink": "#F0F5EA",
+    "muted": "#A9BCA6",
+    "accent": "#86C98F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 2,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 28
+        },
+        {
+          "type": "text",
+          "value": "{{ format(data.steps, \"#,##0\") }}",
+          "font": {
+            "size": 46,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "steps walked",
+          "font": {
+            "size": 14,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "done today",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

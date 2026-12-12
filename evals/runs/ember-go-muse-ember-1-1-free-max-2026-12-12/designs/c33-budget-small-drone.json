@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "name": "Drone fund",
+  "data": {
+    "saved": 295,
+    "goal": 590
+  },
+  "palette": {
+    "ground": "#E8EEF4",
+    "ink": "#10202E",
+    "muted": "#455A6B",
+    "accent": "#1D4ED8",
+    "track": "#B8C9D8"
+  },
+  "paletteDark": {
+    "ground": "#0D141B",
+    "ink": "#EEF4F8",
+    "muted": "#A9BDD2",
+    "accent": "#7FB0FF",
+    "track": "#24384C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Drone fund",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "${{ data.saved }}",
+          "font": {
+            "size": 54,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "saved of ${{ data.goal }} goal",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 12
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 69,
+                "height": 12
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "name": "Garlic flatbread",
+  "palette": {
+    "ground": "#F7F0DE",
+    "ink": "#2A2016",
+    "muted": "#6A5A44",
+    "accent": "#9E4622"
+  },
+  "paletteDark": {
+    "ground": "#211A12",
+    "ink": "#FFF3DC",
+    "muted": "#CDBA9F",
+    "accent": "#E79A63"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Garlic Flatbread",
+          "font": {
+            "size": 24,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2,
+          "minimumScaleFactor": 0.85
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 68,
+            "height": 16
+          },
+          "overlay": {
+            "type": "hstack",
+            "spacing": 16,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "ground",
+                "frame": {
+                  "width": 4,
+                  "height": 4
+                }
+              },
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "ground",
+                "frame": {
+                  "width": 4,
+                  "height": 4
+                }
+              },
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "ground",
+                "frame": {
+                  "width": 4,
+                  "height": 4
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "value": "18 minutes",
+          "font": {
+            "size": 17,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "Serves two",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

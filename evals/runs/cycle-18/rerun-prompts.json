@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c18-habits-small-eggs-r1",
+    "prompt": "eggs collected today, all six eggs, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Subject, state, and count named in text with imagery supplementing; focused rerun for the textless done-state tile."
+  }
+]

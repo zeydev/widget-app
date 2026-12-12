@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "Lantern burns low and steady",
+  "data": {
+    "line": "the lantern burns low and steady."
+  },
+  "palette": {
+    "ground": "#2B2333",
+    "ink": "#F7F0E1",
+    "muted": "#DCC9B2",
+    "accent": "#E9A94F"
+  },
+  "paletteDark": {
+    "ground": "#17121E",
+    "ink": "#F7F0E1",
+    "muted": "#CBBBA9",
+    "accent": "#F2B45E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "flame.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Every evening",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.line }}",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        }
+      ]
+    }
+  }
+}

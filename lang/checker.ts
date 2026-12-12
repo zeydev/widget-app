@@ -550,6 +550,7 @@ class Checker {
                 if (!isObj(c) || c["type"] !== "foreach" || !isObj(c["child"])) return;
                 let hasText = false;
                 let hasShape = false;
+                let hasNestedForeach = false;
                 const walk = (n: unknown): void => {
                   if (Array.isArray(n)) {
                     n.forEach(walk);
@@ -557,11 +558,12 @@ class Checker {
                   }
                   if (!isObj(n)) return;
                   if (n["type"] === "text") hasText = true;
+                  if (n["type"] === "foreach") hasNestedForeach = true;
                   if (n["type"] === "shape" || n["type"] === "path" || n["type"] === "ring" || n["type"] === "bars") hasShape = true;
                   Object.values(n).forEach(walk);
                 };
                 walk(c["child"]);
-                if (hasShape && !hasText) {
+                if (hasShape && !hasText && !hasNestedForeach) {
                   this.warn(
                     `${path}.children[${i}]`,
                     "foreach-axis",

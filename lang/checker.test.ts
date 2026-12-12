@@ -504,6 +504,28 @@ test("foreach of text rows in a vstack stays quiet", () => {
   assert.ok(!result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
 });
 
+test("nested foreach grid in a vstack stays quiet", () => {
+  const d = validDesign();
+  d.data.rows = [[1, 1, 1], [1, 1, 1]];
+  d.layouts.small.children[0] = {
+    type: "foreach",
+    items: "data.rows",
+    child: {
+      type: "hstack",
+      spacing: 10,
+      children: [
+        {
+          type: "foreach",
+          items: "item",
+          child: { type: "shape", shape: "rect", fill: "accent", frame: { width: 12, height: 18 } },
+        },
+      ],
+    },
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
+});
+
 test("formatIssues numbers the errors", () => {
   const result = check({ version: 2 });
   const text = formatIssues(result);

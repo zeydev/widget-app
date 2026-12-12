@@ -1,0 +1,40 @@
+[
+  {
+    "id": "c18-habits-medium-balcony-r1",
+    "prompt": "balcony jobs Saturday: repot the herbs, sweep the tiles, oil the railing, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c18-travel-medium-picnickit-r1",
+    "prompt": "picnic basket kit: checked blanket, thermos flask, paper plates, berry trifle, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width budget regression probe."
+  },
+  {
+    "id": "c18-recipe-large-pasta-r1",
+    "prompt": "lemon garlic pasta tonight: spaghetti, lemon, garlic, parsley, 15 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c18-progress-all-beds-r1",
+    "prompt": "this week so far: 6 of 9 garden beds weeded and 45 of 80 stretching minutes logged, ticks for garden beds and a ring for stretching minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 9-tick row retests the foreach axis rule."
+  }
+]

@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "name": "Running week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Wednesday",
+        "name": "Easy miles",
+        "kind": "run"
+      },
+      {
+        "day": "Thursday",
+        "name": "Rest",
+        "kind": "rest"
+      },
+      {
+        "day": "Friday",
+        "name": "Tempo run",
+        "kind": "run"
+      },
+      {
+        "day": "Saturday",
+        "name": "Rest",
+        "kind": "rest"
+      },
+      {
+        "day": "Sunday",
+        "name": "Trail miles",
+        "kind": "run"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EEF3E8",
+    "ink": "#152419",
+    "muted": "#4A5D4E",
+    "accent": "#2F6B35"
+  },
+  "paletteDark": {
+    "ground": "#111D13",
+    "ink": "#F1F6EA",
+    "muted": "#AEC3AE",
+    "accent": "#9ACD8A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 100
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "3",
+                  "font": {
+                    "size": 60,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "runs",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 8
+                  }
+                }
+              ]
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.18,
+                    0.48,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.68,
+                    0.85,
+                    1,
+                    0.32
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 92,
+                "height": 18
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 200
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "item.kind == \"run\""
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "muted",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    },
+                    "if": "item.kind == \"rest\""
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }} · {{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "if": "item.kind == \"run\""
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }} · {{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "if": "item.kind == \"rest\""
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

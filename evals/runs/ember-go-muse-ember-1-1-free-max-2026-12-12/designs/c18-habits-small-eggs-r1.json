@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "name": "Eggs collected today",
+  "data": {
+    "eggs": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFE0",
+    "ink": "#1E2A1F",
+    "muted": "#4A5A4C",
+    "accent": "#2F5D3A",
+    "egg": "#F6E7C8"
+  },
+  "paletteDark": {
+    "ground": "#142018",
+    "ink": "#F2F5EC",
+    "muted": "#AEC3A8",
+    "accent": "#9CCB86",
+    "egg": "#EFDCB4"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 18
+        },
+        {
+          "type": "text",
+          "value": "Eggs collected today",
+          "font": {
+            "size": 16,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.eggs",
+              "child": {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "egg",
+                "frame": {
+                  "width": 18,
+                  "height": 24
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "All six · 6 of 6",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

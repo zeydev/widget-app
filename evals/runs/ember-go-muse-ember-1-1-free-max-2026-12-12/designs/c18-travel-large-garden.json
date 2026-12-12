@@ -1,0 +1,424 @@
+{
+  "version": 1,
+  "name": "Two days in a spring garden",
+  "palette": {
+    "ground": "#EEF3E6",
+    "ink": "#1C2E21",
+    "muted": "#4E6351",
+    "accent": "#9E3A56",
+    "blossom": "#E8A4B8",
+    "hedge1": "#A9C69B",
+    "hedge2": "#6F9A5F",
+    "hedge3": "#33573A",
+    "line": "#C9D9BC"
+  },
+  "paletteDark": {
+    "ground": "#121F15",
+    "ink": "#EEF5EA",
+    "muted": "#ABC0AB",
+    "accent": "#F0ACC0",
+    "blossom": "#E8A4B8",
+    "hedge1": "#476E52",
+    "hedge2": "#2E5238",
+    "hedge3": "#1E3B27",
+    "line": "#2C4633"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 22,
+        "leading": 22,
+        "bottom": 14,
+        "trailing": 22
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Spring garden",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Two days",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Two days in a spring garden",
+          "font": {
+            "size": 29,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading"
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "width": 78,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Day one",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Blossom walk at dawn",
+              "font": {
+                "size": 20,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "align": "leading",
+              "frame": {
+                "width": 188,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 22
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "top",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "width": 78,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Day two",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Greenhouse potting at noon",
+              "font": {
+                "size": 20,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "align": "leading",
+              "frame": {
+                "width": 188,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "muted",
+              "fontSize": 22
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 12
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "height": 78,
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.25,
+                    0.5,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.65,
+                    1,
+                    0.4
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "hedge1",
+              "frame": {
+                "height": 78,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.75
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.45,
+                    0.58,
+                    0.65
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.85,
+                    1,
+                    0.6
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "hedge2",
+              "frame": {
+                "height": 78,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.85
+                  ]
+                },
+                {
+                  "quad": [
+                    0.35,
+                    0.65,
+                    0.65,
+                    0.8
+                  ]
+                },
+                {
+                  "quad": [
+                    0.85,
+                    0.95,
+                    1,
+                    0.75
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "hedge3",
+              "frame": {
+                "height": 78,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "blossom",
+              "frame": {
+                "width": 8,
+                "height": 8
+              },
+              "offset": {
+                "x": -120,
+                "y": 18
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "blossom",
+              "frame": {
+                "width": 8,
+                "height": 8
+              },
+              "offset": {
+                "x": -62,
+                "y": 27
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "blossom",
+              "frame": {
+                "width": 8,
+                "height": 8
+              },
+              "offset": {
+                "x": -6,
+                "y": 19
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "blossom",
+              "frame": {
+                "width": 8,
+                "height": 8
+              },
+              "offset": {
+                "x": 58,
+                "y": 28
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "blossom",
+              "frame": {
+                "width": 8,
+                "height": 8
+              },
+              "offset": {
+                "x": 118,
+                "y": 20
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

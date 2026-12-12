@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "name": "Balcony jobs Saturday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Repot the herbs",
+        "done": false
+      },
+      {
+        "name": "Sweep the tiles",
+        "done": false
+      },
+      {
+        "name": "Oil the railing",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E7EFE0",
+    "ink": "#16251B",
+    "muted": "#506455",
+    "accent": "#9E4A27",
+    "line": "#CBD8C2"
+  },
+  "paletteDark": {
+    "ground": "#14211A",
+    "ink": "#EDF3E8",
+    "muted": "#A7B8AA",
+    "accent": "#E58A5E",
+    "line": "#2C3E32"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 104
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ date.weekdayName }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.jobs, \"done\") }}",
+              "font": {
+                "size": 56,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "of {{ len(data.jobs) }} done",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 1,
+          "fill": "line",
+          "frame": {
+            "width": 2,
+            "height": 108
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 170
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Balcony jobs",
+                  "font": {
+                    "size": 17,
+                    "weight": "semibold",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "accent",
+                  "fontSize": 16
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 8,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.jobs",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 9,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "symbol",
+                        "name": "checkmark.circle.fill",
+                        "color": "accent",
+                        "fontSize": 16,
+                        "if": "item.done"
+                      },
+                      {
+                        "type": "symbol",
+                        "name": "circle",
+                        "color": "accent",
+                        "fontSize": 16,
+                        "if": "!item.done"
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular",
+                          "design": "default"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "None done yet",
+              "font": {
+                "size": 11,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "name": "Eggs collected today",
+  "data": {
+    "rows": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5,
+        6
+      ]
+    ]
+  },
+  "palette": {
+    "ground": "#26331F",
+    "ink": "#FFF3DC",
+    "muted": "#C9D2B8",
+    "accent": "#F0B24A"
+  },
+  "paletteDark": {
+    "ground": "#172114",
+    "ink": "#FFEFC8",
+    "muted": "#A9B79A",
+    "accent": "#F5C15C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 12,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "foreach",
+          "items": "data.rows",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "foreach",
+                "items": "item",
+                "child": {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.5,
+                        0.02
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.74,
+                        0.14,
+                        0.89,
+                        0.4,
+                        0.88,
+                        0.63
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.87,
+                        0.86,
+                        0.71,
+                        0.98,
+                        0.5,
+                        0.98
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.29,
+                        0.98,
+                        0.13,
+                        0.86,
+                        0.12,
+                        0.63
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.11,
+                        0.4,
+                        0.26,
+                        0.14,
+                        0.5,
+                        0.02
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "ink",
+                  "frame": {
+                    "width": 30,
+                    "height": 44
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "symbol",
+          "name": "checkmark",
+          "color": "accent",
+          "fontSize": 16
+        }
+      ]
+    }
+  }
+}

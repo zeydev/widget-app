@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "name": "Picnic basket kit",
+  "data": {
+    "items": [
+      {
+        "name": "checked blanket"
+      },
+      {
+        "name": "thermos flask"
+      },
+      {
+        "name": "paper plates"
+      },
+      {
+        "name": "berry trifle"
+      }
+    ],
+    "checks": [
+      [
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        1
+      ]
+    ]
+  },
+  "palette": {
+    "ground": "#E8EED9",
+    "ink": "#1D2A1F",
+    "muted": "#4E5E4A",
+    "accent": "#9E2B3A",
+    "cream": "#FFFBF0",
+    "line": "#C9D4B4"
+  },
+  "paletteDark": {
+    "ground": "#16241B",
+    "ink": "#F2F5E9",
+    "muted": "#B0C4A6",
+    "accent": "#F2A7B0",
+    "cream": "#F0E9D6",
+    "line": "#2D4032"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 144
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Picnic basket",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "Pack for the park",
+              "font": {
+                "size": 24,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} items packed",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.checks",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 3,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "foreach",
+                        "items": "item",
+                        "child": {
+                          "type": "zstack",
+                          "alignment": "center",
+                          "children": [
+                            {
+                              "type": "shape",
+                              "shape": "rect",
+                              "fill": "accent",
+                              "frame": {
+                                "width": 20,
+                                "height": 13
+                              },
+                              "if": "item == 1"
+                            },
+                            {
+                              "type": "shape",
+                              "shape": "rect",
+                              "fill": "cream",
+                              "frame": {
+                                "width": 20,
+                                "height": 13
+                              },
+                              "if": "item == 0"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 144
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "To bring",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 8,
+                      "height": 8
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "name": "Island ferry countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-04-21T09:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#0D3542",
+    "ink": "#FFFFFF",
+    "muted": "#A9CBD6",
+    "accent": "#8FE0D2",
+    "line": "#1F4E5E"
+  },
+  "paletteDark": {
+    "ground": "#071E27",
+    "ink": "#FFFFFF",
+    "muted": "#8FB4C2",
+    "accent": "#7ED6C6",
+    "line": "#173A47"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 160
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 64,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "padding": {
+                    "bottom": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "sailing day",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Island ferry",
+              "font": {
+                "size": 20,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "line",
+          "frame": {
+            "width": 1,
+            "height": 72
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 124
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Departs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "uppercase": true,
+              "tracking": 0.13,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.12,
+                    0.5,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.75,
+                    0.98,
+                    1,
+                    0.55
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 110,
+                "height": 26
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

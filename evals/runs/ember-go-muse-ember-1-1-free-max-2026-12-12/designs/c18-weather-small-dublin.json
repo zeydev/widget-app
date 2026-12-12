@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "name": "Dublin right now",
+  "data": {
+    "place": "Dublin",
+    "temp": 9
+  },
+  "palette": {
+    "ground": "#D8E2E8",
+    "ink": "#10202B",
+    "muted": "#3E5566",
+    "accent": "#2A6B8A"
+  },
+  "paletteDark": {
+    "ground": "#0F1D26",
+    "ink": "#F0F6F9",
+    "muted": "#A9C0CC",
+    "accent": "#7FB3CC"
+  },
+  "layouts": {
+    "small": {
+      "type": "zstack",
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.temp }}°",
+              "font": {
+                "size": 64,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "Drizzle",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "symbol",
+          "name": "cloud.rain.fill",
+          "color": "accent",
+          "fontSize": 20,
+          "offset": {
+            "x": 56,
+            "y": -64
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "name": "Headphones fund",
+  "palette": {
+    "ground": "#E7EDF3",
+    "ink": "#0F161F",
+    "muted": "#4A5868",
+    "accent": "#1D4ED8",
+    "track": "#C7D3E0"
+  },
+  "paletteDark": {
+    "ground": "#0B1220",
+    "ink": "#F2F6FC",
+    "muted": "#A8B6C6",
+    "accent": "#7FA6FF",
+    "track": "#263650"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "HEADPHONES FUND",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "$150",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "width": 142,
+            "height": 10
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "width": 142,
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 47,
+                "height": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "saved of $450",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

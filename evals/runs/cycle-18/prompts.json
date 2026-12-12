@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c18-cal-small-window",
+    "prompt": "today's date in large rounded numerals with the weekday under it, bright window light, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c18-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled rust circle, weekends in a darker rust tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Correct month grid with aligned header, bounded today circle, explicit rust family."
+  },
+  {
+    "id": "c18-countdown-medium-ferry",
+    "prompt": "countdown to the island ferry on April 21, 2027, days big on the left with the full event named, the date and a small wave-line motif on the right, deep teal",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit deep teal palette with wave-line motif."
+  },
+  {
+    "id": "c18-countdown-small-dentist",
+    "prompt": "days until the dentist appointment on June 8, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c18-habits-medium-balcony",
+    "prompt": "balcony jobs Saturday: repot the herbs, sweep the tiles, oil the railing, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c18-habits-small-eggs",
+    "prompt": "eggs collected today, all six eggs, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state with egg count at small; no color specified."
+  },
+  {
+    "id": "c18-budget-small-headphones",
+    "prompt": "headphones fund saved 150 of 450 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "150 of 450 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c18-budget-all-workshop",
+    "prompt": "workshop costs this month: timber 860, blades 240, sandpaper 75, glue 95, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c18-recipe-large-pasta",
+    "prompt": "lemon garlic pasta tonight: spaghetti, lemon, garlic, parsley, 15 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c18-recipe-small-peach",
+    "prompt": "one recipe card: peach smoothie, 5 minutes, serves one, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c18-training-medium-running",
+    "prompt": "running week: Wednesday easy miles, Friday tempo run, Sunday trail miles, rest days between, each session named in text, no invented paces",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no color specified."
+  },
+  {
+    "id": "c18-training-small-pilates",
+    "prompt": "pilates session done today, 25 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile with minutes at small; no color specified."
+  },
+  {
+    "id": "c18-travel-large-garden",
+    "prompt": "two days in a spring garden: day one the blossom walk at dawn, day two the greenhouse potting at noon, both days named in text, layered hedge scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide hedge band retests smooth path drawing."
+  },
+  {
+    "id": "c18-travel-medium-picnickit",
+    "prompt": "picnic basket kit: checked blanket, thermos flask, paper plates, berry trifle, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width budget regression probe."
+  },
+  {
+    "id": "c18-reading-small-lantern",
+    "prompt": "one line every evening: the lantern burns low and steady. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c18-reading-medium-finish14",
+    "prompt": "finishing this month: two books left, The Song of Achilles by Madeline Miller and Norse Mythology by Neil Gaiman, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium; no color specified."
+  },
+  {
+    "id": "c18-weather-small-dublin",
+    "prompt": "Dublin right now, temperature only, drizzle cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Dublin named; hero-temperature rule retest."
+  },
+  {
+    "id": "c18-weather-large-five",
+    "prompt": "Dublin the next five days: today and the four days after, temperature and sun or rain words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows."
+  },
+  {
+    "id": "c18-progress-small-scarf",
+    "prompt": "scarf rows today, 40 of 90 rows knitted, words and a ring under half full",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "40 of 90 rows with ring under half full at small; no color specified."
+  },
+  {
+    "id": "c18-progress-all-beds",
+    "prompt": "this week so far: 6 of 9 garden beds weeded and 45 of 80 stretching minutes logged, ticks for garden beds and a ring for stretching minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 9-tick row retests the foreach axis rule."
+  },
+  {
+    "id": "c18-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in rust",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c18-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c18-edit-countdown-ferry",
+    "prompt": "add the words sailing day under the count and keep the wave-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c18-countdown-medium-ferry",
+    "intent": "Sailing day words added under count, layout, full event name, date, and wave-line motif kept."
+  }
+]

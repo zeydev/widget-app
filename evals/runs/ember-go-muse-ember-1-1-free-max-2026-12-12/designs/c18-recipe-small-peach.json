@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "name": "Peach smoothie recipe card",
+  "palette": {
+    "ground": "#FFF4E9",
+    "ink": "#2A170F",
+    "muted": "#7C4B34",
+    "accent": "#C95F2A"
+  },
+  "paletteDark": {
+    "ground": "#21130B",
+    "ink": "#FFF4E9",
+    "muted": "#DDBFA9",
+    "accent": "#EE9A5F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 52,
+            "height": 44,
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 40,
+                "height": 40
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "ground",
+              "fontSize": 16,
+              "offset": {
+                "x": 12,
+                "y": -9
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Peach smoothie",
+          "font": {
+            "size": 22,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2,
+          "minimumScaleFactor": 0.7
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "5 minutes",
+              "font": {
+                "size": 10,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 4,
+                "height": 4
+              }
+            },
+            {
+              "type": "text",
+              "value": "Serves one",
+              "font": {
+                "size": 10,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

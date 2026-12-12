@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 954.
+Run date: 2026-12-12. Prompts: 978.
 
 ## Pass rates
 
-- Valid on the first try: 766/954 (80.3%)
-- Valid after one repair: 107/954 (11.2%)
-- Valid final: 910/954 (95.4%)
+- Valid on the first try: 787/978 (80.5%)
+- Valid after one repair: 110/978 (11.2%)
+- Valid final: 934/978 (95.5%)
 
 ## Automatic rubric
 
-- Renders: 913/954 (95.7%)
-- Fits: 882/954 (92.5%)
+- Renders: 937/978 (95.8%)
+- Fits: 904/978 (92.4%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 954.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 456 | 464 | 98.3% |
-| medium | 334 | 341 | 97.9% |
-| large | 306 | 341 | 89.7% |
+| small | 468 | 476 | 98.3% |
+| medium | 343 | 350 | 98.0% |
+| large | 313 | 348 | 89.9% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 954.
 
 | Code | Count |
 |---|---|
-| contrast-low | 27 |
+| contrast-low | 29 |
 | text-overflow | 16 |
 | path-jagged | 7 |
 | foreach-axis | 4 |
@@ -1055,6 +1055,30 @@ Run date: 2026-12-12. Prompts: 954.
 | c52-edit-cal-slate | pass | 1 | contrast-low |
 | c52-edit-countdown-skatinggala | pass | 1 | - |
 | c52-cal-small-pierhead-r1 | pass | 2 | - |
+| c53-cal-small-millleat | pass | 1 | - |
+| c53-cal-large-month | pass | 1 | contrast-low |
+| c53-countdown-medium-bookfair | pass | 1 | - |
+| c53-countdown-small-windowclean | pass | 1 | - |
+| c53-habits-medium-boathouse | pass | 1 | - |
+| c53-habits-small-damsons | pass | 1 | - |
+| c53-budget-small-banjo | pass | 1 | - |
+| c53-budget-all-potterystudio | pass | 1 | - |
+| c53-recipe-large-tomatolentilsoup | pass | 1 | - |
+| c53-recipe-small-ricepudding | pass | 1 | - |
+| c53-training-medium-rowing | pass | 1 | - |
+| c53-training-small-wallsit | pass | 1 | - |
+| c53-travel-large-canal | pass | 1 | - |
+| c53-travel-medium-sketchkit | pass | 2 | - |
+| c53-reading-small-mill | pass | 1 | - |
+| c53-reading-medium-finish49 | pass | 1 | - |
+| c53-weather-small-bergen | pass | 1 | - |
+| c53-weather-large-five | pass | 2 | - |
+| c53-progress-small-medlars | pass | 1 | - |
+| c53-progress-all-gardengates | pass | 1 | - |
+| c53-edit-cal-slate | pass | 1 | contrast-low |
+| c53-edit-countdown-bookfair | pass | 1 | - |
+| c53-cal-small-millleat-r1 | pass | 1 | - |
+| c53-training-medium-rowing-r1 | pass | 2 | - |
 
 ## First look
 

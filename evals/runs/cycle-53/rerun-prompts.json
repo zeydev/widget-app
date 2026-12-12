@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c53-cal-small-millleat-r1",
+    "prompt": "today's date in large serif numerals with the weekday under it, mill leat morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: layered hill crests sliced the weekday glyph bottoms in both modes. Bottom-decoration height budget added to the decoration rule before this rerun. Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c53-training-medium-rowing-r1",
+    "prompt": "rowing week: Tuesday long paddle, Thursday intervals, Saturday regatta, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: giant decorative waves covered the day-name column (Tuesday/Thursday/Saturday reduced to fragments) and part of the footer in both modes. Bottom-decoration height budget added before this rerun. Generated via T3 subagent endpoint."
+  }
+]

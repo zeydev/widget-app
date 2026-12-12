@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "Plank hold done today",
+  "palette": {
+    "ground": "#E8F0F2",
+    "ink": "#12212B",
+    "muted": "#445A66",
+    "accent": "#147A4A"
+  },
+  "paletteDark": {
+    "ground": "#0E1E26",
+    "ink": "#F2F7F5",
+    "muted": "#A7BCC2",
+    "accent": "#5FD08F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 48
+        },
+        {
+          "type": "text",
+          "value": "Plank hold done today",
+          "font": {
+            "size": 17,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "90 seconds",
+          "font": {
+            "size": 13,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

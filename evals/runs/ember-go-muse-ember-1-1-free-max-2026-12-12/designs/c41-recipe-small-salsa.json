@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "name": "Tomato salsa recipe",
+  "palette": {
+    "ground": "#FFF8F1",
+    "ink": "#211510",
+    "muted": "#6B4A3A",
+    "accent": "#B32318"
+  },
+  "paletteDark": {
+    "ground": "#201512",
+    "ink": "#FFF3E8",
+    "muted": "#C9A99A",
+    "accent": "#FF7A66"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Recipe",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "frame": {
+            "height": 13
+          }
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 3
+          }
+        },
+        {
+          "type": "text",
+          "value": "Tomato salsa",
+          "font": {
+            "size": 28,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "10 minutes · Serves two",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.9,
+          "frame": {
+            "height": 15
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0
+              ]
+            },
+            {
+              "line": [
+                1,
+                0
+              ]
+            },
+            {
+              "quad": [
+                0.78,
+                0.92,
+                0.5,
+                1
+              ]
+            },
+            {
+              "quad": [
+                0.22,
+                0.92,
+                0,
+                0
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "width": 68,
+            "height": 14
+          }
+        }
+      ]
+    }
+  }
+}

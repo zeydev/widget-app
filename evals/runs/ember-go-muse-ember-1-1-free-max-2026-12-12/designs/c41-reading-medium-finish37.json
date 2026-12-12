@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "name": "Two books left this month",
+  "data": {
+    "books": [
+      {
+        "title": "The Picture of Dorian Gray",
+        "author": "Oscar Wilde"
+      },
+      {
+        "title": "The Great Gatsby",
+        "author": "F. Scott Fitzgerald"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#241B33",
+    "ink": "#F5EFE6",
+    "muted": "#C9BFD6",
+    "accent": "#D9A441",
+    "line": "#6B558F"
+  },
+  "paletteDark": {
+    "ground": "#120E1C",
+    "ink": "#F5EFE6",
+    "muted": "#B9AED0",
+    "accent": "#E8B85A",
+    "line": "#3D2F5E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "book.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.books) }} books left",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.08,
+              "uppercase": true,
+              "frame": {
+                "height": 16
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.books",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "top",
+            "padding": {
+              "bottom": 4
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 42
+                }
+              },
+              {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 18,
+                      "weight": "semibold",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 2,
+                    "frame": {
+                      "width": 305,
+                      "height": 24,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "by {{ item.author }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "frame": {
+                      "height": 16,
+                      "alignment": "leading"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

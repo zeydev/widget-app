@@ -1,0 +1,159 @@
+[
+  {
+    "id": "c41-cal-small-boathouse",
+    "prompt": "today's date in large serif numerals with the weekday under it, boathouse morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c41-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled mulberry circle, weekends in a darker mulberry tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit mulberry family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c41-countdown-medium-stargazing",
+    "prompt": "countdown to the star party on March 14, 2027, days big on the left with the full event named, the date and a moon.fill symbol motif on the right, midnight blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit midnight palette; moon motif should use the moon.fill symbol.",
+    "palette": "midnight blue ground family"
+  },
+  {
+    "id": "c41-countdown-small-pianotuning",
+    "prompt": "days until the piano tuning on May 20, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c41-habits-medium-vineyard3",
+    "prompt": "vineyard jobs Friday: tie the canes, mend the trellis wires, clear the row ends, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c41-habits-small-jam",
+    "prompt": "jam jars sealed today, all nine jars, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c41-budget-small-violin",
+    "prompt": "violin fund saved 720 of 1440 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "720 of 1440 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c41-budget-all-candleworkshop",
+    "prompt": "candle workshop costs this month: wax 260, wicks 40, jars 180, lids 75, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 555 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c41-recipe-large-leeksoup",
+    "prompt": "leek soup tonight: leeks, potatoes, stock, cream, 35 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c41-recipe-small-salsa",
+    "prompt": "one recipe card: tomato salsa, 10 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c41-training-medium-rowing",
+    "prompt": "rowing week: Monday erg intervals, Wednesday water session, Saturday long paddle, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c41-training-small-plank2",
+    "prompt": "plank hold done today, 90 seconds, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the hold duration at small; done-state text rule retest."
+  },
+  {
+    "id": "c41-travel-large-lighthouse",
+    "prompt": "two days at the lighthouse point: day one the lamp room at dawn, day two the keeper's cottage at dusk, both days named in text, layered coast scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide coast band retests smooth paths and crest clearance; no stacked-primitive object required."
+  },
+  {
+    "id": "c41-travel-medium-camerakit",
+    "prompt": "camera kit: tripod, spare lens, notebook, filter pouch, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; camera motif should use a camera symbol."
+  },
+  {
+    "id": "c41-reading-small-harbour",
+    "prompt": "one line every evening: the harbour keeps its night bell. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c41-reading-medium-finish37",
+    "prompt": "finishing this month: two books left, The Picture of Dorian Gray by Oscar Wilde and The Great Gatsby by F. Scott Fitzgerald, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c41-weather-small-reykjavik",
+    "prompt": "Reykjavik right now, temperature only, sleet cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Reykjavik named; hero-temperature rule retest."
+  },
+  {
+    "id": "c41-weather-large-five",
+    "prompt": "Reykjavik the next five days: today and the four days after, temperature and sleet or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c41-progress-small-cherries",
+    "prompt": "cherries pitted today, 12 of 24 cherries done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "12 of 24 cherries with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c41-progress-all-tiles",
+    "prompt": "this week so far: 15 of 30 tiles glazed and 45 of 90 kiln minutes logged, ticks for tiles and a ring for kiln minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 30-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c41-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in mulberry",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c41-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c41-edit-countdown-stargazing",
+    "prompt": "add the words clear night under the count and keep the moon.fill symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c41-countdown-medium-stargazing",
+    "intent": "Clear night words added under count, layout, full event name, date, and moon motif kept, text clear of decoration."
+  }
+]

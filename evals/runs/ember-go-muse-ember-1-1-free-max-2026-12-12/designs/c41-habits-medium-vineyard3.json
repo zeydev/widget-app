@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "name": "Vineyard jobs Friday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Tie the canes",
+        "done": false
+      },
+      {
+        "name": "Mend the trellis wires",
+        "done": false
+      },
+      {
+        "name": "Clear the row ends",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E7EEDF",
+    "ink": "#17291B",
+    "muted": "#43523F",
+    "accent": "#2E6B34"
+  },
+  "paletteDark": {
+    "ground": "#141F16",
+    "ink": "#EDF4E6",
+    "muted": "#B9C8B2",
+    "accent": "#A9D68F"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "VINEYARD JOBS",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "FRIDAY",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16
+              }
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.jobs",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "symbol",
+                "name": "checkmark.circle.fill",
+                "color": "accent",
+                "fontSize": 16,
+                "if": "item.done"
+              },
+              {
+                "type": "symbol",
+                "name": "circle",
+                "color": "muted",
+                "fontSize": 16,
+                "if": "!item.done"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 17,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 12
+              },
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "fill": "accent",
+                "radius": 2,
+                "frame": {
+                  "width": 24,
+                  "height": 3
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }} · none done yet",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "height": 16
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

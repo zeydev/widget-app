@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "name": "Leek soup tonight",
+  "data": {
+    "ingredients": [
+      "Leeks",
+      "Potatoes",
+      "Stock",
+      "Cream"
+    ]
+  },
+  "palette": {
+    "ground": "#EEF2E4",
+    "ink": "#1C2E21",
+    "muted": "#47584C",
+    "accent": "#2E5B3B",
+    "line": "#C9D6BB"
+  },
+  "paletteDark": {
+    "ground": "#121E15",
+    "ink": "#F1F6EC",
+    "muted": "#AFC2B0",
+    "accent": "#9CCB8D",
+    "line": "#2A3D2F"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Four ingredients",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Leek soup tonight",
+          "font": {
+            "size": 34,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 90,
+            "alignment": "topLeading"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 4
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 7,
+                  "height": 7
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 17,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "frame": {
+                  "height": 23,
+                  "alignment": "leading"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.33,
+                1
+              ]
+            },
+            {
+              "curve": [
+                0.34,
+                0.55,
+                0.37,
+                0.2,
+                0.42,
+                0
+              ]
+            },
+            {
+              "curve": [
+                0.45,
+                0.35,
+                0.47,
+                0.6,
+                0.48,
+                1
+              ]
+            },
+            {
+              "curve": [
+                0.5,
+                0.5,
+                0.52,
+                0.25,
+                0.56,
+                0.04
+              ]
+            },
+            {
+              "curve": [
+                0.58,
+                0.4,
+                0.59,
+                0.7,
+                0.6,
+                1
+              ]
+            },
+            {
+              "curve": [
+                0.61,
+                0.65,
+                0.63,
+                0.4,
+                0.67,
+                0.16
+              ]
+            },
+            {
+              "curve": [
+                0.7,
+                0.45,
+                0.71,
+                0.75,
+                0.72,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 24
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "35 minutes · Serves four",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "frame": {
+            "height": 18,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "name": "Two days at the lighthouse point",
+  "data": {
+    "days": [
+      {
+        "label": "Day one · Dawn",
+        "title": "The lamp room at dawn",
+        "note": "First light over the water.",
+        "icon": "sun"
+      },
+      {
+        "label": "Day two · Dusk",
+        "title": "Keeper's cottage at dusk",
+        "note": "Windows lit as the light dims.",
+        "icon": "house"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFF1",
+    "ink": "#13242F",
+    "muted": "#4C6270",
+    "accent": "#A84826",
+    "sea": "#417A8E",
+    "rock": "#27465A",
+    "shore": "#132A38"
+  },
+  "paletteDark": {
+    "ground": "#0D1B26",
+    "ink": "#EDF3F5",
+    "muted": "#A9BEC9",
+    "accent": "#EBA87E",
+    "sea": "#2E657C",
+    "rock": "#17384A",
+    "shore": "#081521"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 24,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "TWO DAYS AT THE LIGHTHOUSE POINT",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 18,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "vstack",
+            "spacing": 5,
+            "alignment": "leading",
+            "padding": {
+              "bottom": 18
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "sun.max.fill",
+                    "color": "accent",
+                    "fontSize": 17,
+                    "if": "item.icon == \"sun\""
+                  },
+                  {
+                    "type": "symbol",
+                    "name": "house.fill",
+                    "color": "accent",
+                    "fontSize": 17,
+                    "if": "item.icon == \"house\""
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ upper(item.label) }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "lineLimit": 1,
+                    "frame": {
+                      "height": 16,
+                      "alignment": "leading"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "{{ item.title }}",
+                "font": {
+                  "size": 20,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "height": 28,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.note }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1,
+                "frame": {
+                  "height": 18,
+                  "alignment": "leading"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 92
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.38
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.18,
+                    0.62,
+                    0.34
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.46,
+                    1,
+                    0.3
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sea",
+              "frame": {
+                "height": 64,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.6
+                  ]
+                },
+                {
+                  "quad": [
+                    0.34,
+                    0.38,
+                    0.6,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.82,
+                    0.74,
+                    1,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "rock",
+              "frame": {
+                "height": 44,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.38,
+                    0.52,
+                    0.7,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.88,
+                    0.82,
+                    1,
+                    0.66
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "shore",
+              "frame": {
+                "height": 24,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 34,
+                "height": 34
+              },
+              "offset": {
+                "x": -112,
+                "y": -30
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "ink",
+              "frame": {
+                "width": 15,
+                "height": 46
+              },
+              "offset": {
+                "x": 116,
+                "y": -14
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 15,
+                "height": 7
+              },
+              "offset": {
+                "x": 116,
+                "y": -32
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 13,
+                "height": 13
+              },
+              "offset": {
+                "x": 116,
+                "y": -56
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

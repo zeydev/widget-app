@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c41-budget-all-candleworkshop-r1",
+    "prompt": "candle workshop costs this month: wax 260, wicks 40, jars 180, lids 75, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Focused rerun after prompt strengthening: every row label frame holds its longest label whole in every size; no initial-or-dot truncation."
+  }
+]

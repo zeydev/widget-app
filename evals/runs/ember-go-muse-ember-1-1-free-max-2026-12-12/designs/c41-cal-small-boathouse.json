@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "name": "Boathouse morning",
+  "palette": {
+    "ground": "#E8EFF2",
+    "ink": "#162731",
+    "muted": "#3E5B68",
+    "timber": "#26414E",
+    "accent": "#C9742F"
+  },
+  "paletteDark": {
+    "ground": "#162A38",
+    "ink": "#EFF5F3",
+    "muted": "#AAC6CF",
+    "timber": "#2A4658",
+    "accent": "#F2B26B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 14,
+        "leading": 16,
+        "bottom": 10,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 1,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ date.day }}",
+              "font": {
+                "size": 64,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ date.weekdayName }}",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.18,
+                    0.52,
+                    0.36,
+                    0.66
+                  ]
+                },
+                {
+                  "line": [
+                    0.46,
+                    0.66
+                  ]
+                },
+                {
+                  "line": [
+                    0.56,
+                    0.42
+                  ]
+                },
+                {
+                  "line": [
+                    0.66,
+                    0.66
+                  ]
+                },
+                {
+                  "line": [
+                    0.78,
+                    0.68
+                  ]
+                },
+                {
+                  "quad": [
+                    0.88,
+                    0.54,
+                    1,
+                    0.7
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "timber",
+              "frame": {
+                "height": 32,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 2,
+              "fill": "accent",
+              "frame": {
+                "width": 6,
+                "height": 8
+              },
+              "offset": {
+                "x": 8,
+                "y": 9
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

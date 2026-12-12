@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1354.
+Run date: 2026-12-12. Prompts: 1376.
 
 ## Pass rates
 
-- Valid on the first try: 1146/1354 (84.6%)
-- Valid after one repair: 127/1354 (9.4%)
-- Valid final: 1310/1354 (96.8%)
+- Valid on the first try: 1168/1376 (84.9%)
+- Valid after one repair: 127/1376 (9.2%)
+- Valid final: 1332/1376 (96.8%)
 
 ## Automatic rubric
 
-- Renders: 1313/1354 (97.0%)
-- Fits: 1236/1354 (91.3%)
+- Renders: 1335/1376 (97.0%)
+- Fits: 1256/1376 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1354.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 655 | 663 | 98.8% |
-| medium | 478 | 485 | 98.6% |
-| large | 431 | 466 | 92.5% |
+| small | 666 | 674 | 98.8% |
+| medium | 486 | 493 | 98.6% |
+| large | 438 | 473 | 92.6% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1354.
 
 | Code | Count |
 |---|---|
-| contrast-low | 66 |
+| contrast-low | 68 |
 | text-overflow | 25 |
-| scene-stripes | 11 |
+| scene-stripes | 12 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1456,6 +1456,28 @@ Run date: 2026-12-12. Prompts: 1354.
 | c69-edit-countdown-solsticeswim | pass | 1 | - |
 | c69-training-medium-triathlon2-r1 | pass | 1 | - |
 | c69-travel-large-coastalpath2-r2 | pass | 2 | - |
+| c70-cal-small-orchardpath2 | pass | 1 | scene-stripes |
+| c70-cal-large-month | pass | 1 | contrast-low |
+| c70-countdown-medium-frostfair2 | pass | 1 | - |
+| c70-countdown-small-orchardpruning2 | pass | 1 | - |
+| c70-habits-medium-quaymarket2 | pass | 1 | - |
+| c70-habits-small-quinces3 | pass | 1 | - |
+| c70-budget-small-cello2 | pass | 1 | - |
+| c70-budget-all-orchardcosts2 | pass | 1 | - |
+| c70-recipe-large-leekpotatosoup2 | pass | 1 | - |
+| c70-recipe-small-oatcakes2 | pass | 1 | - |
+| c70-training-medium-orienteering2 | pass | 1 | - |
+| c70-training-small-situps4 | pass | 1 | - |
+| c70-travel-large-harbourtown3 | pass | 1 | - |
+| c70-travel-medium-fishingkit2 | pass | 1 | - |
+| c70-reading-small-valleylight2 | pass | 1 | - |
+| c70-reading-medium-finish66 | pass | 1 | - |
+| c70-weather-small-kuopio2 | pass | 1 | - |
+| c70-weather-large-five | pass | 1 | - |
+| c70-progress-small-damsonsstoned3 | pass | 1 | - |
+| c70-progress-all-tomatoplants2 | pass | 1 | - |
+| c70-edit-cal-slate | pass | 1 | contrast-low |
+| c70-edit-countdown-frostfair | pass | 1 | - |
 
 ## First look
 

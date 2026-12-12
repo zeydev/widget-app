@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "name": "Bergen right now",
+  "data": {
+    "place": "Bergen",
+    "temp": 4
+  },
+  "palette": {
+    "ground": "#D9E7EE",
+    "ink": "#122A38",
+    "muted": "#3F5D6F",
+    "accent": "#2E6A8C"
+  },
+  "paletteDark": {
+    "ground": "#10222E",
+    "ink": "#EEF5F9",
+    "muted": "#A9C2D0",
+    "accent": "#8FC3DB"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "cloud.heavyrain.fill",
+              "color": "accent",
+              "fontSize": 20
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 62,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "Sample · right now",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

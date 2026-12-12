@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "name": "Mushroom stroganoff tonight",
+  "data": {
+    "ingredients": [
+      "Mushrooms",
+      "Sour cream",
+      "Onions",
+      "Rice noodles"
+    ],
+    "time": "22 minutes",
+    "servings": "Serves two"
+  },
+  "palette": {
+    "ground": "#F4EEE3",
+    "ink": "#241A11",
+    "muted": "#6E5F4E",
+    "accent": "#7A431E",
+    "line": "#DCCDB6"
+  },
+  "paletteDark": {
+    "ground": "#1E1811",
+    "ink": "#F6EEE1",
+    "muted": "#C2B299",
+    "accent": "#E3AC72",
+    "line": "#403222"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "accent",
+              "frame": {
+                "width": 26,
+                "height": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Mushroom",
+              "font": {
+                "size": 38,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Stroganoff",
+              "font": {
+                "size": 38,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.6
+              ]
+            },
+            {
+              "quad": [
+                0.3,
+                0.1,
+                0.6,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.85,
+                0.8,
+                1,
+                0.45
+              ]
+            },
+            {
+              "line": [
+                1,
+                0.72
+              ]
+            },
+            {
+              "quad": [
+                0.85,
+                1,
+                0.6,
+                0.72
+              ]
+            },
+            {
+              "quad": [
+                0.3,
+                0.35,
+                0,
+                0.88
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 14,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 8,
+                  "height": 8
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 16,
+                  "weight": "regular"
+                },
+                "color": "ink"
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 7,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "clock",
+              "color": "accent",
+              "fontSize": 13
+            },
+            {
+              "type": "text",
+              "value": "{{ data.time }} · {{ data.servings }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

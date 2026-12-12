@@ -181,6 +181,20 @@ test("a missing size renders a neutral placeholder instead of throwing", () => {
   assert.ok(html.startsWith("<div"), html);
 });
 
+test("a symbol retains its intrinsic size in a top-trailing flexible frame", () => {
+  const design = minimal({
+    type: "zstack",
+    children: [{
+      type: "symbol",
+      name: "cloud.heavyrain.fill",
+      color: "accent",
+      fontSize: 24,
+      frame: { maxWidth: "infinity", maxHeight: "infinity", alignment: "topTrailing" },
+    }],
+  });
+  assert.match(render(design, "small"), /justify-content:flex-end;align-items:flex-start;width:100%;height:100%;[^"]*"><div style="width:24px;height:24px;/);
+});
+
 test("an unknown symbol renders the rounded square fallback", () => {
   const design = minimal({
     type: "vstack",

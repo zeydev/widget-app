@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "name": "Sofa fund",
+  "data": {
+    "saved": 540,
+    "goal": 1080
+  },
+  "palette": {
+    "ground": "#E9EFE6",
+    "ink": "#17201A",
+    "muted": "#45524A",
+    "accent": "#23582A",
+    "track": "#C9D4C3"
+  },
+  "paletteDark": {
+    "ground": "#101812",
+    "ink": "#F2F5EE",
+    "muted": "#A9B8AB",
+    "accent": "#7FC785",
+    "track": "#2C3E2F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Sofa fund",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "${{ format(data.saved, \"#,##0\") }}",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "of {{ format(data.goal, \"#,##0\") }} dollars",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 14
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 14
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 71,
+                "height": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Halfway · {{ format(data.goal - data.saved, \"#,##0\") }} to go",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

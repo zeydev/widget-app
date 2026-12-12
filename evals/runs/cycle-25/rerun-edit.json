@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c25-edit-cal-slate-r1",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in rust-red",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c25-cal-large-month-r1",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned; rerun after cascade from the failed batch base."
+  }
+]

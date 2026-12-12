@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "name": "Current month calendar",
+  "data": {
+    "monthLengths": [
+      31,
+      28,
+      31,
+      30,
+      31,
+      30,
+      31,
+      31,
+      30,
+      31,
+      30,
+      31
+    ],
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "slots": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      [
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ]
+    ]
+  },
+  "palette": {
+    "ground": "#FBF7F0",
+    "ink": "#2A211C",
+    "muted": "#6E6055",
+    "accent": "#A93420",
+    "weekend": "#8C2B1B",
+    "onAccent": "#FFFFFF",
+    "line": "#E4D9CB"
+  },
+  "paletteDark": {
+    "ground": "#1E1815",
+    "ink": "#F6EFE6",
+    "muted": "#B5A596",
+    "accent": "#BE4630",
+    "weekend": "#E08A70",
+    "onAccent": "#FFFFFF",
+    "line": "#3A2E28"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.monthName }} {{ date.year }}",
+          "font": {
+            "size": 28,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.weekdays",
+              "child": {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 10,
+                  "weight": "semibold"
+                },
+                "color": "muted",
+                "tracking": 0.06,
+                "uppercase": true,
+                "lineLimit": 1,
+                "align": "center",
+                "frame": {
+                  "width": 44,
+                  "height": 18,
+                  "alignment": "center"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.slots",
+          "child": {
+            "type": "hstack",
+            "spacing": 2,
+            "alignment": "center",
+            "frame": {
+              "height": 30,
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "foreach",
+                "items": "item",
+                "child": {
+                  "type": "zstack",
+                  "alignment": "center",
+                  "frame": {
+                    "width": 44,
+                    "height": 30
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "circle",
+                      "fill": "accent",
+                      "frame": {
+                        "width": 28,
+                        "height": 28
+                      },
+                      "if": "item-(date.weekday-date.day+35)%7+1==date.day"
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ item-(date.weekday-date.day+35)%7+1 }}",
+                      "font": {
+                        "size": 14,
+                        "weight": "semibold"
+                      },
+                      "color": "onAccent",
+                      "lineLimit": 1,
+                      "monospacedDigits": true,
+                      "align": "center",
+                      "if": "item-(date.weekday-date.day+35)%7+1==date.day"
+                    },
+                    {
+                      "type": "zstack",
+                      "alignment": "center",
+                      "frame": {
+                        "width": 44,
+                        "height": 30
+                      },
+                      "if": "item-(date.weekday-date.day+35)%7+1>=1&&item-(date.weekday-date.day+35)%7+1<=data.monthLengths[date.month-1]+(date.month==2&&date.year%4==0&&(date.year%100!=0||date.year%400==0)?1:0)",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "{{ item-(date.weekday-date.day+35)%7+1 }}",
+                          "font": {
+                            "size": 14,
+                            "weight": "medium"
+                          },
+                          "color": "weekend",
+                          "lineLimit": 1,
+                          "monospacedDigits": true,
+                          "align": "center",
+                          "if": "item-(date.weekday-date.day+35)%7+1!=date.day&&(index==0||index==6)"
+                        },
+                        {
+                          "type": "text",
+                          "value": "{{ item-(date.weekday-date.day+35)%7+1 }}",
+                          "font": {
+                            "size": 14,
+                            "weight": "regular"
+                          },
+                          "color": "ink",
+                          "lineLimit": 1,
+                          "monospacedDigits": true,
+                          "align": "center",
+                          "if": "item-(date.weekday-date.day+35)%7+1!=date.day&&index>0&&index<6"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "Today · {{ dateFormat(date.now, \"EEE, MMM d\") }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

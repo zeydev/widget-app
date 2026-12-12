@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c25-cal-small-seaside",
+    "prompt": "today's date in large rounded numerals with the weekday under it, seaside morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no explicit palette."
+  },
+  {
+    "id": "c25-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled rust-red circle, weekends in a darker rust-red tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle; explicit rust-red family."
+  },
+  {
+    "id": "c25-countdown-medium-canal",
+    "prompt": "countdown to the canal boat holiday on July 11, 2027, days big on the left with the full event named, the date and a small bridge-arch motif on the right, canal blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit canal blue palette with bridge-arch motif."
+  },
+  {
+    "id": "c25-countdown-small-librarycard",
+    "prompt": "days until the library card renewal on March 5, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c25-habits-medium-orchard",
+    "prompt": "orchard jobs Wednesday: prune the espaliers, mulch the roots, check the wasp traps, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c25-habits-small-quilt",
+    "prompt": "quilt squares pressed today, all twelve squares, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with square count at small; done-state text rule retest."
+  },
+  {
+    "id": "c25-budget-small-sofa",
+    "prompt": "sofa fund saved 540 of 1080 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "540 of 1080 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c25-budget-all-cafe",
+    "prompt": "cafe costs this month: beans 320, milk 180, pastries 260, cups 85, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c25-recipe-large-stroganoff",
+    "prompt": "mushroom stroganoff tonight: mushrooms, sour cream, onions, rice noodles, 22 minutes, serves two, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; no color specified."
+  },
+  {
+    "id": "c25-recipe-small-gingertea",
+    "prompt": "one recipe card: ginger tea, 6 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c25-training-medium-volleyball",
+    "prompt": "volleyball week: Monday setting drills, Thursday serving practice, Saturday scrimmage, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; any day strip labels complete with no ellipsised labels."
+  },
+  {
+    "id": "c25-training-small-balance",
+    "prompt": "balance drills done today, 8 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the drills and minutes at small; done-state text rule retest."
+  },
+  {
+    "id": "c25-travel-large-fens",
+    "prompt": "two days in the fens: day one the reed beds at dawn, day two the drainage mill at dusk, both days named in text, layered fen scene along the bottom edge",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide fen band retests smooth path drawing."
+  },
+  {
+    "id": "c25-travel-medium-gardenkit",
+    "prompt": "garden kit: hand fork, secateurs, kneeling pad, watering can, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe."
+  },
+  {
+    "id": "c25-reading-small-millpond",
+    "prompt": "one line every evening: the millpond holds the sky. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no explicit palette."
+  },
+  {
+    "id": "c25-reading-medium-finish21",
+    "prompt": "finishing this month: two books left, The Odyssey translated by Emily Wilson and The Iliad translated by Emily Wilson, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and translator rows at medium; no color specified."
+  },
+  {
+    "id": "c25-weather-small-bergen",
+    "prompt": "Bergen right now, temperature only, rain cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Bergen named; hero-temperature rule retest."
+  },
+  {
+    "id": "c25-weather-large-five",
+    "prompt": "Bergen the next five days: today and the four days after, temperature and rain or shower words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows."
+  },
+  {
+    "id": "c25-progress-small-quiltsquares",
+    "prompt": "knitted squares joined today, 4 of 8 squares done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "4 of 8 squares with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c25-progress-all-flashcards",
+    "prompt": "this week so far: 16 of 32 Spanish flashcards reviewed and 55 of 110 journaling minutes logged, ticks for flashcards and a ring for journaling minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 32-tick row stress-tests the foreach axis and width rules."
+  },
+  {
+    "id": "c25-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in rust-red",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c25-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly, header aligned."
+  },
+  {
+    "id": "c25-edit-countdown-canal",
+    "prompt": "add the words boat day under the count and keep the bridge-arch motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c25-countdown-medium-canal",
+    "intent": "Boat day words added under count, layout, full event name, date, and bridge-arch motif kept."
+  }
+]

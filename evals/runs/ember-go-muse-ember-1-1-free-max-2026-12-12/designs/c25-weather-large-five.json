@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "name": "Bergen next five days",
+  "data": {
+    "forecast": [
+      {
+        "day": "Today",
+        "temp": 6,
+        "cond": "Light rain"
+      },
+      {
+        "day": "Day 2",
+        "temp": 5,
+        "cond": "Showers"
+      },
+      {
+        "day": "Day 3",
+        "temp": 4,
+        "cond": "Heavy rain"
+      },
+      {
+        "day": "Day 4",
+        "temp": 6,
+        "cond": "Light showers"
+      },
+      {
+        "day": "Day 5",
+        "temp": 7,
+        "cond": "Showers"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E7EFF5",
+    "ink": "#10202E",
+    "muted": "#44586B",
+    "accent": "#1F5FA6",
+    "line": "#B9CCDB"
+  },
+  "paletteDark": {
+    "ground": "#0D1B28",
+    "ink": "#EAF3FA",
+    "muted": "#A9BFD2",
+    "accent": "#7FB3E8",
+    "line": "#28465E"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Bergen",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 28,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Rain or showers each day",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.6
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.1,
+                0.5,
+                0.45
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.8,
+                1,
+                0.35
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "line",
+          "frame": {
+            "height": 18,
+            "maxWidth": "infinity"
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.forecast",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "frame": {
+              "maxWidth": "infinity",
+              "alignment": "leading"
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 22
+                },
+                "if": "index == 0"
+              },
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "line",
+                "frame": {
+                  "width": 3,
+                  "height": 22
+                },
+                "if": "index > 0"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.day }}",
+                "font": {
+                  "size": 15,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 62,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.rain.fill",
+                "color": "accent",
+                "fontSize": 18
+              },
+              {
+                "type": "text",
+                "value": "{{ item.cond }}",
+                "font": {
+                  "size": 15,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 115,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 17,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "Sample data · degrees Celsius",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

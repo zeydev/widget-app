@@ -727,7 +727,10 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
   const frame = frameOf(node);
   if (frame !== null) {
     const child = { style: { ...out.style }, html: out.html };
-    if (fillsWidth(node) || (frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) child.style["width"] = "100%";
+    // Symbols keep their intrinsic width inside a flexible alignment frame.
+    if (fillsWidth(node) || (node["type"] !== "symbol" && frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) {
+      child.style["width"] = "100%";
+    }
     if (fillsHeight(node)) child.style["height"] = "100%";
     const style: Style = {
       display: "flex",

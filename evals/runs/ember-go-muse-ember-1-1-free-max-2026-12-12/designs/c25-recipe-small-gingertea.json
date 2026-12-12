@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "Ginger tea recipe",
+  "palette": {
+    "ground": "#FFF4E0",
+    "ink": "#2B1A12",
+    "muted": "#6B4F3F",
+    "accent": "#A64E14"
+  },
+  "paletteDark": {
+    "ground": "#1E140F",
+    "ink": "#FFF3E2",
+    "muted": "#CBB39E",
+    "accent": "#E89A4A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "leaf.fill",
+          "color": "accent",
+          "fontSize": 16
+        },
+        {
+          "type": "text",
+          "value": "Ginger tea",
+          "font": {
+            "size": 28,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 28,
+            "height": 4
+          }
+        },
+        {
+          "type": "text",
+          "value": "6 minutes · Serves two",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85
+        }
+      ]
+    }
+  }
+}

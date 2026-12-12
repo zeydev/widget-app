@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c25-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled rust-red circle, weekends in a darker rust-red tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after the batch slot produced no design; computed current-month grid advancing with the render date."
+  }
+]

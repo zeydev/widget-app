@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c25-weather-small-bergen-r1",
+    "prompt": "Bergen right now, temperature only, rain cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Rain cue clear of the city header text; focused rerun after the batch design overlapped the icon on the BERGEN letters."
+  }
+]

@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "name": "Days until library card renewal",
+  "bindings": {
+    "countdown": {
+      "target": "2027-03-05"
+    }
+  },
+  "palette": {
+    "ground": "#E9EEE2",
+    "ink": "#14231A",
+    "muted": "#4F6053",
+    "accent": "#2E6B45"
+  },
+  "paletteDark": {
+    "ground": "#101A12",
+    "ink": "#EEF3E5",
+    "muted": "#AFC0A8",
+    "accent": "#9ED29B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 12,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Library card renewal",
+          "font": {
+            "size": 15,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 60,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.targetLabel }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

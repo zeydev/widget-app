@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "name": "Millpond at evening",
+  "palette": {
+    "ground": "#E9E5EF",
+    "ink": "#262236",
+    "muted": "#5D5872",
+    "accent": "#4A5578"
+  },
+  "paletteDark": {
+    "ground": "#151322",
+    "ink": "#F1ECE2",
+    "muted": "#B5AEC6",
+    "accent": "#A3B0D1"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every evening",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "The millpond holds the sky.",
+          "font": {
+            "size": 18,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 26,
+                "height": 2
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 7,
+                "height": 7
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 26,
+                "height": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "muted",
+          "opacity": 0.55,
+          "frame": {
+            "width": 16,
+            "height": 2
+          }
+        }
+      ]
+    }
+  }
+}

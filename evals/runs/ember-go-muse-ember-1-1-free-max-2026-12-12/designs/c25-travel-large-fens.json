@@ -1,0 +1,430 @@
+{
+  "version": 1,
+  "name": "Two days in the fens",
+  "palette": {
+    "ground": "#E8EDE1",
+    "ink": "#1D2E23",
+    "muted": "#4A5F4E",
+    "accent": "#8E4B25",
+    "line": "#C7D2BA",
+    "water": "#86ABA3",
+    "reed": "#678552",
+    "hill": "#354F3D"
+  },
+  "paletteDark": {
+    "ground": "#121F17",
+    "ink": "#EFF4E6",
+    "muted": "#AEC1A7",
+    "accent": "#EAB07C",
+    "line": "#2B4433",
+    "water": "#416A64",
+    "reed": "#7FA165",
+    "hill": "#080F0A"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Two days in the fens",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 12
+                },
+                {
+                  "type": "text",
+                  "value": "Day one",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "The reed beds",
+              "font": {
+                "size": 28,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "at dawn",
+              "font": {
+                "size": 28,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "moon.fill",
+                  "color": "accent",
+                  "fontSize": 12
+                },
+                {
+                  "type": "text",
+                  "value": "Day two",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "The drainage mill",
+              "font": {
+                "size": 28,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "at dusk",
+              "font": {
+                "size": 28,
+                "weight": "regular",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "zstack",
+          "alignment": "bottom",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 72
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.34,
+                    0.52,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.76,
+                    0.7,
+                    1,
+                    0.46
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "water",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 72
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 22,
+                "height": 22
+              },
+              "offset": {
+                "x": -110,
+                "y": -12
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.28,
+                    0.58,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.72,
+                    1,
+                    0.48
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "reed",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 52
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.68
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.38,
+                    0.62,
+                    0.58
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.74,
+                    1,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "hill",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 30
+              }
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 60,
+                "height": 56
+              },
+              "offset": {
+                "x": 102,
+                "y": -2
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.32,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.4,
+                        0.38
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.5,
+                        0.18
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.6,
+                        0.38
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.68,
+                        1
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "hill",
+                  "frame": {
+                    "width": 60,
+                    "height": 56
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "hill",
+                  "frame": {
+                    "width": 50,
+                    "height": 4
+                  },
+                  "rotation": 38,
+                  "offset": {
+                    "x": 0,
+                    "y": -10
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "hill",
+                  "frame": {
+                    "width": 50,
+                    "height": 4
+                  },
+                  "rotation": -38,
+                  "offset": {
+                    "x": 0,
+                    "y": -10
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "hill",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": -10
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c66-cal-small-locksidem-r1",
+    "prompt": "today's date in large serif numerals with the weekday under it, lockside morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: the weekday straddled the teal band top so its lower glyph parts lay on the band in both modes. Straddling-weekday example added to the weekday-on-band clause in line 69 before this rerun. Generated via T3 subagent endpoint."
+  }
+]

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1260.
+Run date: 2026-12-12. Prompts: 1283.
 
 ## Pass rates
 
-- Valid on the first try: 1059/1260 (84.0%)
-- Valid after one repair: 120/1260 (9.5%)
-- Valid final: 1216/1260 (96.5%)
+- Valid on the first try: 1079/1283 (84.1%)
+- Valid after one repair: 123/1283 (9.6%)
+- Valid final: 1239/1283 (96.6%)
 
 ## Automatic rubric
 
-- Renders: 1219/1260 (96.7%)
-- Fits: 1155/1260 (91.7%)
+- Renders: 1242/1283 (96.8%)
+- Fits: 1175/1283 (91.6%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1260.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 608 | 616 | 98.7% |
-| medium | 444 | 451 | 98.4% |
-| large | 402 | 437 | 92.0% |
+| small | 620 | 628 | 98.7% |
+| medium | 452 | 459 | 98.5% |
+| large | 409 | 444 | 92.1% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1260.
 
 | Code | Count |
 |---|---|
-| contrast-low | 57 |
+| contrast-low | 60 |
 | text-overflow | 21 |
 | scene-stripes | 11 |
 | path-jagged | 9 |
@@ -1362,6 +1362,29 @@ Run date: 2026-12-12. Prompts: 1260.
 | c65-progress-all-leekrows | pass | 1 | - |
 | c65-edit-cal-slate | pass | 1 | contrast-low |
 | c65-edit-countdown-maydayfair | pass | 1 | - |
+| c66-cal-small-locksidem | pass | 1 | - |
+| c66-cal-large-month | pass | 2 | contrast-low |
+| c66-countdown-medium-harvestsupper | pass | 1 | - |
+| c66-countdown-small-plumharvest | pass | 1 | - |
+| c66-habits-medium-smokeryclean | pass | 1 | contrast-low |
+| c66-habits-small-sloes2 | pass | 1 | - |
+| c66-budget-small-oboe | pass | 1 | - |
+| c66-budget-all-ciderpress | pass | 1 | - |
+| c66-recipe-large-squashsoup | pass | 1 | - |
+| c66-recipe-small-teacakes | pass | 1 | - |
+| c66-training-medium-canalrun | pass | 1 | - |
+| c66-training-small-stepups2 | pass | 1 | - |
+| c66-travel-large-estuary | pass | 2 | - |
+| c66-travel-medium-bakingkit | pass | 1 | - |
+| c66-reading-small-harbourbell | pass | 1 | - |
+| c66-reading-medium-finish62 | pass | 1 | - |
+| c66-weather-small-oulu2 | pass | 1 | - |
+| c66-weather-large-five | pass | 1 | - |
+| c66-progress-small-medlars3 | pass | 1 | - |
+| c66-progress-all-gateposts | pass | 2 | - |
+| c66-edit-cal-slate | pass | 1 | contrast-low |
+| c66-edit-countdown-harvestsupper | pass | 1 | - |
+| c66-cal-small-locksidem-r1 | pass | 1 | - |
 
 ## First look
 

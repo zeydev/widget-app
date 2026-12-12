@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c66-cal-small-locksidem",
+    "prompt": "today's date in large serif numerals with the weekday under it, lockside morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c66-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled teal circle, weekends in a darker teal tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit teal family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c66-countdown-medium-harvestsupper",
+    "prompt": "countdown to the harvest supper on September 26, 2027, days big on the left with the full event named, the date and a leaf.fill symbol motif on the right, harvest amber",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit harvest amber palette; leaf motif clear of all text."
+  },
+  {
+    "id": "c66-countdown-small-plumharvest",
+    "prompt": "days until the plum harvest on August 15, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c66-habits-medium-smokeryclean",
+    "prompt": "smokery clean Wednesday: brush down the racks, empty the ash, salt the bench, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle."
+  },
+  {
+    "id": "c66-habits-small-sloes2",
+    "prompt": "sloes pricked today, all sixteen sloes, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c66-budget-small-oboe",
+    "prompt": "oboe fund saved 990 of 1980 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "990 of 1980 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c66-budget-all-ciderpress",
+    "prompt": "cider press costs this month: apples 320, bottles 150, labels 45, press hire 200, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 715 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c66-recipe-large-squashsoup",
+    "prompt": "roasted squash soup tonight: squash, onion, sage, vegetable stock, 45 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c66-recipe-small-teacakes",
+    "prompt": "one recipe card: teacakes, 20 minutes, serves two, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c66-training-medium-canalrun",
+    "prompt": "canal run week: Tuesday towpath miles, Thursday lock steps, Saturday long run, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative waves only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c66-training-small-stepups2",
+    "prompt": "step ups done today, 40 step ups, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c66-travel-large-estuary",
+    "prompt": "two days on an estuary: day one the saltmarsh steps at dawn, day two the ferry hut at dusk, both days named in text, layered estuary scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide estuary band tests scene grammar v2: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c66-travel-medium-bakingkit",
+    "prompt": "baking kit: scales, whisk, tin, apron, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c66-reading-small-harbourbell",
+    "prompt": "one line every evening: the harbour keeps its evening bell. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c66-reading-medium-finish62",
+    "prompt": "finishing this month: two books left, The Hitchhiker's Guide to the Galaxy by Douglas Adams and Dirk Gently's Holistic Detective Agency by Douglas Adams, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c66-weather-small-oulu2",
+    "prompt": "Oulu right now, temperature only, sleet cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c66-weather-large-five",
+    "prompt": "Oulu the next five days: today and the four days after, temperature and sleet or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c66-progress-small-medlars3",
+    "prompt": "medlars halved today, 2 of 4 medlars done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "2 of 4 medlars with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c66-progress-all-gateposts",
+    "prompt": "this week so far: 8 of 16 gate posts repaired and 35 of 70 fence minutes logged, ticks for posts and a ring for fence minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 16-tick row checks the foreach width rules."
+  },
+  {
+    "id": "c66-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in teal",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c66-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c66-edit-countdown-harvestsupper",
+    "prompt": "add the words harvest supper under the count and keep the leaf.fill symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c66-countdown-medium-harvestsupper",
+    "intent": "Harvest supper words added under count, layout, full event name, date, and leaf motif kept, text clear of decoration."
+  }
+]

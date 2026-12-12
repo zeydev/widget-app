@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "name": "Hand-knit socks today",
+  "palette": {
+    "ground": "#F5EEE3",
+    "ink": "#2B2018",
+    "muted": "#5C4F42",
+    "accent": "#9E3B22",
+    "track": "#E0D2BE"
+  },
+  "paletteDark": {
+    "ground": "#1E1812",
+    "ink": "#F5EEE3",
+    "muted": "#C4B09A",
+    "accent": "#E0784F",
+    "track": "#3D3226"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Today",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 70,
+            "height": 70
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.5",
+              "lineWidth": 8,
+              "color": "accent",
+              "track": "track"
+            },
+            {
+              "type": "text",
+              "value": "50%",
+              "font": {
+                "size": 17,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Hand-knit socks",
+          "font": {
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "1 of 2 socks finished",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 24,
+                "height": 9
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "stroke": "muted",
+              "strokeWidth": 1.5,
+              "frame": {
+                "width": 24,
+                "height": 9
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

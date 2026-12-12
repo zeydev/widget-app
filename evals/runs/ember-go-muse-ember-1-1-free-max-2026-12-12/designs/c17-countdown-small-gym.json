@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "name": "Days until gym membership renewal",
+  "bindings": {
+    "countdown": {
+      "target": "2027-03-03"
+    }
+  },
+  "palette": {
+    "ground": "#E8EFF6",
+    "ink": "#0B1220",
+    "muted": "#475569",
+    "accent": "#065F46"
+  },
+  "paletteDark": {
+    "ground": "#0A111E",
+    "ink": "#F8FAFC",
+    "muted": "#A8B4C4",
+    "accent": "#6EE7B7"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Gym membership renewal",
+          "font": {
+            "size": 14,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 56,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.targetLabel }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

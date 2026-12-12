@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "name": "Cold morning date",
+  "palette": {
+    "ground": "#E9F1F8",
+    "ink": "#132A3E",
+    "muted": "#4A637A",
+    "accent": "#2F6F9F"
+  },
+  "paletteDark": {
+    "ground": "#0D1D2E",
+    "ink": "#F0F6FB",
+    "muted": "#9FB6C9",
+    "accent": "#8FC1E3"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.monthName }} {{ date.year }}",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 68,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 18,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "accent",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
+        }
+      ]
+    }
+  }
+}

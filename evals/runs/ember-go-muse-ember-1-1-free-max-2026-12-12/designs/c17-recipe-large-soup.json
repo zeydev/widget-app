@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "name": "Winter lentil soup tonight",
+  "data": {
+    "minutes": 40,
+    "servingsWord": "four",
+    "ingredients": [
+      {
+        "name": "Red lentils",
+        "amount": "250 g"
+      },
+      {
+        "name": "Carrot",
+        "amount": "2, diced"
+      },
+      {
+        "name": "Celery",
+        "amount": "2 stalks"
+      },
+      {
+        "name": "Vegetable stock",
+        "amount": "900 ml"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EDEFE3",
+    "ink": "#1E2B24",
+    "muted": "#4E5D52",
+    "accent": "#96421F",
+    "line": "#CBD2BF"
+  },
+  "paletteDark": {
+    "ground": "#15231C",
+    "ink": "#F3F2E8",
+    "muted": "#B7C4B8",
+    "accent": "#E8A06C",
+    "line": "#33473A"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.18,
+                        0.95
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.05,
+                        0.7,
+                        0.3,
+                        0.58,
+                        0.18,
+                        0.32
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.5,
+                        0.95
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.37,
+                        0.7,
+                        0.62,
+                        0.58,
+                        0.5,
+                        0.32
+                      ]
+                    },
+                    {
+                      "move": [
+                        0.82,
+                        0.95
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.69,
+                        0.7,
+                        0.94,
+                        0.58,
+                        0.82,
+                        0.32
+                      ]
+                    }
+                  ],
+                  "stroke": "accent",
+                  "strokeWidth": 2.5,
+                  "frame": {
+                    "width": 46,
+                    "height": 18
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 56,
+                    "height": 4
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Winter lentil soup",
+          "font": {
+            "size": 34,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 6
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ pad(index + 1, 2) }}",
+                "font": {
+                  "size": 13,
+                  "weight": "semibold"
+                },
+                "color": "accent",
+                "monospacedDigits": true,
+                "frame": {
+                  "width": 26,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 18,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.amount }}",
+                "font": {
+                  "size": 13,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "text",
+          "value": "{{ data.minutes }} minutes · Serves {{ data.servingsWord }}",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "name": "Oslo right now",
+  "data": {
+    "place": "Oslo",
+    "temp": -3
+  },
+  "palette": {
+    "ground": "#EAF3F8",
+    "ink": "#0F2A3E",
+    "muted": "#445E6E",
+    "accent": "#2E6E9E"
+  },
+  "paletteDark": {
+    "ground": "#0C1A24",
+    "ink": "#EEF6FA",
+    "muted": "#9DB4C2",
+    "accent": "#87BEE6"
+  },
+  "layouts": {
+    "small": {
+      "type": "zstack",
+      "alignment": "center",
+      "background": "ground",
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "center",
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "align": "center",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.temp }}°",
+              "font": {
+                "size": 64,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "align": "center",
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "Right now",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "center",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "symbol",
+          "name": "cloud.fill",
+          "color": "accent",
+          "fontSize": 28,
+          "offset": {
+            "x": 56,
+            "y": -60
+          }
+        }
+      ]
+    }
+  }
+}

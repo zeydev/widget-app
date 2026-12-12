@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "name": "Beach morning kit",
+  "data": {
+    "kit": [
+      "Towel",
+      "Sunscreen",
+      "Snorkel mask",
+      "Water bottle"
+    ]
+  },
+  "palette": {
+    "ground": "#E7F2EF",
+    "ink": "#102E36",
+    "muted": "#3F6268",
+    "accent": "#0E7C86",
+    "wave": "#0A4F5C"
+  },
+  "paletteDark": {
+    "ground": "#0B2027",
+    "ink": "#F2F7F4",
+    "muted": "#AAC9CC",
+    "accent": "#46C7BB",
+    "wave": "#2F8F9B"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Beach morning kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 18
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 20,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "frame": {
+                "width": 118
+              },
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 52
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0,
+                        0.55
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.25,
+                        0.12,
+                        0.5,
+                        0.5
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.75,
+                        0.88,
+                        1,
+                        0.45
+                      ]
+                    },
+                    {
+                      "line": [
+                        1,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0,
+                        1
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "wave",
+                  "frame": {
+                    "width": 118,
+                    "height": 26
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 7,
+              "alignment": "leading",
+              "frame": {
+                "width": 180
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.kit",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 7,
+                          "height": 7
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "medium"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ len(data.kit) }} pieces",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

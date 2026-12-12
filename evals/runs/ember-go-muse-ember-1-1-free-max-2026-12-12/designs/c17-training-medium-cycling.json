@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "name": "Cycling week",
+  "data": {
+    "days": [
+      {
+        "d": "Mon",
+        "wd": 2,
+        "session": "Rest",
+        "ride": false
+      },
+      {
+        "d": "Tue",
+        "wd": 3,
+        "session": "Hill repeats",
+        "ride": true
+      },
+      {
+        "d": "Wed",
+        "wd": 4,
+        "session": "Rest",
+        "ride": false
+      },
+      {
+        "d": "Thu",
+        "wd": 5,
+        "session": "Recovery spin",
+        "ride": true
+      },
+      {
+        "d": "Fri",
+        "wd": 6,
+        "session": "Rest",
+        "ride": false
+      },
+      {
+        "d": "Sat",
+        "wd": 7,
+        "session": "Rest",
+        "ride": false
+      },
+      {
+        "d": "Sun",
+        "wd": 1,
+        "session": "Valley ride",
+        "ride": true
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EDF3E6",
+    "ink": "#15241A",
+    "muted": "#4F6456",
+    "accent": "#176C32",
+    "track": "#D3DEC7",
+    "hill": "#BFD3AC"
+  },
+  "paletteDark": {
+    "ground": "#0F1A12",
+    "ink": "#EEF6EC",
+    "muted": "#A9BFA9",
+    "accent": "#8ED69C",
+    "track": "#2A3E2F",
+    "hill": "#213829"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 16,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Cycling this week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "3 rides · 4 rest days",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 0,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.days",
+              "child": {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "center",
+                "frame": {
+                  "width": 47
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.d }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "muted",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "align": "center",
+                    "frame": {
+                      "width": 47
+                    },
+                    "if": "item.wd != date.weekday"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.d }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.08,
+                    "uppercase": true,
+                    "align": "center",
+                    "frame": {
+                      "width": 47
+                    },
+                    "if": "item.wd == date.weekday"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "frame": {
+                      "width": 18,
+                      "height": 3
+                    },
+                    "if": "item.wd != date.weekday"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 18,
+                      "height": 3
+                    },
+                    "if": "item.wd == date.weekday"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 10,
+                      "height": 10
+                    },
+                    "if": "item.ride"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "muted",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    },
+                    "if": "!item.ride"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.session }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "lineLimit": 2,
+                    "frame": {
+                      "width": 47
+                    },
+                    "if": "item.ride"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.session }}",
+                    "font": {
+                      "size": 10,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "align": "center",
+                    "lineLimit": 2,
+                    "frame": {
+                      "width": 47
+                    },
+                    "if": "!item.ride"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.72
+              ]
+            },
+            {
+              "quad": [
+                0.2,
+                0.28,
+                0.42,
+                0.58
+              ]
+            },
+            {
+              "quad": [
+                0.62,
+                0.85,
+                0.8,
+                0.4
+              ]
+            },
+            {
+              "quad": [
+                0.92,
+                0.22,
+                1,
+                0.5
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "hill",
+          "frame": {
+            "height": 30,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

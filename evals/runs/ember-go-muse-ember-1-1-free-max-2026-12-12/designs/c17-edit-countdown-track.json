@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "name": "Sleeper train countdown",
+  "data": {
+    "sleepers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-01-14T20:45:00"
+    }
+  },
+  "palette": {
+    "ground": "#143B2A",
+    "ink": "#F5F2E8",
+    "muted": "#B7CDBB",
+    "accent": "#E0B36A",
+    "line": "#2E5A44"
+  },
+  "paletteDark": {
+    "ground": "#0B2318",
+    "ink": "#F5F2E8",
+    "muted": "#A9BFA9",
+    "accent": "#EFC47F",
+    "line": "#1E4030"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "width": 160
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 60,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "padding": {
+                    "bottom": 8
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "departure day",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Sleeper train",
+              "font": {
+                "size": 19,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "line",
+          "frame": {
+            "width": 1,
+            "height": 86
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 124
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Departure",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ countdown.targetLabel }}",
+              "font": {
+                "size": 16,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 107,
+                    "height": 3
+                  }
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.sleepers",
+                      "child": {
+                        "type": "shape",
+                        "shape": "rect",
+                        "fill": "muted",
+                        "frame": {
+                          "width": 3,
+                          "height": 12
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 107,
+                    "height": 3
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "20:45",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

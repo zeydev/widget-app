@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "name": "Beach morning kit",
+  "data": {
+    "items": [
+      {
+        "name": "Towel",
+        "detail": "Striped"
+      },
+      {
+        "name": "Sunscreen",
+        "detail": "SPF 50"
+      },
+      {
+        "name": "Snorkel mask",
+        "detail": "Clear"
+      },
+      {
+        "name": "Water bottle",
+        "detail": "750 ml"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E3F2EF",
+    "ink": "#123336",
+    "muted": "#456A6E",
+    "accent": "#C94F30",
+    "sand": "#E5C878"
+  },
+  "paletteDark": {
+    "ground": "#0C262A",
+    "ink": "#F2FBF9",
+    "muted": "#A8C3C0",
+    "accent": "#FF8A66",
+    "sand": "#8A6F35"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 118
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 14
+                },
+                {
+                  "type": "text",
+                  "value": "BEACH MORNING",
+                  "font": {
+                    "size": 10,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "tracking": 0.12,
+                  "uppercase": true,
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "4",
+              "font": {
+                "size": 56,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "things to pack",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 2,
+              "frame": {
+                "width": 32,
+                "height": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "sand"
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 170
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "checkmark.circle.fill",
+                    "color": "accent",
+                    "fontSize": 15
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer",
+                    "minLength": 4
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.detail }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "All by the door",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "name": "Swim session done",
+  "data": {
+    "minutes": 35,
+    "activity": "Swim session",
+    "status": "Done today"
+  },
+  "palette": {
+    "ground": "#E7F2F8",
+    "ink": "#102A3A",
+    "muted": "#41606F",
+    "accent": "#08719B"
+  },
+  "paletteDark": {
+    "ground": "#0B2233",
+    "ink": "#F2F9FC",
+    "muted": "#AAC9D8",
+    "accent": "#5ABADD"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "leading": 14,
+        "bottom": 8,
+        "trailing": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 7,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 24
+            },
+            {
+              "type": "text",
+              "value": "{{ data.activity }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.minutes }}",
+              "font": {
+                "size": 50,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "minutes",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "padding": {
+                "bottom": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.status }}",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.05,
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.95,
+                1,
+                0.45
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "height": 12,
+            "maxWidth": "infinity"
+          },
+          "padding": {
+            "top": 4
+          }
+        }
+      ]
+    }
+  }
+}

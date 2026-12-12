@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "name": "Saturday apiary jobs",
+  "data": {
+    "jobs": [
+      {
+        "name": "Check the brood frames",
+        "done": false
+      },
+      {
+        "name": "Refill the smoker",
+        "done": false
+      },
+      {
+        "name": "Feed the autumn hive",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9B44C",
+    "ink": "#211806",
+    "muted": "#4E3808",
+    "accent": "#5E3A06",
+    "line": "#C99735"
+  },
+  "paletteDark": {
+    "ground": "#171208",
+    "ink": "#F8EED2",
+    "muted": "#C9B78F",
+    "accent": "#E9B44C",
+    "line": "#3A2C12"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(date.weekdayName) }} · Apiary jobs",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.04,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "width": 105
+              },
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "bottom",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ count(data.jobs, \"done\") }}",
+                      "font": {
+                        "size": 68,
+                        "weight": "light"
+                      },
+                      "color": "ink",
+                      "monospacedDigits": true,
+                      "lineLimit": 1,
+                      "minimumScaleFactor": 0.6
+                    },
+                    {
+                      "type": "text",
+                      "value": "/ {{ len(data.jobs) }}",
+                      "font": {
+                        "size": 18,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "value": "none done yet",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "vstack",
+              "spacing": 7,
+              "alignment": "leading",
+              "frame": {
+                "width": 175
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.jobs",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 9,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "path",
+                        "commands": [
+                          {
+                            "move": [
+                              0.28,
+                              0.08
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.72,
+                              0.08
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.92,
+                              0.5
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.72,
+                              0.92
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.28,
+                              0.92
+                            ]
+                          },
+                          {
+                            "line": [
+                              0.08,
+                              0.5
+                            ]
+                          },
+                          {
+                            "close": true
+                          }
+                        ],
+                        "stroke": "accent",
+                        "strokeWidth": 2.5,
+                        "frame": {
+                          "width": 16,
+                          "height": 18
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "lineLimit": 2,
+                        "frame": {
+                          "width": 150
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

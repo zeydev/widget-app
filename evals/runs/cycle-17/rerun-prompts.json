@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c17-travel-medium-beachkit-r1",
+    "prompt": "beach morning kit: towel, sunscreen, snorkel mask, water bottle, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Header fits its column with no truncation; focused rerun for the truncated header defect."
+  },
+  {
+    "id": "c17-training-small-swimdone-r1",
+    "prompt": "swim session done today, 35 minutes, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "All text readable clear of any wave band; focused rerun for the obscured footer text defect."
+  }
+]

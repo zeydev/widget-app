@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "name": "Spring bulbs planted",
+  "data": {
+    "bulbs": 20
+  },
+  "palette": {
+    "ground": "#E6EDDB",
+    "ink": "#1C2E21",
+    "muted": "#46584A",
+    "accent": "#2E6B3E"
+  },
+  "paletteDark": {
+    "ground": "#15211A",
+    "ink": "#F0F4E8",
+    "muted": "#A9BBA6",
+    "accent": "#9CCB86"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 12,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Spring bulbs",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.1,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "{{ data.bulbs }}",
+          "font": {
+            "size": 68,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "minimumScaleFactor": 0.6,
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "planted today",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

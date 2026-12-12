@@ -530,7 +530,7 @@ private struct HomeIconImage: View {
             // UI tests wait for the app to go idle before tapping, and a
             // repeat-forever animation never idles. The uneven static pose
             // still shows in captures; only the motion is gated.
-            guard jiggles, !reduceMotion, !isUITesting,
+            guard jiggles, !isUITesting,
                   let wiggle = Motion.inOut(0.17, reduceMotion: reduceMotion) else { return }
             withAnimation(
                 wiggle

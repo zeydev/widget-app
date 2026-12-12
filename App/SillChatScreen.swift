@@ -69,6 +69,11 @@ struct SillChatScreen: View {
         session.sizeLabel.isEmpty ? session.size.title : session.sizeLabel
     }
 
+    /// Chat fill and placeholder greys are `SillTheme` tokens (`chatFill` /
+    /// `chatPlaceholder`); these aliases keep the call sites below unchanged.
+    private var fillColor: Color { SillTheme().chatFill }
+    private var placeholderColor: Color { SillTheme().chatPlaceholder }
+
     private var trimmedPrompt: String {
         session.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -340,7 +345,7 @@ struct SillChatScreen: View {
                     .foregroundStyle(theme.text)
                     .padding(.horizontal, 15)
                     .padding(.vertical, 10)
-                    .background(SillTheme().chatFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(fillColor, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
 
             if let reply = turn.reply {
@@ -442,7 +447,7 @@ struct SillChatScreen: View {
 
             ZStack {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(SillTheme().chatFill)
+                    .fill(fillColor)
                 ProgressView()
                     .tint(theme.accent)
             }
@@ -575,7 +580,7 @@ struct SillChatScreen: View {
                 .foregroundStyle(theme.text)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(SillTheme().chatFill, in: Capsule())
+                .background(fillColor, in: Capsule())
         }
         .buttonStyle(PressButtonStyle())
     }
@@ -636,7 +641,7 @@ struct SillChatScreen: View {
         }
         .padding(.leading, 14)
         .padding(.trailing, 2)
-        .background(SillTheme().chatFill, in: Capsule())
+        .background(fillColor, in: Capsule())
         .padding(.horizontal, 16)
     }
 
@@ -653,7 +658,7 @@ struct SillChatScreen: View {
                             .foregroundStyle(theme.text)
                             .padding(.horizontal, 14)
                             .frame(minHeight: 44)
-                            .background(SillTheme().chatFill, in: Capsule())
+                            .background(fillColor, in: Capsule())
                             .contentShape(Capsule())
                     }
                     .buttonStyle(PressButtonStyle())
@@ -711,7 +716,7 @@ struct SillChatScreen: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(theme.text)
                     .frame(width: 38, height: 38)
-                    .background(SillTheme().chatFill, in: Circle())
+                    .background(fillColor, in: Circle())
                 Text(title)
                     .font(theme.body(size: 17).weight(.semibold))
                     .foregroundStyle(theme.text)
@@ -776,7 +781,7 @@ struct SillChatScreen: View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
                 placeholderText, text: $session.prompt,
-                prompt: Text(placeholderText).foregroundStyle(SillTheme().chatPlaceholder),
+                prompt: Text(placeholderText).foregroundStyle(placeholderColor),
                 axis: .vertical
             )
                 .focused($composerFocused)

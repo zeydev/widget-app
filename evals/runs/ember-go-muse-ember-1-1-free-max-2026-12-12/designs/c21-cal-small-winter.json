@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "name": "Winter morning date",
+  "palette": {
+    "ground": "#EAF2F8",
+    "dawn": "#F6DFC6",
+    "ink": "#132A3E",
+    "muted": "#4A657D",
+    "accent": "#29607F"
+  },
+  "paletteDark": {
+    "ground": "#0F1E2E",
+    "dawn": "#2D3F56",
+    "ink": "#EFF6FB",
+    "muted": "#AEC3D4",
+    "accent": "#93C6E7"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": {
+        "kind": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "dawn",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 12
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(date.monthName) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold",
+                "design": "rounded"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 64,
+            "weight": "medium",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 15,
+            "weight": "medium",
+            "design": "rounded"
+          },
+          "color": "accent",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

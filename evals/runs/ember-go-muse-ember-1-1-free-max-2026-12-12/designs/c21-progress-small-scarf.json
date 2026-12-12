@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "name": "Scarf rows today",
+  "data": {
+    "rowsDone": 12,
+    "rowsTotal": 20
+  },
+  "palette": {
+    "ground": "#F7ECEF",
+    "ink": "#2B151E",
+    "muted": "#6E4A59",
+    "accent": "#9B3455",
+    "track": "#DFBFCA"
+  },
+  "paletteDark": {
+    "ground": "#22121B",
+    "ink": "#FFF5F7",
+    "muted": "#D8BCC6",
+    "accent": "#E77A9B",
+    "track": "#4A2A38"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Scarf · today",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "rounded"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 80,
+            "height": 80,
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "0.6",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 78,
+                "height": 78
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.rowsDone }}",
+              "font": {
+                "size": 36,
+                "weight": "regular",
+                "design": "rounded"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "align": "center"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.rowsDone }} of {{ data.rowsTotal }} rows",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 3,
+              "frame": {
+                "width": 36,
+                "height": 6
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "muted",
+              "radius": 3,
+              "frame": {
+                "width": 36,
+                "height": 6
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "fill": "accent",
+              "radius": 3,
+              "frame": {
+                "width": 36,
+                "height": 6
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

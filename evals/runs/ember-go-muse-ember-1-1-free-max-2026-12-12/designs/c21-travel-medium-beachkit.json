@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "name": "Beach kit",
+  "data": {
+    "items": [
+      {
+        "name": "Striped windbreak"
+      },
+      {
+        "name": "Cooler box"
+      },
+      {
+        "name": "Beach umbrella"
+      },
+      {
+        "name": "Folding chairs"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E6F2EF",
+    "ink": "#102E30",
+    "muted": "#3F6065",
+    "accent": "#0B6E6C",
+    "stripe": "#102E30",
+    "line": "#B5D2CE"
+  },
+  "paletteDark": {
+    "ground": "#0C2225",
+    "ink": "#EEF7F5",
+    "muted": "#A7C4C6",
+    "accent": "#63CFC6",
+    "stripe": "#EEF7F5",
+    "line": "#2B5A5E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "accent",
+              "frame": {
+                "width": 9,
+                "height": 20
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "stripe",
+              "frame": {
+                "width": 9,
+                "height": 20
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "accent",
+              "frame": {
+                "width": 9,
+                "height": 20
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "stripe",
+              "frame": {
+                "width": 9,
+                "height": 20
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 3,
+              "fill": "accent",
+              "frame": {
+                "width": 9,
+                "height": 20
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 96
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "BEACH KIT",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "symbol",
+              "name": "umbrella.fill",
+              "color": "accent",
+              "fontSize": 52
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} items",
+              "font": {
+                "size": 13,
+                "weight": "regular",
+                "design": "rounded"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 168
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "TO BRING",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 9,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular",
+                      "design": "rounded"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

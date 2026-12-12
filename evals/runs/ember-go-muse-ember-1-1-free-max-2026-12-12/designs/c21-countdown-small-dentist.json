@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "name": "Dentist appointment countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-06-03"
+    }
+  },
+  "palette": {
+    "ground": "#EAF2F5",
+    "ink": "#132A32",
+    "muted": "#47626C",
+    "accent": "#0F6656"
+  },
+  "paletteDark": {
+    "ground": "#0E1E26",
+    "ink": "#F3F8F7",
+    "muted": "#9FB8BF",
+    "accent": "#82D2BE"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 56,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "align": "center",
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+          "font": {
+            "size": 12,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "Dentist appointment",
+          "font": {
+            "size": 12,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "June 3, 2027",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

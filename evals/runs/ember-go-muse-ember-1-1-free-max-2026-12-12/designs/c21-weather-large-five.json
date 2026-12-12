@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "name": "Oslo next five days",
+  "data": {
+    "days": [
+      {
+        "day": "Sat",
+        "date": "Dec 12",
+        "temp": -3,
+        "condition": "Snow today",
+        "sun": false
+      },
+      {
+        "day": "Sun",
+        "date": "Dec 13",
+        "temp": -6,
+        "condition": "Sun",
+        "sun": true
+      },
+      {
+        "day": "Mon",
+        "date": "Dec 14",
+        "temp": -2,
+        "condition": "Light snow",
+        "sun": false
+      },
+      {
+        "day": "Tue",
+        "date": "Dec 15",
+        "temp": -8,
+        "condition": "Bright sun",
+        "sun": true
+      },
+      {
+        "day": "Wed",
+        "date": "Dec 16",
+        "temp": -4,
+        "condition": "Snow",
+        "sun": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9F0F7",
+    "ink": "#13263F",
+    "muted": "#465B73",
+    "accent": "#1F5FA6",
+    "line": "#C3D4E8"
+  },
+  "paletteDark": {
+    "ground": "#0D1A2B",
+    "ink": "#F0F5FB",
+    "muted": "#A8BCD2",
+    "accent": "#8AB8EC",
+    "line": "#263D5C"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "OSLO",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Dec 12-16",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 30,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "frame": {
+              "maxWidth": "infinity"
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.day }} {{ item.date }}",
+                "font": {
+                  "size": 14,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 100,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 22,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 58,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "sun.max.fill",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "item.sun",
+                "frame": {
+                  "width": 24,
+                  "height": 24,
+                  "alignment": "center"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "snowflake",
+                "color": "accent",
+                "fontSize": 20,
+                "if": "!item.sun",
+                "frame": {
+                  "width": 24,
+                  "height": 24,
+                  "alignment": "center"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.condition }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "width": 100,
+                  "alignment": "leading"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "value": "Sample forecast",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

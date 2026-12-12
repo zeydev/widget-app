@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "name": "Cinnamon porridge",
+  "palette": {
+    "ground": "#FAF1E3",
+    "ink": "#2B1C11",
+    "accent": "#A85B24",
+    "muted": "#6E5136"
+  },
+  "paletteDark": {
+    "ground": "#201711",
+    "ink": "#F7E9D7",
+    "accent": "#E09A52",
+    "muted": "#C9B09A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Cinnamon\nporridge",
+          "font": {
+            "size": 26,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2,
+          "frame": {
+            "width": 142,
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.18,
+                0.95
+              ]
+            },
+            {
+              "quad": [
+                0.08,
+                0.6,
+                0.2,
+                0.45
+              ]
+            },
+            {
+              "quad": [
+                0.32,
+                0.28,
+                0.22,
+                0.05
+              ]
+            },
+            {
+              "move": [
+                0.5,
+                0.95
+              ]
+            },
+            {
+              "quad": [
+                0.4,
+                0.6,
+                0.52,
+                0.45
+              ]
+            },
+            {
+              "quad": [
+                0.64,
+                0.28,
+                0.54,
+                0.05
+              ]
+            },
+            {
+              "move": [
+                0.82,
+                0.95
+              ]
+            },
+            {
+              "quad": [
+                0.72,
+                0.6,
+                0.84,
+                0.45
+              ]
+            },
+            {
+              "quad": [
+                0.96,
+                0.28,
+                0.86,
+                0.05
+              ]
+            }
+          ],
+          "stroke": "accent",
+          "strokeWidth": 3,
+          "frame": {
+            "width": 48,
+            "height": 15
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0.03,
+                0.12
+              ]
+            },
+            {
+              "quad": [
+                0.18,
+                0.92,
+                0.5,
+                0.92
+              ]
+            },
+            {
+              "quad": [
+                0.82,
+                0.92,
+                0.97,
+                0.12
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "accent",
+          "frame": {
+            "width": 54,
+            "height": 12
+          }
+        },
+        {
+          "type": "text",
+          "value": "6 minutes · Serves two",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1,
+          "frame": {
+            "width": 142,
+            "alignment": "center"
+          }
+        }
+      ]
+    }
+  }
+}

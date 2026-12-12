@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "name": "Letters posted today",
+  "data": {
+    "envelopes": [
+      1,
+      2
+    ]
+  },
+  "palette": {
+    "ground": "#E8EEF4",
+    "ink": "#16212E",
+    "muted": "#4E5A68",
+    "accent": "#2456A6"
+  },
+  "paletteDark": {
+    "ground": "#11161F",
+    "ink": "#F2F5F8",
+    "muted": "#A9B4C0",
+    "accent": "#8FB4FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.envelopes",
+              "child": {
+                "type": "symbol",
+                "name": "envelope.fill",
+                "color": "ink",
+                "fontSize": 34
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Both posted",
+          "font": {
+            "size": 21,
+            "weight": "medium"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "Letters posted today",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "2 of 2",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.08,
+          "uppercase": true,
+          "align": "center",
+          "lineLimit": 1,
+          "monospacedDigits": true
+        }
+      ]
+    }
+  }
+}

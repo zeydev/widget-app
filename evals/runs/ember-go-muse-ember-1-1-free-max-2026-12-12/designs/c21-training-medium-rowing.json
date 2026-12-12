@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "name": "Rowing week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Monday",
+        "name": "Erg session"
+      },
+      {
+        "day": "Thursday",
+        "name": "Technique circuit"
+      },
+      {
+        "day": "Saturday",
+        "name": "River outing"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#DFEEF2",
+    "ink": "#122F3C",
+    "muted": "#406374",
+    "accent": "#0B637F"
+  },
+  "paletteDark": {
+    "ground": "#10222B",
+    "ink": "#EAF4F7",
+    "muted": "#A9C3CF",
+    "accent": "#6FC6DC"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "ROWING WEEK",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 12
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.02,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.24,
+                    0.08,
+                    0.46,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.76,
+                    0.92,
+                    0.98,
+                    0.5
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 84,
+                "height": 18
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 3,
+                      "height": 20
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 84,
+                      "alignment": "leading"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Rest · Tue, Wed, Fri",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "3 sessions",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

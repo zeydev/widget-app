@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c21-cal-large-month-r2",
+    "prompt": "a month calendar for the current month, today in a filled plum circle, weekends in a darker plum tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Day 1 in its correct weekday column via the written count-back; second focused rerun after the first rerun shifted the whole grid by one column."
+  }
+]

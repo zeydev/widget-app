@@ -1,0 +1,10 @@
+[
+  {
+    "id": "c21-edit-cal-slate-r2",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in plum",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c21-cal-large-month-r2",
+    "intent": "Slate weekends with plum today, correct weekday alignment preserved from the base; second focused rerun."
+  }
+]

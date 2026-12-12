@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "name": "Greenhouse jobs Sunday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Mist the orchids",
+        "done": false
+      },
+      {
+        "name": "Turn the seedlings",
+        "done": false
+      },
+      {
+        "name": "Sweep the path",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9F0E1",
+    "ink": "#162418",
+    "muted": "#4E6452",
+    "accent": "#2E5E39",
+    "line": "#C6D4B8"
+  },
+  "paletteDark": {
+    "ground": "#101E14",
+    "ink": "#EFF5E9",
+    "muted": "#A9BFA4",
+    "accent": "#9BCB86",
+    "line": "#2A3F2F"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 6,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Greenhouse · Sunday",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 9,
+              "alignment": "leading",
+              "frame": {
+                "width": 228
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.jobs",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "symbol",
+                        "name": "checkmark.circle.fill",
+                        "color": "accent",
+                        "fontSize": 18,
+                        "if": "item.done"
+                      },
+                      {
+                        "type": "symbol",
+                        "name": "circle",
+                        "color": "accent",
+                        "fontSize": 18,
+                        "if": "!item.done"
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 17,
+                          "weight": "regular",
+                          "design": "serif"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 68,
+                "height": 74
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.06,
+                        0.96
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.06,
+                        0.28,
+                        0.5,
+                        0.06
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.94,
+                        0.28,
+                        0.94,
+                        0.96
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "stroke": "accent",
+                  "strokeWidth": 2.5,
+                  "frame": {
+                    "width": 68,
+                    "height": 74
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "accent",
+                  "fontSize": 26,
+                  "offset": {
+                    "x": 0,
+                    "y": 16
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "None done yet",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }} done",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

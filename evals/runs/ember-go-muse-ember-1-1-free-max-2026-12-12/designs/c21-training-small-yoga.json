@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "Yoga stretches done today",
+  "palette": {
+    "ground": "#EAF0E4",
+    "ink": "#1C2B20",
+    "muted": "#43584A",
+    "accent": "#2E6B3E"
+  },
+  "paletteDark": {
+    "ground": "#131E17",
+    "ink": "#EEF3E8",
+    "muted": "#AFC3AB",
+    "accent": "#8FCB7F"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 42
+        },
+        {
+          "type": "text",
+          "value": "Yoga stretches done today",
+          "font": {
+            "size": 15,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "15 minutes",
+          "font": {
+            "size": 12,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "accent",
+          "frame": {
+            "width": 72,
+            "height": 5
+          }
+        }
+      ]
+    }
+  }
+}

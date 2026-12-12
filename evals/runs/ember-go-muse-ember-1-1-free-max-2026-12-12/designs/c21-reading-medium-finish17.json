@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "name": "Finishing this month",
+  "data": {
+    "books": [
+      {
+        "title": "The Hound of the Baskervilles",
+        "author": "Arthur Conan Doyle"
+      },
+      {
+        "title": "Murder on the Orient Express",
+        "author": "Agatha Christie"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F5F0E8",
+    "ink": "#211726",
+    "muted": "#65586B",
+    "accent": "#6E2A5C"
+  },
+  "paletteDark": {
+    "ground": "#19101F",
+    "ink": "#F6EEF5",
+    "muted": "#C4B2C9",
+    "accent": "#E3A6D5"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 24,
+                "height": 3
+              }
+            },
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "foreach",
+          "items": "data.books",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "top",
+            "children": [
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 36
+                }
+              },
+              {
+                "type": "vstack",
+                "spacing": 3,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.title }}",
+                    "font": {
+                      "size": 16,
+                      "weight": "semibold",
+                      "design": "serif"
+                    },
+                    "color": "ink",
+                    "lineLimit": 2,
+                    "minimumScaleFactor": 0.85
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.author }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ len(data.books) }} books left",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.08,
+          "uppercase": true,
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

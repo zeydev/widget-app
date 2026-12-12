@@ -1,0 +1,658 @@
+{
+  "version": 1,
+  "name": "Two days in a pine forest",
+  "palette": {
+    "ground": "#EAF0E4",
+    "ink": "#14261C",
+    "muted": "#506354",
+    "accent": "#8F4D0B",
+    "line": "#C9D8BF",
+    "ridge": "#9DBB9B",
+    "mid": "#64886A",
+    "fore": "#2E563C",
+    "tree": "#1C3A28"
+  },
+  "paletteDark": {
+    "ground": "#16261C",
+    "ink": "#EFF5EC",
+    "muted": "#AFC6B4",
+    "accent": "#E8A54B",
+    "line": "#2C4636",
+    "ridge": "#3E6350",
+    "mid": "#2A4A38",
+    "fore": "#0E1E14",
+    "tree": "#060F09"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "PINE FOREST",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Two days in the\npine forest",
+          "font": {
+            "size": 32,
+            "weight": "medium",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "DAY ONE",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "width": 68,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "Fire tower at dawn",
+              "font": {
+                "size": 17,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 17
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "DAY TWO",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "width": 68,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "Lake jetty at dusk",
+              "font": {
+                "size": 17,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "symbol",
+              "name": "moon.fill",
+              "color": "accent",
+              "fontSize": 17
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "clip": true,
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 122
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 50,
+                "height": 50
+              },
+              "offset": {
+                "x": 112,
+                "y": -27
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.22,
+                    0.32,
+                    0.48,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.72,
+                    0.62,
+                    1,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridge",
+              "frame": {
+                "height": 84,
+                "maxWidth": "infinity"
+              },
+              "offset": {
+                "y": 16
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.25,
+                    0.52,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.78,
+                    1,
+                    0.48
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "mid",
+              "frame": {
+                "height": 64,
+                "maxWidth": "infinity"
+              },
+              "offset": {
+                "y": 26
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.48
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.18,
+                    0.55,
+                    0.42
+                  ]
+                },
+                {
+                  "quad": [
+                    0.82,
+                    0.62,
+                    1,
+                    0.36
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "fore",
+              "frame": {
+                "height": 46,
+                "maxWidth": "infinity"
+              },
+              "offset": {
+                "y": 34
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.5,
+                    0
+                  ]
+                },
+                {
+                  "line": [
+                    0.75,
+                    0.28
+                  ]
+                },
+                {
+                  "line": [
+                    0.58,
+                    0.28
+                  ]
+                },
+                {
+                  "line": [
+                    0.85,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.65,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.92,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.56,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.56,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.44,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.44,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.08,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.35,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.15,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.25,
+                    0.28
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "tree",
+              "frame": {
+                "width": 36,
+                "height": 66
+              },
+              "offset": {
+                "x": -128,
+                "y": 24
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.5,
+                    0
+                  ]
+                },
+                {
+                  "line": [
+                    0.75,
+                    0.28
+                  ]
+                },
+                {
+                  "line": [
+                    0.58,
+                    0.28
+                  ]
+                },
+                {
+                  "line": [
+                    0.85,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.65,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.92,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.56,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.56,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.44,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.44,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.08,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.35,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.15,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.25,
+                    0.28
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "tree",
+              "frame": {
+                "width": 24,
+                "height": 44
+              },
+              "offset": {
+                "x": -92,
+                "y": 35
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.5,
+                    0
+                  ]
+                },
+                {
+                  "line": [
+                    0.75,
+                    0.28
+                  ]
+                },
+                {
+                  "line": [
+                    0.58,
+                    0.28
+                  ]
+                },
+                {
+                  "line": [
+                    0.85,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.65,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.92,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.56,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.56,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.44,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0.44,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.08,
+                    0.78
+                  ]
+                },
+                {
+                  "line": [
+                    0.35,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.15,
+                    0.52
+                  ]
+                },
+                {
+                  "line": [
+                    0.25,
+                    0.28
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "tree",
+              "frame": {
+                "width": 38,
+                "height": 74
+              },
+              "offset": {
+                "x": 142,
+                "y": 20
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

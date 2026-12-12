@@ -685,7 +685,16 @@ class Checker {
         if (node["fill"] !== undefined && Array.isArray(commands)) {
           const lines = commands.filter((c) => isObj(c) && "line" in c).length;
           const curves = commands.filter((c) => isObj(c) && ("quad" in c || "curve" in c)).length;
-          if (lines >= 6 && curves === 0) {
+          // Wide short frames are bands, where straight peaks alias into sawteeth. A tall or
+          // narrow frame is a silhouette (tree, skyline), where straight segments are deliberate.
+          let bandLike = true;
+          const frame = node["frame"];
+          if (isObj(frame)) {
+            const w = frame["maxWidth"] ?? frame["width"];
+            const h = frame["height"];
+            if (isNum(w) && isNum(h) && w < 4 * h) bandLike = false;
+          }
+          if (bandLike && lines >= 6 && curves === 0) {
             this.warn(path, "path-jagged", "Filled path built from straight line peaks reads as jagged sawteeth. Use quad or curve segments for ridges and waves.");
           }
         }

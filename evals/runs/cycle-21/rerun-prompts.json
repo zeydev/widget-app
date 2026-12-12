@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c21-cal-large-month-r1",
+    "prompt": "a month calendar for the current month, today in a filled plum circle, weekends in a darker plum tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after the batch slot exhausted four attempts with incomplete JSON; literal month title and month-guarded today per cycle 20 rule."
+  }
+]

@@ -440,6 +440,21 @@ test("filled path of straight peaks warns as jagged", () => {
   assert.ok(result.warnings.some((w) => w.code === "path-jagged"), JSON.stringify(result.warnings));
 });
 
+test("tall narrow filled silhouette path stays quiet", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "path",
+    frame: { width: 36, height: 66 },
+    commands: [
+      { move: [0, 0.8] }, { line: [0.2, 0.4] }, { line: [0.4, 0.7] }, { line: [0.6, 0.3] },
+      { line: [0.8, 0.6] }, { line: [1, 0.5] }, { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "path-jagged"), JSON.stringify(result.warnings));
+});
+
 test("filled path with curves stays quiet", () => {
   const d = validDesign();
   d.layouts.small.children[0] = {

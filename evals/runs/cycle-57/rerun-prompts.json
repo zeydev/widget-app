@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c57-cal-small-signalbox-r1",
+    "prompt": "today's date in large serif numerals with the weekday under it, signal box morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: weekday glyphs lay across the dark silhouette band (low contrast on the band in both modes). Weekday-off-bands rule already in force; rerun brief restates the stack order numeral, weekday full-height frame, gap, decoration. Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c57-training-medium-athletics-r1",
+    "prompt": "athletics week: Tuesday sprint drills, Thursday endurance run, Saturday club meet, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: wavy bands crossed the rest-days footer glyph bottoms in both modes. Week-tile footer placement clause added before this rerun. Generated via T3 subagent endpoint."
+  }
+]

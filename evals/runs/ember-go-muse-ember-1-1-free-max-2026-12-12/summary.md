@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1048.
+Run date: 2026-12-12. Prompts: 1072.
 
 ## Pass rates
 
-- Valid on the first try: 856/1048 (81.7%)
-- Valid after one repair: 111/1048 (10.6%)
-- Valid final: 1004/1048 (95.8%)
+- Valid on the first try: 879/1072 (82.0%)
+- Valid after one repair: 112/1072 (10.4%)
+- Valid final: 1028/1072 (95.9%)
 
 ## Automatic rubric
 
-- Renders: 1007/1048 (96.1%)
-- Fits: 967/1048 (92.3%)
+- Renders: 1031/1072 (96.2%)
+- Fits: 988/1072 (92.2%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1048.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 502 | 510 | 98.4% |
-| medium | 368 | 375 | 98.1% |
-| large | 336 | 371 | 90.6% |
+| small | 514 | 522 | 98.5% |
+| medium | 377 | 384 | 98.2% |
+| large | 343 | 378 | 90.7% |
 
 ## Failures by checker error code
 
@@ -91,11 +91,12 @@ Run date: 2026-12-12. Prompts: 1048.
 
 | Code | Count |
 |---|---|
-| contrast-low | 35 |
+| contrast-low | 37 |
 | text-overflow | 17 |
 | path-jagged | 7 |
 | foreach-axis | 4 |
-| scene-stripes | 2 |
+| scene-stripes | 3 |
+| contrast-gradient | 1 |
 
 ## Per prompt
 
@@ -1149,6 +1150,30 @@ Run date: 2026-12-12. Prompts: 1048.
 | c56-progress-all-raisedbeds | pass | 2 | - |
 | c56-edit-cal-slate | pass | 1 | contrast-low |
 | c56-edit-countdown-blossomfair | pass | 1 | - |
+| c57-cal-small-signalbox | pass | 1 | - |
+| c57-cal-large-month | pass | 1 | contrast-low |
+| c57-countdown-medium-solsticemarket | pass | 1 | - |
+| c57-countdown-small-pondclearing | pass | 2 | - |
+| c57-habits-medium-orchardpruning | pass | 1 | - |
+| c57-habits-small-quinces | pass | 1 | - |
+| c57-budget-small-trombone | pass | 1 | - |
+| c57-budget-all-bakerywholesale | pass | 1 | - |
+| c57-recipe-large-parsnipsoup | pass | 1 | - |
+| c57-recipe-small-scones | pass | 1 | - |
+| c57-training-medium-athletics | pass | 1 | - |
+| c57-training-small-bicycleride | pass | 1 | - |
+| c57-travel-large-fishingvillage | pass | 1 | contrast-gradient, scene-stripes |
+| c57-travel-medium-climbingkit | pass | 1 | - |
+| c57-reading-small-harbourcries | pass | 1 | - |
+| c57-reading-medium-finish53 | pass | 1 | - |
+| c57-weather-small-lulea | pass | 1 | - |
+| c57-weather-large-five | pass | 1 | - |
+| c57-progress-small-rowanberries | pass | 1 | - |
+| c57-progress-all-orchardladders | pass | 1 | - |
+| c57-edit-cal-slate | pass | 1 | contrast-low |
+| c57-edit-countdown-solsticemarket | pass | 1 | - |
+| c57-cal-small-signalbox-r1 | pass | 1 | - |
+| c57-training-medium-athletics-r1 | pass | 1 | - |
 
 ## First look
 

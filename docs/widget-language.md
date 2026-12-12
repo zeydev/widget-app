@@ -271,7 +271,7 @@ Checker lint defaults that the spec leaves open:
 - A text node with no `color` is treated as `#000000` and a missing background as `#FFFFFF` for contrast.
 - Palette resolution reads `palette` first, then `paletteDark`. Contrast lint runs on the light palette only.
 - A gradient background warns when the contrast ratio between its first and last stops is over 3 to 1.
-- The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, and 0.62 em for monospaced design, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
+- The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, and 0.62 em for monospaced and serif designs, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
 - Rule 10 checks only that `ref` is a non-empty string and that `asset` appears in `KNOWN_ASSETS`, which is empty until the bundled asset catalog lands.
 
 ## Data bindings

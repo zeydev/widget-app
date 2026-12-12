@@ -322,6 +322,110 @@ test("overflow lint warns when text exceeds its line limit", () => {
   assert.ok(result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
 });
 
+test("overflow lint allows a calendar header to use more space than its weekday tag", () => {
+  const d = validDesign();
+  const title = { type: "text", value: "{{ date.monthName }} {{ date.year }}", font: { size: 28, weight: "semibold" }, color: "ink", lineLimit: 1 };
+  const tag = { type: "text", value: "{{ dateFormat(date.now, \"EEE\") }}", font: { size: 11 }, color: "ink", lineLimit: 1 };
+  d.layouts.large = { type: "hstack", spacing: 8, children: [title, { type: "spacer", minLength: 8 }, tag] };
+  const fit = check(d);
+  assert.ok(!fit.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(fit.warnings));
+  title.value = "A long calendar heading that cannot fit on this row";
+  const overflow = check(d);
+  assert.ok(overflow.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(overflow.warnings));
+});
+
+test("overflow lint estimates serif text wider than default text", () => {
+  const d = validDesign();
+  firstText(d).value = "Twelve chars";
+  firstText(d).font.size = 20;
+  firstText(d).font.design = "serif";
+  firstText(d).lineLimit = 1;
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
+});
+
+test("overflow lint warns when minimumScaleFactor cannot shrink text enough", () => {
+  const d = validDesign();
+  firstText(d).value = "A very long line of text that cannot fit in one line";
+  firstText(d).font.size = 20;
+  firstText(d).lineLimit = 1;
+  firstText(d).minimumScaleFactor = 0.9;
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
+});
+
+test("overflow lint stays quiet when minimumScaleFactor can shrink text enough", () => {
+  const d = validDesign();
+  firstText(d).value = "A very long line of text that cannot fit in one line";
+  firstText(d).font.size = 20;
+  firstText(d).lineLimit = 1;
+  firstText(d).minimumScaleFactor = 0.1;
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
+});
+
+test("nested foreach over array-of-arrays resolves the inner item as an array", () => {
+  const d = validDesign();
+  d.data.weeks = [[0, 1, 2], [3, 4, 5]];
+  d.layouts.small.children = [
+    {
+      type: "foreach",
+      items: "data.weeks",
+      child: {
+        type: "hstack",
+        spacing: 4,
+        children: [
+          {
+            type: "foreach",
+            items: "item",
+            child: {
+              type: "text",
+              value: "{{ item }}",
+              font: { size: 14, weight: "regular" },
+              color: "ink",
+              lineLimit: 1,
+            },
+          },
+        ],
+      },
+    },
+  ];
+  const result = check(d);
+  assert.ok(!result.errors.some((e) => e.code === "foreach-non-array"), formatIssues(result));
+  assert.equal(result.ok, true, formatIssues(result));
+});
+
+test("nested foreach over week objects still resolves item.days", () => {
+  const d = validDesign();
+  d.data.weeks = [{ days: [0, 1, 2] }, { days: [3, 4, 5] }];
+  d.layouts.small.children = [
+    {
+      type: "foreach",
+      items: "data.weeks",
+      child: {
+        type: "hstack",
+        spacing: 4,
+        children: [
+          {
+            type: "foreach",
+            items: "item.days",
+            child: {
+              type: "text",
+              value: "{{ item }}",
+              font: { size: 14, weight: "regular" },
+              color: "ink",
+              lineLimit: 1,
+            },
+          },
+        ],
+      },
+    },
+  ];
+  const result = check(d);
+  assert.ok(!result.errors.some((e) => e.code === "foreach-non-array"), formatIssues(result));
+  assert.equal(result.ok, true, formatIssues(result));
+});
+
 test("overflow lint stays quiet for short text", () => {
   const result = check(validDesign());
   assert.ok(!result.warnings.some((w) => w.code === "text-overflow"), JSON.stringify(result.warnings));
@@ -332,6 +436,121 @@ test("shape with no fill or stroke warns", () => {
   d.layouts.small.children[0] = { type: "shape", shape: "rect" };
   const result = check(d);
   assert.ok(result.warnings.some((w) => w.code === "shape-empty"), JSON.stringify(result.warnings));
+});
+
+test("filled path of straight peaks warns as jagged", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "path",
+    commands: [
+      { move: [0, 0.8] }, { line: [0.2, 0.4] }, { line: [0.4, 0.7] }, { line: [0.6, 0.3] },
+      { line: [0.8, 0.6] }, { line: [1, 0.5] }, { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "path-jagged"), JSON.stringify(result.warnings));
+});
+
+test("tall narrow filled silhouette path stays quiet", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "path",
+    frame: { width: 36, height: 66 },
+    commands: [
+      { move: [0, 0.8] }, { line: [0.2, 0.4] }, { line: [0.4, 0.7] }, { line: [0.6, 0.3] },
+      { line: [0.8, 0.6] }, { line: [1, 0.5] }, { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "path-jagged"), JSON.stringify(result.warnings));
+});
+
+test("filled path with curves stays quiet", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "path",
+    commands: [
+      { move: [0, 0.8] }, { quad: [0.3, 0.3, 0.6, 0.6] }, { quad: [0.8, 0.8, 1, 0.5] },
+      { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "path-jagged"), JSON.stringify(result.warnings));
+});
+
+test("hairline path stroke warns", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "path",
+    commands: [{ move: [0, 0.5] }, { quad: [0.5, 0.2, 1, 0.5] }],
+    stroke: "accent",
+    strokeWidth: 1,
+  };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "path-hairline"), JSON.stringify(result.warnings));
+});
+
+test("decorative foreach directly in a vstack warns about the axis", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "foreach",
+    items: "data.habits",
+    child: { type: "shape", shape: "rect", fill: "accent", frame: { width: 5, height: 12 } },
+  };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
+});
+
+test("decorative foreach inside an hstack stays quiet", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "hstack",
+    children: [
+      {
+        type: "foreach",
+        items: "data.habits",
+        child: { type: "shape", shape: "rect", fill: "accent", frame: { width: 5, height: 12 } },
+      },
+    ],
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
+});
+
+test("foreach of text rows in a vstack stays quiet", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "foreach",
+    items: "data.habits",
+    child: { type: "text", value: "{{ item.name }}", font: { size: 12 } },
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
+});
+
+test("nested foreach grid in a vstack stays quiet", () => {
+  const d = validDesign();
+  d.data.rows = [[1, 1, 1], [1, 1, 1]];
+  d.layouts.small.children[0] = {
+    type: "foreach",
+    items: "data.rows",
+    child: {
+      type: "hstack",
+      spacing: 10,
+      children: [
+        {
+          type: "foreach",
+          items: "item",
+          child: { type: "shape", shape: "rect", fill: "accent", frame: { width: 12, height: 18 } },
+        },
+      ],
+    },
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
 });
 
 test("formatIssues numbers the errors", () => {

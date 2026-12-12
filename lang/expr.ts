@@ -749,6 +749,7 @@ export type Scope = {
   inForeach?: boolean;
   hasCountdown?: boolean;
   itemFields?: string[] | null;
+  itemValue?: unknown;
 };
 
 export type StaticIssue = { code: string; message: string };

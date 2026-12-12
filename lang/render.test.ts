@@ -131,6 +131,26 @@ test("bars highlight one bar and dim the rest to 35 percent", () => {
   assert.equal((html.match(/opacity:1/g) ?? []).length, 1, html);
 });
 
+test("maxWidth infinity shape in a row flexes instead of overflowing", () => {
+  const design = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [
+      {
+        type: "hstack",
+        spacing: 8,
+        children: [
+          { type: "text", value: "L", font: { size: 12 }, color: "ink" },
+          { type: "shape", shape: "capsule", fill: "accent", frame: { height: 2, maxWidth: "infinity" } },
+          { type: "text", value: "R", font: { size: 12 }, color: "ink" },
+        ],
+      },
+    ],
+  });
+  const html = render(design, "small");
+  assert.ok(html.includes("flex-basis:0%"), html);
+});
+
 test("paletteDark overrides palette in dark mode only", () => {
   const design = minimal(
     {
@@ -159,6 +179,20 @@ test("a missing size renders a neutral placeholder instead of throwing", () => {
   const html = render(design, "medium");
   assert.ok(html.includes("No medium layout"), html);
   assert.ok(html.startsWith("<div"), html);
+});
+
+test("a symbol retains its intrinsic size in a top-trailing flexible frame", () => {
+  const design = minimal({
+    type: "zstack",
+    children: [{
+      type: "symbol",
+      name: "cloud.heavyrain.fill",
+      color: "accent",
+      fontSize: 24,
+      frame: { maxWidth: "infinity", maxHeight: "infinity", alignment: "topTrailing" },
+    }],
+  });
+  assert.match(render(design, "small"), /justify-content:flex-end;align-items:flex-start;width:100%;height:100%;[^"]*"><div style="width:24px;height:24px;/);
 });
 
 test("an unknown symbol renders the rounded square fallback", () => {

@@ -139,6 +139,59 @@ test("generateWidget repairs one invalid design", async () => {
   if (done?.type === "done") assert.equal(done.ok, true);
 });
 
+test("generateWidget spends the repair turn on fit warnings in a valid design", async () => {
+  const clean = smallDesign();
+  const warned = structuredClone(clean) as { layouts: { small: { children: { [key: string]: unknown }[] } } };
+  const header = warned.layouts.small.children[0];
+  header["value"] = "A very long event name for graduation day";
+  header["lineLimit"] = 1;
+  const provider = fakeProvider([JSON.stringify(warned), JSON.stringify(clean)]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  const repair = events.find((event) => event.type === "repair");
+  assert.ok(repair !== undefined && repair.type === "repair");
+  if (repair?.type === "repair") {
+    assert.ok(repair.errors.some((issue) => issue.code === "text-overflow"));
+  }
+  assert.equal(result.check?.warnings.length ?? 0, 0);
+});
+
+test("generateWidget spends the fit repair on attempt two after an error repair", async () => {
+  const clean = smallDesign();
+  const invalid = { ...smallDesign(), version: 2 };
+  const warned = structuredClone(clean) as { layouts: { small: { children: { [key: string]: unknown }[] } } };
+  const header = warned.layouts.small.children[0];
+  header["value"] = "A very long event name for graduation day";
+  header["lineLimit"] = 1;
+  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(warned), JSON.stringify(clean)]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 3);
+  assert.equal(events.filter((event) => event.type === "repair").length, 2);
+  assert.equal(result.check?.warnings.length ?? 0, 0);
+});
+
 test("generateWidget verifies the requested sizes and repairs an extra layout", async () => {
   const valid = smallDesign();
   const full = readExample("countdown.json");
@@ -166,7 +219,7 @@ test("generateWidget verifies the requested sizes and repairs an extra layout", 
 });
 
 test("generateWidget reports a model that never returns JSON", async () => {
-  const provider = fakeProvider(["I cannot do that.", "Still no."]);
+  const provider = fakeProvider(["I cannot do that.", "Still no.", "No JSON at all."]);
   const { events, onEvent } = collect();
 
   const result = await generateWidget({
@@ -179,10 +232,100 @@ test("generateWidget reports a model that never returns JSON", async () => {
   });
 
   assert.equal(result.ok, false);
-  assert.equal(result.attempts, 2);
+  assert.equal(result.attempts, 4);
   assert.ok(events.some((event) => event.type === "repair"));
   const last = events.at(-1);
   assert.equal(last?.type, "error");
+});
+
+test("generateWidget spends extra attempts when no complete JSON was parsed", async () => {
+  const valid = smallDesign();
+  const provider = fakeProvider([
+    '{"layouts":{"small":',
+    "still not json",
+    JSON.stringify(valid),
+  ]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a small date",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 3);
+  assert.equal(events.filter((event) => event.type === "repair").length, 2);
+});
+
+test("generateWidget retries a truncated reply from scratch without quoting it back", async () => {
+  const valid = smallDesign();
+  const truncated = '{"layouts":{"small":{"type":"vstack","children":[{"type":"text","value":"TRUNCATEDMARKER"';
+  const provider = fakeProvider([truncated, JSON.stringify(valid)]);
+  const { onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a small date",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  const retryText = JSON.stringify(provider.requests[1]);
+  assert.doesNotMatch(retryText, /TRUNCATEDMARKER/);
+  assert.match(retryText, /truncated/);
+  assert.match(retryText, /compact/);
+});
+
+test("generateWidget recovers when the repair reply is truncated", async () => {
+  const valid = smallDesign();
+  const invalid = { ...smallDesign(), version: 2 };
+  const truncated = '{"layouts":{"small":{"type":"vstack","children":[{"type":"text","value":"TRUNCATEDMARKER"';
+  const provider = fakeProvider([JSON.stringify(invalid), truncated, JSON.stringify(valid)]);
+  const { onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a small date",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 3);
+  assert.match(provider.requests[1].system, /Repairing a Sill widget/);
+  const restartText = JSON.stringify(provider.requests[2]);
+  assert.doesNotMatch(restartText, /TRUNCATEDMARKER/);
+  assert.match(restartText, /compact/);
+});
+
+test("generateWidget gives a fresh restart after truncation its one checker repair", async () => {
+  const valid = smallDesign();
+  const invalid = { ...smallDesign(), version: 2 };
+  const truncated = '{"layouts":{"small":';
+  const provider = fakeProvider([truncated, JSON.stringify(invalid), JSON.stringify(valid)]);
+  const { onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a small date",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 3);
 });
 
 test("generateWidget stops after one repair when the design still fails", async () => {

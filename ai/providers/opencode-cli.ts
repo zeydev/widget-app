@@ -27,13 +27,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Provider, StreamRequest } from "../generate.ts";
 
-export const DEFAULT_MODEL = "opencode-go/deepseek-v4.1-flash";
+export const DEFAULT_MODEL = "ember-go/muse-ember-1.1-free#max";
 
 export type OpencodeUsage = { input: number; output: number; cacheRead: number };
+
+export type OpencodeRunInfo = {
+  model: string;
+  variantRequested: string | null;
+  variantObserved: string | null;
+  providerIDObserved: string | null;
+  modelIDObserved: string | null;
+};
 
 export type OpencodeProvider = Provider & {
   model: string;
   lastUsage(): OpencodeUsage | undefined;
+  lastRunInfo(): OpencodeRunInfo | undefined;
   dispose(): Promise<void>;
 };
 
@@ -46,12 +55,25 @@ export type OpencodeOptions = {
 
 type Json = { [key: string]: unknown };
 
-function splitModel(model: string): { providerID: string; id: string } {
+export function parseModelSelector(model: string): { providerID: string; id: string; variant?: string } {
   const slash = model.indexOf("/");
-  if (slash <= 0 || slash === model.length - 1) {
-    throw new Error(`SILL_MODEL must look like provider/model. Got "${model}".`);
+  if (slash <= 0 || slash === model.length - 1 || model.indexOf("#") === 0) {
+    throw new Error(`SILL_MODEL must look like provider/model or provider/model#variant. Got "${model}".`);
   }
-  return { providerID: model.slice(0, slash), id: model.slice(slash + 1) };
+  const providerID = model.slice(0, slash);
+  const rest = model.slice(slash + 1);
+  const hash = rest.lastIndexOf("#");
+  if (hash === -1) return { providerID, id: rest };
+  const id = rest.slice(0, hash);
+  const variant = rest.slice(hash + 1);
+  if (id.length === 0 || variant.length === 0) {
+    throw new Error(`SILL_MODEL must look like provider/model or provider/model#variant. Got "${model}".`);
+  }
+  return { providerID, id, variant };
+}
+
+function splitModel(model: string): { providerID: string; id: string; variant?: string } {
+  return parseModelSelector(model);
 }
 
 function getPort(): Promise<number> {
@@ -198,6 +220,7 @@ class Server {
   stderr = "";
   ready: Promise<void> | undefined;
   usage: OpencodeUsage | undefined;
+  observed: { variant: string | null; providerID: string | null; modelID: string | null } | undefined;
   private disposed = false;
 
   constructor(options: OpencodeOptions) {
@@ -297,6 +320,13 @@ class Server {
         .filter((part) => part["type"] === "text" && typeof part["text"] === "string")
         .map((part) => part["text"] as string);
       if (parts.length > 0) text = parts.join("");
+      if (typeof message["variant"] === "string" || typeof message["providerID"] === "string" || typeof message["modelID"] === "string") {
+        this.observed = {
+          variant: typeof message["variant"] === "string" ? (message["variant"] as string) : null,
+          providerID: typeof message["providerID"] === "string" ? (message["providerID"] as string) : null,
+          modelID: typeof message["modelID"] === "string" ? (message["modelID"] as string) : null,
+        };
+      }
       const tokens = message["tokens"];
       if (tokens !== null && typeof tokens === "object") {
         const usage = tokens as Json;
@@ -324,14 +354,24 @@ class Server {
 
   async *stream(request: StreamRequest): AsyncGenerator<string> {
     await this.start();
-    const { providerID, id } = splitModel(this.model);
+    const { providerID, id, variant } = splitModel(this.model);
+    this.observed = undefined;
     const workspace = await createWorkspace(this.root, request.system);
     const session = await this.api("POST", "/api/session", {
       agent: "sill",
-      model: { providerID, id },
+      model: { providerID, id, ...(variant !== undefined ? { variant } : {}) },
       location: { directory: workspace },
     });
     const info = session["data"];
+    const sessionModel = info !== null && typeof info === "object" ? (info as Json)["model"] : undefined;
+    if (sessionModel !== null && typeof sessionModel === "object") {
+      const sm = sessionModel as Json;
+      this.observed = {
+        variant: typeof sm["variant"] === "string" ? (sm["variant"] as string) : null,
+        providerID: typeof sm["providerID"] === "string" ? (sm["providerID"] as string) : null,
+        modelID: typeof sm["id"] === "string" ? (sm["id"] as string) : typeof sm["modelID"] === "string" ? (sm["modelID"] as string) : null,
+      };
+    }
     if (info === null || typeof info !== "object" || typeof (info as Json)["id"] !== "string") {
       throw new Error(`opencode did not return a session id. ${JSON.stringify(session).slice(0, 300)}`);
     }
@@ -494,6 +534,16 @@ export function createOpencodeCliProvider(options: OpencodeOptions = {}): Openco
     lastUsage() {
       return server.usage;
     },
+    lastRunInfo(): OpencodeRunInfo {
+      const parsed = splitModel(server.model);
+      return {
+        model: server.model,
+        variantRequested: parsed.variant ?? null,
+        variantObserved: server.observed?.variant ?? null,
+        providerIDObserved: server.observed?.providerID ?? null,
+        modelIDObserved: server.observed?.modelID ?? null,
+      };
+    },
     async dispose() {
       await server.dispose();
     },
@@ -503,11 +553,12 @@ export function createOpencodeCliProvider(options: OpencodeOptions = {}): Openco
 async function runFallback(server: Server, request: StreamRequest): Promise<string> {
   const workspace = await createWorkspace(server.root, request.system);
   server.lastUsage = undefined;
-  const { providerID, id } = splitModel(server.model);
+  const { providerID, id, variant } = splitModel(server.model);
+  server.observed = undefined;
   const prompt = serializeMessages(request.messages);
   const child = spawnOpencode(
     server.bin,
-    ["run", "--format", "json", "--archived", "--model", `${providerID}/${id}`, "--agent", "sill"],
+    ["run", "--format", "json", "--archived", "--model", `${providerID}/${id}${variant !== undefined ? `#${variant}` : ""}`, "--agent", "sill"],
     {
       cwd: workspace,
       env: { ...process.env },

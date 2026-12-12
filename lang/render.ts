@@ -585,7 +585,7 @@ function basePath(node: Node, state: RenderState): Box {
   const strokeWidth = Math.max(0, numOr(node["strokeWidth"], 1));
   const strokeAttr = stroke === null
     ? ""
-    : ` stroke="${stroke}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" stroke-linejoin="round"`;
+    : ` stroke="${stroke}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"`;
   const svg = `<svg viewBox="0 0 1 1" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${defs}<path d="${d}" fill="${fill}"${strokeAttr}/></svg>`;
   return { style: { width: "100%", height: "100%" }, html: svg };
 }
@@ -727,7 +727,10 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
   const frame = frameOf(node);
   if (frame !== null) {
     const child = { style: { ...out.style }, html: out.html };
-    if (fillsWidth(node) || (frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) child.style["width"] = "100%";
+    // Symbols keep their intrinsic width inside a flexible alignment frame.
+    if (fillsWidth(node) || (node["type"] !== "symbol" && frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) {
+      child.style["width"] = "100%";
+    }
     if (fillsHeight(node)) child.style["height"] = "100%";
     const style: Style = {
       display: "flex",
@@ -815,7 +818,9 @@ function applyParentProps(box: Box, node: Node, parentAxis: Axis): Box {
     if (f?.["maxWidth"] === "infinity" || flexW(node)) {
       style["flexGrow"] = 1;
       style["flexShrink"] = 1;
-      style["flexBasis"] = "auto";
+      // A maxWidth-infinity frame wrapper carries width:100%; as a flex base that
+      // overflows the row instead of taking the remaining space (SwiftUI behavior).
+      style["flexBasis"] = f?.["maxWidth"] === "infinity" ? "0%" : "auto";
       style["minWidth"] = 0;
     }
     if (hasFixedWidth(node) || type === "symbol") style["flexShrink"] = 0;

@@ -317,9 +317,11 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let design: unknown;
   let checked: CheckResult | undefined;
   let lastText = "";
+  let checkerRepairSpent = false;
+  let fitRepairSpent = false;
 
   try {
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 4; attempt++) {
       attempts = attempt;
       let emittedLength = 0;
       let streaming = "";
@@ -344,12 +346,31 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       const parsed = extractJsonObject(lastText);
       if (parsed === undefined) {
         const message = "The model did not return a complete JSON object.";
-        if (attempt === 1 && lastText.trim().length > 0) {
+        // Extra attempts are spent only while the latest reply produced no
+        // complete JSON object. A truncated repair reply restarts fresh
+        // below instead of ending the generation, even when an earlier
+        // attempt parsed. The four-attempt loop bound still applies.
+        if (attempt < 4 && lastText.trim().length > 0) {
           const repairErrors: Issue[] = [
             { path: "$", code: "output-not-json", message: "Return exactly one complete JSON object with no prose or fences." },
           ];
           emit({ type: "repair", errors: repairErrors });
-          request = buildRepairRequest({ sizes, current: design ?? lastText, errors: repairErrors, now });
+          // A truncated reply carries no design to repair, and quoting it back
+          // invites the model to repeat the same over-long output. Restart
+          // from the original request with a compactness instruction instead.
+          const fresh = buildRequest({
+            mode: options.mode,
+            prompt: options.prompt,
+            sizes,
+            current: options.current,
+            now,
+          });
+          fresh.messages.push({
+            role: "user",
+            content:
+              "Your previous reply was not one complete JSON object, most likely because it was truncated. Regenerate the complete design from scratch in a compact form: put repeated values in data arrays, render them with foreach, define each repeated node once, and drop optional decoration before dropping required content. Return exactly one complete JSON object.",
+          });
+          request = fresh;
           continue;
         }
         emit({ type: "error", message });
@@ -361,15 +382,28 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       emit({ type: "checked", result: checked });
 
       if (checked.ok) {
+        const fitIssues = checked.warnings.filter(
+          (issue) => issue.code === "text-overflow" || issue.code.startsWith("contrast"),
+        );
+        // The fit repair may land on attempt two when attempt one was spent
+        // repairing checker errors. One fit repair per generation.
+        if (!fitRepairSpent && attempt < 4 && fitIssues.length > 0) {
+          fitRepairSpent = true;
+          emit({ type: "repair", errors: fitIssues });
+          request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now });
+          continue;
+        }
         emit({ type: "done", design: parsed, attempts, ok: true });
         return { design: parsed, attempts, ok: true, check: checked };
       }
 
-      if (attempt === 1) {
+      if (!checkerRepairSpent && attempt < 4) {
+        checkerRepairSpent = true;
         emit({ type: "repair", errors: checked.errors });
         request = buildRepairRequest({ sizes, current: parsed, errors: checked.errors, now });
         continue;
       }
+      break;
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

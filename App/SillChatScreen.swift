@@ -246,12 +246,16 @@ struct SillChatScreen: View {
                 // tapping anywhere in the transcript. The tap gesture is
                 // simultaneous so card buttons keep working. Edit sentence
                 // re-raises focus on the next runloop so it wins over this
-                // handler regardless of action ordering.
+                // handler regardless of action ordering. The gesture only
+                // clears keyboard focus, never the attach menu: it can
+                // also fire for taps on the composer in the bottom inset,
+                // which would race the plus button and close the menu it
+                // just opened. The menu closes on toggle, row selection,
+                // field focus, or send.
                 .scrollDismissesKeyboard(.interactively)
                 .simultaneousGesture(
                     TapGesture().onEnded {
                         composerFocused = false
-                        showAttachMenu = false
                     }
                 )
                 .background(theme.background.ignoresSafeArea())

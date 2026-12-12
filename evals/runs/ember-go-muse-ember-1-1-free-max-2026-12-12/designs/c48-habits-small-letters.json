@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "name": "Letters posted today",
+  "palette": {
+    "ground": "#EAF0F7",
+    "ink": "#162033",
+    "muted": "#4A5A73",
+    "accent": "#2057D6"
+  },
+  "paletteDark": {
+    "ground": "#101827",
+    "ink": "#F0F4FA",
+    "muted": "#AAB8CC",
+    "accent": "#8FB0FF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 26
+        },
+        {
+          "type": "text",
+          "value": "All six",
+          "font": {
+            "size": 30,
+            "weight": "bold",
+            "design": "rounded"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "text",
+          "value": "letters posted today",
+          "font": {
+            "size": 14,
+            "weight": "regular",
+            "design": "rounded"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 2
+        }
+      ]
+    }
+  }
+}

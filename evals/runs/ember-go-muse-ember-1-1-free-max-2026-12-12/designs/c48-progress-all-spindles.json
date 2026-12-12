@@ -1,0 +1,587 @@
+{
+  "version": 1,
+  "name": "This week so far - spindles and sanding",
+  "data": {
+    "spindlesDone": 14,
+    "spindlesTotal": 28,
+    "sandingDone": 70,
+    "sandingTotal": 140,
+    "doneTicks": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "todoTicks": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "palette": {
+    "ground": "#F6F0E6",
+    "ink": "#2A211A",
+    "muted": "#6B5D4F",
+    "accent": "#8A4F24",
+    "track": "#DCC9A8",
+    "line": "#DDD0BC"
+  },
+  "paletteDark": {
+    "ground": "#1C1712",
+    "ink": "#F3EAD9",
+    "muted": "#B8A894",
+    "accent": "#D99A55",
+    "track": "#4A3B2C",
+    "line": "#3A2F24"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 14,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "THIS WEEK SO FAR",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.1,
+          "uppercase": true,
+          "frame": {
+            "height": 14,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ data.spindlesDone }} of {{ data.spindlesTotal }} handrail spindles fitted",
+          "font": {
+            "size": 11,
+            "weight": "medium"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.doneTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 6,
+                      "height": 12
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 3,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.todoTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "track",
+                    "frame": {
+                      "width": 6,
+                      "height": 12
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.sandingDone / data.sandingTotal",
+              "lineWidth": 5,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 38,
+                "height": 38
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ format(data.sandingDone / data.sandingTotal * 100, \"0\") }}%",
+                "font": {
+                  "size": 9,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center",
+                "lineLimit": 1
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.sandingDone }} of {{ data.sandingTotal }} sanding minutes logged",
+              "font": {
+                "size": 11,
+                "weight": "medium"
+              },
+              "color": "ink",
+              "lineLimit": 3,
+              "frame": {
+                "width": 92,
+                "height": 46,
+                "alignment": "leading"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "THIS WEEK SO FAR",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.1,
+          "uppercase": true,
+          "frame": {
+            "height": 15,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 14,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 148
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.spindlesDone }} of {{ data.spindlesTotal }} handrail spindles fitted",
+                  "font": {
+                    "size": 13,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 148,
+                    "height": 36,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 3,
+                  "alignment": "leading",
+                  "children": [
+                    {
+                      "type": "hstack",
+                      "spacing": 3,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "foreach",
+                          "items": "data.doneTicks",
+                          "child": {
+                            "type": "shape",
+                            "shape": "roundedRect",
+                            "radius": 2,
+                            "fill": "accent",
+                            "frame": {
+                              "width": 7,
+                              "height": 15
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "hstack",
+                      "spacing": 3,
+                      "alignment": "center",
+                      "children": [
+                        {
+                          "type": "foreach",
+                          "items": "data.todoTicks",
+                          "child": {
+                            "type": "shape",
+                            "shape": "roundedRect",
+                            "radius": 2,
+                            "fill": "track",
+                            "frame": {
+                              "width": 7,
+                              "height": 15
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "line",
+              "frame": {
+                "width": 1,
+                "height": 92
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "center",
+              "frame": {
+                "width": 138
+              },
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.sandingDone / data.sandingTotal",
+                  "lineWidth": 8,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 80,
+                    "height": 80
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ format(data.sandingDone / data.sandingTotal * 100, \"0\") }}%",
+                    "font": {
+                      "size": 14,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "lineLimit": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.sandingDone }} of {{ data.sandingTotal }} sanding minutes logged",
+                  "font": {
+                    "size": 11,
+                    "weight": "medium"
+                  },
+                  "color": "ink",
+                  "align": "center",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 138,
+                    "height": 30,
+                    "alignment": "center"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 18
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "THIS WEEK SO FAR",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.12,
+          "uppercase": true,
+          "frame": {
+            "height": 15,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.spindlesDone }}",
+              "font": {
+                "size": 68,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "padding": {
+                "bottom": 8
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "of {{ data.spindlesTotal }}",
+                  "font": {
+                    "size": 18,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "handrail spindles fitted",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 210
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.doneTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 3,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 15,
+                      "height": 18
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.todoTicks",
+                  "child": {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 3,
+                    "fill": "track",
+                    "frame": {
+                      "width": 15,
+                      "height": 18
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.sandingDone / data.sandingTotal",
+              "lineWidth": 9,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 120,
+                "height": 120
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ format(data.sandingDone / data.sandingTotal * 100, \"0\") }}%",
+                "font": {
+                  "size": 16,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center",
+                "lineLimit": 1
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 188
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.sandingDone }} of {{ data.sandingTotal }}",
+                  "font": {
+                    "size": 32,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "sanding minutes logged",
+                  "font": {
+                    "size": 14,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 188
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "text",
+          "value": "Halfway through both measures",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "frame": {
+            "height": 16,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

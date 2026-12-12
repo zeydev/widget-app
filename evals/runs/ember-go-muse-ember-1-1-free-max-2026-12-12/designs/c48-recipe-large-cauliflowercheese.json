@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "name": "Cauliflower cheese tonight",
+  "data": {
+    "ingredients": [
+      "Cauliflower",
+      "Cheddar",
+      "Milk",
+      "Mustard"
+    ]
+  },
+  "palette": {
+    "ground": "#FAF1DE",
+    "ink": "#2A1D12",
+    "muted": "#6F5F4D",
+    "accent": "#9C4A0F",
+    "line": "#E3D0AE"
+  },
+  "paletteDark": {
+    "ground": "#211709",
+    "ink": "#FFF4E0",
+    "muted": "#C9B096",
+    "accent": "#E9A44A",
+    "line": "#4A3820"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 22,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "fork.knife",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Cauliflower cheese tonight",
+          "font": {
+            "size": 32,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading"
+        },
+        {
+          "type": "shape",
+          "shape": "roundedRect",
+          "radius": 3,
+          "fill": "accent",
+          "frame": {
+            "width": 48,
+            "height": 6
+          }
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 8,
+                  "height": 8
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 18,
+                  "weight": "regular"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "height": 24,
+                  "alignment": "leading"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "30 minutes · Serves three",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "height": 20,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

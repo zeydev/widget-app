@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "name": "Open water swimming week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Tuesday",
+        "name": "Lake laps"
+      },
+      {
+        "day": "Thursday",
+        "name": "River swim"
+      },
+      {
+        "day": "Saturday",
+        "name": "Sea swim"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#DCEEF2",
+    "ink": "#0A2E3A",
+    "muted": "#33565F",
+    "accent": "#0B6577",
+    "wave": "#7FB8C9"
+  },
+  "paletteDark": {
+    "ground": "#0B2233",
+    "ink": "#EAF6F9",
+    "muted": "#A8C6D1",
+    "accent": "#62C9DD",
+    "wave": "#256C84"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 124
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "OPEN WATER",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 15
+              }
+            },
+            {
+              "type": "text",
+              "value": "3",
+              "font": {
+                "size": 54,
+                "weight": "light"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "swims this week",
+              "font": {
+                "size": 14,
+                "weight": "medium"
+              },
+              "color": "ink",
+              "frame": {
+                "height": 19
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.18,
+                    0.05,
+                    0.36,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.54,
+                    0.05,
+                    0.72,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.9,
+                    0.55,
+                    1,
+                    0.55
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "wave",
+              "frame": {
+                "width": 124,
+                "height": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 9,
+          "alignment": "leading",
+          "frame": {
+            "width": 176
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "SESSIONS",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 15
+              }
+            },
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "frame": {
+                      "width": 72,
+                      "height": 17
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "frame": {
+                      "height": 20
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "Rest days between sessions",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "height": 15
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

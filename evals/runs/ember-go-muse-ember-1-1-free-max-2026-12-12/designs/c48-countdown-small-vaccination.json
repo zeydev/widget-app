@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "name": "Vaccination appointment countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-06-29"
+    }
+  },
+  "palette": {
+    "ground": "#EAF1F8",
+    "ink": "#10233B",
+    "muted": "#526A84",
+    "accent": "#2563A8"
+  },
+  "paletteDark": {
+    "ground": "#0D1826",
+    "ink": "#F3F7FD",
+    "muted": "#A9BED6",
+    "accent": "#8BB8E8"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ countdown.days }}",
+              "font": {
+                "size": 52,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Vaccination appointment",
+          "font": {
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "June 29, 2027",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

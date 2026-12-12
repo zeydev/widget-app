@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "name": "Winter Lantern Festival countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-12-19T18:00:00"
+    }
+  },
+  "palette": {
+    "ground": "#FFF6E9",
+    "ink": "#231507",
+    "muted": "#6A5940",
+    "accent": "#B46900"
+  },
+  "paletteDark": {
+    "ground": "#17110A",
+    "ink": "#FFF8EC",
+    "muted": "#CBB696",
+    "accent": "#FFB13D"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 158
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Winter Lantern Festival",
+              "font": {
+                "size": 15,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 158,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 60,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "days",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "lantern festival",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "width": 158,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "width": 138
+          },
+          "children": [
+            {
+              "type": "symbol",
+              "name": "flame.fill",
+              "color": "accent",
+              "fontSize": 48
+            },
+            {
+              "type": "text",
+              "value": "December 19, 2027",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.8,
+              "frame": {
+                "width": 138,
+                "alignment": "center"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

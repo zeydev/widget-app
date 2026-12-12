@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "name": "Ferry slip morning",
+  "palette": {
+    "ground": "#E2EBEC",
+    "ink": "#13242E",
+    "muted": "#435A64",
+    "accent": "#C46A26",
+    "water": "#8FB0B8",
+    "deep": "#2E6472"
+  },
+  "paletteDark": {
+    "ground": "#0F1E25",
+    "ink": "#EFF5F5",
+    "muted": "#A7BCC2",
+    "accent": "#E09A52",
+    "water": "#38616E",
+    "deep": "#1E404C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "top": 14,
+        "bottom": 14,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(date.monthName) }} {{ date.year }}",
+              "font": {
+                "size": 10,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "accent",
+              "frame": {
+                "width": 10,
+                "height": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 56,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 20,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1
+        },
+        {
+          "type": "zstack",
+          "padding": {
+            "top": 4
+          },
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 13
+          },
+          "children": [
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.05,
+                    0.55,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.85,
+                    1,
+                    0.35
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "water",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 13
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.75
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.3,
+                    0.58,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.82,
+                    1,
+                    1,
+                    0.6
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "deep",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 13
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

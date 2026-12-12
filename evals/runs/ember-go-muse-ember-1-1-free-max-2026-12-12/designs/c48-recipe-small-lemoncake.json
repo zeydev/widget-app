@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "name": "Lemon Drizzle Cake",
+  "palette": {
+    "ground": "#FFF6D3",
+    "ink": "#2B2106",
+    "muted": "#65591F",
+    "accent": "#8A6500",
+    "lemon": "#DFA006",
+    "lemonSoft": "#FFEDA6"
+  },
+  "paletteDark": {
+    "ground": "#201C0E",
+    "ink": "#FFF6D8",
+    "muted": "#C9BC8A",
+    "accent": "#F2C14E",
+    "lemon": "#E9B33C",
+    "lemonSoft": "#FBE9A7"
+  },
+  "layouts": {
+    "small": {
+      "type": "hstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 12,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 100
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "RECIPE",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "Lemon Drizzle Cake",
+              "font": {
+                "size": 19,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 3
+            },
+            {
+              "type": "spacer",
+              "minLength": 6
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "clock",
+                      "color": "muted",
+                      "fontSize": 12
+                    },
+                    {
+                      "type": "text",
+                      "value": "50 minutes",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "symbol",
+                      "name": "person.fill",
+                      "color": "muted",
+                      "fontSize": 12
+                    },
+                    {
+                      "type": "text",
+                      "value": "Serves six",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "lineLimit": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 36,
+            "height": 36
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "lemon",
+              "frame": {
+                "width": 36,
+                "height": 36
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "lemonSoft",
+              "frame": {
+                "width": 27,
+                "height": 27
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "lemon",
+              "frame": {
+                "width": 18,
+                "height": 18
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -259,4 +259,21 @@ final class SillUITests: XCTestCase {
         XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
     }
+
+    /// Refining a built widget in the same chat also exposes the loading
+    /// status while the new design generates.
+    func testRefineShowsLoadingThenPreview() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-slow-generation"])
+
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitForPreviewReady(app)
+
+        sillSendPrompt(app, "make it warmer")
+        sillWaitFor(app, SillID.generationLoading, timeout: 10)
+
+        sillOpenPreview(app)
+        XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+    }
 }

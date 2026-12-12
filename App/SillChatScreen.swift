@@ -183,7 +183,7 @@ struct SillChatScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        .background(theme.background)
+        .background(theme.background.ignoresSafeArea(edges: .top))
     }
 
     private var headerTitle: some View {
@@ -385,6 +385,9 @@ struct SillChatScreen: View {
     @ViewBuilder private func buildCard(design: WidgetDesign) -> some View {
         if session.isGenerating {
             buildCardContent(design: design, building: true)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(buildingStatusText)
+                .accessibilityIdentifier("generation-loading")
         } else {
             Button { onPreview() } label: {
                 buildCardContent(design: design, building: false)
@@ -471,8 +474,9 @@ struct SillChatScreen: View {
             .frame(height: session.size == .large ? 240 : 170)
         }
         .padding(12)
-        // The loading identifier lives here during a first build and on the
-        // loading row during an edit. The two never show at the same time.
+        // The loading identifier lives here during a first build, on the
+        // build card while refining, and on the loading row during an
+        // edit. They never show at the same time.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Building your widget")
         .accessibilityIdentifier("generation-loading")

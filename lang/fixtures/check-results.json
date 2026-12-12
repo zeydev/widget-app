@@ -479,7 +479,12 @@
         "path": "layouts.small.children[0].commands"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "path-jagged",
+        "path": "layouts.small.children[0]"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/30-limit-string.json",

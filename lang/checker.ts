@@ -8,13 +8,13 @@
 //
 // Contrast and overflow are lints reported as warnings. The overflow
 // estimate is deliberately simple: average advance 0.55 em for regular
-// text, 0.6 em for semibold and heavier, 0.62 em for monospaced design,
-// plus tracking per character, wrapped greedily by words at the width
+// text, 0.6 em for semibold and heavier, 0.62 em for monospaced and serif
+// designs, plus tracking per character, wrapped greedily by words at the width
 // left by frames, padding, and stack siblings on the reference canvas.
 
 import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, staticCheckDetailed } from "./expr.ts";
-import type { Scope } from "./expr.ts";
+import type { Ctx, Scope, Value } from "./expr.ts";
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
@@ -545,6 +545,33 @@ class Checker {
               this.error(`${path}.children`, "limit-children", `Stack has ${children.length} children. The limit is ${MAX_CHILDREN}.`);
             }
             children.forEach((c, i) => this.validateNode(c, `${path}.children[${i}]`, depth + 1));
+            if (type === "vstack") {
+              children.forEach((c, i) => {
+                if (!isObj(c) || c["type"] !== "foreach" || !isObj(c["child"])) return;
+                let hasText = false;
+                let hasShape = false;
+                let hasNestedForeach = false;
+                const walk = (n: unknown): void => {
+                  if (Array.isArray(n)) {
+                    n.forEach(walk);
+                    return;
+                  }
+                  if (!isObj(n)) return;
+                  if (n["type"] === "text") hasText = true;
+                  if (n["type"] === "foreach") hasNestedForeach = true;
+                  if (n["type"] === "shape" || n["type"] === "path" || n["type"] === "ring" || n["type"] === "bars") hasShape = true;
+                  Object.values(n).forEach(walk);
+                };
+                walk(c["child"]);
+                if (hasShape && !hasText && !hasNestedForeach) {
+                  this.warn(
+                    `${path}.children[${i}]`,
+                    "foreach-axis",
+                    "Decorative foreach sits directly in a vstack, so each item renders on its own row and the column overflows the tile. Put a horizontal row of ticks or dots inside an hstack instead.",
+                  );
+                }
+              });
+            }
           }
         }
         break;
@@ -649,6 +676,28 @@ class Checker {
         if (node["fill"] !== undefined) this.checkFill(node["fill"], `${path}.fill`);
         if (node["stroke"] !== undefined) this.checkColorValue(node["stroke"], `${path}.stroke`);
         this.numField(node, "strokeWidth", path, 0);
+        if (node["stroke"] !== undefined) {
+          const sw = node["strokeWidth"];
+          if (sw === undefined || (isNum(sw) && sw < 2.5)) {
+            this.warn(path, "path-hairline", "Path stroke is under 2.5pt and renders as a dirty hairline. Raise strokeWidth or drop the stroke.");
+          }
+        }
+        if (node["fill"] !== undefined && Array.isArray(commands)) {
+          const lines = commands.filter((c) => isObj(c) && "line" in c).length;
+          const curves = commands.filter((c) => isObj(c) && ("quad" in c || "curve" in c)).length;
+          // Wide short frames are bands, where straight peaks alias into sawteeth. A tall or
+          // narrow frame is a silhouette (tree, skyline), where straight segments are deliberate.
+          let bandLike = true;
+          const frame = node["frame"];
+          if (isObj(frame)) {
+            const w = frame["maxWidth"] ?? frame["width"];
+            const h = frame["height"];
+            if (isNum(w) && isNum(h) && w < 4 * h) bandLike = false;
+          }
+          if (bandLike && lines >= 6 && curves === 0) {
+            this.warn(path, "path-jagged", "Filled path built from straight line peaks reads as jagged sawteeth. Use quad or curve segments for ridges and waves.");
+          }
+        }
         break;
       }
       case "gradient": {
@@ -739,27 +788,27 @@ class Checker {
     }
   }
 
-  itemFieldsFor(itemsSrc: string, scope: Scope): { fields: string[] | null; nonArray: boolean; count: number } {
+  itemFieldsFor(itemsSrc: string, scope: Scope): { fields: string[] | null; nonArray: boolean; count: number; sampleItem: unknown } {
     let value: unknown = null;
     try {
       const before = this.sampleCtx;
-      const ctx = scope.inForeach
-        ? { ...before, item: { ...(before["data"] as object) }, index: 0 }
+      const ctx: Ctx = scope.inForeach
+        ? { ...before, item: scope.itemValue as Value, index: 0 }
         : before;
       value = evaluate(itemsSrc.trim(), ctx);
     } catch {
-      return { fields: null, nonArray: false, count: 0 };
+      return { fields: null, nonArray: false, count: 0, sampleItem: undefined };
     }
-    if (value === null || value === undefined) return { fields: null, nonArray: false, count: 0 };
-    if (!Array.isArray(value)) return { fields: null, nonArray: true, count: 0 };
-    if (value.length === 0) return { fields: null, nonArray: false, count: 0 };
+    if (value === null || value === undefined) return { fields: null, nonArray: false, count: 0, sampleItem: undefined };
+    if (!Array.isArray(value)) return { fields: null, nonArray: true, count: 0, sampleItem: undefined };
+    if (value.length === 0) return { fields: null, nonArray: false, count: 0, sampleItem: undefined };
     const keys = new Set<string>();
     let allObjects = true;
     for (const item of value as unknown[]) {
       if (isObj(item)) for (const k of Object.keys(item)) keys.add(k);
       else allObjects = false;
     }
-    return { fields: allObjects ? [...keys].sort() : [], nonArray: false, count: (value as unknown[]).length };
+    return { fields: allObjects ? [...keys].sort() : [], nonArray: false, count: (value as unknown[]).length, sampleItem: (value as unknown[])[0] };
   }
 
   walkExpressions(node: unknown, path: string, scope: Scope): void {
@@ -797,7 +846,7 @@ class Checker {
       if (info.count > MAX_LIST_ITEMS) {
         this.error(`${path}.items`, "limit-list-items", `foreach would render ${info.count} items. The limit is ${MAX_LIST_ITEMS}.`);
       }
-      childScope = { ...scope, inForeach: true, itemFields: info.fields };
+      childScope = { ...scope, inForeach: true, itemFields: info.fields, itemValue: info.sampleItem };
       if (node["child"] !== undefined) this.walkExpressions(node["child"], `${path}.child`, childScope);
     }
     if (Array.isArray(node["children"])) {
@@ -938,7 +987,7 @@ class Checker {
     return lines;
   }
 
-  checkTextOverflow(node: { [k: string]: unknown }, path: string, availW: number, canvasH: number): void {
+  textMetrics(node: { [k: string]: unknown }): { text: string; size: number; factor: number; tracking: number } | undefined {
     const font = node["font"];
     if (!isObj(font) || !isNum(font["size"])) return;
     const size = font["size"] as number;
@@ -952,9 +1001,16 @@ class Checker {
     if (node["uppercase"] === true) text = text.toUpperCase();
     const weight = typeof font["weight"] === "string" ? (font["weight"] as string) : "regular";
     let factor = 0.55;
-    if (font["design"] === "monospaced") factor = 0.62;
+    if (font["design"] === "monospaced" || font["design"] === "serif") factor = 0.62;
     else if (["semibold", "bold", "heavy", "black"].includes(weight)) factor = 0.6;
     const tracking = isNum(node["tracking"]) ? (node["tracking"] as number) : 0;
+    return { text, size, factor, tracking };
+  }
+
+  checkTextOverflow(node: { [k: string]: unknown }, path: string, availW: number, canvasH: number): void {
+    const metrics = this.textMetrics(node);
+    if (metrics === undefined) return;
+    const { text, size, factor, tracking } = metrics;
     const lines = this.wrapLines(text, size, factor, tracking, availW);
     const lineLimit = isNum(node["lineLimit"]) ? (node["lineLimit"] as number) : null;
     const scaleFactor = isNum(node["minimumScaleFactor"]) ? (node["minimumScaleFactor"] as number) : null;
@@ -963,7 +1019,7 @@ class Checker {
         if (scaleFactor !== null && availW > 0) {
           const charW = size * factor + tracking * size;
           const totalW = [...text.replace(/\n/g, " ")].length * charW;
-          const neededScale = totalW / (lineLimit * availW);
+          const neededScale = (lineLimit * availW) / totalW;
           if (neededScale >= scaleFactor) return;
         }
         this.warn(path, "text-overflow", `Estimated text needs ${lines} lines but lineLimit is ${lineLimit} at ${availW.toFixed(0)}pt wide.`);
@@ -986,18 +1042,28 @@ class Checker {
     } else if (type === "hstack" && Array.isArray(node["children"])) {
       const children = node["children"] as unknown[];
       const spacing = isNum(node["spacing"]) ? (node["spacing"] as number) : 0;
-      let fixed = 0;
-      let flexible = 0;
-      for (const c of children) {
-        const fw = this.fixedWidth(c);
-        if (fw === null) flexible++;
-        else fixed += fw;
-      }
+      const fixedWidths = children.map((child) => this.fixedWidth(child));
+      const fixed = fixedWidths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
+      const flexible = fixedWidths.filter((width) => width === null).length;
       const spacingTotal = spacing * Math.max(0, children.length - 1);
-      const flexW = flexible > 0 ? Math.max(0, (inner - fixed - spacingTotal) / flexible) : inner;
-      children.forEach((c, i) => {
-        const fw = this.fixedWidth(c);
-        this.walkOverflow(c, `${path}.children[${i}]`, fw ?? flexW, canvasH);
+      const available = Math.max(0, inner - fixed - spacingTotal);
+      const flexW = flexible > 0 ? available / flexible : inner;
+      // Unframed one-line labels can take their intrinsic widths when the
+      // row has space for all of them. Preserve the general estimate otherwise.
+      const labelWidths = children.map((child, i) => {
+        if (fixedWidths[i] !== null) return 0;
+        if (!isObj(child) || child["type"] !== "text" || child["lineLimit"] !== 1 || child["frame"] !== undefined) return null;
+        const metrics = this.textMetrics(child);
+        if (!metrics || metrics.text.includes("\n")) return null;
+        const { text, size, factor, tracking } = metrics;
+        const insets = this.paddingInsets(child);
+        return [...text].length * size * (factor + tracking) + insets.l + insets.r;
+      });
+      const totalLabels = labelWidths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
+      const labelsFit = !labelWidths.includes(null) && totalLabels <= available;
+      children.forEach((child, i) => {
+        const width = labelsFit ? available - totalLabels + (labelWidths[i] ?? 0) : flexW;
+        this.walkOverflow(child, `${path}.children[${i}]`, fixedWidths[i] ?? width, canvasH);
       });
     } else if (type === "foreach") {
       if (node["child"] !== undefined) this.walkOverflow(node["child"], `${path}.child`, inner, canvasH);

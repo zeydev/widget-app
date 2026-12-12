@@ -195,6 +195,8 @@ async function main(): Promise<number> {
         "",
         "",
         `Model: ${args.model}`,
+        `Variant requested: ${provider.lastRunInfo().variantRequested ?? "none"}`,
+        `Variant observed: ${provider.lastRunInfo().variantObserved ?? "unreported by server"}`,
         `Attempts: ${result?.attempts ?? 0}`,
         `Time to first delta: ${firstDelta === undefined ? "none" : `${firstDelta} ms`}`,
         `Total time: ${total} ms`,

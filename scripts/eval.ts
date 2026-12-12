@@ -9,8 +9,8 @@
 // writes one result per prompt, and resumes by skipping ids already present
 // in the run folder. The run folder is evals/runs/<model-slug>-<date>/.
 
-import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { existsSync, rmSync } from "node:fs";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
@@ -220,6 +220,7 @@ async function runItem(input: {
   }
 
   const usage = input.provider.lastUsage();
+  const runInfo = input.provider.lastRunInfo();
   return {
     id: input.prompt.id,
     prompt: input.prompt.prompt,
@@ -241,6 +242,11 @@ async function runItem(input: {
     timeToFirstDeltaMs: firstDelta,
     totalMs: Date.now() - started,
     tokens: usage === undefined ? null : { ...usage },
+    model: runInfo.model,
+    variantRequested: runInfo.variantRequested,
+    variantObserved: runInfo.variantObserved,
+    providerIDObserved: runInfo.providerIDObserved,
+    modelIDObserved: runInfo.modelIDObserved,
     ...(result?.error !== undefined
       ? { error: result.error }
       : outcome.error !== undefined
@@ -298,6 +304,23 @@ async function main(): Promise<number> {
   const runDir = join(root, "evals", "runs", `${slug}-${date}`);
   const resultsPath = join(runDir, "results.json");
   await mkdir(join(runDir, "designs"), { recursive: true });
+  const lockPath = join(runDir, ".lock");
+  try {
+    await writeFile(lockPath, `${process.pid}\n`, { flag: "wx" });
+  } catch {
+    console.error(`Another eval process owns ${runDir}. Delete ${lockPath} only if no eval is running there.`);
+    return 2;
+  }
+  const releaseLock = async (): Promise<void> => {
+    await rm(lockPath, { force: true }).catch(() => undefined);
+  };
+  process.once("exit", () => {
+    try {
+      rmSync(lockPath, { force: true });
+    } catch {
+      // Best effort. A stale lock is removable by hand once no eval is running.
+    }
+  });
 
   const existing = await readExistingRun(resultsPath, args.model, date);
   const items: ItemResult[] = existing === undefined ? [] : [...existing.items];
@@ -321,6 +344,7 @@ async function main(): Promise<number> {
   if (queue.length === 0) {
     const summary = summarize(run.items);
     console.log(`Nothing to do. Valid final: ${summary.final}/${summary.total} (${percent(summary.finalRate)}).`);
+    await releaseLock();
     return 0;
   }
 
@@ -382,6 +406,7 @@ async function main(): Promise<number> {
     process.removeListener("SIGINT", onInterrupt);
     await writeChain.catch(() => undefined);
     await provider.dispose();
+    await releaseLock();
   }
 
   const summary = summarize(run.items);

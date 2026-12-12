@@ -3,9 +3,11 @@ import XCTest
 @testable import TelemetryKit
 
 /// Spy sink. Records every call `Telemetry` makes, in order, without
-/// touching the real PostHog SDK. Lock-guarded because the seam protocol
-/// is `Sendable`; `Telemetry` only calls it on the main actor.
-private final class SpyTelemetrySink: TelemetrySink, @unchecked Sendable {
+/// touching the real PostHog SDK. `@MainActor` like the protocol it
+/// conforms to; `Telemetry` only calls it from there, and the tests
+/// read its recordings from the main actor too.
+@MainActor
+private final class SpyTelemetrySink: TelemetrySink {
     private let lock = NSLock()
     private var callLog: [String] = []
     private var setupValues: [(apiKey: String, host: String)] = []

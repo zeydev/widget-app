@@ -130,7 +130,7 @@ public enum Telemetry {
     /// (unconfigured, no consent, no user), so each test drives `configure`,
     /// `setConsent` and `identify` itself instead of inheriting another test's
     /// state. Pair with restoring `PostHogTelemetrySink()` in `tearDown`.
-    public static func resetForTesting(sink: TelemetrySink) {
+    static func resetForTesting(sink: TelemetrySink) {
         self.sink = sink
         configured = false
         consent = false

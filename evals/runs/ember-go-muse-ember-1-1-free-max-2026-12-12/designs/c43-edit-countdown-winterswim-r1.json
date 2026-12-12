@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "name": "Winter swimming weekend countdown",
+  "data": {
+    "event": "Winter swimming weekend",
+    "waves": [
+      1,
+      2,
+      3
+    ]
+  },
+  "bindings": {
+    "countdown": {
+      "target": "2027-02-13"
+    }
+  },
+  "palette": {
+    "ground": "#DCECF2",
+    "ink": "#0C2B3D",
+    "muted": "#365A6E",
+    "accent": "#0F5F7E"
+  },
+  "paletteDark": {
+    "ground": "#0A2233",
+    "ink": "#EAF4F8",
+    "muted": "#A9C6D6",
+    "accent": "#7FC8E2"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 2,
+          "alignment": "leading",
+          "frame": {
+            "width": 162
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Countdown",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ countdown.days }}",
+                  "font": {
+                    "size": 52,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "{{ plural(countdown.days, \"day\", \"days\") }}",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "swim weekend",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "lineLimit": 1,
+              "frame": {
+                "width": 162
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.event }}",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 162
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 114
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Date",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "Saturday, {{ countdown.targetLabel }}",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 114
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.waves",
+                  "child": {
+                    "type": "path",
+                    "commands": [
+                      {
+                        "move": [
+                          0,
+                          0.5
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.25,
+                          0.05,
+                          0.5,
+                          0.5
+                        ]
+                      },
+                      {
+                        "quad": [
+                          0.75,
+                          0.95,
+                          1,
+                          0.5
+                        ]
+                      }
+                    ],
+                    "stroke": "accent",
+                    "strokeWidth": 3,
+                    "frame": {
+                      "width": 112,
+                      "height": 10
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "name": "Badminton week",
+  "data": {
+    "sessions": [
+      {
+        "day": "Monday",
+        "title": "Footwork drills",
+        "rest": "Tuesday · rest day",
+        "showRest": true
+      },
+      {
+        "day": "Wednesday",
+        "title": "Doubles practice",
+        "rest": "Thursday–Friday rest days",
+        "showRest": true
+      },
+      {
+        "day": "Saturday",
+        "title": "Ladder games",
+        "rest": "",
+        "showRest": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#EDF3EE",
+    "ink": "#10231A",
+    "muted": "#3F5548",
+    "accent": "#0E6B3C",
+    "line": "#BFD3C4",
+    "onAccent": "#FFFFFF"
+  },
+  "paletteDark": {
+    "ground": "#0B1710",
+    "ink": "#EFF6F0",
+    "muted": "#A9BFAE",
+    "accent": "#7BD89B",
+    "line": "#2A4A38",
+    "onAccent": "#0B1710"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 14
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 240
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Badminton week",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "foreach",
+              "items": "data.sessions",
+              "child": {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.day }}",
+                        "font": {
+                          "size": 10,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "tracking": 0.06,
+                        "uppercase": true,
+                        "lineLimit": 1,
+                        "frame": {
+                          "width": 70,
+                          "alignment": "leading"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.title }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "value": "Today",
+                        "font": {
+                          "size": 9,
+                          "weight": "semibold"
+                        },
+                        "color": "onAccent",
+                        "tracking": 0.08,
+                        "uppercase": true,
+                        "lineLimit": 1,
+                        "padding": {
+                          "horizontal": 6,
+                          "vertical": 3
+                        },
+                        "background": "accent",
+                        "cornerRadius": 8,
+                        "if": "item.day == \"Saturday\" && date.weekday == 7"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.rest }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "padding": {
+                      "leading": 64
+                    },
+                    "if": "item.showRest"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "line",
+          "frame": {
+            "width": 2,
+            "height": 118
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "width": 54
+          },
+          "children": [
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 54,
+                "height": 74,
+                "alignment": "center"
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.04,
+                        0.94
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.32,
+                        0.08,
+                        0.68,
+                        0.14
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.88,
+                        0.22,
+                        0.96,
+                        0.58
+                      ]
+                    }
+                  ],
+                  "stroke": "accent",
+                  "strokeWidth": 3,
+                  "frame": {
+                    "width": 48,
+                    "height": 70
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  },
+                  "offset": {
+                    "x": 20,
+                    "y": 8
+                  }
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.sessions) }}",
+                  "font": {
+                    "size": 20,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "align": "center",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 54,
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "sessions",
+                  "font": {
+                    "size": 10,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 54,
+                    "alignment": "center"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

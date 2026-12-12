@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "name": "Bergen next five days",
+  "data": {
+    "days": [
+      {
+        "label": "Today",
+        "temp": 4,
+        "condition": "Mist"
+      },
+      {
+        "label": "Day 2",
+        "temp": 3,
+        "condition": "Cloudy"
+      },
+      {
+        "label": "Day 3",
+        "temp": 5,
+        "condition": "Mist"
+      },
+      {
+        "label": "Day 4",
+        "temp": 2,
+        "condition": "Cloudy"
+      },
+      {
+        "label": "Day 5",
+        "temp": 4,
+        "condition": "Mist"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EEF2",
+    "ink": "#13202E",
+    "muted": "#425365",
+    "accent": "#205A7A",
+    "line": "#C6D2DC",
+    "mist": "#B9CBD8"
+  },
+  "paletteDark": {
+    "ground": "#0F1B26",
+    "ink": "#EAF2F8",
+    "muted": "#A9BECF",
+    "accent": "#8FBDD8",
+    "line": "#24384A",
+    "mist": "#1E3446"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Bergen",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "height": 16,
+                "alignment": "trailing"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Next five days",
+          "font": {
+            "size": 26,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "frame": {
+            "height": 36,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 14,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 62,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.fill",
+                "color": "accent",
+                "fontSize": 18
+              },
+              {
+                "type": "text",
+                "value": "{{ item.condition }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "frame": {
+                  "width": 72,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "spacer",
+                "minLength": 8
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 16,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 44,
+                  "alignment": "trailing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "Mist or cloudy each day",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "frame": {
+            "height": 18,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.15,
+                0.5,
+                0.45
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.7,
+                1,
+                0.4
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "mist",
+          "frame": {
+            "height": 24,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

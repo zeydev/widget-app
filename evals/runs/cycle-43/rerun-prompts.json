@@ -1,0 +1,17 @@
+[
+  {
+    "id": "c43-progress-all-bookpages-r1",
+    "prompt": "this week so far: 20 of 40 book pages bound and 75 of 150 gilding minutes logged, ticks for pages and a ring for gilding minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Focused rerun after the batch attempt failed on a provider server_error with no design returned."
+  },
+  {
+    "id": "c43-edit-countdown-winterswim-r1",
+    "prompt": "add the words swim weekend under the count and keep the waves-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c43-countdown-medium-winterswim",
+    "intent": "Focused rerun after the batch attempt failed on a provider server_error; base countdown is valid."
+  }
+]

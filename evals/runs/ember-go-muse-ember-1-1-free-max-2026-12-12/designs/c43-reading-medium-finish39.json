@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "name": "Two books left",
+  "data": {
+    "books": [
+      {
+        "title": "Persuasion",
+        "author": "Jane Austen"
+      },
+      {
+        "title": "Jane Eyre",
+        "author": "Charlotte Bronte"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F4EFF2",
+    "ink": "#211721",
+    "muted": "#6D6268",
+    "accent": "#7E2F4E",
+    "line": "#E0D4DA"
+  },
+  "paletteDark": {
+    "ground": "#1B131B",
+    "ink": "#F6EEF2",
+    "muted": "#BDB0B8",
+    "accent": "#E6A9C3",
+    "line": "#382833"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 12,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Finishing this month",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ upper(date.monthName) }} {{ date.year }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "leading",
+              "frame": {
+                "width": 92
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ len(data.books) }}",
+                  "font": {
+                    "size": 60,
+                    "weight": "regular",
+                    "design": "serif"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6
+                },
+                {
+                  "type": "text",
+                  "value": "books left",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "vstack",
+              "spacing": 12,
+              "alignment": "leading",
+              "frame": {
+                "width": 195
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.books",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "alignment": "top",
+                    "children": [
+                      {
+                        "type": "symbol",
+                        "name": "book.fill",
+                        "color": "accent",
+                        "fontSize": 18
+                      },
+                      {
+                        "type": "vstack",
+                        "spacing": 1,
+                        "alignment": "leading",
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ item.title }}",
+                            "font": {
+                              "size": 18,
+                              "weight": "semibold",
+                              "design": "serif"
+                            },
+                            "color": "ink",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.author }}",
+                            "font": {
+                              "size": 12,
+                              "weight": "regular"
+                            },
+                            "color": "muted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

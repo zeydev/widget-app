@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c43-cal-small-footbridge",
+    "prompt": "today's date in large serif numerals with the weekday under it, footbridge morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c43-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled teal circle, weekends in a darker teal tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit teal family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c43-countdown-medium-winterswim",
+    "prompt": "countdown to the winter swimming weekend on February 13, 2027, days big on the left with the full event named, the date and a small waves-line motif on the right, loch blue",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit loch-blue palette; waves-line motif from smooth lines, clear of all text."
+  },
+  {
+    "id": "c43-countdown-small-gutters",
+    "prompt": "days until the gutter cleaning on October 2, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c43-habits-medium-smokehouse",
+    "prompt": "smokehouse jobs Tuesday: hang the fish, stoke the fire, brush the sides, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c43-habits-small-labels",
+    "prompt": "labels printed today, all twenty labels, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c43-budget-small-tuba",
+    "prompt": "tuba fund saved 540 of 1080 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "540 of 1080 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c43-budget-all-printstudio",
+    "prompt": "print studio costs this month: paper 210, ink 165, plates 240, delivery 130, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 745 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c43-recipe-large-lentildahl",
+    "prompt": "lentil dahl tonight: red lentils, coconut milk, spinach, cumin, 25 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c43-recipe-small-crumble",
+    "prompt": "one recipe card: apple crumble, 40 minutes, serves four, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c43-training-medium-badminton",
+    "prompt": "badminton week: Monday footwork drills, Wednesday doubles practice, Saturday ladder games, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c43-training-small-wallsit",
+    "prompt": "wall sit done today, 120 seconds, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the hold duration at small; done-state text rule retest."
+  },
+  {
+    "id": "c43-travel-large-canal",
+    "prompt": "two days on the canal: day one the lock flight at dawn, day two the waterside inn at dusk, both days named in text, layered canal scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide canal band retests smooth paths and crest clearance; object motifs from symbols not stacked primitives."
+  },
+  {
+    "id": "c43-travel-medium-fishingkit",
+    "prompt": "fishing kit: tackle box, spare reels, bait pouch, landing net, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; fish motif should use the fish.fill symbol."
+  },
+  {
+    "id": "c43-reading-small-canal",
+    "prompt": "one line every morning: the canal keeps its slow green. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c43-reading-medium-finish39",
+    "prompt": "finishing this month: two books left, Persuasion by Jane Austen and Jane Eyre by Charlotte Bronte, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c43-weather-small-bergen",
+    "prompt": "Bergen right now, temperature only, mist cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Bergen named; hero-temperature rule retest."
+  },
+  {
+    "id": "c43-weather-large-five",
+    "prompt": "Bergen the next five days: today and the four days after, temperature and mist or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c43-progress-small-medlars",
+    "prompt": "medlars pulped today, 6 of 12 medlars done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "6 of 12 medlars with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c43-progress-all-bookpages",
+    "prompt": "this week so far: 20 of 40 book pages bound and 75 of 150 gilding minutes logged, ticks for pages and a ring for gilding minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 40-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c43-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in teal",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c43-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c43-edit-countdown-winterswim",
+    "prompt": "add the words swim weekend under the count and keep the waves-line motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c43-countdown-medium-winterswim",
+    "intent": "Swim weekend words added under count, layout, full event name, date, and waves motif kept, text clear of decoration."
+  }
+]

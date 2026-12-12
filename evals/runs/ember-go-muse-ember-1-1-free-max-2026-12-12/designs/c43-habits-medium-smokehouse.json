@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "name": "Smokehouse jobs Tuesday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Hang the fish",
+        "done": false
+      },
+      {
+        "name": "Stoke the fire",
+        "done": false
+      },
+      {
+        "name": "Brush the sides",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#F3ECE1",
+    "ink": "#211A14",
+    "muted": "#6A5F53",
+    "accent": "#9E3F1D",
+    "onAccent": "#FFF6EC",
+    "line": "#D9CBB6"
+  },
+  "paletteDark": {
+    "ground": "#17120E",
+    "ink": "#F4EBDD",
+    "muted": "#B9AB9A",
+    "accent": "#E2915F",
+    "onAccent": "#20140B",
+    "line": "#3B3128"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 128
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Tuesday",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 40,
+                    "height": 40
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "flame.fill",
+                  "color": "onAccent",
+                  "fontSize": 20
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }}",
+              "font": {
+                "size": 36,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "none done yet",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 7,
+          "alignment": "leading",
+          "frame": {
+            "width": 178
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Smokehouse jobs",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "vstack",
+              "spacing": 10,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.jobs",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "symbol",
+                        "name": "circle",
+                        "color": "muted",
+                        "fontSize": 16
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 15,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

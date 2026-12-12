@@ -1,0 +1,821 @@
+{
+  "version": 1,
+  "name": "Book pages and gilding minutes",
+  "data": {
+    "pagesDone": 20,
+    "pagesGoal": 40,
+    "gildingDone": 75,
+    "gildingGoal": 150,
+    "pageTicks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "palette": {
+    "ground": "#EFEBDD",
+    "ink": "#28241B",
+    "muted": "#605C4F",
+    "accent": "#85600A",
+    "track": "#C2B69C"
+  },
+  "paletteDark": {
+    "ground": "#1D1C26",
+    "ink": "#F6F1E0",
+    "muted": "#BCB4A0",
+    "accent": "#E3BC5E",
+    "track": "#6E687E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 16,
+        "vertical": 8
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "This week so far",
+          "font": {
+            "size": 10,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.08,
+          "uppercase": true,
+          "align": "center",
+          "frame": {
+            "width": 138,
+            "height": 14,
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ data.pagesDone }}/{{ data.pagesGoal }}",
+          "font": {
+            "size": 32,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.85,
+          "align": "center",
+          "frame": {
+            "width": 138,
+            "height": 42,
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "book pages bound",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "frame": {
+            "width": 138,
+            "height": 15,
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "width": 138,
+            "height": 44
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.gildingDone / data.gildingGoal",
+              "lineWidth": 5,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 44,
+                "height": 44
+              },
+              "overlay": {
+                "type": "text",
+                "value": "50%",
+                "font": {
+                  "size": 12,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "leading",
+              "frame": {
+                "width": 84
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.gildingDone }} of {{ data.gildingGoal }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 84,
+                    "height": 17,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "gilding minutes logged",
+                  "font": {
+                    "size": 10,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 84,
+                    "height": 26,
+                    "alignment": "topLeading"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 3,
+          "alignment": "center",
+          "frame": {
+            "width": 138,
+            "height": 12,
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.pageTicks",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 3,
+                  "height": 12
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 3,
+                      "height": 12
+                    },
+                    "if": "item == 1"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "frame": {
+                      "width": 3,
+                      "height": 7
+                    },
+                    "if": "item == 0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 12
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 15
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.1,
+              "uppercase": true,
+              "frame": {
+                "height": 15
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "frame": {
+                "height": 15
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "leading",
+              "frame": {
+                "width": 147
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.pagesDone }} of {{ data.pagesGoal }}",
+                  "font": {
+                    "size": 28,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.85,
+                  "frame": {
+                    "width": 147,
+                    "height": 37,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "book pages bound",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "frame": {
+                    "width": 147,
+                    "height": 17,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "track"
+            },
+            {
+              "type": "vstack",
+              "spacing": 3,
+              "alignment": "center",
+              "frame": {
+                "width": 137
+              },
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.gildingDone / data.gildingGoal",
+                  "lineWidth": 7,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 72,
+                    "height": 72
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ data.gildingDone }}/{{ data.gildingGoal }}",
+                    "font": {
+                      "size": 13,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "gilding minutes logged",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 137,
+                    "height": 15,
+                    "alignment": "center"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 10,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 16,
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 4,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.pageTicks",
+                  "child": {
+                    "type": "zstack",
+                    "alignment": "center",
+                    "frame": {
+                      "width": 4,
+                      "height": 16
+                    },
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "capsule",
+                        "fill": "accent",
+                        "frame": {
+                          "width": 4,
+                          "height": 16
+                        },
+                        "if": "item == 1"
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "capsule",
+                        "fill": "track",
+                        "frame": {
+                          "width": 4,
+                          "height": 10
+                        },
+                        "if": "item == 0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Each tick = 2 pages",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "width": 120,
+                "height": 15,
+                "alignment": "leading"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 16
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "This week so far",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.1,
+              "uppercase": true,
+              "frame": {
+                "height": 16
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true,
+              "frame": {
+                "height": 16
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 18,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 156
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.pagesDone }} of {{ data.pagesGoal }}",
+                  "font": {
+                    "size": 30,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.85,
+                  "frame": {
+                    "width": 156,
+                    "height": 39,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "book pages bound",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "frame": {
+                    "width": 156,
+                    "height": 20,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "Halfway through",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "frame": {
+                    "width": 156,
+                    "height": 16,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "frame": {
+                    "height": 15
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "capsule",
+                      "fill": "accent",
+                      "frame": {
+                        "width": 14,
+                        "height": 6
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "bound",
+                      "font": {
+                        "size": 11,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "frame": {
+                        "height": 15
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "alignment": "center",
+                  "frame": {
+                    "height": 15
+                  },
+                  "children": [
+                    {
+                      "type": "shape",
+                      "shape": "capsule",
+                      "fill": "track",
+                      "frame": {
+                        "width": 14,
+                        "height": 6
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "value": "still to go",
+                      "font": {
+                        "size": 11,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "frame": {
+                        "height": 15
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "track"
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "center",
+              "frame": {
+                "width": 131
+              },
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.gildingDone / data.gildingGoal",
+                  "lineWidth": 9,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 104,
+                    "height": 104
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "50%",
+                    "font": {
+                      "size": 20,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.gildingDone }} of {{ data.gildingGoal }}",
+                  "font": {
+                    "size": 22,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.85,
+                  "align": "center",
+                  "frame": {
+                    "width": 131,
+                    "height": 29,
+                    "alignment": "center"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "gilding minutes logged",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "align": "center",
+                  "lineLimit": 2,
+                  "frame": {
+                    "width": 131,
+                    "height": 34,
+                    "alignment": "center"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "track"
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 16
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.pagesDone }} bound",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "frame": {
+                "height": 16
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.pagesGoal - data.pagesDone }} still to go",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "height": 16
+              }
+            }
+          ]
+        },
+        {
+          "type": "hstack",
+          "spacing": 5,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 22,
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.pageTicks",
+              "child": {
+                "type": "zstack",
+                "alignment": "center",
+                "frame": {
+                  "width": 10,
+                  "height": 22
+                },
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 10,
+                      "height": 22
+                    },
+                    "if": "item == 1"
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "frame": {
+                      "width": 10,
+                      "height": 13
+                    },
+                    "if": "item == 0"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "text",
+          "value": "Each tick is two pages · {{ data.gildingGoal - data.gildingDone }} gilding minutes to go",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 15,
+            "alignment": "leading"
+          }
+        }
+      ]
+    }
+  }
+}

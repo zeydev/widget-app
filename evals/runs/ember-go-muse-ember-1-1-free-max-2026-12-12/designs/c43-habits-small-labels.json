@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "name": "Labels printed today",
+  "data": {
+    "ticks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "palette": {
+    "ground": "#EFF3F6",
+    "ink": "#12161B",
+    "muted": "#4E5863",
+    "accent": "#176B3A"
+  },
+  "paletteDark": {
+    "ground": "#12171D",
+    "ink": "#F4F7FA",
+    "muted": "#AEB9C4",
+    "accent": "#7AD1A2"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 16
+        },
+        {
+          "type": "text",
+          "value": "{{ len(data.ticks) }}",
+          "font": {
+            "size": 54,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "align": "center",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "Labels printed today",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center"
+        },
+        {
+          "type": "hstack",
+          "spacing": 2,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.ticks",
+              "child": {
+                "type": "shape",
+                "shape": "capsule",
+                "fill": "accent",
+                "frame": {
+                  "width": 4,
+                  "height": 10
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

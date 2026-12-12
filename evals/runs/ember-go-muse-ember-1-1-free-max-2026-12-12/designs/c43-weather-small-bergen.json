@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "name": "Bergen right now",
+  "data": {
+    "place": "Bergen",
+    "temp": 3
+  },
+  "palette": {
+    "ground": "#DFE9EB",
+    "ink": "#10222A",
+    "muted": "#3F555F",
+    "accent": "#2E6577",
+    "mist": "#A9C2C8"
+  },
+  "paletteDark": {
+    "ground": "#0E1B21",
+    "ink": "#EAF2F3",
+    "muted": "#A9BFC4",
+    "accent": "#90C2D0",
+    "mist": "#2A444E"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ upper(data.place) }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 60,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "Sample data · right now",
+          "font": {
+            "size": 10,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center"
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.6
+              ]
+            },
+            {
+              "quad": [
+                0.3,
+                0.05,
+                0.55,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.8,
+                0.9,
+                1,
+                0.45
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "mist",
+          "frame": {
+            "height": 12,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

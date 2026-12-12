@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "name": "Lentil dahl tonight",
+  "data": {
+    "ingredients": [
+      "Red lentils",
+      "Coconut milk",
+      "Spinach",
+      "Cumin"
+    ]
+  },
+  "palette": {
+    "ground": "#F6EFE0",
+    "ink": "#2A2A20",
+    "muted": "#5A5E4E",
+    "accent": "#9A4A12",
+    "line": "#DDD2BA"
+  },
+  "paletteDark": {
+    "ground": "#202416",
+    "ink": "#F4F0E4",
+    "muted": "#B2BBA2",
+    "accent": "#E5A35E",
+    "line": "#3E4632"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Tonight",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "leaf.fill",
+              "color": "accent",
+              "fontSize": 16
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Lentil dahl",
+          "font": {
+            "size": 40,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "frame": {
+            "height": 54,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.ingredients",
+          "child": {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "padding": {
+              "vertical": 5
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "circle",
+                "fill": "accent",
+                "frame": {
+                  "width": 8,
+                  "height": 8
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item }}",
+                "font": {
+                  "size": 16,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "spacer",
+              "minLength": 1
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.05,
+                    0.15
+                  ]
+                },
+                {
+                  "quad": [
+                    0.5,
+                    0.95,
+                    0.95,
+                    0.15
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "accent",
+              "frame": {
+                "width": 200,
+                "height": 34
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 1
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "timer",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "25 minutes · Serves three",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "height": 20,
+                "alignment": "leading"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

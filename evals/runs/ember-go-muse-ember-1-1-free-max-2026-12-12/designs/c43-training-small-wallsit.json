@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "Wall sit done today",
+  "palette": {
+    "ground": "#EAF0E6",
+    "ink": "#17251B",
+    "muted": "#46594B",
+    "accent": "#2E7D4F"
+  },
+  "paletteDark": {
+    "ground": "#101812",
+    "ink": "#EFF5EC",
+    "muted": "#A9BCA7",
+    "accent": "#7FC79B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 52
+        },
+        {
+          "type": "text",
+          "value": "Wall sit done today",
+          "font": {
+            "size": 16,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "120 seconds",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

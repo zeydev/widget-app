@@ -264,8 +264,8 @@ private struct SillHomeScreenMock: View {
                 Image("statusbar-levels")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: width * 0.2215)
-                    .frame(width: width * 0.2958, alignment: .trailing)
+                    .frame(width: width * 0.2215, height: width * 0.0738)
+                    .padding(.trailing, width * 0.0743)
             } else {
                 Text("9:41")
                     .font(.system(size: width * 17 / 402, weight: .semibold))

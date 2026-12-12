@@ -39,8 +39,16 @@ final class SillUITests: XCTestCase {
         sillTap(app, SillID.continueSize)
 
         sillWaitFor(app, SillID.widgetPrompt)
-        XCTAssertTrue(sillIsPresent(app, SillID.composerMicrophone))
         sillAttachScreenshot("chat-empty")
+
+        // The composer is typing-only (no mic button). The tinted plus
+        // button opens the Camera, Photos, and Files pop-up.
+        sillTap(app, SillID.composerPlus)
+        sillWaitFor(app, SillID.attachMenu)
+        XCTAssertTrue(sillIsPresent(app, SillID.attachCamera))
+        XCTAssertTrue(sillIsPresent(app, SillID.attachPhotos))
+        XCTAssertTrue(sillIsPresent(app, SillID.attachFiles))
+        sillAttachScreenshot("chat-attach-menu")
     }
 
     /// Sending a prompt generates a preview that can be opened.

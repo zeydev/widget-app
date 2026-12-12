@@ -231,7 +231,7 @@ struct SillLibraryScreen: View {
         Button { onOpen(widget.id) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 if let design = designsByID[widget.id], let size = displaySize(for: widget) {
-                    SillWidgetTile(design: design, size: size)
+                    SillWidgetTile(design: design, size: size, showsChrome: true)
                 } else {
                     // The design did not decode. Keep the row tappable so the
                     // detail screen can say what is wrong.
@@ -244,8 +244,17 @@ struct SillLibraryScreen: View {
                                 .foregroundStyle(theme.text)
                                 .padding(16)
                         }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                .stroke(theme.rule, lineWidth: 0.5)
+                        }
+                        .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
                         .aspectRatio(2.14, contentMode: .fit)
                 }
+                // 6pt optical inset: flush with the card edge the caption
+                // text stem sits inside the corner curve on wide widgets,
+                // which read as misaligned against the card. Hairline
+                // tracking keeps the column aligned with the card edge.
                 VStack(alignment: .leading, spacing: 2) {
                     Text(widget.name)
                         .font(theme.body(size: 16))
@@ -256,6 +265,7 @@ struct SillLibraryScreen: View {
                         .font(theme.body(size: 13))
                         .foregroundStyle(theme.textMuted)
                 }
+                .padding(.leading, 6)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

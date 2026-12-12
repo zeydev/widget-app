@@ -65,6 +65,9 @@ struct SillRoundButton: View {
     let symbol: String
     let label: String
     var plain: Bool = false
+    /// Tinted Liquid Glass (brand accent behind the glyph). Used for the
+    /// composer attach button so the primary composer action reads blue.
+    var tinted: Bool = false
     let action: () -> Void
 
     @Environment(\.theme) private var theme
@@ -90,8 +93,8 @@ struct SillRoundButton: View {
                 Image(systemName: symbol)
                     .font(.system(size: 19, weight: .semibold))
                     .frame(width: 44, height: 44)
-                    .foregroundStyle(theme.text)
-                    .sillGlass(in: Circle(), interactive: true)
+                    .foregroundStyle(tinted ? Color.white : theme.text)
+                    .sillGlass(in: Circle(), interactive: true, tint: tinted)
                     .contentShape(Circle())
             }
             .buttonStyle(PressButtonStyle())
@@ -108,15 +111,22 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
     /// Clear glass shows more of what is behind it. The dock sits over
     /// saturated wallpaper and reads too pale with regular glass.
     var clear: Bool = false
+    /// Brand-tinted glass. Pairs with interactive for touch targets; below
+    /// iOS 26 the tint is an accent wash over ultra-thin material.
+    var tint: Bool = false
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
-            if interactive {
+            if interactive && tint {
+                content.glassEffect(.regular.tint(theme.accent.opacity(0.9)).interactive(), in: shape)
+            } else if interactive {
                 content.glassEffect(.regular.interactive(), in: shape)
             } else if clear {
                 content.glassEffect(.clear, in: shape)
+            } else if tint {
+                content.glassEffect(.regular.tint(theme.accent.opacity(0.35)), in: shape)
             } else {
                 content.glassEffect(.regular, in: shape)
             }
@@ -126,6 +136,14 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
                 .overlay {
                     shape.stroke(theme.rule, lineWidth: 0.5)
                 }
+        } else if tint {
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .background(theme.accent.opacity(interactive ? 0.55 : 0.25), in: shape)
+                .overlay {
+                    shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
+                }
+                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
         } else if clear {
             content
                 .background(.ultraThinMaterial, in: shape)
@@ -146,8 +164,8 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
 }
 
 extension View {
-    func sillGlass<S: Shape>(in shape: S, interactive: Bool = false, clear: Bool = false) -> some View {
-        modifier(SillGlassModifier(shape: shape, interactive: interactive, clear: clear))
+    func sillGlass<S: Shape>(in shape: S, interactive: Bool = false, clear: Bool = false, tint: Bool = false) -> some View {
+        modifier(SillGlassModifier(shape: shape, interactive: interactive, clear: clear, tint: tint))
     }
 }
 
@@ -155,16 +173,32 @@ struct SillWidgetTile: View {
     let design: WidgetDesign
     let size: WidgetSize
     var appearance: ColorScheme? = nil
+    /// Library tiles sit on the grouped background, where a white widget in
+    /// light mode (or any widget in dark mode) can blend into it. The
+    /// hairline does the separation in dark mode, where shadow vanishes;
+    /// the soft shadow lifts the card in light mode. Preview and chat
+    /// tiles keep the plain edge.
+    var showsChrome: Bool = false
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.theme) private var theme
 
     var body: some View {
         GeometryReader { proxy in
+            let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
             WidgetView(design: design, size: size, now: .now, timeZone: .current, colorScheme: appearance ?? colorScheme)
-                .clipShape(RoundedRectangle(
-                    cornerRadius: 22 * proxy.size.width / CGFloat(size.referenceWidth),
-                    style: .continuous
-                ))
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .overlay {
+                    if showsChrome {
+                        RoundedRectangle(cornerRadius: radius, style: .continuous)
+                            .stroke(theme.rule, lineWidth: 0.5)
+                    }
+                }
+                .shadow(
+                    color: .black.opacity(showsChrome ? 0.10 : 0),
+                    radius: showsChrome ? 12 : 0,
+                    x: 0, y: showsChrome ? 5 : 0
+                )
         }
         .aspectRatio(CGFloat(size.referenceWidth) / CGFloat(size.referenceHeight), contentMode: .fit)
         .accessibilityElement(children: .combine)

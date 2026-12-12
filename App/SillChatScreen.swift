@@ -1,6 +1,8 @@
 import DesignKit
+import PhotosUI
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import WidgetCore
 
 /// B1 create and chat-first edit screen. Layout and local UI state only: the
@@ -14,8 +16,10 @@ import WidgetCore
 /// change the wording first.
 ///
 /// Accessibility identifiers: `widget-prompt`, `send-prompt`, `open-preview`,
-/// `generation-loading`, `generation-error`, `retry-generation`, and
-/// `save-chat-widget`. The full preview screen keeps `save-widget`.
+/// `generation-loading`, `generation-error`, `retry-generation`,
+/// `save-chat-widget`, `composer-plus`, `attach-menu`, `attach-camera`,
+/// `attach-photos`, `attach-files`, and `remove-attachment`. The full
+/// preview screen keeps `save-widget`.
 struct SillChatScreen: View {
     @Bindable var session: SillChatSession
     let onPreview: () -> Void
@@ -26,6 +30,19 @@ struct SillChatScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
     @FocusState private var composerFocused: Bool
+
+    // Attach flow. The plus button toggles a glass pop-up with Camera,
+    // Photos, and Files. A picked item becomes a chip above the composer;
+    // sending with a chip and no typed prompt uses the chip as the prompt
+    // until real image input lands. There is no mic button: dictation
+    // comes from the native iOS keyboard.
+    @State private var showAttachMenu = false
+    @State private var attachmentName: String?
+    @State private var showPhotoPicker = false
+    @State private var photoItem: PhotosPickerItem?
+    @State private var showCameraPicker = false
+    @State private var cameraUnavailable = false
+    @State private var showFileImporter = false
 
     private static let bottomAnchorID = "sill-chat-bottom"
 
@@ -79,7 +96,7 @@ struct SillChatScreen: View {
     }
 
     private var canSend: Bool {
-        !trimmedPrompt.isEmpty && !session.isGenerating
+        (!trimmedPrompt.isEmpty || attachmentName != nil) && !session.isGenerating
     }
 
     private var placeholderText: String {
@@ -119,6 +136,31 @@ struct SillChatScreen: View {
             chatContent
         }
         .toolbar(.hidden, for: .navigationBar)
+        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), !data.isEmpty {
+                    attachmentName = "Photo"
+                }
+            }
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.data, .image]) { result in
+            if case let .success(url) = result {
+                attachmentName = url.lastPathComponent
+            }
+        }
+        .sheet(isPresented: $showCameraPicker) {
+            SillCameraPicker { _ in attachmentName = "Photo" }
+        }
+        .alert("Camera is not available", isPresented: $cameraUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("This device has no camera, or Sill does not have permission to use it.")
+        }
+        .onChange(of: composerFocused) { _, focused in
+            if focused { showAttachMenu = false }
+        }
     }
 
     // MARK: Toolbar
@@ -209,6 +251,7 @@ struct SillChatScreen: View {
                 .simultaneousGesture(
                     TapGesture().onEnded {
                         composerFocused = false
+                        showAttachMenu = false
                     }
                 )
                 .background(theme.background.ignoresSafeArea())
@@ -563,6 +606,10 @@ struct SillChatScreen: View {
                 suggestionsRow
                     .transition(.opacity)
             }
+            if let attachmentName {
+                attachmentChip(attachmentName)
+                    .transition(.opacity)
+            }
             composerRow
                 .padding(.horizontal, 16)
         }
@@ -573,6 +620,42 @@ struct SillChatScreen: View {
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
             value: suggestions.isEmpty
         )
+        .animation(
+            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
+            value: attachmentName != nil
+        )
+        .animation(
+            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
+            value: showAttachMenu
+        )
+    }
+
+    private func attachmentChip(_ name: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "paperclip")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(theme.textMuted)
+            Text(name)
+                .font(theme.body(size: 15).weight(.medium))
+                .foregroundStyle(theme.text)
+                .lineLimit(1)
+            Button {
+                attachmentName = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressButtonStyle())
+            .accessibilityLabel("Remove attachment")
+            .accessibilityIdentifier("remove-attachment")
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 2)
+        .background(fillColor, in: Capsule())
+        .padding(.horizontal, 16)
     }
 
     private var suggestionsRow: some View {
@@ -599,11 +682,79 @@ struct SillChatScreen: View {
         }
     }
 
-    @ViewBuilder private var composerRow: some View {
+    private var composerRow: some View {
+        innerComposerRow
+            // The pop-up floats above the composer instead of pushing the
+            // transcript up. It anchors to the leading edge, under the plus
+            // button, and clears it by the button height plus spacing.
+            .overlay(alignment: .bottomLeading) {
+                if showAttachMenu {
+                    attachMenu
+                        .padding(.bottom, 56)
+                        .transition(.opacity.combined(with: .offset(y: 6)))
+                }
+            }
+    }
+
+    @ViewBuilder private var innerComposerRow: some View {
         if #available(iOS 26, *) {
             GlassEffectContainer(spacing: 8) { composerInner }
         } else {
             composerInner
+        }
+    }
+
+    private var attachMenu: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            attachRow(symbol: "camera", title: "Camera") { openCamera() }
+            attachRow(symbol: "photo", title: "Photos") { showPhotoPicker = true }
+            attachRow(symbol: "folder", title: "Files") { showFileImporter = true }
+        }
+        .frame(width: 264, alignment: .leading)
+        .padding(8)
+        .sillGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 24, x: 0, y: 10)
+        .accessibilityIdentifier("attach-menu")
+    }
+
+    private func attachRow(symbol: String, title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            showAttachMenu = false
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(theme.text)
+                    .frame(width: 38, height: 38)
+                    .background(fillColor, in: Circle())
+                Text(title)
+                    .font(theme.body(size: 17).weight(.semibold))
+                    .foregroundStyle(theme.text)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressButtonStyle())
+        .accessibilityIdentifier("attach-\(title.lowercased())")
+    }
+
+    private func openCamera() {
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            showCameraPicker = true
+        } else {
+            cameraUnavailable = true
+        }
+    }
+
+    private func toggleAttachMenu() {
+        if showAttachMenu {
+            showAttachMenu = false
+        } else {
+            composerFocused = false
+            showAttachMenu = true
         }
     }
 
@@ -625,8 +776,14 @@ struct SillChatScreen: View {
     }
 
     private var composerPlusButton: some View {
-        SillRoundButton(symbol: "plus", label: "Focus message box") {
-            composerFocused = true
+        // Tinted Liquid Glass marks this as the composer's primary action.
+        // Tapping again (now an xmark) closes the attach pop-up.
+        SillRoundButton(
+            symbol: showAttachMenu ? "xmark" : "plus",
+            label: showAttachMenu ? "Close attachments" : "Attach a photo or file",
+            tinted: true
+        ) {
+            toggleAttachMenu()
         }
         .accessibilityIdentifier("composer-plus")
     }
@@ -667,22 +824,22 @@ struct SillChatScreen: View {
             }
             .buttonStyle(PressButtonStyle())
             .accessibilityLabel("Stop generating")
-        } else if trimmedPrompt.isEmpty {
-            Button { } label: {
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(theme.textMuted)
-                    .frame(width: 36, height: 36)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressButtonStyle())
-            .disabled(true)
-            .accessibilityLabel("Nothing to send yet")
-            .accessibilityIdentifier("composer-microphone")
+        } else if trimmedPrompt.isEmpty && attachmentName == nil {
+            // Typing only. No mic button: dictation comes from the native
+            // iOS keyboard when it is up. The clear slot keeps the field
+            // trailing padding stable.
+            Color.clear
+                .frame(width: 36, height: 36)
+                .frame(width: 44, height: 44)
+                .accessibilityHidden(true)
         } else {
             Button {
                 composerFocused = false
+                showAttachMenu = false
+                if trimmedPrompt.isEmpty, let attachmentName {
+                    session.prompt = "Make a widget from \(attachmentName)"
+                }
+                attachmentName = nil
                 session.send()
             } label: {
                 Image(systemName: "arrow.up")
@@ -721,6 +878,54 @@ private struct SillCardChrome: ViewModifier {
 private extension View {
     func sillCardChrome(radius: CGFloat = 24) -> some View {
         modifier(SillCardChrome(radius: radius))
+    }
+}
+
+// MARK: - Camera picker
+
+/// Minimal camera bridge for the attach pop-up. The captured image only
+/// becomes an attachment chip for now; the chat session does not consume
+/// pixels until real generation replaces the sample generator.
+private struct SillCameraPicker: UIViewControllerRepresentable {
+    var onImage: (UIImage) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onImage: onImage, dismiss: dismiss)
+    }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        private let onImage: (UIImage) -> Void
+        private let dismiss: DismissAction
+
+        init(onImage: @escaping (UIImage) -> Void, dismiss: DismissAction) {
+            self.onImage = onImage
+            self.dismiss = dismiss
+        }
+
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
+            if let image = info[.originalImage] as? UIImage {
+                onImage(image)
+            }
+            dismiss()
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            dismiss()
+        }
     }
 }
 

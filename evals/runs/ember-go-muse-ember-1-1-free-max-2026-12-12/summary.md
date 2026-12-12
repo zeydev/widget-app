@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 978.
+Run date: 2026-12-12. Prompts: 1002.
 
 ## Pass rates
 
-- Valid on the first try: 787/978 (80.5%)
-- Valid after one repair: 110/978 (11.2%)
-- Valid final: 934/978 (95.5%)
+- Valid on the first try: 811/1002 (80.9%)
+- Valid after one repair: 110/1002 (11.0%)
+- Valid final: 958/1002 (95.6%)
 
 ## Automatic rubric
 
-- Renders: 937/978 (95.8%)
-- Fits: 904/978 (92.4%)
+- Renders: 961/1002 (95.9%)
+- Fits: 925/1002 (92.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 978.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 468 | 476 | 98.3% |
-| medium | 343 | 350 | 98.0% |
-| large | 313 | 348 | 89.9% |
+| small | 480 | 488 | 98.4% |
+| medium | 351 | 358 | 98.0% |
+| large | 321 | 356 | 90.2% |
 
 ## Failures by checker error code
 
@@ -91,8 +91,8 @@ Run date: 2026-12-12. Prompts: 978.
 
 | Code | Count |
 |---|---|
-| contrast-low | 29 |
-| text-overflow | 16 |
+| contrast-low | 31 |
+| text-overflow | 17 |
 | path-jagged | 7 |
 | foreach-axis | 4 |
 | scene-stripes | 2 |
@@ -1079,6 +1079,30 @@ Run date: 2026-12-12. Prompts: 978.
 | c53-edit-countdown-bookfair | pass | 1 | - |
 | c53-cal-small-millleat-r1 | pass | 1 | - |
 | c53-training-medium-rowing-r1 | pass | 2 | - |
+| c54-cal-small-harbourwall | pass | 1 | - |
+| c54-cal-large-month | pass | 1 | contrast-low |
+| c54-countdown-medium-craftfair | pass | 1 | - |
+| c54-countdown-small-gutterclean | pass | 1 | - |
+| c54-habits-medium-greenhouse | pass | 1 | - |
+| c54-habits-small-eggs | pass | 1 | - |
+| c54-budget-small-violin | pass | 1 | - |
+| c54-budget-all-ironmongerstock | pass | 1 | text-overflow |
+| c54-recipe-large-barleystew | pass | 1 | - |
+| c54-recipe-small-riceballs | pass | 1 | - |
+| c54-training-medium-swimming | pass | 1 | - |
+| c54-training-small-pressups | pass | 1 | - |
+| c54-travel-large-pineforest | pass | 1 | - |
+| c54-travel-medium-picnickit | pass | 1 | - |
+| c54-reading-small-orchard | pass | 1 | - |
+| c54-reading-medium-finish50 | pass | 1 | - |
+| c54-weather-small-oulu | pass | 1 | - |
+| c54-weather-large-five | pass | 1 | - |
+| c54-progress-small-crabapples | pass | 1 | - |
+| c54-progress-all-fencepanels | pass | 1 | - |
+| c54-edit-cal-slate | pass | 1 | contrast-low |
+| c54-edit-countdown-craftfair | pass | 1 | - |
+| c54-cal-small-harbourwall-r1 | pass | 1 | - |
+| c54-weather-large-five-r1 | pass | 1 | - |
 
 ## First look
 

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "c54-cal-small-harbourwall-r1",
+    "prompt": "today's date in large serif numerals with the weekday under it, harbour wall morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: the weekday word lay across the decorative harbour-wall bands in both modes. Weekday-off-bands sentence added before this rerun. Generated via T3 subagent endpoint."
+  },
+  {
+    "id": "c54-weather-large-five-r1",
+    "prompt": "Oulu the next five days: today and the four days after, temperature and snow or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after a verified P0: footer sliced by the bottom tile edge (glyph bottoms cut) in both modes. Whole-stack height counting added to the footer rule before this rerun. Generated via T3 subagent endpoint."
+  }
+]

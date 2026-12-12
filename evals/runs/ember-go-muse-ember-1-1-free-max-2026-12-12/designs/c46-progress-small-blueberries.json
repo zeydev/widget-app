@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "name": "Blueberries today",
+  "data": {
+    "done": 15,
+    "total": 30
+  },
+  "palette": {
+    "ground": "#EEF0FA",
+    "ink": "#171A33",
+    "muted": "#555C7D",
+    "accent": "#354BC4",
+    "track": "#C7CCEC"
+  },
+  "paletteDark": {
+    "ground": "#11142B",
+    "ink": "#F2F3FF",
+    "muted": "#A6ADD1",
+    "accent": "#93A5FF",
+    "track": "#2C335C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "BLUEBERRIES",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "align": "center"
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.done / data.total",
+              "lineWidth": 8,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 80,
+                "height": 80
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 2,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.done }}",
+                  "font": {
+                    "size": 32,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true,
+                  "lineLimit": 1,
+                  "minimumScaleFactor": 0.6,
+                  "align": "center"
+                },
+                {
+                  "type": "text",
+                  "value": "of {{ data.total }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "punnets done today",
+          "font": {
+            "size": 12,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "align": "center"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "Bulbs planted today",
+  "palette": {
+    "ground": "#E9F0E4",
+    "ink": "#182419",
+    "muted": "#536653",
+    "accent": "#2E6B3E"
+  },
+  "paletteDark": {
+    "ground": "#111A13",
+    "ink": "#F0F5EC",
+    "muted": "#A9BAA6",
+    "accent": "#8FD0A0"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 7,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "PLANTED TODAY",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1
+        },
+        {
+          "type": "text",
+          "value": "30",
+          "font": {
+            "size": 60,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "checkmark.circle.fill",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "all thirty bulbs",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

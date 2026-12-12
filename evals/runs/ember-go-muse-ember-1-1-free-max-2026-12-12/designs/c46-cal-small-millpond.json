@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "name": "Millpond morning",
+  "palette": {
+    "ground": "#DCEAE4",
+    "ink": "#12211D",
+    "muted": "#425E57",
+    "accent": "#527C6E"
+  },
+  "paletteDark": {
+    "ground": "#0E1A1C",
+    "ink": "#EFF5F2",
+    "muted": "#A7BFB8",
+    "accent": "#7FA99B"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ date.day }}",
+          "font": {
+            "size": 64,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "{{ date.weekdayName }}",
+          "font": {
+            "size": 12,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "align": "center",
+          "uppercase": true,
+          "tracking": 0.13,
+          "lineLimit": 1,
+          "frame": {
+            "height": 18,
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "center",
+          "padding": {
+            "top": 6
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "opacity": 0.8,
+              "frame": {
+                "width": 76,
+                "height": 3
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "opacity": 0.6,
+              "frame": {
+                "width": 52,
+                "height": 3
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "opacity": 0.45,
+              "frame": {
+                "width": 30,
+                "height": 3
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

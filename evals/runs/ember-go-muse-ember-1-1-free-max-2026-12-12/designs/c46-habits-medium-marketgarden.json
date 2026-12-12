@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "name": "Market garden jobs Thursday",
+  "data": {
+    "jobs": [
+      "Sow the rows",
+      "Net the brassicas",
+      "Sharpen the hoes"
+    ]
+  },
+  "palette": {
+    "ground": "#E8EFE1",
+    "ink": "#17231A",
+    "muted": "#43543F",
+    "accent": "#2F6B3A",
+    "line": "#CBD8BE"
+  },
+  "paletteDark": {
+    "ground": "#101C12",
+    "ink": "#EFF5E8",
+    "muted": "#A9BBA3",
+    "accent": "#8FD49A",
+    "line": "#263A2A"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 118,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Thursday",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "0",
+              "font": {
+                "size": 64,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6
+            },
+            {
+              "type": "text",
+              "value": "of {{ len(data.jobs) }} done",
+              "font": {
+                "size": 14,
+                "weight": "semibold"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 168,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "leaf.fill",
+                  "color": "accent",
+                  "fontSize": 15
+                },
+                {
+                  "type": "text",
+                  "value": "Market garden",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "foreach",
+              "items": "data.jobs",
+              "child": {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "circle",
+                    "color": "muted",
+                    "fontSize": 14
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

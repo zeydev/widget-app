@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "name": "Trondheim next five days",
+  "data": {
+    "days": [
+      {
+        "label": "Today",
+        "temp": -2,
+        "detail": "Cloudy · light wind"
+      },
+      {
+        "label": "Day 2",
+        "temp": -5,
+        "detail": "Overcast · steady wind"
+      },
+      {
+        "label": "Day 3",
+        "temp": -3,
+        "detail": "Cloudy · calm"
+      },
+      {
+        "label": "Day 4",
+        "temp": 0,
+        "detail": "Cloudy · breezy"
+      },
+      {
+        "label": "Day 5",
+        "temp": -1,
+        "detail": "Overcast · light wind"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E6EEF3",
+    "ink": "#12232F",
+    "muted": "#40576B",
+    "accent": "#1D5D7A",
+    "line": "#C2D2DE"
+  },
+  "paletteDark": {
+    "ground": "#0D1822",
+    "ink": "#EFF6FB",
+    "muted": "#A9BECD",
+    "accent": "#82BBDC",
+    "line": "#263E52"
+  },
+  "layouts": {
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "snowflake",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Trondheim",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "text",
+              "value": "Next five days",
+              "font": {
+                "size": 26,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "frame": {
+                "height": 36,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "Today and the four days after",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "height": 18,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.days",
+          "child": {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "padding": {
+              "vertical": 7
+            },
+            "children": [
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "accent",
+                "frame": {
+                  "width": 3,
+                  "height": 26
+                },
+                "if": "index == 0"
+              },
+              {
+                "type": "shape",
+                "shape": "roundedRect",
+                "radius": 2,
+                "fill": "line",
+                "frame": {
+                  "width": 3,
+                  "height": 26
+                },
+                "if": "index > 0"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.label }}",
+                "font": {
+                  "size": 13,
+                  "weight": "semibold"
+                },
+                "color": "ink",
+                "frame": {
+                  "width": 52,
+                  "height": 18,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "symbol",
+                "name": "cloud.fill",
+                "color": "muted",
+                "fontSize": 17,
+                "if": "!(index == 1 || index == 3)"
+              },
+              {
+                "type": "symbol",
+                "name": "wind",
+                "color": "muted",
+                "fontSize": 17,
+                "if": "index == 1 || index == 3"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.temp }}°",
+                "font": {
+                  "size": 17,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "monospacedDigits": true,
+                "lineLimit": 1,
+                "frame": {
+                  "width": 46,
+                  "height": 24,
+                  "alignment": "leading"
+                }
+              },
+              {
+                "type": "text",
+                "value": "{{ item.detail }}",
+                "font": {
+                  "size": 14,
+                  "weight": "regular"
+                },
+                "color": "muted",
+                "lineLimit": 1,
+                "frame": {
+                  "height": 20,
+                  "alignment": "leading"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Temp · wind · cloud",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "frame": {
+                "height": 16,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "Sample forecast",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "height": 14,
+                "alignment": "leading"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

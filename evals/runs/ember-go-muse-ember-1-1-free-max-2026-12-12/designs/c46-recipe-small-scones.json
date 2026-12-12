@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "name": "Cheese scones recipe",
+  "palette": {
+    "ground": "#FAF0DC",
+    "ink": "#2B1C0E",
+    "muted": "#715539",
+    "accent": "#9C4A08"
+  },
+  "paletteDark": {
+    "ground": "#21150A",
+    "ink": "#FFF2DE",
+    "muted": "#CDB69B",
+    "accent": "#F2A65A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 9,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 1,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 3,
+              "alignment": "bottom",
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 12,
+                    "height": 12
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  }
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 38,
+                "height": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Cheese scones",
+          "font": {
+            "size": 27,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2,
+          "align": "leading"
+        },
+        {
+          "type": "shape",
+          "shape": "capsule",
+          "fill": "muted",
+          "frame": {
+            "width": 28,
+            "height": 3
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "18 minutes",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "height": 16
+              }
+            },
+            {
+              "type": "text",
+              "value": "Serves six",
+              "font": {
+                "size": 12,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "height": 16
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

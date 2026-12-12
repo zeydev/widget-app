@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "name": "Horn fund",
+  "data": {
+    "saved": 380,
+    "goal": 760
+  },
+  "palette": {
+    "ground": "#F6F1E7",
+    "ink": "#171A21",
+    "muted": "#556070",
+    "accent": "#8C5E10",
+    "track": "#DDD5C2"
+  },
+  "paletteDark": {
+    "ground": "#11161F",
+    "ink": "#FFFFFF",
+    "muted": "#A9B4C4",
+    "accent": "#E3B04B",
+    "track": "#2B3547"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Horn fund",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "${{ format(data.saved, \"#,##0\") }}",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "saved of ${{ format(data.goal, \"#,##0\") }} goal",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 10
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 71,
+                "height": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Halfway there",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

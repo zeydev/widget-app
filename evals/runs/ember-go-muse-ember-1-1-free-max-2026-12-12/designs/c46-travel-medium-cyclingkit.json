@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "name": "Cycling kit",
+  "data": {
+    "kit": [
+      "Spare tube",
+      "Pump",
+      "Tyre levers",
+      "Multitool"
+    ]
+  },
+  "palette": {
+    "ground": "#E8EFE1",
+    "ink": "#162116",
+    "muted": "#4E5D4A",
+    "accent": "#2E6B34",
+    "track": "#CBD7BC"
+  },
+  "paletteDark": {
+    "ground": "#131E13",
+    "ink": "#F0F4E9",
+    "muted": "#AFBBA6",
+    "accent": "#A8D68F",
+    "track": "#2A3A28"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 20,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "frame": {
+            "width": 116
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Cycling kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "symbol",
+              "name": "bicycle",
+              "color": "ink",
+              "fontSize": 48
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.kit) }} items",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "shape": "rect",
+          "fill": "track",
+          "frame": {
+            "width": 1,
+            "height": 104
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 9,
+          "alignment": "leading",
+          "frame": {
+            "width": 158
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.kit",
+              "child": {
+                "type": "hstack",
+                "spacing": 10,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 6,
+                      "height": 6
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

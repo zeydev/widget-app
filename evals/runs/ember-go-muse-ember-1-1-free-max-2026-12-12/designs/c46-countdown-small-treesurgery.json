@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "name": "Tree surgery countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-07-23"
+    }
+  },
+  "palette": {
+    "ground": "#E7EDDF",
+    "ink": "#16241A",
+    "muted": "#4E5E50",
+    "accent": "#2E5B36"
+  },
+  "paletteDark": {
+    "ground": "#101A12",
+    "ink": "#EFF4E9",
+    "muted": "#A9B8A4",
+    "accent": "#9FCB86"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Tree surgery",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 60,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }} to go",
+          "font": {
+            "size": 13,
+            "weight": "medium"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.targetLabel }}",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

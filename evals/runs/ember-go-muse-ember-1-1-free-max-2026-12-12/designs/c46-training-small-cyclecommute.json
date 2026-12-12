@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "Cycle commute done",
+  "palette": {
+    "ground": "#EAF3EB",
+    "ink": "#0F2A1A",
+    "muted": "#44554A",
+    "accent": "#177245"
+  },
+  "paletteDark": {
+    "ground": "#101D15",
+    "ink": "#EEF6EE",
+    "muted": "#A9BFAE",
+    "accent": "#7BD9A6"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "symbol",
+          "name": "checkmark.circle.fill",
+          "color": "accent",
+          "fontSize": 48
+        },
+        {
+          "type": "text",
+          "value": "Cycle commute done today",
+          "font": {
+            "size": 15,
+            "weight": "semibold"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "9 miles",
+          "font": {
+            "size": 14,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

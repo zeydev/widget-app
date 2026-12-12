@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "name": "Path running week",
+  "data": {
+    "week": [
+      {
+        "day": "Monday",
+        "name": "Hill reps",
+        "kind": "run"
+      },
+      {
+        "day": "Tuesday",
+        "name": "Rest",
+        "kind": "rest"
+      },
+      {
+        "day": "Wednesday",
+        "name": "River path",
+        "kind": "run"
+      },
+      {
+        "day": "Thu-Fri",
+        "name": "Rest days",
+        "kind": "rest"
+      },
+      {
+        "day": "Saturday",
+        "name": "Ridge run",
+        "kind": "run"
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#E9EFE3",
+    "ink": "#132219",
+    "muted": "#42584A",
+    "accent": "#256A3E",
+    "track": "#B9CCAA"
+  },
+  "paletteDark": {
+    "ground": "#101B13",
+    "ink": "#F1F6EC",
+    "muted": "#AEC6AE",
+    "accent": "#93D6A0",
+    "track": "#2A3D2E"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 18,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 118
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "THIS WEEK",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true,
+              "frame": {
+                "width": 118,
+                "height": 16
+              }
+            },
+            {
+              "type": "text",
+              "value": "Path running",
+              "font": {
+                "size": 25,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 2,
+              "frame": {
+                "width": 118,
+                "height": 72
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.03,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.12,
+                    0.48,
+                    0.52
+                  ]
+                },
+                {
+                  "quad": [
+                    0.68,
+                    0.88,
+                    0.97,
+                    0.28
+                  ]
+                }
+              ],
+              "stroke": "accent",
+              "strokeWidth": 3,
+              "frame": {
+                "width": 118,
+                "height": 32
+              }
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "frame": {
+            "width": 194
+          },
+          "children": [
+            {
+              "type": "foreach",
+              "items": "data.week",
+              "child": {
+                "type": "hstack",
+                "spacing": 7,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "roundedRect",
+                    "radius": 2,
+                    "fill": "accent",
+                    "frame": {
+                      "width": 4,
+                      "height": 26
+                    },
+                    "if": "item.kind == \"run\""
+                  },
+                  {
+                    "type": "shape",
+                    "shape": "capsule",
+                    "fill": "track",
+                    "frame": {
+                      "width": 4,
+                      "height": 8
+                    },
+                    "if": "item.kind != \"run\""
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "semibold"
+                    },
+                    "color": "accent",
+                    "tracking": 0.02,
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 72,
+                      "height": 17
+                    },
+                    "if": "item.kind == \"run\""
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.day }}",
+                    "font": {
+                      "size": 11,
+                      "weight": "medium"
+                    },
+                    "color": "muted",
+                    "tracking": 0.02,
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 72,
+                      "height": 16
+                    },
+                    "if": "item.kind != \"run\""
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 15,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 100,
+                      "height": 20
+                    },
+                    "if": "item.kind == \"run\""
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.name }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "lineLimit": 1,
+                    "frame": {
+                      "width": 100,
+                      "height": 16
+                    },
+                    "if": "item.kind != \"run\""
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

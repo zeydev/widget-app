@@ -1,0 +1,158 @@
+[
+  {
+    "id": "c46-cal-small-millpond",
+    "prompt": "today's date in large serif numerals with the weekday under it, millpond morning, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c46-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled chestnut circle, weekends in a darker chestnut tone readable at cell size, calm grid",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit chestnut family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c46-countdown-medium-balloon",
+    "prompt": "countdown to the hot air balloon fiesta on September 4, 2027, days big on the left with the full event named, the date and a balloon.fill symbol motif on the right, fiesta coral",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit coral palette; balloon motif should use the balloon.fill symbol, clear of all text."
+  },
+  {
+    "id": "c46-countdown-small-treesurgery",
+    "prompt": "days until the tree surgery on July 23, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c46-habits-medium-marketgarden",
+    "prompt": "market garden jobs Thursday: sow the rows, net the brassicas, sharpen the hoes, none done yet",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three named jobs across the width; no color specified."
+  },
+  {
+    "id": "c46-habits-small-bulbs",
+    "prompt": "bulbs planted today, all thirty bulbs, one small check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c46-budget-small-horn",
+    "prompt": "horn fund saved 380 of 760 dollars, one bar, plain words",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "380 of 760 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c46-budget-all-tearoom",
+    "prompt": "tea room costs this month: tea leaves 120, cakes 210, milk 65, staffing 340, amounts for each and the total, composed per size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 735 on one line in every size, and this-month scope in every size; no color specified."
+  },
+  {
+    "id": "c46-recipe-large-stroganoff",
+    "prompt": "mushroom stroganoff tonight: mushrooms, onions, sour cream, rice, 30 minutes, serves three, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c46-recipe-small-scones",
+    "prompt": "one recipe card: cheese scones, 18 minutes, serves six, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c46-training-medium-pathrun",
+    "prompt": "path running week: Monday hill reps, Wednesday river path, Saturday ridge run, rest days between, each session named in text, no invented scores",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c46-training-small-cyclecommute",
+    "prompt": "cycle commute done today, 9 miles, one small tile with a check, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Done tile naming the ride distance at small; done-state text rule retest."
+  },
+  {
+    "id": "c46-travel-large-harbourvillage",
+    "prompt": "two days in a harbour village: day one the fish auction at dawn, day two the lifeboat station at dusk, both days named in text, layered harbour scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wide harbour band retests smooth paths and crest clearance; object motifs from symbols not stacked primitives."
+  },
+  {
+    "id": "c46-travel-medium-cyclingkit",
+    "prompt": "cycling kit: spare tube, pump, tyre levers, multitool, each item named",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; bicycle motif should use the bicycle symbol."
+  },
+  {
+    "id": "c46-reading-small-harbour",
+    "prompt": "one line every morning: the harbour keeps its gull cries. centered serif, still",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c46-reading-medium-finish42",
+    "prompt": "finishing this month: two books left, The Secret History by Donna Tartt and Piranesi by Susanna Clarke, one short list with authors",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c46-weather-small-trondheim",
+    "prompt": "Trondheim right now, temperature only, gust cue at the edge, sample data",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Trondheim named; hero-temperature rule retest."
+  },
+  {
+    "id": "c46-weather-large-five",
+    "prompt": "Trondheim the next five days: today and the four days after, temperature and wind or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c46-progress-small-blueberries",
+    "prompt": "blueberries today, 15 of 30 punnets done, words and a ring at the halfway mark",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "15 of 30 punnets with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c46-progress-all-gardenstones",
+    "prompt": "this week so far: 16 of 32 garden stones laid and 50 of 100 mortar minutes logged, ticks for stones and a ring for mortar minutes, composed per size with both measure names in every size",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 32-tick row stress-tests the foreach width rules."
+  },
+  {
+    "id": "c46-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in chestnut",
+    "sizes": ["large"],
+    "mode": "edit",
+    "base": "c46-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c46-edit-countdown-balloon",
+    "prompt": "add the words balloon fiesta under the count and keep the balloon.fill symbol motif on the right",
+    "sizes": ["medium"],
+    "mode": "edit",
+    "base": "c46-countdown-medium-balloon",
+    "intent": "Balloon fiesta words added under count, layout, full event name, date, and balloon motif kept, text clear of decoration."
+  }
+]

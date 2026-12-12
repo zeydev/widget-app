@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "name": "Harbour line",
+  "palette": {
+    "ground": "#E7EFF2",
+    "ink": "#17323E",
+    "muted": "#4F6872",
+    "accent": "#2F656E",
+    "wave": "#739FA8"
+  },
+  "paletteDark": {
+    "ground": "#0F222E",
+    "ink": "#EAF3F5",
+    "muted": "#A9BEC6",
+    "accent": "#8FC0C7",
+    "wave": "#4A7F8A"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 14,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Every morning",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "tracking": 0.13,
+          "uppercase": true,
+          "align": "center"
+        },
+        {
+          "type": "text",
+          "value": "the harbour keeps its gull cries.",
+          "font": {
+            "size": 19,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 4
+        },
+        {
+          "type": "path",
+          "commands": [
+            {
+              "move": [
+                0,
+                0.55
+              ]
+            },
+            {
+              "quad": [
+                0.25,
+                0.12,
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "quad": [
+                0.75,
+                0.88,
+                1,
+                0.42
+              ]
+            },
+            {
+              "line": [
+                1,
+                1
+              ]
+            },
+            {
+              "line": [
+                0,
+                1
+              ]
+            },
+            {
+              "close": true
+            }
+          ],
+          "fill": "wave",
+          "frame": {
+            "height": 16,
+            "maxWidth": "infinity"
+          }
+        }
+      ]
+    }
+  }
+}

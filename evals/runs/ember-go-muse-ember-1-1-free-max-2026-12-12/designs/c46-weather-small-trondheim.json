@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "name": "Trondheim right now",
+  "data": {
+    "place": "Trondheim",
+    "temp": -4
+  },
+  "palette": {
+    "ground": "#E9F0F4",
+    "mist": "#D5E4ED",
+    "ink": "#12212E",
+    "muted": "#41586B",
+    "accent": "#0E5A73"
+  },
+  "paletteDark": {
+    "ground": "#0F1B26",
+    "mist": "#1C3244",
+    "ink": "#EDF4F8",
+    "muted": "#A9BECB",
+    "accent": "#8ED0DE"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "leading",
+      "background": {
+        "kind": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "color": "ground",
+            "at": 0
+          },
+          {
+            "color": "mist",
+            "at": 1
+          }
+        ]
+      },
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "top",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(data.place) }}",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.12,
+              "uppercase": true,
+              "frame": {
+                "height": 18
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "vstack",
+              "spacing": 1,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "wind",
+                  "color": "accent",
+                  "fontSize": 16
+                },
+                {
+                  "type": "text",
+                  "value": "GUSTS",
+                  "font": {
+                    "size": 9,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.12,
+                  "uppercase": true,
+                  "align": "center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 4
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}°",
+          "font": {
+            "size": 60,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "align": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center"
+          }
+        },
+        {
+          "type": "text",
+          "value": "Right now · Sample",
+          "font": {
+            "size": 11,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "align": "center",
+          "frame": {
+            "maxWidth": "infinity",
+            "alignment": "center",
+            "height": 15
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "id": "c61-travel-large-markettown-r1",
+    "prompt": "two days in a market town: day one the cattle market at dawn, day two the clock tower at dusk, both days named in text, layered town scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Focused rerun after verified P0s: scene was a floating inset panel with side/bottom margins and no town focal forms (no buildings, roofs, or tower) despite named built subjects. Built-subject focal clause added before this rerun. Generated via T3 subagent endpoint."
+  }
+]

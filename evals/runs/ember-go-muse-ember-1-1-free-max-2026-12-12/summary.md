@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1144.
+Run date: 2026-12-12. Prompts: 1167.
 
 ## Pass rates
 
-- Valid on the first try: 948/1144 (82.9%)
-- Valid after one repair: 115/1144 (10.1%)
-- Valid final: 1100/1144 (96.2%)
+- Valid on the first try: 969/1167 (83.0%)
+- Valid after one repair: 117/1167 (10.0%)
+- Valid final: 1123/1167 (96.2%)
 
 ## Automatic rubric
 
-- Renders: 1103/1144 (96.4%)
-- Fits: 1052/1144 (92.0%)
+- Renders: 1126/1167 (96.5%)
+- Fits: 1071/1167 (91.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1144.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 549 | 557 | 98.6% |
-| medium | 403 | 410 | 98.3% |
-| large | 366 | 401 | 91.3% |
+| small | 560 | 568 | 98.6% |
+| medium | 411 | 418 | 98.3% |
+| large | 374 | 409 | 91.4% |
 
 ## Failures by checker error code
 
@@ -91,10 +91,10 @@ Run date: 2026-12-12. Prompts: 1144.
 
 | Code | Count |
 |---|---|
-| contrast-low | 43 |
-| text-overflow | 18 |
-| path-jagged | 7 |
-| scene-stripes | 5 |
+| contrast-low | 49 |
+| text-overflow | 19 |
+| path-jagged | 8 |
+| scene-stripes | 7 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
 
@@ -1246,6 +1246,29 @@ Run date: 2026-12-12. Prompts: 1144.
 | c60-edit-countdown-birdfair | pass | 1 | - |
 | c60-cal-small-millpond-r1 | pass | 1 | - |
 | c60-travel-large-chalkstream-r1 | pass | 1 | scene-stripes |
+| c61-cal-small-ferrysteps | pass | 1 | path-jagged |
+| c61-cal-large-month | pass | 1 | contrast-low |
+| c61-countdown-medium-lanternprocession | pass | 1 | - |
+| c61-countdown-small-orchardgrafting | pass | 1 | - |
+| c61-habits-medium-bakeryslicing | pass | 1 | - |
+| c61-habits-small-figs | pass | 1 | - |
+| c61-budget-small-viola | pass | 1 | - |
+| c61-budget-all-potterykiln | pass | 1 | contrast-low |
+| c61-recipe-large-turninsoup | pass | 1 | - |
+| c61-recipe-small-welshcakes | pass | 1 | - |
+| c61-training-medium-squash | pass | 1 | - |
+| c61-training-small-situps | pass | 1 | - |
+| c61-travel-large-markettown | pass | 1 | scene-stripes |
+| c61-travel-medium-campingkit | pass | 1 | - |
+| c61-reading-small-moorgrass | pass | 1 | - |
+| c61-reading-medium-finish57 | pass | 2 | - |
+| c61-weather-small-kemi | pass | 1 | - |
+| c61-weather-large-five | pass | 2 | - |
+| c61-progress-small-rosehips | pass | 1 | - |
+| c61-progress-all-beanpoles | pass | 1 | text-overflow |
+| c61-edit-cal-slate | pass | 1 | contrast-low |
+| c61-edit-countdown-lanternprocession | pass | 1 | - |
+| c61-travel-large-markettown-r1 | pass | 1 | scene-stripes |
 
 ## First look
 

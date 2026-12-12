@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "name": "Kite kit",
+  "data": {
+    "items": [
+      "Delta kite",
+      "String spool",
+      "Tail ribbons",
+      "Beach bag"
+    ]
+  },
+  "palette": {
+    "ground": "#E8F3F8",
+    "ink": "#102A3A",
+    "muted": "#3F5A66",
+    "accent": "#D94A26"
+  },
+  "paletteDark": {
+    "ground": "#0D2233",
+    "ink": "#F4F8FA",
+    "muted": "#B4CCD8",
+    "accent": "#FF7A4D"
+  },
+  "layouts": {
+    "medium": {
+      "type": "hstack",
+      "spacing": 16,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "frame": {
+            "width": 140
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Kite kit",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "zstack",
+              "alignment": "topLeading",
+              "frame": {
+                "width": 132,
+                "height": 84
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.5,
+                        0.52
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.35,
+                        0.58,
+                        0.62,
+                        0.64,
+                        0.45,
+                        0.75
+                      ]
+                    },
+                    {
+                      "curve": [
+                        0.32,
+                        0.84,
+                        0.6,
+                        0.88,
+                        0.62,
+                        0.98
+                      ]
+                    }
+                  ],
+                  "stroke": "ink",
+                  "strokeWidth": 2.5,
+                  "frame": {
+                    "width": 132,
+                    "height": 84
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 7,
+                    "height": 7
+                  },
+                  "offset": {
+                    "x": 56,
+                    "y": 60
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 7,
+                    "height": 7
+                  },
+                  "offset": {
+                    "x": 60,
+                    "y": 72
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.5,
+                        0
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.98,
+                        0.42
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.5,
+                        1
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.02,
+                        0.42
+                      ]
+                    },
+                    {
+                      "close": true
+                    }
+                  ],
+                  "fill": "accent",
+                  "frame": {
+                    "width": 132,
+                    "height": 50
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.5,
+                        0
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.5,
+                        1
+                      ]
+                    }
+                  ],
+                  "stroke": "ground",
+                  "strokeWidth": 2.5,
+                  "frame": {
+                    "width": 132,
+                    "height": 50
+                  }
+                },
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.04,
+                        0.42
+                      ]
+                    },
+                    {
+                      "line": [
+                        0.96,
+                        0.42
+                      ]
+                    }
+                  ],
+                  "stroke": "ground",
+                  "strokeWidth": 2.5,
+                  "frame": {
+                    "width": 132,
+                    "height": 50
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ len(data.items) }} pieces",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "vstack",
+          "spacing": 8,
+          "alignment": "leading",
+          "frame": {
+            "width": 168
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Essentials",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "foreach",
+              "items": "data.items",
+              "child": {
+                "type": "hstack",
+                "spacing": 9,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "shape",
+                    "shape": "circle",
+                    "fill": "accent",
+                    "frame": {
+                      "width": 7,
+                      "height": 7
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item }}",
+                    "font": {
+                      "size": 14,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

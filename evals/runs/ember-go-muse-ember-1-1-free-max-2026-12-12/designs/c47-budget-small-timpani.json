@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "name": "Timpani fund",
+  "palette": {
+    "ground": "#F1F2F4",
+    "ink": "#17181C",
+    "muted": "#555A63",
+    "accent": "#B7791F",
+    "track": "#D9DDE3"
+  },
+  "paletteDark": {
+    "ground": "#14161A",
+    "ink": "#F5F6F8",
+    "muted": "#A9AFBA",
+    "accent": "#E5B04D",
+    "track": "#2C3038"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "top": 12,
+        "bottom": 12,
+        "leading": 16,
+        "trailing": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Timpani fund",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "$520",
+          "font": {
+            "size": 48,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6
+        },
+        {
+          "type": "text",
+          "value": "of $1,040 goal",
+          "font": {
+            "size": 13,
+            "weight": "regular"
+          },
+          "color": "muted"
+        },
+        {
+          "type": "zstack",
+          "alignment": "leading",
+          "frame": {
+            "maxWidth": "infinity",
+            "height": 12,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "track",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 12
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "accent",
+              "frame": {
+                "width": 69,
+                "height": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "Halfway there",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted"
+        }
+      ]
+    }
+  }
+}

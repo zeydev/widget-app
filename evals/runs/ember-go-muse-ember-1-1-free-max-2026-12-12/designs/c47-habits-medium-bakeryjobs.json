@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "name": "Bakery jobs Friday",
+  "data": {
+    "jobs": [
+      {
+        "name": "Prove the dough",
+        "done": false
+      },
+      {
+        "name": "Glaze the buns",
+        "done": false
+      },
+      {
+        "name": "Sweep the flour",
+        "done": false
+      }
+    ]
+  },
+  "palette": {
+    "ground": "#FBF1E4",
+    "ink": "#2A170D",
+    "muted": "#6A4E3B",
+    "accent": "#A33F0F",
+    "line": "#E5CDB2"
+  },
+  "paletteDark": {
+    "ground": "#21130C",
+    "ink": "#FFF1DE",
+    "muted": "#C9AB90",
+    "accent": "#E8894B",
+    "line": "#453022"
+  },
+  "layouts": {
+    "medium": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "Bakery jobs · Friday",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "uppercase": true,
+              "tracking": 0.13,
+              "frame": {
+                "height": 15
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "symbol",
+              "name": "basket.fill",
+              "color": "accent",
+              "fontSize": 20
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "foreach",
+          "items": "data.jobs",
+          "child": {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "symbol",
+                "name": "checkmark.circle.fill",
+                "color": "accent",
+                "fontSize": 16,
+                "if": "item.done"
+              },
+              {
+                "type": "symbol",
+                "name": "circle",
+                "color": "muted",
+                "fontSize": 14,
+                "if": "!item.done"
+              },
+              {
+                "type": "text",
+                "value": "{{ item.name }}",
+                "font": {
+                  "size": 15,
+                  "weight": "medium"
+                },
+                "color": "ink",
+                "lineLimit": 1,
+                "frame": {
+                  "height": 20
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ count(data.jobs, \"done\") }} of {{ len(data.jobs) }} done · none started yet",
+          "font": {
+            "size": 12,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "height": 16
+          }
+        }
+      ]
+    }
+  }
+}

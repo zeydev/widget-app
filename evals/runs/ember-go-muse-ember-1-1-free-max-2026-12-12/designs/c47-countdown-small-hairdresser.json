@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "name": "Hairdresser appointment countdown",
+  "bindings": {
+    "countdown": {
+      "target": "2027-03-18"
+    }
+  },
+  "palette": {
+    "ground": "#F4EAF1",
+    "ink": "#2E1B2A",
+    "muted": "#6B4F63",
+    "accent": "#8E2A5C"
+  },
+  "paletteDark": {
+    "ground": "#211222",
+    "ink": "#FBF0F6",
+    "muted": "#C9AABF",
+    "accent": "#F0A9CC"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 4,
+      "alignment": "center",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "center"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "Hairdresser appointment",
+          "font": {
+            "size": 14,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "accent",
+          "align": "center",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ countdown.days }}",
+          "font": {
+            "size": 56,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "align": "center",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "{{ plural(countdown.days, \"day\", \"days\") }} · {{ countdown.targetLabel }}",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "align": "center",
+          "lineLimit": 1
+        }
+      ]
+    }
+  }
+}

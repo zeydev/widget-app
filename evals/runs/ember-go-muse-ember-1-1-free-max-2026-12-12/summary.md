@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2477.
+Run date: 2026-12-12. Prompts: 2499.
 
 ## Pass rates
 
-- Valid on the first try: 2192/2477 (88.5%)
-- Valid after one repair: 204/2477 (8.2%)
-- Valid final: 2433/2477 (98.2%)
+- Valid on the first try: 2212/2499 (88.5%)
+- Valid after one repair: 206/2499 (8.2%)
+- Valid final: 2455/2499 (98.2%)
 
 ## Automatic rubric
 
-- Renders: 2436/2477 (98.3%)
-- Fits: 2246/2477 (90.7%)
+- Renders: 2458/2499 (98.4%)
+- Fits: 2265/2499 (90.6%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2477.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1220 | 1228 | 99.3% |
-| medium | 888 | 895 | 99.2% |
-| large | 793 | 828 | 95.8% |
+| small | 1231 | 1239 | 99.4% |
+| medium | 896 | 903 | 99.2% |
+| large | 800 | 835 | 95.8% |
 
 ## Failures by checker error code
 
@@ -91,8 +91,8 @@ Run date: 2026-12-12. Prompts: 2477.
 
 | Code | Count |
 |---|---|
-| contrast-low | 171 |
-| text-overflow | 48 |
+| contrast-low | 173 |
+| text-overflow | 49 |
 | scene-stripes | 40 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
@@ -2579,6 +2579,28 @@ Run date: 2026-12-12. Prompts: 2477.
 | c119-edit-cal-slate | pass | 1 | contrast-low |
 | c119-edit-countdown-plum | pass | 1 | - |
 | c119-reading-medium-finish115-r1 | pass | 1 | - |
+| c120-cal-small-signal2 | pass | 1 | - |
+| c120-cal-large-month | pass | 1 | contrast-low |
+| c120-countdown-medium-cider2 | pass | 1 | - |
+| c120-countdown-small-hazel2 | pass | 1 | - |
+| c120-habits-medium-churchyard2 | pass | 1 | - |
+| c120-habits-small-boysenberries5 | pass | 1 | - |
+| c120-budget-small-flute2 | pass | 1 | - |
+| c120-budget-all-baker2 | pass | 1 | - |
+| c120-recipe-large-celerysoup2 | pass | 1 | - |
+| c120-recipe-small-parkin2 | pass | 1 | - |
+| c120-training-medium-squash2 | pass | 2 | - |
+| c120-training-small-wallball3 | pass | 1 | - |
+| c120-travel-large-dune2 | pass | 1 | - |
+| c120-travel-medium-camera2 | pass | 1 | - |
+| c120-reading-small-tern2 | pass | 1 | - |
+| c120-reading-medium-finish116 | pass | 2 | - |
+| c120-weather-small-bodo5 | pass | 1 | - |
+| c120-weather-large-five | pass | 1 | - |
+| c120-progress-small-boysenberries9 | pass | 1 | - |
+| c120-progress-all-mint2 | pass | 1 | text-overflow |
+| c120-edit-cal-slate | pass | 1 | contrast-low |
+| c120-edit-countdown-cider | pass | 1 | - |
 
 ## First look
 

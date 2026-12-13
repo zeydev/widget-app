@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2431.
+Run date: 2026-12-12. Prompts: 2454.
 
 ## Pass rates
 
-- Valid on the first try: 2149/2431 (88.4%)
-- Valid after one repair: 201/2431 (8.3%)
-- Valid final: 2387/2431 (98.2%)
+- Valid on the first try: 2170/2454 (88.4%)
+- Valid after one repair: 203/2454 (8.3%)
+- Valid final: 2410/2454 (98.2%)
 
 ## Automatic rubric
 
-- Renders: 2390/2431 (98.3%)
-- Fits: 2206/2431 (90.7%)
+- Renders: 2413/2454 (98.3%)
+- Fits: 2226/2454 (90.7%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2431.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1197 | 1205 | 99.3% |
-| medium | 871 | 878 | 99.2% |
-| large | 779 | 814 | 95.7% |
+| small | 1209 | 1217 | 99.3% |
+| medium | 879 | 886 | 99.2% |
+| large | 786 | 821 | 95.7% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2431.
 
 | Code | Count |
 |---|---|
-| contrast-low | 166 |
+| contrast-low | 169 |
 | text-overflow | 47 |
-| scene-stripes | 38 |
+| scene-stripes | 39 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2533,6 +2533,29 @@ Run date: 2026-12-12. Prompts: 2431.
 | c117-edit-cal-slate | pass | 1 | contrast-low |
 | c117-edit-countdown-winter | pass | 1 | - |
 | c117-recipe-small-biscotti2-r1 | pass | 1 | - |
+| c118-cal-small-crossing2 | pass | 2 | contrast-low |
+| c118-cal-large-month | pass | 1 | contrast-low |
+| c118-countdown-medium-meadow2 | pass | 1 | - |
+| c118-countdown-small-bullace2 | pass | 1 | - |
+| c118-habits-medium-glasshouse2 | pass | 1 | - |
+| c118-habits-small-elderberries5 | pass | 1 | - |
+| c118-budget-small-harp2 | pass | 1 | - |
+| c118-budget-all-glazier2 | pass | 1 | - |
+| c118-recipe-large-sorrelsoup2 | pass | 1 | - |
+| c118-recipe-small-oatcakes2 | pass | 1 | - |
+| c118-training-medium-triathlon2 | pass | 1 | - |
+| c118-training-small-lunges3 | pass | 1 | - |
+| c118-travel-large-estuary2 | pass | 1 | scene-stripes |
+| c118-travel-medium-toolkit2 | pass | 2 | - |
+| c118-reading-small-kittiwake2 | pass | 1 | - |
+| c118-reading-medium-finish114 | pass | 1 | - |
+| c118-weather-small-narvik5 | pass | 1 | - |
+| c118-weather-large-five | pass | 1 | - |
+| c118-progress-small-medlars9 | pass | 1 | - |
+| c118-progress-all-sage2 | pass | 1 | - |
+| c118-edit-cal-slate | pass | 1 | contrast-low |
+| c118-edit-countdown-meadow | pass | 1 | - |
+| c118-cal-small-crossing2-r1 | pass | 1 | - |
 
 ## First look
 

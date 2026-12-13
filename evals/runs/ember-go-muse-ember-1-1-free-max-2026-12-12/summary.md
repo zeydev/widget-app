@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1537.
+Run date: 2026-12-12. Prompts: 1561.
 
 ## Pass rates
 
-- Valid on the first try: 1317/1537 (85.7%)
-- Valid after one repair: 139/1537 (9.0%)
-- Valid final: 1493/1537 (97.1%)
+- Valid on the first try: 1336/1561 (85.6%)
+- Valid after one repair: 144/1561 (9.2%)
+- Valid final: 1517/1561 (97.2%)
 
 ## Automatic rubric
 
-- Renders: 1496/1537 (97.3%)
-- Fits: 1403/1537 (91.3%)
+- Renders: 1520/1561 (97.4%)
+- Fits: 1424/1561 (91.2%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1537.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 748 | 756 | 98.9% |
-| medium | 547 | 554 | 98.7% |
-| large | 492 | 527 | 93.4% |
+| small | 759 | 767 | 99.0% |
+| medium | 556 | 563 | 98.8% |
+| large | 500 | 535 | 93.5% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1537.
 
 | Code | Count |
 |---|---|
-| contrast-low | 82 |
-| text-overflow | 27 |
-| scene-stripes | 17 |
+| contrast-low | 84 |
+| text-overflow | 28 |
+| scene-stripes | 18 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1639,6 +1639,30 @@ Run date: 2026-12-12. Prompts: 1537.
 | c77-edit-cal-slate | pass | 1 | contrast-low |
 | c77-edit-countdown-lanternwalk | pass | 1 | - |
 | c77-cal-small-wharf2-r1 | pass | 1 | - |
+| c78-cal-small-jetty2 | pass | 1 | - |
+| c78-cal-large-month | pass | 1 | contrast-low |
+| c78-countdown-medium-midwinterswim2 | pass | 1 | - |
+| c78-countdown-small-pearharvest2 | pass | 2 | - |
+| c78-habits-medium-bakerytuesday2 | pass | 2 | - |
+| c78-habits-small-plums5 | pass | 1 | - |
+| c78-budget-small-oboe3 | pass | 1 | - |
+| c78-budget-all-bicyclecosts2 | pass | 1 | - |
+| c78-recipe-large-splitpeasoup2 | pass | 1 | - |
+| c78-recipe-small-pikelets2 | pass | 1 | - |
+| c78-training-medium-archery2 | pass | 2 | - |
+| c78-training-small-crunches3 | pass | 1 | - |
+| c78-travel-large-pinevalley2 | pass | 1 | scene-stripes |
+| c78-travel-medium-knittingkit2 | pass | 2 | - |
+| c78-reading-small-valley2 | pass | 1 | - |
+| c78-reading-medium-finish74 | pass | 1 | - |
+| c78-weather-small-oulu5 | pass | 1 | - |
+| c78-weather-large-five | pass | 1 | - |
+| c78-progress-small-apricots4 | pass | 1 | - |
+| c78-progress-all-sweetcorn2 | pass | 1 | text-overflow |
+| c78-edit-cal-slate | pass | 1 | contrast-low |
+| c78-edit-countdown-midwinterswim | pass | 1 | - |
+| c78-travel-medium-knittingkit2-r1 | pass | 2 | - |
+| c78-recipe-large-splitpeasoup2-r1 | pass | 1 | - |
 
 ## First look
 

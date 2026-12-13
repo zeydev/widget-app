@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1627.
+Run date: 2026-12-12. Prompts: 1649.
 
 ## Pass rates
 
-- Valid on the first try: 1401/1627 (86.1%)
-- Valid after one repair: 145/1627 (8.9%)
-- Valid final: 1583/1627 (97.3%)
+- Valid on the first try: 1423/1649 (86.3%)
+- Valid after one repair: 145/1649 (8.8%)
+- Valid final: 1605/1649 (97.3%)
 
 ## Automatic rubric
 
-- Renders: 1586/1627 (97.5%)
-- Fits: 1483/1627 (91.1%)
+- Renders: 1608/1649 (97.5%)
+- Fits: 1501/1649 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1627.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 792 | 800 | 99.0% |
-| medium | 580 | 587 | 98.8% |
-| large | 521 | 556 | 93.7% |
+| small | 803 | 811 | 99.0% |
+| medium | 588 | 595 | 98.8% |
+| large | 528 | 563 | 93.8% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1627.
 
 | Code | Count |
 |---|---|
-| contrast-low | 90 |
+| contrast-low | 94 |
 | text-overflow | 29 |
 | scene-stripes | 19 |
 | path-jagged | 9 |
@@ -1729,6 +1729,28 @@ Run date: 2026-12-12. Prompts: 1627.
 | c81-progress-all-kale2 | pass | 1 | - |
 | c81-edit-cal-slate | pass | 1 | contrast-low |
 | c81-edit-countdown-meteorwatch | pass | 1 | - |
+| c82-cal-small-fjord2 | pass | 1 | - |
+| c82-cal-large-month | pass | 1 | contrast-low |
+| c82-countdown-medium-frostfair2 | pass | 1 | contrast-low |
+| c82-countdown-small-cobnut2 | pass | 1 | - |
+| c82-habits-medium-carpentry2 | pass | 1 | - |
+| c82-habits-small-blackberries5 | pass | 1 | - |
+| c82-budget-small-viola2 | pass | 1 | - |
+| c82-budget-all-pantry2 | pass | 1 | - |
+| c82-recipe-large-parsnipsoup2 | pass | 1 | - |
+| c82-recipe-small-pancakes2 | pass | 1 | - |
+| c82-training-medium-kayaking2 | pass | 1 | - |
+| c82-training-small-lunges3 | pass | 1 | - |
+| c82-travel-large-pineforest2 | pass | 1 | - |
+| c82-travel-medium-stationery2 | pass | 1 | - |
+| c82-reading-small-pinewood2 | pass | 1 | - |
+| c82-reading-medium-finish78 | pass | 1 | - |
+| c82-weather-small-rovaniemi5 | pass | 1 | - |
+| c82-weather-large-five | pass | 1 | - |
+| c82-progress-small-rosehips8 | pass | 1 | - |
+| c82-progress-all-carrots2 | pass | 1 | - |
+| c82-edit-cal-slate | pass | 1 | contrast-low |
+| c82-edit-countdown-frostfair | pass | 1 | contrast-low |
 
 ## First look
 

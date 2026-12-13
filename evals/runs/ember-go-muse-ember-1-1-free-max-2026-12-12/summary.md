@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2118.
+Run date: 2026-12-12. Prompts: 2140.
 
 ## Pass rates
 
-- Valid on the first try: 1872/2118 (88.4%)
-- Valid after one repair: 165/2118 (7.8%)
-- Valid final: 2074/2118 (97.9%)
+- Valid on the first try: 1893/2140 (88.5%)
+- Valid after one repair: 166/2140 (7.8%)
+- Valid final: 2096/2140 (97.9%)
 
 ## Automatic rubric
 
-- Renders: 2077/2118 (98.1%)
-- Fits: 1923/2118 (90.8%)
+- Renders: 2099/2140 (98.1%)
+- Fits: 1943/2140 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2118.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1038 | 1046 | 99.2% |
-| medium | 758 | 765 | 99.1% |
-| large | 680 | 715 | 95.1% |
+| small | 1049 | 1057 | 99.2% |
+| medium | 766 | 773 | 99.1% |
+| large | 687 | 722 | 95.2% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2118.
 
 | Code | Count |
 |---|---|
-| contrast-low | 138 |
+| contrast-low | 140 |
 | text-overflow | 43 |
-| scene-stripes | 28 |
+| scene-stripes | 29 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2220,6 +2220,28 @@ Run date: 2026-12-12. Prompts: 2118.
 | c103-progress-all-swedes2 | pass | 1 | - |
 | c103-edit-cal-slate | pass | 1 | contrast-low |
 | c103-edit-countdown-gathering | pass | 1 | - |
+| c104-cal-small-boathouse2 | pass | 1 | - |
+| c104-cal-large-month | pass | 1 | contrast-low |
+| c104-countdown-medium-thinning2 | pass | 1 | - |
+| c104-countdown-small-pear2 | pass | 1 | - |
+| c104-habits-medium-scything2 | pass | 2 | - |
+| c104-habits-small-loganberries5 | pass | 1 | - |
+| c104-budget-small-oboe2 | pass | 1 | - |
+| c104-budget-all-cheesemaker2 | pass | 1 | - |
+| c104-recipe-large-peasoup2 | pass | 1 | - |
+| c104-recipe-small-gingerbread2 | pass | 1 | - |
+| c104-training-medium-lifting2 | pass | 1 | - |
+| c104-training-small-diamond3 | pass | 1 | - |
+| c104-travel-large-dale2 | pass | 1 | scene-stripes |
+| c104-travel-medium-cyclingkit2 | pass | 1 | - |
+| c104-reading-small-dale2 | pass | 1 | - |
+| c104-reading-medium-finish100 | pass | 1 | - |
+| c104-weather-small-kajaani5 | pass | 1 | - |
+| c104-weather-large-five | pass | 1 | - |
+| c104-progress-small-pears9 | pass | 1 | - |
+| c104-progress-all-turnips2 | pass | 1 | - |
+| c104-edit-cal-slate | pass | 1 | contrast-low |
+| c104-edit-countdown-thinning | pass | 1 | - |
 
 ## First look
 

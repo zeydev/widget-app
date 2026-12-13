@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2029.
+Run date: 2026-12-12. Prompts: 2051.
 
 ## Pass rates
 
-- Valid on the first try: 1789/2029 (88.2%)
-- Valid after one repair: 159/2029 (7.8%)
-- Valid final: 1985/2029 (97.8%)
+- Valid on the first try: 1810/2051 (88.2%)
+- Valid after one repair: 160/2051 (7.8%)
+- Valid final: 2007/2051 (97.9%)
 
 ## Automatic rubric
 
-- Renders: 1988/2029 (98.0%)
-- Fits: 1842/2029 (90.8%)
+- Renders: 2010/2051 (98.0%)
+- Fits: 1862/2051 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2029.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 993 | 1001 | 99.2% |
-| medium | 725 | 732 | 99.0% |
-| large | 651 | 686 | 94.9% |
+| small | 1004 | 1012 | 99.2% |
+| medium | 733 | 740 | 99.1% |
+| large | 658 | 693 | 94.9% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 2029.
 
 | Code | Count |
 |---|---|
-| contrast-low | 130 |
+| contrast-low | 132 |
 | text-overflow | 43 |
 | scene-stripes | 27 |
 | path-jagged | 10 |
@@ -2131,6 +2131,28 @@ Run date: 2026-12-12. Prompts: 2029.
 | c99-progress-all-peas2 | pass | 1 | - |
 | c99-edit-cal-slate | pass | 1 | contrast-low |
 | c99-edit-countdown-hopharvest | pass | 1 | - |
+| c100-cal-small-market2 | pass | 1 | - |
+| c100-cal-large-month | pass | 1 | contrast-low |
+| c100-countdown-medium-sloe2 | pass | 1 | - |
+| c100-countdown-small-chestnut2 | pass | 1 | - |
+| c100-habits-medium-coppicing2 | pass | 1 | - |
+| c100-habits-small-raspberries4 | pass | 1 | - |
+| c100-budget-small-trombone2 | pass | 1 | - |
+| c100-budget-all-gardener2 | pass | 1 | - |
+| c100-recipe-large-mushroombarley2 | pass | 1 | - |
+| c100-recipe-small-shortbread2 | pass | 1 | - |
+| c100-training-medium-badminton2 | pass | 1 | - |
+| c100-training-small-lunges3 | pass | 1 | - |
+| c100-travel-large-moorland2 | pass | 1 | - |
+| c100-travel-medium-picnickit2 | pass | 1 | - |
+| c100-reading-small-moor2 | pass | 1 | - |
+| c100-reading-medium-finish96 | pass | 1 | - |
+| c100-weather-small-seinajoki5 | pass | 1 | - |
+| c100-weather-large-five | pass | 2 | - |
+| c100-progress-small-chestnuts9 | pass | 1 | - |
+| c100-progress-all-leeks4 | pass | 1 | - |
+| c100-edit-cal-slate | pass | 1 | contrast-low |
+| c100-edit-countdown-sloe | pass | 1 | - |
 
 ## First look
 

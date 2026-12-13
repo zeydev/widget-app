@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c100-cal-small-market2",
+    "prompt": "today's date in large serif numerals with the weekday under it, market morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c100-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled indigo circle, weekends in a darker indigo tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit indigo family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c100-countdown-medium-sloe2",
+    "prompt": "countdown to the sloe picking on October 2, 2027, days big on the left with the full event named, the date and a flower symbol motif on the right, hedgerow purple",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit hedgerow-purple palette with every small line at readable contrast; flower motif clear of all text."
+  },
+  {
+    "id": "c100-countdown-small-chestnut2",
+    "prompt": "days until the chestnut harvest on October 30, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c100-habits-medium-coppicing2",
+    "prompt": "coppicing Monday: fell the hazel, bundle the rods, stack the faggots, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c100-habits-small-raspberries4",
+    "prompt": "raspberries picked today, all sixty raspberries, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c100-budget-small-trombone2",
+    "prompt": "trombone fund saved 1020 of 2040 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "1020 of 2040 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c100-budget-all-gardener2",
+    "prompt": "gardener costs this month: compost 38, seeds 24, tools 71, gloves 16, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 149 on one line in every size, and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; no color specified."
+  },
+  {
+    "id": "c100-recipe-large-mushroombarley2",
+    "prompt": "mushroom and barley soup tonight: mushrooms, pearl barley, onion, vegetable stock, 40 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c100-recipe-small-shortbread2",
+    "prompt": "one recipe card: shortbread, 30 minutes, serves twelve, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c100-training-medium-badminton2",
+    "prompt": "badminton week: Tuesday clear drills, Thursday smash practice, Saturday ladder match, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c100-training-small-lunges3",
+    "prompt": "lunges done today, 20 lunges, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c100-travel-large-moorland2",
+    "prompt": "two days in a moorland village: day one the peat cutting at dawn, day two the hill shelter at dusk, both days named in text, layered moorland scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; moorland band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, hill shelter focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c100-travel-medium-picnickit2",
+    "prompt": "picnic kit: wicker hamper, thermos flask, enamel mugs, tartan rug, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c100-reading-small-moor2",
+    "prompt": "one line every evening: the moor keeps its heather hush. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c100-reading-medium-finish96",
+    "prompt": "finishing this month: two books left, A Pair of Blue Eyes by Thomas Hardy and The Famous Tragedy of the Queen of Cornwall by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c100-weather-small-seinajoki5",
+    "prompt": "Seinäjoki right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c100-weather-large-five",
+    "prompt": "Seinäjoki the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c100-progress-small-chestnuts9",
+    "prompt": "chestnuts picked today, 19 of 38 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "19 of 38 with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c100-progress-all-leeks4",
+    "prompt": "this week so far: 20 of 40 leek rows thinned and 80 of 160 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and the full this-week-so-far scope in every size; 20-tick stepped row at the item limit (each tick two rows) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c100-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in indigo",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c100-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c100-edit-countdown-sloe",
+    "prompt": "add the words sloe picking under the count and keep the flower symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c100-countdown-medium-sloe2",
+    "intent": "Sloe picking words added under count, layout, full event name, date, and flower motif kept, text clear of decoration."
+  }
+]

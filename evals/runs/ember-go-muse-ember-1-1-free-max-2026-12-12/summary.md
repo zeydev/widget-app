@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1694.
+Run date: 2026-12-12. Prompts: 1717.
 
 ## Pass rates
 
-- Valid on the first try: 1466/1694 (86.5%)
-- Valid after one repair: 147/1694 (8.7%)
-- Valid final: 1650/1694 (97.4%)
+- Valid on the first try: 1489/1717 (86.7%)
+- Valid after one repair: 147/1717 (8.6%)
+- Valid final: 1673/1717 (97.4%)
 
 ## Automatic rubric
 
-- Renders: 1653/1694 (97.6%)
-- Fits: 1542/1694 (91.0%)
+- Renders: 1676/1717 (97.6%)
+- Fits: 1563/1717 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1694.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 825 | 833 | 99.0% |
-| medium | 604 | 611 | 98.9% |
-| large | 543 | 578 | 93.9% |
+| small | 837 | 845 | 99.1% |
+| medium | 612 | 619 | 98.9% |
+| large | 550 | 585 | 94.0% |
 
 ## Failures by checker error code
 
@@ -92,7 +92,7 @@ Run date: 2026-12-12. Prompts: 1694.
 | Code | Count |
 |---|---|
 | contrast-low | 101 |
-| text-overflow | 32 |
+| text-overflow | 34 |
 | scene-stripes | 19 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
@@ -1796,6 +1796,29 @@ Run date: 2026-12-12. Prompts: 1694.
 | c84-progress-all-onions2 | pass | 1 | - |
 | c84-edit-cal-slate | pass | 1 | - |
 | c84-edit-countdown-autumnequinox | pass | 1 | - |
+| c85-cal-small-bay2 | pass | 1 | - |
+| c85-cal-large-month | pass | 1 | - |
+| c85-countdown-medium-midwintersunrise2 | pass | 1 | - |
+| c85-countdown-small-medlar2 | pass | 1 | - |
+| c85-habits-medium-bookbinding2 | pass | 1 | - |
+| c85-habits-small-boysenberries5 | pass | 1 | - |
+| c85-budget-small-horn2 | pass | 1 | text-overflow |
+| c85-budget-all-school2 | pass | 1 | - |
+| c85-recipe-large-squashsoup2 | pass | 1 | - |
+| c85-recipe-small-englishmuffins2 | pass | 1 | - |
+| c85-training-medium-sailing2 | pass | 1 | - |
+| c85-training-small-wallsits3 | pass | 1 | - |
+| c85-travel-large-moorland2 | pass | 1 | - |
+| c85-travel-medium-cyclingkit2 | pass | 1 | - |
+| c85-reading-small-moor2 | pass | 1 | - |
+| c85-reading-medium-finish81 | pass | 1 | text-overflow |
+| c85-weather-small-pori5 | pass | 1 | - |
+| c85-weather-large-five | pass | 1 | - |
+| c85-progress-small-chestnuts9 | pass | 1 | - |
+| c85-progress-all-spinach2 | pass | 1 | - |
+| c85-edit-cal-slate | pass | 1 | - |
+| c85-edit-countdown-midwintersunrise | pass | 1 | - |
+| c85-budget-small-horn2-r1 | pass | 1 | - |
 
 ## First look
 

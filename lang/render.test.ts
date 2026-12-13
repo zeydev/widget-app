@@ -230,6 +230,25 @@ test("minimumScaleFactor shrinks text by the width estimate", () => {
   assert.ok(size >= 16 - 0.01, `font shrank below the floor: ${size}`);
 });
 
+test("text line-height leaves room for descenders under overflow hidden", () => {
+  const design = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [
+      {
+        type: "text",
+        value: "Vegetable",
+        font: { size: 19, weight: "regular" },
+        color: "ink",
+        lineLimit: 1,
+        frame: { width: 280, height: 42 },
+      },
+    ],
+  });
+  const html = render(design, "small");
+  assert.ok(html.includes("line-height:1.35"), html);
+});
+
 test("widgetCss returns shared scoped styles", () => {
   const css = widgetCss();
   assert.ok(css.includes(".sill-widget"));

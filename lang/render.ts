@@ -431,7 +431,7 @@ function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | nul
     fontFamily: design === "rounded" ? ROUNDED_FONT : design === "serif" ? SERIF_FONT : design === "monospaced" ? MONO_FONT : DEFAULT_FONT,
     fontSize: `${Number(size.toFixed(2))}px`,
     fontWeight: weight,
-    lineHeight: 1.2,
+    lineHeight: 1.35,
     letterSpacing: `${tracking}em`,
     color: resolveColor(state, node["color"]),
     textAlign: node["align"] === "center" ? "center" : node["align"] === "trailing" ? "right" : "left",
@@ -961,7 +961,7 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
     overflow: "hidden",
     boxSizing: "border-box",
     fontFamily: DEFAULT_FONT,
-    lineHeight: 1.2,
+    lineHeight: 1.35,
     color: "#000000",
     ...rootFill,
   };

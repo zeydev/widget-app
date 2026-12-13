@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c89-cal-small-estuary2",
+    "prompt": "today's date in large serif numerals with the weekday under it, estuary morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c89-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled spruce-green circle, weekends in a darker spruce tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit spruce-green family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c89-countdown-medium-harvest2",
+    "prompt": "countdown to the harvest supper on October 2, 2027, days big on the left with the full event named, the date and a leaf symbol motif on the right, harvest gold",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit harvest-gold palette with every small line at readable contrast; leaf motif clear of all text."
+  },
+  {
+    "id": "c89-countdown-small-walnut2",
+    "prompt": "days until the walnut harvest on October 9, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c89-habits-medium-beekeeping2",
+    "prompt": "beekeeping Sunday: open the hive, check the frames, feed the bees, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c89-habits-small-raspberries4",
+    "prompt": "raspberries picked today, all eighteen raspberries, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c89-budget-small-cello2",
+    "prompt": "cello fund saved 315 of 630 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "315 of 630 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c89-budget-all-kitchen2",
+    "prompt": "kitchen costs this month: pans 47, knives 66, boards 29, jars 22, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 164 on one line in every size, and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; no color specified."
+  },
+  {
+    "id": "c89-recipe-large-beetsoup2",
+    "prompt": "beet soup tonight: beetroot, potato, onion, vegetable stock, 50 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c89-recipe-small-teacakes2",
+    "prompt": "one recipe card: toasted teacakes, 20 minutes, serves two, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c89-training-medium-climbing2",
+    "prompt": "climbing week: Tuesday bouldering practice, Thursday top-rope drills, Saturday crag outing, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c89-training-small-squats3",
+    "prompt": "squats done today, 42 squats, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c89-travel-large-harbour2",
+    "prompt": "two days in a harbour village: day one the fishing boats at dawn, day two the lighthouse at dusk, both days named in text, layered harbour scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; harbour band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, lighthouse glyph focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c89-travel-medium-paintkit2",
+    "prompt": "painting kit: sable brushes, sketch pencils, watercolour pans, mixing palette, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c89-reading-small-harbour2",
+    "prompt": "one line every evening: the harbour keeps its gull cry. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c89-reading-medium-finish85",
+    "prompt": "finishing this month: two books left, A Pair of Blue Eyes by Thomas Hardy and Desperate Remedies by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c89-weather-small-oulu5",
+    "prompt": "Oulu right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c89-weather-large-five",
+    "prompt": "Oulu the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c89-progress-small-plums9",
+    "prompt": "plums picked today, 11 of 22 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "11 of 22 with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c89-progress-all-peas2",
+    "prompt": "this week so far: 9 of 18 pea rows sown and 55 of 110 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 9-tick stepped row (each tick two rows) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c89-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in spruce",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c89-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c89-edit-countdown-harvest",
+    "prompt": "add the words harvest supper under the count and keep the leaf symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c89-countdown-medium-harvest2",
+    "intent": "Harvest supper words added under count, layout, full event name, date, and leaf motif kept, text clear of decoration."
+  }
+]

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1785.
+Run date: 2026-12-12. Prompts: 1807.
 
 ## Pass rates
 
-- Valid on the first try: 1553/1785 (87.0%)
-- Valid after one repair: 151/1785 (8.5%)
-- Valid final: 1741/1785 (97.5%)
+- Valid on the first try: 1573/1807 (87.1%)
+- Valid after one repair: 153/1807 (8.5%)
+- Valid final: 1763/1807 (97.6%)
 
 ## Automatic rubric
 
-- Renders: 1744/1785 (97.7%)
-- Fits: 1625/1785 (91.0%)
+- Renders: 1766/1807 (97.7%)
+- Fits: 1645/1807 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1785.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 871 | 879 | 99.1% |
-| medium | 636 | 643 | 98.9% |
-| large | 572 | 607 | 94.2% |
+| small | 882 | 890 | 99.1% |
+| medium | 644 | 651 | 98.9% |
+| large | 579 | 614 | 94.3% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1785.
 
 | Code | Count |
 |---|---|
-| contrast-low | 107 |
-| text-overflow | 34 |
-| scene-stripes | 21 |
+| contrast-low | 109 |
+| text-overflow | 36 |
+| scene-stripes | 22 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1887,6 +1887,28 @@ Run date: 2026-12-12. Prompts: 1785.
 | c88-progress-all-carrots2 | pass | 1 | - |
 | c88-edit-cal-slate | pass | 1 | contrast-low |
 | c88-edit-countdown-solstice | pass | 1 | - |
+| c89-cal-small-estuary2 | pass | 1 | - |
+| c89-cal-large-month | pass | 1 | contrast-low, text-overflow |
+| c89-countdown-medium-harvest2 | pass | 1 | - |
+| c89-countdown-small-walnut2 | pass | 1 | - |
+| c89-habits-medium-beekeeping2 | pass | 2 | - |
+| c89-habits-small-raspberries4 | pass | 1 | - |
+| c89-budget-small-cello2 | pass | 1 | - |
+| c89-budget-all-kitchen2 | pass | 1 | - |
+| c89-recipe-large-beetsoup2 | pass | 1 | - |
+| c89-recipe-small-teacakes2 | pass | 1 | - |
+| c89-training-medium-climbing2 | pass | 1 | - |
+| c89-training-small-squats3 | pass | 1 | - |
+| c89-travel-large-harbour2 | pass | 1 | scene-stripes |
+| c89-travel-medium-paintkit2 | pass | 1 | - |
+| c89-reading-small-harbour2 | pass | 1 | - |
+| c89-reading-medium-finish85 | pass | 2 | - |
+| c89-weather-small-oulu5 | pass | 1 | - |
+| c89-weather-large-five | pass | 1 | - |
+| c89-progress-small-plums9 | pass | 1 | - |
+| c89-progress-all-peas2 | pass | 1 | - |
+| c89-edit-cal-slate | pass | 1 | contrast-low, text-overflow |
+| c89-edit-countdown-harvest | pass | 1 | - |
 
 ## First look
 

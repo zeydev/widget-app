@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1605.
+Run date: 2026-12-12. Prompts: 1627.
 
 ## Pass rates
 
-- Valid on the first try: 1379/1605 (85.9%)
-- Valid after one repair: 145/1605 (9.0%)
-- Valid final: 1561/1605 (97.3%)
+- Valid on the first try: 1401/1627 (86.1%)
+- Valid after one repair: 145/1627 (8.9%)
+- Valid final: 1583/1627 (97.3%)
 
 ## Automatic rubric
 
-- Renders: 1564/1605 (97.4%)
-- Fits: 1463/1605 (91.2%)
+- Renders: 1586/1627 (97.5%)
+- Fits: 1483/1627 (91.1%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1605.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 781 | 789 | 99.0% |
-| medium | 572 | 579 | 98.8% |
-| large | 514 | 549 | 93.6% |
+| small | 792 | 800 | 99.0% |
+| medium | 580 | 587 | 98.8% |
+| large | 521 | 556 | 93.7% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1605.
 
 | Code | Count |
 |---|---|
-| contrast-low | 88 |
+| contrast-low | 90 |
 | text-overflow | 29 |
-| scene-stripes | 18 |
+| scene-stripes | 19 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1707,6 +1707,28 @@ Run date: 2026-12-12. Prompts: 1605.
 | c80-progress-all-beans2 | pass | 1 | - |
 | c80-edit-cal-slate | pass | 1 | contrast-low |
 | c80-edit-countdown-lanternparade | pass | 1 | - |
+| c81-cal-small-lagoon2 | pass | 1 | - |
+| c81-cal-large-month | pass | 1 | contrast-low |
+| c81-countdown-medium-meteorwatch2 | pass | 1 | - |
+| c81-countdown-small-walnut2 | pass | 1 | - |
+| c81-habits-medium-tailoring2 | pass | 1 | - |
+| c81-habits-small-greengages5 | pass | 1 | - |
+| c81-budget-small-harp2 | pass | 1 | - |
+| c81-budget-all-kitchen2 | pass | 1 | - |
+| c81-recipe-large-tomatosoup2 | pass | 1 | - |
+| c81-recipe-small-muffins2 | pass | 1 | - |
+| c81-training-medium-fencing2 | pass | 1 | - |
+| c81-training-small-planks3 | pass | 1 | - |
+| c81-travel-large-lake2 | pass | 1 | scene-stripes |
+| c81-travel-medium-sewing2 | pass | 1 | - |
+| c81-reading-small-lake2 | pass | 1 | - |
+| c81-reading-medium-finish77 | pass | 1 | - |
+| c81-weather-small-jyvaskyla5 | pass | 1 | - |
+| c81-weather-large-five | pass | 1 | - |
+| c81-progress-small-rowan8 | pass | 1 | - |
+| c81-progress-all-kale2 | pass | 1 | - |
+| c81-edit-cal-slate | pass | 1 | contrast-low |
+| c81-edit-countdown-meteorwatch | pass | 1 | - |
 
 ## First look
 

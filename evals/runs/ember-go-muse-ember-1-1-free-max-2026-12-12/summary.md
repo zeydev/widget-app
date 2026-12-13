@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2207.
+Run date: 2026-12-12. Prompts: 2229.
 
 ## Pass rates
 
-- Valid on the first try: 1957/2207 (88.7%)
-- Valid after one repair: 169/2207 (7.7%)
-- Valid final: 2163/2207 (98.0%)
+- Valid on the first try: 1976/2229 (88.6%)
+- Valid after one repair: 172/2229 (7.7%)
+- Valid final: 2185/2229 (98.0%)
 
 ## Automatic rubric
 
-- Renders: 2166/2207 (98.1%)
-- Fits: 2003/2207 (90.8%)
+- Renders: 2188/2229 (98.2%)
+- Fits: 2023/2229 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2207.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1083 | 1091 | 99.3% |
-| medium | 791 | 798 | 99.1% |
-| large | 709 | 744 | 95.3% |
+| small | 1094 | 1102 | 99.3% |
+| medium | 799 | 806 | 99.1% |
+| large | 716 | 751 | 95.3% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2207.
 
 | Code | Count |
 |---|---|
-| contrast-low | 146 |
-| text-overflow | 44 |
-| scene-stripes | 31 |
+| contrast-low | 148 |
+| text-overflow | 46 |
+| scene-stripes | 32 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2309,6 +2309,28 @@ Run date: 2026-12-12. Prompts: 2207.
 | c107-edit-cal-slate | pass | 1 | contrast-low |
 | c107-edit-countdown-lantern | pass | 1 | - |
 | c107-budget-all-beekeeper2-r1 | pass | 1 | - |
+| c108-cal-small-millpond2 | pass | 1 | - |
+| c108-cal-large-month | pass | 1 | contrast-low, text-overflow |
+| c108-countdown-medium-blossom2 | pass | 1 | - |
+| c108-countdown-small-walnut2 | pass | 1 | - |
+| c108-habits-medium-cider2 | pass | 1 | - |
+| c108-habits-small-service5 | pass | 1 | - |
+| c108-budget-small-tuba2 | pass | 1 | - |
+| c108-budget-all-potter2 | pass | 1 | - |
+| c108-recipe-large-squashsoup2 | pass | 1 | - |
+| c108-recipe-small-welsh2 | pass | 1 | - |
+| c108-training-medium-cycling2 | pass | 1 | - |
+| c108-training-small-burpees3 | pass | 1 | - |
+| c108-travel-large-hill2 | pass | 1 | scene-stripes |
+| c108-travel-medium-walkingkit2 | pass | 2 | - |
+| c108-reading-small-hill2 | pass | 1 | - |
+| c108-reading-medium-finish104 | pass | 2 | - |
+| c108-weather-small-kuopio5 | pass | 1 | - |
+| c108-weather-large-five | pass | 1 | - |
+| c108-progress-small-raspberries9 | pass | 2 | - |
+| c108-progress-all-lettuce2 | pass | 1 | - |
+| c108-edit-cal-slate | pass | 1 | contrast-low, text-overflow |
+| c108-edit-countdown-blossom | pass | 1 | - |
 
 ## First look
 

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2162.
+Run date: 2026-12-12. Prompts: 2184.
 
 ## Pass rates
 
-- Valid on the first try: 1915/2162 (88.6%)
-- Valid after one repair: 166/2162 (7.7%)
-- Valid final: 2118/2162 (98.0%)
+- Valid on the first try: 1934/2184 (88.6%)
+- Valid after one repair: 169/2184 (7.7%)
+- Valid final: 2140/2184 (98.0%)
 
 ## Automatic rubric
 
-- Renders: 2121/2162 (98.1%)
-- Fits: 1963/2162 (90.8%)
+- Renders: 2143/2184 (98.1%)
+- Fits: 1982/2184 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2162.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1060 | 1068 | 99.3% |
-| medium | 774 | 781 | 99.1% |
-| large | 694 | 729 | 95.2% |
+| small | 1071 | 1079 | 99.3% |
+| medium | 782 | 789 | 99.1% |
+| large | 701 | 736 | 95.2% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2162.
 
 | Code | Count |
 |---|---|
-| contrast-low | 142 |
-| text-overflow | 43 |
-| scene-stripes | 29 |
+| contrast-low | 144 |
+| text-overflow | 44 |
+| scene-stripes | 30 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2264,6 +2264,28 @@ Run date: 2026-12-12. Prompts: 2162.
 | c105-progress-all-beans2 | pass | 1 | - |
 | c105-edit-cal-slate | pass | 1 | contrast-low |
 | c105-edit-countdown-vineyard | pass | 1 | - |
+| c106-cal-small-cottage2 | pass | 1 | - |
+| c106-cal-large-month | pass | 1 | contrast-low |
+| c106-countdown-medium-supper2 | pass | 1 | - |
+| c106-countdown-small-quince2 | pass | 1 | - |
+| c106-habits-medium-walling2 | pass | 2 | - |
+| c106-habits-small-sloes5 | pass | 1 | - |
+| c106-budget-small-harp2 | pass | 2 | - |
+| c106-budget-all-gardener2 | pass | 1 | - |
+| c106-recipe-large-rootsoup2 | pass | 1 | - |
+| c106-recipe-small-flapjack2 | pass | 1 | - |
+| c106-training-medium-climbing2 | pass | 1 | - |
+| c106-training-small-squats3 | pass | 1 | - |
+| c106-travel-large-coastal2 | pass | 1 | scene-stripes |
+| c106-travel-medium-picnickit2 | pass | 1 | - |
+| c106-reading-small-shore2 | pass | 1 | - |
+| c106-reading-medium-finish102 | pass | 2 | text-overflow |
+| c106-weather-small-tampere5 | pass | 1 | - |
+| c106-weather-large-five | pass | 1 | - |
+| c106-progress-small-cherries9 | pass | 1 | - |
+| c106-progress-all-kale2 | pass | 1 | - |
+| c106-edit-cal-slate | pass | 1 | contrast-low |
+| c106-edit-countdown-supper | pass | 1 | - |
 
 ## First look
 

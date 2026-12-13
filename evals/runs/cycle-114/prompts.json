@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c114-cal-small-harbour2",
+    "prompt": "today's date in large serif numerals with the weekday under it, harbour morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c114-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled brick red circle, weekends in a darker brick red tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit brick red family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c114-countdown-medium-harvest2",
+    "prompt": "countdown to the harvest supper on November 9, 2029, days big on the left with the full event named, the date and a wheat symbol motif on the right, harvest gold",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit harvest gold palette with every small line at readable contrast; wheat motif clear of all text."
+  },
+  {
+    "id": "c114-countdown-small-damson2",
+    "prompt": "days until the damson harvest on October 5, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c114-habits-medium-fence2",
+    "prompt": "fence-line Saturday: mend the posts, wire the corner, clear the gate, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c114-habits-small-whitecurrants5",
+    "prompt": "whitecurrants picked today, all fifteen whitecurrants, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c114-budget-small-fiddle2",
+    "prompt": "fiddle fund saved 1800 of 3600 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "1800 of 3600 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c114-budget-all-cooper2",
+    "prompt": "cooper costs this month: staves 54, hoops 22, rivets 12, wax 8, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 96 on one line in every size with the small total inside the right padding (capped shared-row size or its own line per the cycle 107 budget rule), and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; chart columns built as vstack cells with no padding above 64 and no offset-positioned bars; no color specified."
+  },
+  {
+    "id": "c114-recipe-large-parsnipsoup2",
+    "prompt": "parsnip soup tonight: parsnip, apple, onion, vegetable stock, 40 minutes, serves six, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c114-recipe-small-scones2",
+    "prompt": "one recipe card: scones, 20 minutes, serves eight, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c114-training-medium-hockey2",
+    "prompt": "hockey week: Tuesday penalty corners, Thursday short passing, Saturday mixed match, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c114-training-small-plank2",
+    "prompt": "plank done today, 60 seconds plank, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c114-travel-large-mill2",
+    "prompt": "two days in a mill village: day one the waterwheel race at dawn, day two the fulling stocks at dusk, both days named in text, layered mill scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; mill band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, mill pond focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c114-travel-medium-birdkit2",
+    "prompt": "birdwatching kit: binoculars, field notebook, pencil, flask, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c114-reading-small-heron2",
+    "prompt": "one line every evening: the heron keeps its grey vigil. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c114-reading-medium-finish110",
+    "prompt": "finishing this month: two books left, Tess of the d'Urbervilles by Thomas Hardy and Desperate Remedies by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c114-weather-small-hammerfest5",
+    "prompt": "Hammerfest right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c114-weather-large-five",
+    "prompt": "Hammerfest the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c114-progress-small-cherries9",
+    "prompt": "cherries picked today, 25 of 50 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "25 of 50 with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c114-progress-all-onions2",
+    "prompt": "this week so far: 24 of 48 onion rows thinned and 100 of 200 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and the full this-week-so-far scope in every size; 16-tick stepped row (each tick three rows, stated in text) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c114-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in brick red",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c114-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c114-edit-countdown-harvest",
+    "prompt": "add the words harvest supper under the count and keep the wheat symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c114-countdown-medium-harvest2",
+    "intent": "Harvest supper words added under count, layout, full event name, date, and wheat motif kept, text clear of decoration."
+  }
+]

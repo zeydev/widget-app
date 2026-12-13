@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2340.
+Run date: 2026-12-12. Prompts: 2362.
 
 ## Pass rates
 
-- Valid on the first try: 2065/2340 (88.2%)
-- Valid after one repair: 194/2340 (8.3%)
-- Valid final: 2296/2340 (98.1%)
+- Valid on the first try: 2084/2362 (88.2%)
+- Valid after one repair: 197/2362 (8.3%)
+- Valid final: 2318/2362 (98.1%)
 
 ## Automatic rubric
 
-- Renders: 2299/2340 (98.2%)
-- Fits: 2124/2340 (90.8%)
+- Renders: 2321/2362 (98.3%)
+- Fits: 2144/2362 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2340.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1150 | 1158 | 99.3% |
-| medium | 839 | 846 | 99.2% |
-| large | 751 | 786 | 95.5% |
+| small | 1161 | 1169 | 99.3% |
+| medium | 847 | 854 | 99.2% |
+| large | 758 | 793 | 95.6% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2340.
 
 | Code | Count |
 |---|---|
-| contrast-low | 158 |
+| contrast-low | 160 |
 | text-overflow | 46 |
-| scene-stripes | 35 |
+| scene-stripes | 36 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2442,6 +2442,28 @@ Run date: 2026-12-12. Prompts: 2340.
 | c113-progress-all-leeks2 | pass | 1 | - |
 | c113-edit-cal-slate | pass | 1 | contrast-low |
 | c113-edit-countdown-orchard | pass | 1 | - |
+| c114-cal-small-harbour2 | pass | 2 | - |
+| c114-cal-large-month | pass | 1 | contrast-low |
+| c114-countdown-medium-harvest2 | pass | 1 | - |
+| c114-countdown-small-damson2 | pass | 1 | - |
+| c114-habits-medium-fence2 | pass | 1 | - |
+| c114-habits-small-whitecurrants5 | pass | 1 | - |
+| c114-budget-small-fiddle2 | pass | 1 | - |
+| c114-budget-all-cooper2 | pass | 1 | - |
+| c114-recipe-large-parsnipsoup2 | pass | 1 | - |
+| c114-recipe-small-scones2 | pass | 1 | - |
+| c114-training-medium-hockey2 | pass | 1 | - |
+| c114-training-small-plank2 | pass | 1 | - |
+| c114-travel-large-mill2 | pass | 1 | scene-stripes |
+| c114-travel-medium-birdkit2 | pass | 1 | - |
+| c114-reading-small-heron2 | pass | 1 | - |
+| c114-reading-medium-finish110 | pass | 2 | - |
+| c114-weather-small-hammerfest5 | pass | 1 | - |
+| c114-weather-large-five | pass | 1 | - |
+| c114-progress-small-cherries9 | pass | 2 | - |
+| c114-progress-all-onions2 | pass | 1 | - |
+| c114-edit-cal-slate | pass | 1 | contrast-low |
+| c114-edit-countdown-harvest | pass | 1 | - |
 
 ## First look
 

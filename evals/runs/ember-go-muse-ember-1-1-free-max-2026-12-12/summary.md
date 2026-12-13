@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1583.
+Run date: 2026-12-12. Prompts: 1605.
 
 ## Pass rates
 
-- Valid on the first try: 1358/1583 (85.8%)
-- Valid after one repair: 144/1583 (9.1%)
-- Valid final: 1539/1583 (97.2%)
+- Valid on the first try: 1379/1605 (85.9%)
+- Valid after one repair: 145/1605 (9.0%)
+- Valid final: 1561/1605 (97.3%)
 
 ## Automatic rubric
 
-- Renders: 1542/1583 (97.4%)
-- Fits: 1443/1583 (91.2%)
+- Renders: 1564/1605 (97.4%)
+- Fits: 1463/1605 (91.2%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1583.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 770 | 778 | 99.0% |
-| medium | 564 | 571 | 98.8% |
-| large | 507 | 542 | 93.5% |
+| small | 781 | 789 | 99.0% |
+| medium | 572 | 579 | 98.8% |
+| large | 514 | 549 | 93.6% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1583.
 
 | Code | Count |
 |---|---|
-| contrast-low | 86 |
+| contrast-low | 88 |
 | text-overflow | 29 |
 | scene-stripes | 18 |
 | path-jagged | 9 |
@@ -1685,6 +1685,28 @@ Run date: 2026-12-12. Prompts: 1583.
 | c79-progress-all-potato2 | pass | 1 | text-overflow |
 | c79-edit-cal-slate | pass | 1 | contrast-low |
 | c79-edit-countdown-solsticefeast | pass | 1 | - |
+| c80-cal-small-tidepool2 | pass | 1 | - |
+| c80-cal-large-month | pass | 1 | contrast-low |
+| c80-countdown-medium-lanternparade2 | pass | 1 | - |
+| c80-countdown-small-chestnut2 | pass | 2 | - |
+| c80-habits-medium-pottery2 | pass | 1 | - |
+| c80-habits-small-damsons5 | pass | 1 | - |
+| c80-budget-small-cello2 | pass | 1 | - |
+| c80-budget-all-gardentools2 | pass | 1 | - |
+| c80-recipe-large-pumpkinsoup2 | pass | 1 | - |
+| c80-recipe-small-crumpets2 | pass | 1 | - |
+| c80-training-medium-climbing2 | pass | 1 | - |
+| c80-training-small-squats3 | pass | 1 | - |
+| c80-travel-large-marsh2 | pass | 1 | - |
+| c80-travel-medium-picnic2 | pass | 1 | - |
+| c80-reading-small-marsh2 | pass | 1 | - |
+| c80-reading-medium-finish76 | pass | 1 | - |
+| c80-weather-small-vaasa5 | pass | 1 | - |
+| c80-weather-large-five | pass | 1 | - |
+| c80-progress-small-quinces8 | pass | 1 | - |
+| c80-progress-all-beans2 | pass | 1 | - |
+| c80-edit-cal-slate | pass | 1 | contrast-low |
+| c80-edit-countdown-lanternparade | pass | 1 | - |
 
 ## First look
 

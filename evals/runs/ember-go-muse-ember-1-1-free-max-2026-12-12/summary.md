@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1422.
+Run date: 2026-12-12. Prompts: 1445.
 
 ## Pass rates
 
-- Valid on the first try: 1210/1422 (85.1%)
-- Valid after one repair: 131/1422 (9.2%)
-- Valid final: 1378/1422 (96.9%)
+- Valid on the first try: 1229/1445 (85.1%)
+- Valid after one repair: 135/1445 (9.3%)
+- Valid final: 1401/1445 (97.0%)
 
 ## Automatic rubric
 
-- Renders: 1381/1422 (97.1%)
-- Fits: 1298/1422 (91.3%)
+- Renders: 1404/1445 (97.2%)
+- Fits: 1319/1445 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1422.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 689 | 697 | 98.9% |
-| medium | 504 | 511 | 98.6% |
-| large | 453 | 488 | 92.8% |
+| small | 700 | 708 | 98.9% |
+| medium | 512 | 519 | 98.7% |
+| large | 461 | 496 | 92.9% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1422.
 
 | Code | Count |
 |---|---|
-| contrast-low | 72 |
+| contrast-low | 74 |
 | text-overflow | 27 |
-| scene-stripes | 13 |
+| scene-stripes | 14 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1524,6 +1524,29 @@ Run date: 2026-12-12. Prompts: 1422.
 | c72-progress-all-gateposts2 | pass | 1 | - |
 | c72-edit-cal-slate | pass | 1 | contrast-low |
 | c72-edit-countdown-harvestsupper | pass | 1 | - |
+| c73-cal-small-millpond2 | pass | 1 | - |
+| c73-cal-large-month | pass | 1 | contrast-low |
+| c73-countdown-medium-solsticemarket2 | pass | 2 | - |
+| c73-countdown-small-applepressing2 | pass | 1 | - |
+| c73-habits-medium-bakeryoven2 | pass | 1 | - |
+| c73-habits-small-damsons3 | pass | 1 | - |
+| c73-budget-small-clarinet2 | pass | 1 | - |
+| c73-budget-all-gardentools2 | pass | 1 | - |
+| c73-recipe-large-lentilsoup2 | pass | 1 | - |
+| c73-recipe-small-scones2 | pass | 1 | - |
+| c73-training-medium-tennis2 | pass | 1 | - |
+| c73-training-small-squats3 | pass | 1 | - |
+| c73-travel-large-pineforest2 | pass | 1 | scene-stripes |
+| c73-travel-medium-campingkit2 | pass | 1 | - |
+| c73-reading-small-millhum2 | pass | 1 | - |
+| c73-reading-medium-finish69 | pass | 2 | - |
+| c73-weather-small-kuopio3 | pass | 1 | - |
+| c73-weather-large-five | pass | 1 | - |
+| c73-progress-small-plums3 | pass | 2 | - |
+| c73-progress-all-beanpoles3 | pass | 1 | - |
+| c73-edit-cal-slate | pass | 1 | contrast-low |
+| c73-edit-countdown-solsticemarket | pass | 1 | - |
+| c73-recipe-large-lentilsoup2-r1 | pass | 2 | - |
 
 ## First look
 

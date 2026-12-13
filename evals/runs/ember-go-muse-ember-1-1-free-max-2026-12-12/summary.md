@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1873.
+Run date: 2026-12-12. Prompts: 1896.
 
 ## Pass rates
 
-- Valid on the first try: 1637/1873 (87.4%)
-- Valid after one repair: 155/1873 (8.3%)
-- Valid final: 1829/1873 (97.7%)
+- Valid on the first try: 1660/1896 (87.6%)
+- Valid after one repair: 155/1896 (8.2%)
+- Valid final: 1852/1896 (97.7%)
 
 ## Automatic rubric
 
-- Renders: 1832/1873 (97.8%)
-- Fits: 1703/1873 (90.9%)
+- Renders: 1855/1896 (97.8%)
+- Fits: 1724/1896 (90.9%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1873.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 915 | 923 | 99.1% |
-| medium | 668 | 675 | 99.0% |
-| large | 600 | 635 | 94.5% |
+| small | 927 | 935 | 99.1% |
+| medium | 677 | 684 | 99.0% |
+| large | 608 | 643 | 94.6% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1873.
 
 | Code | Count |
 |---|---|
-| contrast-low | 116 |
+| contrast-low | 118 |
 | text-overflow | 37 |
 | scene-stripes | 23 |
 | path-jagged | 10 |
@@ -1975,6 +1975,29 @@ Run date: 2026-12-12. Prompts: 1873.
 | c92-progress-all-onions2 | pass | 1 | - |
 | c92-edit-cal-slate | pass | 1 | contrast-low |
 | c92-edit-countdown-ember | pass | 1 | - |
+| c93-cal-small-pier2 | pass | 1 | - |
+| c93-cal-large-month | pass | 1 | contrast-low |
+| c93-countdown-medium-frostfair2 | pass | 1 | - |
+| c93-countdown-small-sloe2 | pass | 1 | - |
+| c93-habits-medium-charcoaling2 | pass | 1 | - |
+| c93-habits-small-hawberries4 | pass | 1 | - |
+| c93-budget-small-violin2 | pass | 1 | - |
+| c93-budget-all-bakery2 | pass | 1 | - |
+| c93-recipe-large-jerusalemsoup2 | pass | 1 | - |
+| c93-recipe-small-parkin2 | pass | 1 | - |
+| c93-training-medium-yoga2 | pass | 1 | - |
+| c93-training-small-highknees3 | pass | 1 | - |
+| c93-travel-large-estuary3 | pass | 1 | - |
+| c93-travel-medium-gardenkit2 | pass | 1 | - |
+| c93-reading-small-estuary3 | pass | 1 | - |
+| c93-reading-medium-finish89 | pass | 1 | - |
+| c93-weather-small-rauma5 | pass | 1 | - |
+| c93-weather-large-five | pass | 1 | - |
+| c93-progress-small-sloes9 | pass | 1 | - |
+| c93-progress-all-cabbages2 | pass | 1 | - |
+| c93-edit-cal-slate | pass | 1 | contrast-low |
+| c93-edit-countdown-frostfair | pass | 1 | - |
+| c93-progress-all-cabbages2-r1 | pass | 1 | - |
 
 ## First look
 

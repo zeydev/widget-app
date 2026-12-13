@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2295.
+Run date: 2026-12-12. Prompts: 2318.
 
 ## Pass rates
 
-- Valid on the first try: 2023/2295 (88.1%)
-- Valid after one repair: 191/2295 (8.3%)
-- Valid final: 2251/2295 (98.1%)
+- Valid on the first try: 2045/2318 (88.2%)
+- Valid after one repair: 192/2318 (8.3%)
+- Valid final: 2274/2318 (98.1%)
 
 ## Automatic rubric
 
-- Renders: 2254/2295 (98.2%)
-- Fits: 2083/2295 (90.8%)
+- Renders: 2277/2318 (98.2%)
+- Fits: 2104/2318 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2295.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1127 | 1135 | 99.3% |
-| medium | 823 | 830 | 99.2% |
-| large | 737 | 772 | 95.5% |
+| small | 1139 | 1147 | 99.3% |
+| medium | 831 | 838 | 99.2% |
+| large | 744 | 779 | 95.5% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 2295.
 
 | Code | Count |
 |---|---|
-| contrast-low | 154 |
+| contrast-low | 156 |
 | text-overflow | 46 |
 | scene-stripes | 35 |
 | path-jagged | 11 |
@@ -2397,6 +2397,29 @@ Run date: 2026-12-12. Prompts: 2295.
 | c111-progress-all-spinach2 | pass | 1 | - |
 | c111-edit-cal-slate | pass | 1 | contrast-low |
 | c111-edit-countdown-solstice | pass | 1 | - |
+| c112-cal-small-ferry2 | pass | 2 | - |
+| c112-cal-large-month | pass | 1 | contrast-low |
+| c112-countdown-medium-mayblossom2 | pass | 1 | - |
+| c112-countdown-small-sloe2 | pass | 1 | - |
+| c112-habits-medium-riverbank2 | pass | 1 | - |
+| c112-habits-small-blackcurrants5 | pass | 1 | - |
+| c112-budget-small-bugle2 | pass | 1 | - |
+| c112-budget-all-joiner2 | pass | 1 | - |
+| c112-recipe-large-pumpkinsoup2 | pass | 1 | - |
+| c112-recipe-small-rockcakes2 | pass | 1 | - |
+| c112-training-medium-badminton2 | pass | 1 | - |
+| c112-training-small-skipping3 | pass | 1 | - |
+| c112-travel-large-linen2 | pass | 1 | - |
+| c112-travel-medium-sewingkit2 | pass | 1 | - |
+| c112-reading-small-leat2 | pass | 1 | - |
+| c112-reading-medium-finish108 | pass | 1 | - |
+| c112-weather-small-alesund5 | pass | 1 | - |
+| c112-weather-large-five | pass | 1 | - |
+| c112-progress-small-apricots9 | pass | 1 | - |
+| c112-progress-all-carrots2 | pass | 1 | - |
+| c112-edit-cal-slate | pass | 1 | contrast-low |
+| c112-edit-countdown-mayblossom | pass | 1 | - |
+| c112-cal-small-ferry2-r1 | pass | 1 | - |
 
 ## First look
 

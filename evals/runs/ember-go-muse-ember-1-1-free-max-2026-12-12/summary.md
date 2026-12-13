@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2454.
+Run date: 2026-12-12. Prompts: 2477.
 
 ## Pass rates
 
-- Valid on the first try: 2170/2454 (88.4%)
-- Valid after one repair: 203/2454 (8.3%)
-- Valid final: 2410/2454 (98.2%)
+- Valid on the first try: 2192/2477 (88.5%)
+- Valid after one repair: 204/2477 (8.2%)
+- Valid final: 2433/2477 (98.2%)
 
 ## Automatic rubric
 
-- Renders: 2413/2454 (98.3%)
-- Fits: 2226/2454 (90.7%)
+- Renders: 2436/2477 (98.3%)
+- Fits: 2246/2477 (90.7%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2454.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1209 | 1217 | 99.3% |
-| medium | 879 | 886 | 99.2% |
-| large | 786 | 821 | 95.7% |
+| small | 1220 | 1228 | 99.3% |
+| medium | 888 | 895 | 99.2% |
+| large | 793 | 828 | 95.8% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2454.
 
 | Code | Count |
 |---|---|
-| contrast-low | 169 |
-| text-overflow | 47 |
-| scene-stripes | 39 |
+| contrast-low | 171 |
+| text-overflow | 48 |
+| scene-stripes | 40 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2556,6 +2556,29 @@ Run date: 2026-12-12. Prompts: 2454.
 | c118-edit-cal-slate | pass | 1 | contrast-low |
 | c118-edit-countdown-meadow | pass | 1 | - |
 | c118-cal-small-crossing2-r1 | pass | 1 | - |
+| c119-cal-small-bridge2 | pass | 2 | - |
+| c119-cal-large-month | pass | 1 | contrast-low |
+| c119-countdown-medium-plum2 | pass | 1 | - |
+| c119-countdown-small-rowan2 | pass | 1 | - |
+| c119-habits-medium-quarry2 | pass | 1 | - |
+| c119-habits-small-jostaberries5 | pass | 1 | - |
+| c119-budget-small-oboe2 | pass | 1 | - |
+| c119-budget-all-stonemason2 | pass | 1 | text-overflow |
+| c119-recipe-large-watercresssoup2 | pass | 1 | - |
+| c119-recipe-small-treacletart2 | pass | 1 | - |
+| c119-training-medium-climbing2 | pass | 1 | - |
+| c119-training-small-burpees3 | pass | 1 | - |
+| c119-travel-large-alp2 | pass | 1 | scene-stripes |
+| c119-travel-medium-picnic2 | pass | 1 | - |
+| c119-reading-small-cormorant2 | pass | 1 | - |
+| c119-reading-medium-finish115 | pass | 1 | - |
+| c119-weather-small-sortland5 | pass | 1 | - |
+| c119-weather-large-five | pass | 1 | - |
+| c119-progress-small-jostaberries9 | pass | 1 | - |
+| c119-progress-all-thyme2 | pass | 1 | - |
+| c119-edit-cal-slate | pass | 1 | contrast-low |
+| c119-edit-countdown-plum | pass | 1 | - |
+| c119-reading-medium-finish115-r1 | pass | 1 | - |
 
 ## First look
 

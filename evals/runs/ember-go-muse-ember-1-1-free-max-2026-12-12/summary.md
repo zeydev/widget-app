@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2007.
+Run date: 2026-12-12. Prompts: 2029.
 
 ## Pass rates
 
-- Valid on the first try: 1767/2007 (88.0%)
-- Valid after one repair: 159/2007 (7.9%)
-- Valid final: 1963/2007 (97.8%)
+- Valid on the first try: 1789/2029 (88.2%)
+- Valid after one repair: 159/2029 (7.8%)
+- Valid final: 1985/2029 (97.8%)
 
 ## Automatic rubric
 
-- Renders: 1966/2007 (98.0%)
-- Fits: 1822/2007 (90.8%)
+- Renders: 1988/2029 (98.0%)
+- Fits: 1842/2029 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2007.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 982 | 990 | 99.2% |
-| medium | 717 | 724 | 99.0% |
-| large | 644 | 679 | 94.8% |
+| small | 993 | 1001 | 99.2% |
+| medium | 725 | 732 | 99.0% |
+| large | 651 | 686 | 94.9% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2007.
 
 | Code | Count |
 |---|---|
-| contrast-low | 128 |
+| contrast-low | 130 |
 | text-overflow | 43 |
-| scene-stripes | 26 |
+| scene-stripes | 27 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2109,6 +2109,28 @@ Run date: 2026-12-12. Prompts: 2007.
 | c98-progress-all-beans2 | pass | 1 | text-overflow |
 | c98-edit-cal-slate | pass | 1 | contrast-low |
 | c98-edit-countdown-applepress | pass | 1 | - |
+| c99-cal-small-quayside2 | pass | 1 | - |
+| c99-cal-large-month | pass | 1 | contrast-low |
+| c99-countdown-medium-hopharvest2 | pass | 1 | - |
+| c99-countdown-small-walnut2 | pass | 1 | - |
+| c99-habits-medium-charcoal2 | pass | 1 | - |
+| c99-habits-small-gooseberries4 | pass | 1 | - |
+| c99-budget-small-euphonium2 | pass | 1 | - |
+| c99-budget-all-florist2 | pass | 1 | - |
+| c99-recipe-large-splitpea2 | pass | 1 | - |
+| c99-recipe-small-fatrascal2 | pass | 1 | - |
+| c99-training-medium-orienteering2 | pass | 1 | - |
+| c99-training-small-squats3 | pass | 1 | - |
+| c99-travel-large-downland2 | pass | 1 | scene-stripes |
+| c99-travel-medium-fishingkit2 | pass | 1 | - |
+| c99-reading-small-stream2 | pass | 1 | - |
+| c99-reading-medium-finish95 | pass | 1 | - |
+| c99-weather-small-tampere5 | pass | 1 | - |
+| c99-weather-large-five | pass | 1 | - |
+| c99-progress-small-walnuts9 | pass | 1 | - |
+| c99-progress-all-peas2 | pass | 1 | - |
+| c99-edit-cal-slate | pass | 1 | contrast-low |
+| c99-edit-countdown-hopharvest | pass | 1 | - |
 
 ## First look
 

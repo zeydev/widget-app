@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c96-cal-small-rockpool2",
+    "prompt": "today's date in large serif numerals with the weekday under it, rockpool morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c96-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled burgundy circle, weekends in a darker burgundy tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit burgundy family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c96-countdown-medium-harvestmoon2",
+    "prompt": "countdown to the harvest moon walk on September 25, 2027, days big on the left with the full event named, the date and a moon symbol motif on the right, moonlit silver",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit moonlit-silver palette with every small line at readable contrast; moon motif clear of all text."
+  },
+  {
+    "id": "c96-countdown-small-cobnut2",
+    "prompt": "days until the cobnut harvest on October 11, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c96-habits-medium-soapmaking2",
+    "prompt": "soap making Thursday: melt the oils, stir the lye, pour the moulds, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c96-habits-small-loganberries4",
+    "prompt": "loganberries picked today, all twenty-six loganberries, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c96-budget-small-horn2",
+    "prompt": "french horn fund saved 720 of 1440 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "720 of 1440 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c96-budget-all-butcher2",
+    "prompt": "butcher costs this month: beef 96, pork 58, lamb 74, chicken 41, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 269 on one line in every size, and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; no color specified."
+  },
+  {
+    "id": "c96-recipe-large-parsnipapple2",
+    "prompt": "parsnip and apple soup tonight: parsnip, apple, onion, vegetable stock, 40 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c96-recipe-small-bathbuns2",
+    "prompt": "one recipe card: bath buns, 30 minutes, serves six, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c96-training-medium-triathlon2",
+    "prompt": "triathlon week: Tuesday pool swim, Thursday track intervals, Sunday long ride, rest days between, each session named in text, no invented times",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c96-training-small-wallsits3",
+    "prompt": "wall sits done today, 4 wall sits, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c96-travel-large-loch2",
+    "prompt": "two days in a loch village: day one the morning ferry at dawn, day two the crannog at dusk, both days named in text, layered loch scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; loch band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, crannog focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c96-travel-medium-foragekit2",
+    "prompt": "foraging kit: wicker basket, pocket knife, field guide, glass jars, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c96-reading-small-loch2",
+    "prompt": "one line every evening: the loch keeps its still silver. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c96-reading-medium-finish92",
+    "prompt": "finishing this month: two books left, The Hand of Ethelberta by Thomas Hardy and The Well-Beloved by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c96-weather-small-joensuu5",
+    "prompt": "Joensuu right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c96-weather-large-five",
+    "prompt": "Joensuu the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c96-progress-small-cobnuts9",
+    "prompt": "cobnuts picked today, 15 of 30 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "15 of 30 with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c96-progress-all-spinach2",
+    "prompt": "this week so far: 12 of 24 spinach rows thinned and 50 of 100 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and the full this-week-so-far scope in every size; 12-tick stepped row (each tick two rows) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c96-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in burgundy",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c96-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c96-edit-countdown-harvestmoon",
+    "prompt": "add the words harvest moon under the count and keep the moon symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c96-countdown-medium-harvestmoon2",
+    "intent": "Harvest moon words added under count, layout, full event name, date, and moon motif kept, text clear of decoration."
+  }
+]

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1941.
+Run date: 2026-12-12. Prompts: 1963.
 
 ## Pass rates
 
-- Valid on the first try: 1703/1941 (87.7%)
-- Valid after one repair: 157/1941 (8.1%)
-- Valid final: 1897/1941 (97.7%)
+- Valid on the first try: 1725/1963 (87.9%)
+- Valid after one repair: 157/1963 (8.0%)
+- Valid final: 1919/1963 (97.8%)
 
 ## Automatic rubric
 
-- Renders: 1900/1941 (97.9%)
-- Fits: 1764/1941 (90.9%)
+- Renders: 1922/1963 (97.9%)
+- Fits: 1783/1963 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1941.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 949 | 957 | 99.2% |
-| medium | 693 | 700 | 99.0% |
-| large | 623 | 658 | 94.7% |
+| small | 960 | 968 | 99.2% |
+| medium | 701 | 708 | 99.0% |
+| large | 630 | 665 | 94.7% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1941.
 
 | Code | Count |
 |---|---|
-| contrast-low | 122 |
-| text-overflow | 40 |
-| scene-stripes | 24 |
+| contrast-low | 124 |
+| text-overflow | 41 |
+| scene-stripes | 25 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2043,6 +2043,28 @@ Run date: 2026-12-12. Prompts: 1941.
 | c95-progress-all-broccoli2 | pass | 1 | - |
 | c95-edit-cal-slate | pass | 1 | contrast-low |
 | c95-edit-countdown-midsummer | pass | 1 | - |
+| c96-cal-small-rockpool2 | pass | 1 | - |
+| c96-cal-large-month | pass | 1 | contrast-low |
+| c96-countdown-medium-harvestmoon2 | pass | 1 | - |
+| c96-countdown-small-cobnut2 | pass | 1 | - |
+| c96-habits-medium-soapmaking2 | pass | 1 | - |
+| c96-habits-small-loganberries4 | pass | 1 | - |
+| c96-budget-small-horn2 | pass | 1 | text-overflow |
+| c96-budget-all-butcher2 | pass | 1 | - |
+| c96-recipe-large-parsnipapple2 | pass | 1 | - |
+| c96-recipe-small-bathbuns2 | pass | 1 | - |
+| c96-training-medium-triathlon2 | pass | 1 | - |
+| c96-training-small-wallsits3 | pass | 1 | - |
+| c96-travel-large-loch2 | pass | 1 | scene-stripes |
+| c96-travel-medium-foragekit2 | pass | 1 | - |
+| c96-reading-small-loch2 | pass | 1 | - |
+| c96-reading-medium-finish92 | pass | 1 | - |
+| c96-weather-small-joensuu5 | pass | 1 | - |
+| c96-weather-large-five | pass | 1 | - |
+| c96-progress-small-cobnuts9 | pass | 1 | - |
+| c96-progress-all-spinach2 | pass | 1 | - |
+| c96-edit-cal-slate | pass | 1 | contrast-low |
+| c96-edit-countdown-harvestmoon | pass | 1 | - |
 
 ## First look
 

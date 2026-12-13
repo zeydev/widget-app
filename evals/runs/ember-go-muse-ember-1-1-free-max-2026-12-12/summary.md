@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1763.
+Run date: 2026-12-12. Prompts: 1785.
 
 ## Pass rates
 
-- Valid on the first try: 1532/1763 (86.9%)
-- Valid after one repair: 150/1763 (8.5%)
-- Valid final: 1719/1763 (97.5%)
+- Valid on the first try: 1553/1785 (87.0%)
+- Valid after one repair: 151/1785 (8.5%)
+- Valid final: 1741/1785 (97.5%)
 
 ## Automatic rubric
 
-- Renders: 1722/1763 (97.7%)
-- Fits: 1605/1763 (91.0%)
+- Renders: 1744/1785 (97.7%)
+- Fits: 1625/1785 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1763.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 860 | 868 | 99.1% |
-| medium | 628 | 635 | 98.9% |
-| large | 565 | 600 | 94.2% |
+| small | 871 | 879 | 99.1% |
+| medium | 636 | 643 | 98.9% |
+| large | 572 | 607 | 94.2% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1763.
 
 | Code | Count |
 |---|---|
-| contrast-low | 105 |
+| contrast-low | 107 |
 | text-overflow | 34 |
 | scene-stripes | 21 |
 | path-jagged | 10 |
@@ -1865,6 +1865,28 @@ Run date: 2026-12-12. Prompts: 1763.
 | c87-edit-cal-slate | pass | 1 | contrast-low |
 | c87-edit-countdown-bonfirenight | pass | 1 | - |
 | c87-weather-large-five-r1 | pass | 1 | - |
+| c88-cal-small-moor2 | pass | 1 | - |
+| c88-cal-large-month | pass | 1 | contrast-low |
+| c88-countdown-medium-solstice2 | pass | 1 | - |
+| c88-countdown-small-hazel2 | pass | 1 | - |
+| c88-habits-medium-hedgelaying2 | pass | 2 | - |
+| c88-habits-small-blackberries4 | pass | 1 | - |
+| c88-budget-small-viola2 | pass | 1 | - |
+| c88-budget-all-garden2 | pass | 1 | - |
+| c88-recipe-large-parsnipsoup2 | pass | 1 | - |
+| c88-recipe-small-currantbuns2 | pass | 1 | - |
+| c88-training-medium-rowing2 | pass | 1 | - |
+| c88-training-small-pressups3 | pass | 1 | - |
+| c88-travel-large-lakeland2 | pass | 1 | - |
+| c88-travel-medium-sewingkit2 | pass | 1 | - |
+| c88-reading-small-lakeland2 | pass | 1 | - |
+| c88-reading-medium-finish84 | pass | 1 | - |
+| c88-weather-small-vaasa5 | pass | 1 | - |
+| c88-weather-large-five | pass | 1 | - |
+| c88-progress-small-hazelnuts10 | pass | 1 | - |
+| c88-progress-all-carrots2 | pass | 1 | - |
+| c88-edit-cal-slate | pass | 1 | contrast-low |
+| c88-edit-countdown-solstice | pass | 1 | - |
 
 ## First look
 

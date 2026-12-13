@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1851.
+Run date: 2026-12-12. Prompts: 1873.
 
 ## Pass rates
 
-- Valid on the first try: 1615/1851 (87.3%)
-- Valid after one repair: 155/1851 (8.4%)
-- Valid final: 1807/1851 (97.6%)
+- Valid on the first try: 1637/1873 (87.4%)
+- Valid after one repair: 155/1873 (8.3%)
+- Valid final: 1829/1873 (97.7%)
 
 ## Automatic rubric
 
-- Renders: 1810/1851 (97.8%)
-- Fits: 1683/1851 (90.9%)
+- Renders: 1832/1873 (97.8%)
+- Fits: 1703/1873 (90.9%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1851.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 904 | 912 | 99.1% |
-| medium | 660 | 667 | 99.0% |
-| large | 593 | 628 | 94.4% |
+| small | 915 | 923 | 99.1% |
+| medium | 668 | 675 | 99.0% |
+| large | 600 | 635 | 94.5% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1851.
 
 | Code | Count |
 |---|---|
-| contrast-low | 114 |
+| contrast-low | 116 |
 | text-overflow | 37 |
 | scene-stripes | 23 |
 | path-jagged | 10 |
@@ -1953,6 +1953,28 @@ Run date: 2026-12-12. Prompts: 1851.
 | c91-progress-all-beans2 | pass | 1 | - |
 | c91-edit-cal-slate | pass | 1 | contrast-low |
 | c91-edit-countdown-lantern | pass | 1 | - |
+| c92-cal-small-marsh2 | pass | 1 | - |
+| c92-cal-large-month | pass | 1 | contrast-low |
+| c92-countdown-medium-ember2 | pass | 1 | - |
+| c92-countdown-small-medlar2 | pass | 1 | - |
+| c92-habits-medium-coppicing2 | pass | 1 | - |
+| c92-habits-small-whitecurrants4 | pass | 1 | - |
+| c92-budget-small-bassoon2 | pass | 1 | - |
+| c92-budget-all-workshop2 | pass | 1 | - |
+| c92-recipe-large-kohlrabisoup2 | pass | 1 | - |
+| c92-recipe-small-saffroncake2 | pass | 1 | - |
+| c92-training-medium-swimming2 | pass | 1 | - |
+| c92-training-small-starjumps3 | pass | 1 | - |
+| c92-travel-large-downs2 | pass | 1 | - |
+| c92-travel-medium-knitkit2 | pass | 1 | - |
+| c92-reading-small-downs2 | pass | 1 | - |
+| c92-reading-medium-finish88 | pass | 1 | - |
+| c92-weather-small-pori5 | pass | 1 | - |
+| c92-weather-large-five | pass | 1 | - |
+| c92-progress-small-medlars9 | pass | 1 | - |
+| c92-progress-all-onions2 | pass | 1 | - |
+| c92-edit-cal-slate | pass | 1 | contrast-low |
+| c92-edit-countdown-ember | pass | 1 | - |
 
 ## First look
 

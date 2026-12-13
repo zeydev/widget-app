@@ -32,6 +32,7 @@ type Args = {
   timeoutMs: number;
   pauseMs: number;
   promptsPath: string;
+  outDir?: string;
   help: boolean;
 };
 
@@ -47,6 +48,7 @@ function usage(): string {
     "  --timeout <ms>            Per call model timeout. Default 240000.",
     "  --pause <ms>              Pause between calls. Default 1200.",
     "  --prompts <path>          Prompt file. Default evals/prompts.json.",
+    "  --out <dir>               Run folder. Default evals/runs/<model-slug>-<date>/.",
     "  --help                    Show this text.",
   ].join("\n");
 }
@@ -93,6 +95,10 @@ function parseArgs(argv: string[]): Args {
       const value = argv[++i];
       if (value === undefined) throw new Error("--prompts needs a path.");
       args.promptsPath = resolve(value);
+    } else if (arg === "--out") {
+      const value = argv[++i];
+      if (value === undefined) throw new Error("--out needs a path.");
+      args.outDir = resolve(value);
     } else if (arg.startsWith("--")) {
       throw new Error(`Unknown flag "${arg}".`);
     } else {
@@ -305,7 +311,7 @@ async function main(): Promise<number> {
   const now = new Date();
   const date = isoDate(now);
   const slug = modelSlug(args.model);
-  const runDir = join(root, "evals", "runs", `${slug}-${date}`);
+  const runDir = args.outDir ?? join(root, "evals", "runs", `${slug}-${date}`);
   const resultsPath = join(runDir, "results.json");
   await mkdir(join(runDir, "designs"), { recursive: true });
   const lockPath = join(runDir, ".lock");

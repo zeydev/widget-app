@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2632.
+Run date: 2026-12-12. Prompts: 2654.
 
 ## Pass rates
 
-- Valid on the first try: 2339/2632 (88.9%)
-- Valid after one repair: 212/2632 (8.1%)
-- Valid final: 2588/2632 (98.3%)
+- Valid on the first try: 2359/2654 (88.9%)
+- Valid after one repair: 214/2654 (8.1%)
+- Valid final: 2610/2654 (98.3%)
 
 ## Automatic rubric
 
-- Renders: 2591/2632 (98.4%)
-- Fits: 2394/2632 (91.0%)
+- Renders: 2613/2654 (98.5%)
+- Fits: 2416/2654 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2632.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1298 | 1306 | 99.4% |
-| medium | 945 | 952 | 99.3% |
-| large | 843 | 878 | 96.0% |
+| small | 1309 | 1317 | 99.4% |
+| medium | 953 | 960 | 99.3% |
+| large | 850 | 885 | 96.0% |
 
 ## Failures by checker error code
 
@@ -2734,6 +2734,28 @@ Run date: 2026-12-12. Prompts: 2632.
 | c126-progress-all-chive2 | pass | 1 | - |
 | c126-edit-cal-slate | pass | 1 | - |
 | c126-edit-countdown-medlar | pass | 1 | - |
+| c127-cal-small-quay2 | pass | 1 | - |
+| c127-cal-large-month | pass | 1 | - |
+| c127-countdown-medium-plum3 | pass | 1 | - |
+| c127-countdown-small-sloe3 | pass | 1 | - |
+| c127-habits-medium-stable2 | pass | 1 | - |
+| c127-habits-small-rosehips5 | pass | 1 | - |
+| c127-budget-small-harp2 | pass | 1 | - |
+| c127-budget-all-mason2 | pass | 1 | - |
+| c127-recipe-large-nettlesoup2 | pass | 2 | - |
+| c127-recipe-small-welshcake2 | pass | 1 | - |
+| c127-training-medium-badminton2 | pass | 1 | - |
+| c127-training-small-bridges3 | pass | 1 | - |
+| c127-travel-large-dale2 | pass | 1 | - |
+| c127-travel-medium-sewingkit2 | pass | 1 | - |
+| c127-reading-small-redshank2 | pass | 1 | - |
+| c127-reading-medium-finish123 | pass | 2 | - |
+| c127-weather-small-kirkenes5 | pass | 1 | - |
+| c127-weather-large-five | pass | 1 | - |
+| c127-progress-small-rosehips9 | pass | 1 | - |
+| c127-progress-all-fennel2 | pass | 1 | - |
+| c127-edit-cal-slate | pass | 1 | - |
+| c127-edit-countdown-plum | pass | 1 | - |
 
 ## First look
 

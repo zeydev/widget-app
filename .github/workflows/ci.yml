@@ -473,20 +473,19 @@ jobs:
           # Pinned like web.yml: `latest` calls the GitHub API on every run
           # and fails the job when that call is rate limited.
           version: v3.5.0
-      - name: Start Docker (Docker Desktop)
+      - name: Start Docker (Colima, QEMU)
         # macOS runners have no Docker daemon, and `supabase start` needs
-        # one. Colima's VZ driver exited immediately on macos-26 (run
-        # 49000393629), so use Docker Desktop's signed VM helper instead.
+        # one. Colima's default VZ driver exited immediately on macos-26
+        # (run 49000393629) and Docker Desktop's GUI app hung headless
+        # until the job timeout (run 49002171683), so use the QEMU driver
+        # (software emulation; slower boot, no nested-virtualization
+        # requirement) and capture its logs on failure below.
         run: |
-          brew install --cask docker
-          open -a Docker
-          for attempt in $(seq 1 60); do
-            if docker info >/dev/null 2>&1; then
-              echo "Docker daemon ready after ${attempt} checks"
-              break
-            fi
-            sleep 5
-          done
+          brew install colima docker docker-compose
+          mkdir -p ~/.docker/cli-plugins
+          ln -sf "$(brew --prefix)/bin/docker-compose" ~/.docker/cli-plugins/docker-compose
+          colima start --vm-type=qemu --runtime docker --cpu 4 --memory 8 --disk 20
+          docker context use colima
           docker compose version
           docker info --format 'Docker ready: {{.ServerVersion}} ({{.OSType}}/{{.Architecture}})'
       - name: Start local Supabase
@@ -641,8 +640,15 @@ jobs:
           name: sync-integration-log
           path: Packages/DataKit/sync-integration.log
           if-no-files-found: ignore
+      - name: Upload Colima logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: colima-logs
+          path: ~/.colima/_lima/colima/*.log
+          if-no-files-found: ignore
       - name: Stop local Supabase and Docker
         if: always()
         run: |
           supabase stop --no-backup || true
-          osascript -e 'quit app "Docker"' || true
+          colima stop || true

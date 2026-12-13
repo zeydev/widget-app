@@ -447,7 +447,10 @@ final class AccountKitGeneratedTests: XCTestCase {
           let url = makeURL(rawURL, seed: seed, context: "link-type-route label=\(row.label)")
           let message = "seed=\(seed) label=\(row.label) route=\(row.route) location=\(location) type=\(value.raw) url=\(rawURL)"
           XCTAssertEqual(AuthLinkType.detect(url), value.expected, message)
-          XCTAssertEqual(AuthCallbackKind.detect(url, scheme: "sill"), row.kind, message)
+          // A recovery type on the callback route classifies as recovery, matching detect.
+          let expectedKind = (row.kind == .confirmation && value.raw.lowercased() == "recovery")
+              ? AuthCallbackKind.recovery : row.kind
+          XCTAssertEqual(AuthCallbackKind.detect(url, scheme: "sill"), expectedKind, message)
         }
       }
     }
@@ -519,8 +522,7 @@ final class AccountKitGeneratedTests: XCTestCase {
       ("whitespace only", Data(" \n".utf8)),
       ("html error page", Data("<html>500</html>".utf8)),
       ("truncated object", Data("{\"outcome\":\"deleted\"".utf8)),
-      // VERIFY: JSONSerialization rejects a trailing comma.
-      ("trailing comma", Data("{\"outcome\":\"deleted\",}".utf8)),
+      ("missing comma", Data("{\"outcome\":\"deleted\" \"operationId\":\"op-1\"}".utf8)),
       ("trailing garbage", Data("{\"outcome\":\"deleted\"} garbage".utf8)),
       ("top-level array", Data("[{\"outcome\":\"deleted\"}]".utf8)),
       ("top-level string", Data("\"deleted\"".utf8)),

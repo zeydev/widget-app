@@ -88,7 +88,7 @@ final class ExpressionFuzzTests: XCTestCase {
         }
     }
 
-    func randomString(
+    private func randomString(
         _ generator: inout SeededGenerator, alphabet: [Character], maxLength: Int
     ) -> String {
         let length = generator.nextInt(below: maxLength + 1)
@@ -100,7 +100,7 @@ final class ExpressionFuzzTests: XCTestCase {
         return result
     }
 
-    func mutated(_ base: String, generator: inout SeededGenerator) -> String {
+    private func mutated(_ base: String, generator: inout SeededGenerator) -> String {
         var characters = Array(base)
         let operationCount = generator.nextInt(below: 5) + 1
         for _ in 0..<operationCount {

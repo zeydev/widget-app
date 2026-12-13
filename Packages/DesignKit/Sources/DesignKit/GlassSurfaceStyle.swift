@@ -8,6 +8,12 @@
 public enum GlassSurfaceStyle: Equatable, Sendable {
     /// Opaque surface. Wins whenever Reduce Transparency is on, on every OS.
     case opaqueSurface
+    /// Opaque surface with a light accent wash. Reduce Transparency on the
+    /// glass-available path with tint requested (not interactive).
+    case opaqueTintedSurface
+    /// Opaque surface with a strong accent wash. Reduce Transparency on
+    /// the glass-available path with tint requested for a touch target.
+    case opaqueTintedSurfaceInteractive
     /// Regular glass, not interactive, not tinted (glass available).
     case glass
     /// Regular interactive glass, not tinted (glass available).
@@ -28,14 +34,17 @@ public enum GlassSurfaceStyle: Equatable, Sendable {
     case materialClear
 
     /// Maps the inputs to a style, in precedence order:
-    /// 1. `reduceTransparency` always yields `opaqueSurface`.
+    /// 1. `reduceTransparency` always yields an opaque style: plain
+    ///    `opaqueSurface`, except on the glass-available path with tint
+    ///    requested, where the accent wash is kept over the surface
+    ///    (interactive strength for touch targets).
     /// 2. With glass available, interactive beats clear, and clear beats tint.
     /// 3. Without glass, tint beats clear.
     ///
-    /// This preserves the historical rendering of `SillGlassModifier`
-    /// (glass branch: interactive, then clear, then tint; material branch:
-    /// tint, then clear) and only changes one case: Reduce Transparency now
-    /// reaches the opaque surface on the glass-available path too.
+    /// This preserves the rendering of `SillGlassModifier` on current
+    /// main (glass branch: interactive, then clear, then tint; material
+    /// branch: tint, then clear; Reduce Transparency: opaque everywhere,
+    /// tint wash only when glass is available).
     public static func resolve(
         reduceTransparency: Bool,
         isGlassAvailable: Bool,
@@ -44,6 +53,9 @@ public enum GlassSurfaceStyle: Equatable, Sendable {
         tint: Bool
     ) -> GlassSurfaceStyle {
         if reduceTransparency {
+            if isGlassAvailable && tint {
+                return interactive ? .opaqueTintedSurfaceInteractive : .opaqueTintedSurface
+            }
             return .opaqueSurface
         }
         if isGlassAvailable {

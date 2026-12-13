@@ -11,13 +11,20 @@ final class GlassSurfaceStyleTests: XCTestCase {
     }
 
     // Full decision table, part 1: Reduce Transparency on. Every other
-    // input is swept (2^4 = 16 combinations); the opaque surface must win
-    // whether glass is available or not.
-    func testReduceTransparencyAlwaysResolvesToOpaqueSurface() {
+    // input is swept (2^4 = 16 combinations); an opaque style must win
+    // whether glass is available or not. The only tinted-opaque cases
+    // are glass-available + tint, matching SillGlassModifier on main.
+    func testReduceTransparencyAlwaysResolvesToOpaqueFamily() {
         for isGlassAvailable in [false, true] {
             for interactive in [false, true] {
                 for clear in [false, true] {
                     for tint in [false, true] {
+                        let expected: GlassSurfaceStyle
+                        if isGlassAvailable && tint {
+                            expected = interactive ? .opaqueTintedSurfaceInteractive : .opaqueTintedSurface
+                        } else {
+                            expected = .opaqueSurface
+                        }
                         XCTAssertEqual(
                             GlassSurfaceStyle.resolve(
                                 reduceTransparency: true,
@@ -26,7 +33,7 @@ final class GlassSurfaceStyleTests: XCTestCase {
                                 clear: clear,
                                 tint: tint
                             ),
-                            .opaqueSurface,
+                            expected,
                             "glass=\(isGlassAvailable) interactive=\(interactive) clear=\(clear) tint=\(tint)"
                         )
                     }
@@ -95,8 +102,19 @@ final class GlassSurfaceStyleTests: XCTestCase {
     }
 
     // The regression this type exists for: with glass available, Reduce
-    // Transparency must still be able to reach the opaque surface.
+    // Transparency must still be able to reach the opaque surface (and
+    // the tinted opaque variant when tint is requested).
     func testOpaqueSurfaceIsReachableWhenGlassIsAvailable() {
+        XCTAssertEqual(
+            GlassSurfaceStyle.resolve(
+                reduceTransparency: true,
+                isGlassAvailable: true,
+                interactive: true,
+                clear: true,
+                tint: false
+            ),
+            .opaqueSurface
+        )
         XCTAssertEqual(
             GlassSurfaceStyle.resolve(
                 reduceTransparency: true,
@@ -105,7 +123,7 @@ final class GlassSurfaceStyleTests: XCTestCase {
                 clear: true,
                 tint: true
             ),
-            .opaqueSurface
+            .opaqueTintedSurfaceInteractive
         )
     }
 }

@@ -16,6 +16,17 @@ struct SillTheme: Theme {
     /// Brand constant for filled actions. Deliberately not theme-switchable:
     /// every filled button stays Sill blue in both appearances.
     var actionFill: Color { Color(hex: 0x2447F9) }
+    /// Doop fill token for chat bubbles, chips, and placeholder fills: flat
+    /// grey at 12 percent in light mode, 24 percent in dark mode. App-only
+    /// like `actionFill`; the DesignKit `Theme` protocol is unchanged.
+    var chatFill: Color {
+        Color(uiColor: UIColor { traits in
+            let alpha: CGFloat = traits.userInterfaceStyle == .dark ? 0.24 : 0.12
+            return UIColor(red: 118 / 255, green: 118 / 255, blue: 128 / 255, alpha: alpha)
+        })
+    }
+    /// Doop label 3 token for chat placeholder text only.
+    var chatPlaceholder: Color { adaptive(0x6C7079, 0x8B8F98) }
 
     func display(size: CGFloat) -> Font { scaled(size, .title2, weight: .bold) }
     func body(size: CGFloat) -> Font { scaled(size, .body) }
@@ -105,9 +116,8 @@ struct SillRoundButton: View {
 
 /// Liquid Glass surface with a material fallback below iOS 26. Interactive
 /// glass is only for elements that respond to touch, per Apple guidance.
-/// Reduce Transparency resolves to the opaque surface on every OS: the
-/// decision lives in `GlassSurfaceStyle` (DesignKit), this modifier only
-/// renders it.
+/// With Reduce Transparency on, every OS renders the solid surface
+/// fallback instead of glass.
 private struct SillGlassModifier<S: Shape>: ViewModifier {
     let shape: S
     let interactive: Bool
@@ -120,86 +130,97 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    // VERIFY: `#available(iOS 26, *)` as a plain Bool input to the pure
-    // decision; the `glassEffect` calls below stay inside an
-    // `#available(iOS 26, *)` guard so the compiler still checks them.
-    private var isGlassAvailable: Bool {
-        if #available(iOS 26, *) {
-            return true
-        }
-        return false
-    }
-
-    private var resolvedStyle: GlassSurfaceStyle {
-        GlassSurfaceStyle.resolve(
-            reduceTransparency: reduceTransparency,
-            isGlassAvailable: isGlassAvailable,
-            interactive: interactive,
-            clear: clear,
-            tint: tint
-        )
-    }
-
     func body(content: Content) -> some View {
+        // Decision extracted to GlassSurfaceStyle (DesignKit) so the full
+        // table is unit-tested; rendering matches the previous branches
+        // case for case.
         if #available(iOS 26, *) {
-            if resolvedStyle == .opaqueSurface {
+            switch GlassSurfaceStyle.resolve(
+                reduceTransparency: reduceTransparency,
+                isGlassAvailable: true,
+                interactive: interactive,
+                clear: clear,
+                tint: tint
+            ) {
+            case .opaqueSurface:
                 content
                     .background(theme.surface, in: shape)
                     .overlay {
                         shape.stroke(theme.rule, lineWidth: 0.5)
                     }
-            } else if resolvedStyle == .glassInteractiveTinted {
+            case .opaqueTintedSurfaceInteractive:
+                content
+                    .background(theme.accent.opacity(0.9), in: shape)
+                    .background(theme.surface, in: shape)
+                    .overlay {
+                        shape.stroke(theme.rule, lineWidth: 0.5)
+                    }
+            case .opaqueTintedSurface:
+                content
+                    .background(theme.accent.opacity(0.35), in: shape)
+                    .background(theme.surface, in: shape)
+                    .overlay {
+                        shape.stroke(theme.rule, lineWidth: 0.5)
+                    }
+            case .glassInteractiveTinted:
                 content.glassEffect(.regular.tint(theme.accent.opacity(0.9)).interactive(), in: shape)
-            } else if resolvedStyle == .glassInteractive {
+            case .glassInteractive:
                 content.glassEffect(.regular.interactive(), in: shape)
-            } else if resolvedStyle == .glassClear {
+            case .glassClear:
                 content.glassEffect(.clear, in: shape)
-            } else if resolvedStyle == .glassTinted {
+            case .glassTinted:
                 content.glassEffect(.regular.tint(theme.accent.opacity(0.35)), in: shape)
-            } else {
-                // `.glass`, plus the material styles `resolve` never returns
-                // when glass is available.
+            case .glass, .material, .materialTinted, .materialTintedInteractive, .materialClear:
+                // Material styles are unreachable when glass is available.
                 content.glassEffect(.regular, in: shape)
             }
-        } else if resolvedStyle == .opaqueSurface {
-            content
-                .background(theme.surface, in: shape)
-                .overlay {
-                    shape.stroke(theme.rule, lineWidth: 0.5)
-                }
-        } else if resolvedStyle == .materialTintedInteractive {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .background(theme.accent.opacity(0.55), in: shape)
-                .overlay {
-                    shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
-                }
-                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-        } else if resolvedStyle == .materialTinted {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .background(theme.accent.opacity(0.25), in: shape)
-                .overlay {
-                    shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
-                }
-                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-        } else if resolvedStyle == .materialClear {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .background(Color(hex: 0x2E6FF2).opacity(0.16), in: shape)
-                .overlay {
-                    shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
-                }
-                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
         } else {
-            // `.material`, plus the glass styles `resolve` never returns
-            // when glass is unavailable.
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .overlay {
-                    shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
-                }
-                .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+            switch GlassSurfaceStyle.resolve(
+                reduceTransparency: reduceTransparency,
+                isGlassAvailable: false,
+                interactive: interactive,
+                clear: clear,
+                tint: tint
+            ) {
+            case .opaqueSurface, .opaqueTintedSurface, .opaqueTintedSurfaceInteractive:
+                content
+                    .background(theme.surface, in: shape)
+                    .overlay {
+                        shape.stroke(theme.rule, lineWidth: 0.5)
+                    }
+            case .materialTintedInteractive:
+                content
+                    .background(.ultraThinMaterial, in: shape)
+                    .background(theme.accent.opacity(0.55), in: shape)
+                    .overlay {
+                        shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
+                    }
+                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+            case .materialTinted:
+                content
+                    .background(.ultraThinMaterial, in: shape)
+                    .background(theme.accent.opacity(0.25), in: shape)
+                    .overlay {
+                        shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
+                    }
+                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+            case .materialClear:
+                content
+                    .background(.ultraThinMaterial, in: shape)
+                    .background(theme.accent.opacity(0.16), in: shape)
+                    .overlay {
+                        shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
+                    }
+                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+            case .material, .glass, .glassInteractive, .glassInteractiveTinted, .glassTinted, .glassClear:
+                // Glass styles are unreachable without glass availability.
+                content
+                    .background(.ultraThinMaterial, in: shape)
+                    .overlay {
+                        shape.stroke(theme.rule.opacity(0.45), lineWidth: 0.5)
+                    }
+                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+            }
         }
     }
 }

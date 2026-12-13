@@ -227,7 +227,8 @@ final class NotifyBehaviorTests: XCTestCase {
         let gone = await Notify.cancel(ids: ["x"])
 
         XCTAssertTrue(gone)
-        XCTAssertEqual(await Notify.pendingIds(), [])
+        let pendingIds = await Notify.pendingIds()
+        XCTAssertEqual(pendingIds, [])
     }
 
     func testCancelReturnsFalseWhenRemovalNeverHappens() async throws {
@@ -237,7 +238,8 @@ final class NotifyBehaviorTests: XCTestCase {
         let gone = await Notify.cancel(ids: ["x"])
 
         XCTAssertFalse(gone)
-        XCTAssertEqual(await Notify.pendingIds(), ["x"])
+        let pendingIds = await Notify.pendingIds()
+        XCTAssertEqual(pendingIds, ["x"])
         // The remove was attempted; the fake just never honored it.
         XCTAssertEqual(fake.attemptedRemovalIds, ["x"])
     }
@@ -260,7 +262,8 @@ final class NotifyBehaviorTests: XCTestCase {
         let gone = await Notify.cancel(ids: ["x"])
 
         XCTAssertTrue(gone)
-        XCTAssertEqual(await Notify.pendingIds(), ["x"])
+        let pendingIds = await Notify.pendingIds()
+        XCTAssertEqual(pendingIds, ["x"])
         XCTAssertEqual(fake.requests.first?.content.title, "rescheduled")
         let survivingToken = fake.requests.first?.content.userInfo["NotifyGeneration"] as? String
         XCTAssertNotNil(survivingToken)
@@ -274,7 +277,8 @@ final class NotifyBehaviorTests: XCTestCase {
         let gone = await Notify.cancelAll()
 
         XCTAssertTrue(gone)
-        XCTAssertEqual(await Notify.pendingIds(), [])
+        let pendingIds = await Notify.pendingIds()
+        XCTAssertEqual(pendingIds, [])
         XCTAssertEqual(fake.requests.map(\.identifier), [])
     }
 
@@ -283,7 +287,8 @@ final class NotifyBehaviorTests: XCTestCase {
         try await schedule("x", title: "new")
 
         XCTAssertEqual(fake.addCallCount, 2)
-        XCTAssertEqual(await Notify.pendingIds(), ["x"])
+        let pendingIds = await Notify.pendingIds()
+        XCTAssertEqual(pendingIds, ["x"])
         XCTAssertEqual(fake.requests.count, 1)
         XCTAssertEqual(fake.requests.first?.content.title, "new")
     }
@@ -317,7 +322,8 @@ final class NotifyBehaviorTests: XCTestCase {
         try await schedule("x")
 
         XCTAssertEqual(fake.addCallCount, 1)
-        XCTAssertEqual(await Notify.pendingIds(), ["x"])
+        let pendingIds = await Notify.pendingIds()
+        XCTAssertEqual(pendingIds, ["x"])
     }
 
     func testRequestPermissionRecordsOptionsAndGrantsFromNotDetermined() async {

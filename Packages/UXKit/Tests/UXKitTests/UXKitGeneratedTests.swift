@@ -127,19 +127,19 @@ private func parseCSVExport(_ text: String) -> [[String]] {
             inQuotes = true
             i += 1
         } else if scalar == "," {
-            row.append(String(decoding: field, as: UnicodeScalar.self))
+            row.append(String(String.UnicodeScalarView(field)))
             field.removeAll(keepingCapacity: true)
             atFieldStart = true
             i += 1
         } else if scalar == "\r" {
-            row.append(String(decoding: field, as: UnicodeScalar.self))
+            row.append(String(String.UnicodeScalarView(field)))
             field.removeAll(keepingCapacity: true)
             rows.append(row)
             row.removeAll(keepingCapacity: true)
             atFieldStart = true
             i += (i + 1 < scalars.count && scalars[i + 1] == "\n") ? 2 : 1
         } else if scalar == "\n" {
-            row.append(String(decoding: field, as: UnicodeScalar.self))
+            row.append(String(String.UnicodeScalarView(field)))
             field.removeAll(keepingCapacity: true)
             rows.append(row)
             row.removeAll(keepingCapacity: true)
@@ -152,7 +152,7 @@ private func parseCSVExport(_ text: String) -> [[String]] {
         }
     }
     if !field.isEmpty || !row.isEmpty || !atFieldStart {
-        row.append(String(decoding: field, as: UnicodeScalar.self))
+        row.append(String(String.UnicodeScalarView(field)))
         rows.append(row)
     }
     return rows
@@ -705,7 +705,8 @@ final class GeneratedFeedbackTests: XCTestCase {
             } catch {
                 XCTFail("unexpected error type \(error) seed=\(seed) iteration=\(iteration)")
             }
-            XCTAssertEqual(await recorder.bodies, [generated.trimmed],
+            let recordedBodies = await recorder.bodies
+            XCTAssertEqual(recordedBodies, [generated.trimmed],
                            "seed=\(seed) iteration=\(iteration)")
         }
     }

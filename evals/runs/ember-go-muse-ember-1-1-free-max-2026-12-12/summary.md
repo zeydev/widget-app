@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1400.
+Run date: 2026-12-12. Prompts: 1422.
 
 ## Pass rates
 
-- Valid on the first try: 1190/1400 (85.0%)
-- Valid after one repair: 129/1400 (9.2%)
-- Valid final: 1356/1400 (96.9%)
+- Valid on the first try: 1210/1422 (85.1%)
+- Valid after one repair: 131/1422 (9.2%)
+- Valid final: 1378/1422 (96.9%)
 
 ## Automatic rubric
 
-- Renders: 1359/1400 (97.1%)
-- Fits: 1278/1400 (91.3%)
+- Renders: 1381/1422 (97.1%)
+- Fits: 1298/1422 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1400.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 678 | 686 | 98.8% |
-| medium | 496 | 503 | 98.6% |
-| large | 446 | 481 | 92.7% |
+| small | 689 | 697 | 98.9% |
+| medium | 504 | 511 | 98.6% |
+| large | 453 | 488 | 92.8% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1400.
 
 | Code | Count |
 |---|---|
-| contrast-low | 70 |
+| contrast-low | 72 |
 | text-overflow | 27 |
 | scene-stripes | 13 |
 | path-jagged | 9 |
@@ -1502,6 +1502,28 @@ Run date: 2026-12-12. Prompts: 1400.
 | c71-edit-countdown-maydayfair | pass | 1 | - |
 | c71-training-medium-rowing2-r1 | pass | 1 | - |
 | c71-budget-all-boathire2-r1 | pass | 1 | - |
+| c72-cal-small-towpath2 | pass | 1 | - |
+| c72-cal-large-month | pass | 1 | contrast-low |
+| c72-countdown-medium-harvestsupper2 | pass | 1 | - |
+| c72-countdown-small-plumharvest2 | pass | 1 | - |
+| c72-habits-medium-smokeryclean2 | pass | 1 | - |
+| c72-habits-small-sloes4 | pass | 1 | - |
+| c72-budget-small-oboe2 | pass | 1 | - |
+| c72-budget-all-ciderpress2 | pass | 1 | - |
+| c72-recipe-large-squashsoup2 | pass | 1 | - |
+| c72-recipe-small-teacakes2 | pass | 2 | - |
+| c72-training-medium-canalrun2 | pass | 1 | - |
+| c72-training-small-stepups4 | pass | 1 | - |
+| c72-travel-large-estuary2 | pass | 1 | - |
+| c72-travel-medium-bakingkit2 | pass | 1 | - |
+| c72-reading-small-harbourbell2 | pass | 1 | - |
+| c72-reading-medium-finish68 | pass | 2 | - |
+| c72-weather-small-oulu3 | pass | 1 | - |
+| c72-weather-large-five | pass | 1 | - |
+| c72-progress-small-medlars4 | pass | 1 | - |
+| c72-progress-all-gateposts2 | pass | 1 | - |
+| c72-edit-cal-slate | pass | 1 | contrast-low |
+| c72-edit-countdown-harvestsupper | pass | 1 | - |
 
 ## First look
 

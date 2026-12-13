@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c131-cal-small-lighthouse3",
+    "prompt": "today's date in large serif numerals with the weekday under it, lighthouse morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c131-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled oxblood circle, weekends in a darker oxblood tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit oxblood family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c131-countdown-medium-chestnut3",
+    "prompt": "countdown to the chestnut supper on December 6, 2029, days big on the left with the full event named, the date and a drum symbol motif on the right, chestnut copper",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit chestnut copper palette with every small line at readable contrast; drum motif clear of all text."
+  },
+  {
+    "id": "c131-countdown-small-walnut4",
+    "prompt": "days until the walnut harvest on October 25, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c131-habits-medium-dairy2",
+    "prompt": "dairy Saturday: churn the butter, scald the pans, hang the cloths, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c131-habits-small-sloes5",
+    "prompt": "sloes picked today, all seventy-five sloes, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c131-budget-small-oboe2",
+    "prompt": "oboe fund saved 2500 of 5000 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "2500 of 5000 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c131-budget-all-wheelwright2",
+    "prompt": "wheelwright costs this month: rims 41, spokes 58, hubs 19, grease 9, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 127 on one line in every size with the small total inside the right padding (capped shared-row size or its own line per the cycle 107 budget rule), and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; chart columns built as vstack cells with no padding above 64 and no offset-positioned bars; no color specified."
+  },
+  {
+    "id": "c131-recipe-large-parsnipsoup2",
+    "prompt": "parsnip soup tonight: parsnip, potato, onion, vegetable stock, 35 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c131-recipe-small-bakewell2",
+    "prompt": "one recipe card: bakewell slice, 30 minutes, serves eight, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c131-training-medium-canoe2",
+    "prompt": "canoe week: Tuesday lake laps, Thursday river run, Saturday estuary paddle, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c131-training-small-lunges3",
+    "prompt": "lunges done today, 45 lunges, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c131-travel-large-downland2",
+    "prompt": "two days in a downland village: day one the shepherd track at dawn, day two the chalk pit at dusk, both days named in text, layered downland scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; downland band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, shepherd track focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c131-travel-medium-picnickit2",
+    "prompt": "picnic kit: hamper, rug, flask, plates, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c131-reading-small-curlew2",
+    "prompt": "one line every evening: the curlew keeps its evening fall. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c131-reading-medium-finish127",
+    "prompt": "finishing this month: two books left, Desperate Remedies by Thomas Hardy and A Pair of Blue Eyes by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c131-weather-small-tromso5",
+    "prompt": "Tromsø right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Tromso named with its diacritic; hero-temperature rule retest."
+  },
+  {
+    "id": "c131-weather-large-five",
+    "prompt": "Tromsø the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c131-progress-small-sloes9",
+    "prompt": "sloes picked today, 112 of 224 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "112 of 224 with ring halfway at small, picked verb in text per the cycle 115 state-verb rule; no color specified."
+  },
+  {
+    "id": "c131-progress-all-chard2",
+    "prompt": "this week so far: 80 of 160 chard rows thinned and 220 of 440 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and the full this-week-so-far scope in every size; 16-tick stepped row (each tick eight rows, stated in text) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c131-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in oxblood",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c131-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c131-edit-countdown-chestnut",
+    "prompt": "add the words chestnut supper under the count and keep the drum symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c131-countdown-medium-chestnut3",
+    "intent": "Chestnut supper words added under count, layout, full event name, date, and drum motif kept, text clear of decoration."
+  }
+]

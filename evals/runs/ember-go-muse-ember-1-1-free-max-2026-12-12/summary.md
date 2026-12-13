@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2720.
+Run date: 2026-12-12. Prompts: 2742.
 
 ## Pass rates
 
-- Valid on the first try: 2422/2720 (89.0%)
-- Valid after one repair: 217/2720 (8.0%)
-- Valid final: 2676/2720 (98.4%)
+- Valid on the first try: 2444/2742 (89.1%)
+- Valid after one repair: 217/2742 (7.9%)
+- Valid final: 2698/2742 (98.4%)
 
 ## Automatic rubric
 
-- Renders: 2679/2720 (98.5%)
-- Fits: 2481/2720 (91.2%)
+- Renders: 2701/2742 (98.5%)
+- Fits: 2501/2742 (91.2%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2720.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1342 | 1350 | 99.4% |
-| medium | 977 | 984 | 99.3% |
-| large | 871 | 906 | 96.1% |
+| small | 1353 | 1361 | 99.4% |
+| medium | 985 | 992 | 99.3% |
+| large | 878 | 913 | 96.2% |
 
 ## Failures by checker error code
 
@@ -91,8 +91,8 @@ Run date: 2026-12-12. Prompts: 2720.
 
 | Code | Count |
 |---|---|
-| contrast-low | 175 |
-| text-overflow | 53 |
+| contrast-low | 178 |
+| text-overflow | 54 |
 | scene-stripes | 41 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
@@ -2822,6 +2822,28 @@ Run date: 2026-12-12. Prompts: 2720.
 | c130-progress-all-sorrel2 | pass | 1 | - |
 | c130-edit-cal-slate | pass | 1 | - |
 | c130-edit-countdown-quince | pass | 1 | - |
+| c131-cal-small-lighthouse3 | pass | 1 | - |
+| c131-cal-large-month | pass | 1 | - |
+| c131-countdown-medium-chestnut3 | pass | 1 | - |
+| c131-countdown-small-walnut4 | pass | 1 | - |
+| c131-habits-medium-dairy2 | pass | 1 | - |
+| c131-habits-small-sloes5 | pass | 1 | - |
+| c131-budget-small-oboe2 | pass | 1 | - |
+| c131-budget-all-wheelwright2 | pass | 1 | contrast-low |
+| c131-recipe-large-parsnipsoup2 | pass | 1 | - |
+| c131-recipe-small-bakewell2 | pass | 1 | - |
+| c131-training-medium-canoe2 | pass | 1 | - |
+| c131-training-small-lunges3 | pass | 1 | - |
+| c131-travel-large-downland2 | pass | 1 | - |
+| c131-travel-medium-picnickit2 | pass | 1 | - |
+| c131-reading-small-curlew2 | pass | 1 | - |
+| c131-reading-medium-finish127 | pass | 1 | text-overflow |
+| c131-weather-small-tromso5 | pass | 1 | - |
+| c131-weather-large-five | pass | 1 | - |
+| c131-progress-small-sloes9 | pass | 1 | - |
+| c131-progress-all-chard2 | pass | 1 | - |
+| c131-edit-cal-slate | pass | 1 | - |
+| c131-edit-countdown-chestnut | pass | 1 | - |
 
 ## First look
 

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2408.
+Run date: 2026-12-12. Prompts: 2431.
 
 ## Pass rates
 
-- Valid on the first try: 2127/2408 (88.3%)
-- Valid after one repair: 200/2408 (8.3%)
-- Valid final: 2364/2408 (98.2%)
+- Valid on the first try: 2149/2431 (88.4%)
+- Valid after one repair: 201/2431 (8.3%)
+- Valid final: 2387/2431 (98.2%)
 
 ## Automatic rubric
 
-- Renders: 2367/2408 (98.3%)
-- Fits: 2186/2408 (90.8%)
+- Renders: 2390/2431 (98.3%)
+- Fits: 2206/2431 (90.7%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2408.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1185 | 1193 | 99.3% |
-| medium | 863 | 870 | 99.2% |
-| large | 772 | 807 | 95.7% |
+| small | 1197 | 1205 | 99.3% |
+| medium | 871 | 878 | 99.2% |
+| large | 779 | 814 | 95.7% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2408.
 
 | Code | Count |
 |---|---|
-| contrast-low | 164 |
-| text-overflow | 46 |
-| scene-stripes | 37 |
+| contrast-low | 166 |
+| text-overflow | 47 |
+| scene-stripes | 38 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2510,6 +2510,29 @@ Run date: 2026-12-12. Prompts: 2408.
 | c116-edit-cal-slate | pass | 1 | contrast-low |
 | c116-edit-countdown-apple | pass | 1 | - |
 | c116-recipe-small-gingerbread2-r1 | pass | 1 | - |
+| c117-cal-small-station2 | pass | 2 | - |
+| c117-cal-large-month | pass | 1 | contrast-low |
+| c117-countdown-medium-winter2 | pass | 1 | - |
+| c117-countdown-small-crab2 | pass | 1 | - |
+| c117-habits-medium-wall2 | pass | 1 | text-overflow |
+| c117-habits-small-damsons5 | pass | 1 | - |
+| c117-budget-small-viola2 | pass | 1 | - |
+| c117-budget-all-tailor2 | pass | 1 | - |
+| c117-recipe-large-nettlesoup2 | pass | 1 | - |
+| c117-recipe-small-biscotti2 | pass | 1 | - |
+| c117-training-medium-rowing2 | pass | 1 | - |
+| c117-training-small-hillreps3 | pass | 1 | - |
+| c117-travel-large-quay2 | pass | 1 | scene-stripes |
+| c117-travel-medium-artkit2 | pass | 1 | - |
+| c117-reading-small-swallow2 | pass | 1 | - |
+| c117-reading-medium-finish113 | pass | 1 | - |
+| c117-weather-small-kirkenes5 | pass | 1 | - |
+| c117-weather-large-five | pass | 1 | - |
+| c117-progress-small-gooseberries9 | pass | 1 | - |
+| c117-progress-all-chives2 | pass | 1 | - |
+| c117-edit-cal-slate | pass | 1 | contrast-low |
+| c117-edit-countdown-winter | pass | 1 | - |
+| c117-recipe-small-biscotti2-r1 | pass | 1 | - |
 
 ## First look
 

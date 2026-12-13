@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c90-cal-small-cliff2",
+    "prompt": "today's date in large serif numerals with the weekday under it, cliff morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c90-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled plum circle, weekends in a darker plum tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit plum family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c90-countdown-medium-orchard2",
+    "prompt": "countdown to the orchard open day on September 12, 2027, days big on the left with the full event named, the date and a flower symbol motif on the right, orchard rose",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit orchard-rose palette with every small line at readable contrast; flower motif clear of all text."
+  },
+  {
+    "id": "c90-countdown-small-pear2",
+    "prompt": "days until the pear harvest on September 19, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c90-habits-medium-drywalling2",
+    "prompt": "dry stone walling Saturday: haul the stones, lay the throughs, cap the coping, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c90-habits-small-redcurrants4",
+    "prompt": "redcurrants picked today, all twelve redcurrants, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c90-budget-small-harp2",
+    "prompt": "harp fund saved 420 of 840 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "420 of 840 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c90-budget-all-office2",
+    "prompt": "office costs this month: paper 18, ink 54, desk 120, chair 85, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 277 on one line in every size, and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; no color specified."
+  },
+  {
+    "id": "c90-recipe-large-celeriacsoup2",
+    "prompt": "celeriac soup tonight: celeriac, potato, onion, vegetable stock, 45 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c90-recipe-small-seedcake2",
+    "prompt": "one recipe card: seed cake, 35 minutes, serves eight, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c90-training-medium-cycling2",
+    "prompt": "cycling week: Monday hill repeats, Wednesday steady ride, Sunday club run, rest days between, each session named in text, no invented times",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c90-training-small-plank3",
+    "prompt": "plank held today, 3 plank minutes, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c90-travel-large-moor2",
+    "prompt": "two days in a moorland village: day one the heather walk at dawn, day two the stone circle at dusk, both days named in text, layered moorland scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; moorland band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, stone-circle focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c90-travel-medium-picnickit2",
+    "prompt": "picnic kit: wicker hamper, enamel plates, flask of tea, checked blanket, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c90-reading-small-moor2",
+    "prompt": "one line every evening: the moor keeps its heather hush. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c90-reading-medium-finish86",
+    "prompt": "finishing this month: two books left, The Hand of Ethelberta by Thomas Hardy and A Laodicean by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c90-weather-small-tampere5",
+    "prompt": "Tampere right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c90-weather-large-five",
+    "prompt": "Tampere the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c90-progress-small-apples9",
+    "prompt": "apples picked today, 15 of 30 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "15 of 30 with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c90-progress-all-lettuce2",
+    "prompt": "this week so far: 8 of 16 lettuce rows thinned and 40 of 80 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 8-tick stepped row (each tick two rows) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c90-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in plum",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c90-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c90-edit-countdown-orchard",
+    "prompt": "add the words orchard open day under the count and keep the flower symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c90-countdown-medium-orchard2",
+    "intent": "Orchard open day words added under count, layout, full event name, date, and flower motif kept, text clear of decoration."
+  }
+]

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1807.
+Run date: 2026-12-12. Prompts: 1829.
 
 ## Pass rates
 
-- Valid on the first try: 1573/1807 (87.1%)
-- Valid after one repair: 153/1807 (8.5%)
-- Valid final: 1763/1807 (97.6%)
+- Valid on the first try: 1594/1829 (87.2%)
+- Valid after one repair: 154/1829 (8.4%)
+- Valid final: 1785/1829 (97.6%)
 
 ## Automatic rubric
 
-- Renders: 1766/1807 (97.7%)
-- Fits: 1645/1807 (91.0%)
+- Renders: 1788/1829 (97.8%)
+- Fits: 1665/1829 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1807.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 882 | 890 | 99.1% |
-| medium | 644 | 651 | 98.9% |
-| large | 579 | 614 | 94.3% |
+| small | 893 | 901 | 99.1% |
+| medium | 652 | 659 | 98.9% |
+| large | 586 | 621 | 94.4% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1807.
 
 | Code | Count |
 |---|---|
-| contrast-low | 109 |
+| contrast-low | 111 |
 | text-overflow | 36 |
-| scene-stripes | 22 |
+| scene-stripes | 23 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1909,6 +1909,28 @@ Run date: 2026-12-12. Prompts: 1807.
 | c89-progress-all-peas2 | pass | 1 | - |
 | c89-edit-cal-slate | pass | 1 | contrast-low, text-overflow |
 | c89-edit-countdown-harvest | pass | 1 | - |
+| c90-cal-small-cliff2 | pass | 1 | - |
+| c90-cal-large-month | pass | 1 | contrast-low |
+| c90-countdown-medium-orchard2 | pass | 1 | - |
+| c90-countdown-small-pear2 | pass | 1 | - |
+| c90-habits-medium-drywalling2 | pass | 1 | - |
+| c90-habits-small-redcurrants4 | pass | 1 | - |
+| c90-budget-small-harp2 | pass | 2 | - |
+| c90-budget-all-office2 | pass | 1 | - |
+| c90-recipe-large-celeriacsoup2 | pass | 1 | - |
+| c90-recipe-small-seedcake2 | pass | 1 | - |
+| c90-training-medium-cycling2 | pass | 1 | - |
+| c90-training-small-plank3 | pass | 1 | - |
+| c90-travel-large-moor2 | pass | 1 | scene-stripes |
+| c90-travel-medium-picnickit2 | pass | 1 | - |
+| c90-reading-small-moor2 | pass | 1 | - |
+| c90-reading-medium-finish86 | pass | 1 | - |
+| c90-weather-small-tampere5 | pass | 1 | - |
+| c90-weather-large-five | pass | 1 | - |
+| c90-progress-small-apples9 | pass | 1 | - |
+| c90-progress-all-lettuce2 | pass | 1 | - |
+| c90-edit-cal-slate | pass | 1 | contrast-low |
+| c90-edit-countdown-orchard | pass | 1 | - |
 
 ## First look
 

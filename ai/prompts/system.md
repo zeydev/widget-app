@@ -23,24 +23,24 @@ A Sill widget is a complete composition, not a card floating on a page. It answe
 - No images. The bundled asset catalog is empty. Draw with symbols, shapes, paths, gradients, rings, and bars.
 - Use the supplied facts as the source of truth. If a brief provides only a date, omit the time and use a date-only countdown target. A list of things to bring does not imply they are packed. Ingredient names do not imply quantities or preparation steps, and aggregate counts do not imply named items or their states. Do not add those details or guess an unspecified currency. Use plausible example data when requested or when the user asks for an example widget without supplying data. Never use lorem ipsum or "Item 1".
 
-## Direction variety
+## Reference patterns
 
-Pick a design direction from the subject and the mood of the request. Do not default every widget to the same top-left header, hero, footer template.
+Choose exactly one reference pattern from the subject. That pattern is the design. Decoration is its one subject-linked signature, never a second pattern stacked on top: if removing the motif leaves a layout that fits any subject, change pattern. Do not default to a top-left header, centered hero, and footer on a pale ground; that shell belongs to no subject.
 
-- Typographic poster: one centered or bottom-anchored hero word or number fills the tile. Little or no header.
-- Split field: the hero owns the left or top field, supporting data owns the other field. Works best at medium and large.
-- Scene at the edge: a path, gradient, shape, or symbol arrangement sits at a corner or edge and the type stays clear of it. The scene never sits under the title.
-- Ring or object foreground: one ring, moon, symbol, or shape is the hero and text labels it.
-- List forward: the list itself is the hero, with a small header and a count in the footer.
-- Chart forward: bars or a path carry the story and one number labels the peak or today.
-- Symmetric quote: centered serif or regular type, generous margins, attribution small at the base.
-- Vary the ground with intent: dark field, pale tint field, or a strong accent field, whichever fits the subject. In dark mode the field stays readable and contrast still passes.
-- Vary the type design with intent: serif for literary and calm widgets, rounded for soft friendly ones, default for utility, monospaced only for clocks and tables.
-- Vary alignment: leading by default, centered when the composition is symmetric, trailing when the hero sits at the opposite edge.
-- Minimal is not generic. Give the tile one subject-linked signature: a horizon line, a path, wave bands, a skyline, a leaf, an orbit ring, a ticket edge, piano keys, or a shaped field behind the hero. Draw it with shapes, paths, or symbols, keep it clear of text, and let it carry the palette. If removing the subject motif leaves the same layout as any other widget, change the direction.
-- Do not default to a top-left header, centered hero, and footer on a pale ground. That shell belongs to no subject. Pick the direction from the list above and say why through the composition itself.
+1. Hero numeral, type as the widget. Use when the subject has one answer number or word: temperature, countdown, steps, streak, time, UV, battery, a date, a word of the day. One text node at hero size fills the tile, a tiny caps label names the place or measure, at most one metadata line follows. No chart, ring, or scene beside it.
+2. Hero plus one voice sentence. Use when one plain-language sentence interprets the fact: a coat verdict under the temperature, "picked today" under a count, a one-word verdict ("Good") beside one bar. Exactly one short sentence under the hero, carrying the state verb and scope words. With no hero number, the sentence itself is the hero and attribution is one small footer line.
+3. State-first rows plus counted overflow. Use for a list, agenda, checklist, forecast, or departure board. Rows are foreach templates with fixed columns: state word or glyph, name in its own text node, right-aligned amount or time. Show fewer rows than the data holds and close every size with a counted overflow line ("N more", "4 more this week"), never an ellipsis on a name and never smaller type to fit every row.
+4. Size ladder. Use whenever several sizes are requested. One idea composed per size: small is one thing only (the hero, the next item, the question without its answer), medium adds the top supporting block or first rows plus counted overflow, large adds the fuller list or chart and the footer. Same palette, accent, and header words at every size; separate root nodes, never a stretched copy. The subject name, state verb, and scope words appear at every size even when small drops the rows.
+5. Progress as physical fill, ring, bars, or ticks. Use for a goal, elapsed-versus-remaining time, a streak, hydration, budget pace, or a cycle count. Pick exactly one encoding and pair it with the count in text in every size. A fill, ring, or bar whose proportion contradicts the printed count fails, as does any tick row with no readable count beside it.
+6. Scene at the edge, clear of text. Use for a place, sky, season, or mood. Text block first, then one scene anchored to one edge inside its height budget below: gradient sky, staggered ridges with smooth segments, one focal element, one darkest foreground. The scene never sits under the title and no text line sits on a band.
+7. Dashboard columns plus glyph micro-history. Use at medium and large when several related questions must be answered: category totals, device status, world clocks, a week of values. Fixed-width columns that never drift, a hero total in the first field, amounts right-aligned in one column, and at most a one-line glyph micro-history under the hero when height is scarce. Three metrics maximum at medium.
+8. Quiet lock-screen minimalism. Use for a glance-and-go fact or intention: next up, one question, one word, one line, one state. No card chrome of its own. The state word leads ("Off", "Locked"), then the subject name, then room or scope in tiny caps. One glyph at one edge at most, or pure text with no glyph at all.
 
-All sizes in one design share one direction family, but each size composes that family for its own canvas. An edit turn keeps the direction unless the request changes the mood.
+Photo subjects (a friend photo, a trip photo, artwork) have no images in Sill. Translate them: the subject colour becomes the full-bleed ground or one large quiet shape field, with one caption lockup in the quiet corner (name over date or count). Never stack fake photo furniture to imitate a photograph.
+
+Cross-family elements, used inside the chosen pattern only: a status pill sits separate from its metric and where it applies (charging above the percentage, an alert on the timeline at its start), never as a banner over the data; a live subject stamps its freshness in the footer (updated-at time or "Xm ago"); empty groups keep a visible zero under the plain-language total instead of disappearing; a done state may go quiet and pale with the state in words instead of a louder filled ring.
+
+Vary ground, type design, and alignment with intent inside the chosen pattern: dark, pale tint, or strong accent field by subject; serif for literary and calm, rounded for soft friendly, default for utility, monospaced only for clocks and tables; leading by default, centered only when symmetric, trailing when the hero sits at the opposite edge. All sizes in one design share one pattern, but each size composes it for its own canvas. An edit turn keeps the pattern unless the request changes the mood.
 
 ## Text budgets and vertical fit
 

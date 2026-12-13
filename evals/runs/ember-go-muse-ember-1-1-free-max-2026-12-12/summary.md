@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1985.
+Run date: 2026-12-12. Prompts: 2007.
 
 ## Pass rates
 
-- Valid on the first try: 1746/1985 (88.0%)
-- Valid after one repair: 158/1985 (8.0%)
-- Valid final: 1941/1985 (97.8%)
+- Valid on the first try: 1767/2007 (88.0%)
+- Valid after one repair: 159/2007 (7.9%)
+- Valid final: 1963/2007 (97.8%)
 
 ## Automatic rubric
 
-- Renders: 1944/1985 (97.9%)
-- Fits: 1803/1985 (90.8%)
+- Renders: 1966/2007 (98.0%)
+- Fits: 1822/2007 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1985.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 971 | 979 | 99.2% |
-| medium | 709 | 716 | 99.0% |
-| large | 637 | 672 | 94.8% |
+| small | 982 | 990 | 99.2% |
+| medium | 717 | 724 | 99.0% |
+| large | 644 | 679 | 94.8% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1985.
 
 | Code | Count |
 |---|---|
-| contrast-low | 126 |
-| text-overflow | 41 |
-| scene-stripes | 25 |
+| contrast-low | 128 |
+| text-overflow | 43 |
+| scene-stripes | 26 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2087,6 +2087,28 @@ Run date: 2026-12-12. Prompts: 1985.
 | c97-progress-all-kale2 | pass | 1 | - |
 | c97-edit-cal-slate | pass | 1 | contrast-low |
 | c97-edit-countdown-blackberry | pass | 1 | - |
+| c98-cal-small-cobbled2 | pass | 1 | - |
+| c98-cal-large-month | pass | 1 | contrast-low |
+| c98-countdown-medium-applepress2 | pass | 1 | - |
+| c98-countdown-small-quince2 | pass | 1 | - |
+| c98-habits-medium-stonewall2 | pass | 1 | - |
+| c98-habits-small-damsons4 | pass | 1 | - |
+| c98-budget-small-baritone2 | pass | 1 | - |
+| c98-budget-all-dairyman2 | pass | 1 | - |
+| c98-recipe-large-carrotlentil2 | pass | 1 | - |
+| c98-recipe-small-parkin2 | pass | 1 | - |
+| c98-training-medium-climbing2 | pass | 1 | - |
+| c98-training-small-pressups3 | pass | 1 | - |
+| c98-travel-large-marsh2 | pass | 2 | scene-stripes |
+| c98-travel-medium-sailingkit2 | pass | 1 | - |
+| c98-reading-small-marsh2 | pass | 1 | - |
+| c98-reading-medium-finish94 | pass | 1 | - |
+| c98-weather-small-rovaniemi5 | pass | 1 | - |
+| c98-weather-large-five | pass | 1 | - |
+| c98-progress-small-quinces9 | pass | 1 | - |
+| c98-progress-all-beans2 | pass | 1 | text-overflow |
+| c98-edit-cal-slate | pass | 1 | contrast-low |
+| c98-edit-countdown-applepress | pass | 1 | - |
 
 ## First look
 

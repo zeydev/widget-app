@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2742.
+Run date: 2026-12-12. Prompts: 2765.
 
 ## Pass rates
 
-- Valid on the first try: 2444/2742 (89.1%)
-- Valid after one repair: 217/2742 (7.9%)
-- Valid final: 2698/2742 (98.4%)
+- Valid on the first try: 2464/2765 (89.1%)
+- Valid after one repair: 221/2765 (8.0%)
+- Valid final: 2721/2765 (98.4%)
 
 ## Automatic rubric
 
-- Renders: 2701/2742 (98.5%)
-- Fits: 2501/2742 (91.2%)
+- Renders: 2724/2765 (98.5%)
+- Fits: 2524/2765 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2742.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1353 | 1361 | 99.4% |
-| medium | 985 | 992 | 99.3% |
-| large | 878 | 913 | 96.2% |
+| small | 1364 | 1372 | 99.4% |
+| medium | 994 | 1001 | 99.3% |
+| large | 885 | 920 | 96.2% |
 
 ## Failures by checker error code
 
@@ -2844,6 +2844,29 @@ Run date: 2026-12-12. Prompts: 2742.
 | c131-progress-all-chard2 | pass | 1 | - |
 | c131-edit-cal-slate | pass | 1 | - |
 | c131-edit-countdown-chestnut | pass | 1 | - |
+| c132-cal-small-pier3 | pass | 1 | - |
+| c132-cal-large-month | pass | 1 | - |
+| c132-countdown-medium-hazelnut3 | pass | 1 | - |
+| c132-countdown-small-chestnut3 | pass | 1 | - |
+| c132-habits-medium-forge2 | pass | 2 | - |
+| c132-habits-small-medlars5 | pass | 1 | - |
+| c132-budget-small-bassoon2 | pass | 2 | - |
+| c132-budget-all-cooper2 | pass | 1 | - |
+| c132-recipe-large-artichokesoup2 | pass | 1 | - |
+| c132-recipe-small-saffronbun2 | pass | 1 | - |
+| c132-training-medium-rowing2 | pass | 1 | - |
+| c132-training-small-burpees3 | pass | 1 | - |
+| c132-travel-large-marsh2 | pass | 1 | - |
+| c132-travel-medium-anglingkit2 | pass | 1 | - |
+| c132-reading-small-lapwing2 | pass | 1 | - |
+| c132-reading-medium-finish128 | pass | 2 | - |
+| c132-weather-small-alta5 | pass | 1 | - |
+| c132-weather-large-five | pass | 1 | - |
+| c132-progress-small-medlars9 | pass | 1 | - |
+| c132-progress-all-kale2 | pass | 1 | - |
+| c132-edit-cal-slate | pass | 1 | - |
+| c132-edit-countdown-hazelnut | pass | 1 | - |
+| c132-reading-medium-finish128-r1 | pass | 2 | - |
 
 ## First look
 

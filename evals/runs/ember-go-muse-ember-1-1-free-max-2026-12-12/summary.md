@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1717.
+Run date: 2026-12-12. Prompts: 1740.
 
 ## Pass rates
 
-- Valid on the first try: 1489/1717 (86.7%)
-- Valid after one repair: 147/1717 (8.6%)
-- Valid final: 1673/1717 (97.4%)
+- Valid on the first try: 1510/1740 (86.8%)
+- Valid after one repair: 149/1740 (8.6%)
+- Valid final: 1696/1740 (97.5%)
 
 ## Automatic rubric
 
-- Renders: 1676/1717 (97.6%)
-- Fits: 1563/1717 (91.0%)
+- Renders: 1699/1740 (97.6%)
+- Fits: 1584/1740 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1717.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 837 | 845 | 99.1% |
-| medium | 612 | 619 | 98.9% |
-| large | 550 | 585 | 94.0% |
+| small | 849 | 857 | 99.1% |
+| medium | 620 | 627 | 98.9% |
+| large | 557 | 592 | 94.1% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1717.
 
 | Code | Count |
 |---|---|
-| contrast-low | 101 |
+| contrast-low | 103 |
 | text-overflow | 34 |
-| scene-stripes | 19 |
+| scene-stripes | 20 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1819,6 +1819,29 @@ Run date: 2026-12-12. Prompts: 1717.
 | c85-edit-cal-slate | pass | 1 | - |
 | c85-edit-countdown-midwintersunrise | pass | 1 | - |
 | c85-budget-small-horn2-r1 | pass | 1 | - |
+| c86-cal-small-cove2 | pass | 1 | - |
+| c86-cal-large-month | pass | 1 | contrast-low |
+| c86-countdown-medium-icelantern2 | pass | 1 | - |
+| c86-countdown-small-hazelnut2 | pass | 1 | - |
+| c86-habits-medium-saddlery2 | pass | 1 | - |
+| c86-habits-small-elderberries5 | pass | 1 | - |
+| c86-budget-small-trombone2 | pass | 1 | - |
+| c86-budget-all-travel2 | pass | 1 | - |
+| c86-recipe-large-turninsoup2 | pass | 1 | - |
+| c86-recipe-small-teabread2 | pass | 1 | - |
+| c86-training-medium-weightlifting2 | pass | 1 | - |
+| c86-training-small-burpees3 | pass | 1 | - |
+| c86-travel-large-meadow2 | pass | 2 | scene-stripes |
+| c86-travel-medium-fishingkit2 | pass | 1 | - |
+| c86-reading-small-meadow2 | pass | 1 | - |
+| c86-reading-medium-finish82 | pass | 1 | - |
+| c86-weather-small-kokkola5 | pass | 1 | - |
+| c86-weather-large-five | pass | 2 | - |
+| c86-progress-small-hazelnuts9 | pass | 1 | - |
+| c86-progress-all-leeks2 | pass | 1 | - |
+| c86-edit-cal-slate | pass | 1 | contrast-low |
+| c86-edit-countdown-icelantern | pass | 1 | - |
+| c86-weather-small-kokkola5-r1 | pass | 1 | - |
 
 ## First look
 

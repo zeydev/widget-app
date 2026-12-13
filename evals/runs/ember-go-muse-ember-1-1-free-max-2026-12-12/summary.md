@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1740.
+Run date: 2026-12-12. Prompts: 1763.
 
 ## Pass rates
 
-- Valid on the first try: 1510/1740 (86.8%)
-- Valid after one repair: 149/1740 (8.6%)
-- Valid final: 1696/1740 (97.5%)
+- Valid on the first try: 1532/1763 (86.9%)
+- Valid after one repair: 150/1763 (8.5%)
+- Valid final: 1719/1763 (97.5%)
 
 ## Automatic rubric
 
-- Renders: 1699/1740 (97.6%)
-- Fits: 1584/1740 (91.0%)
+- Renders: 1722/1763 (97.7%)
+- Fits: 1605/1763 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1740.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 849 | 857 | 99.1% |
-| medium | 620 | 627 | 98.9% |
-| large | 557 | 592 | 94.1% |
+| small | 860 | 868 | 99.1% |
+| medium | 628 | 635 | 98.9% |
+| large | 565 | 600 | 94.2% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1740.
 
 | Code | Count |
 |---|---|
-| contrast-low | 103 |
+| contrast-low | 105 |
 | text-overflow | 34 |
-| scene-stripes | 20 |
+| scene-stripes | 21 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1842,6 +1842,29 @@ Run date: 2026-12-12. Prompts: 1740.
 | c86-edit-cal-slate | pass | 1 | contrast-low |
 | c86-edit-countdown-icelantern | pass | 1 | - |
 | c86-weather-small-kokkola5-r1 | pass | 1 | - |
+| c87-cal-small-quay2 | pass | 1 | - |
+| c87-cal-large-month | pass | 1 | contrast-low |
+| c87-countdown-medium-bonfirenight2 | pass | 1 | - |
+| c87-countdown-small-beechmast2 | pass | 1 | - |
+| c87-habits-medium-spinning2 | pass | 1 | - |
+| c87-habits-small-gooseberries5 | pass | 1 | - |
+| c87-budget-small-flute2 | pass | 1 | - |
+| c87-budget-all-pet2 | pass | 1 | - |
+| c87-recipe-large-leeksoup2 | pass | 1 | - |
+| c87-recipe-small-hotcrossbuns2 | pass | 1 | - |
+| c87-training-medium-tennis2 | pass | 1 | - |
+| c87-training-small-situps3 | pass | 1 | - |
+| c87-travel-large-snowfield2 | pass | 1 | scene-stripes |
+| c87-travel-medium-bakingkit2 | pass | 1 | - |
+| c87-reading-small-snowfield2 | pass | 1 | - |
+| c87-reading-medium-finish83 | pass | 1 | - |
+| c87-weather-small-kemi5 | pass | 1 | - |
+| c87-weather-large-five | pass | 2 | - |
+| c87-progress-small-walnuts9 | pass | 1 | - |
+| c87-progress-all-beets2 | pass | 1 | - |
+| c87-edit-cal-slate | pass | 1 | contrast-low |
+| c87-edit-countdown-bonfirenight | pass | 1 | - |
+| c87-weather-large-five-r1 | pass | 1 | - |
 
 ## First look
 

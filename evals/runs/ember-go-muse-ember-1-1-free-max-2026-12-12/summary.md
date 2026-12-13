@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2318.
+Run date: 2026-12-12. Prompts: 2340.
 
 ## Pass rates
 
-- Valid on the first try: 2045/2318 (88.2%)
-- Valid after one repair: 192/2318 (8.3%)
-- Valid final: 2274/2318 (98.1%)
+- Valid on the first try: 2065/2340 (88.2%)
+- Valid after one repair: 194/2340 (8.3%)
+- Valid final: 2296/2340 (98.1%)
 
 ## Automatic rubric
 
-- Renders: 2277/2318 (98.2%)
-- Fits: 2104/2318 (90.8%)
+- Renders: 2299/2340 (98.2%)
+- Fits: 2124/2340 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2318.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1139 | 1147 | 99.3% |
-| medium | 831 | 838 | 99.2% |
-| large | 744 | 779 | 95.5% |
+| small | 1150 | 1158 | 99.3% |
+| medium | 839 | 846 | 99.2% |
+| large | 751 | 786 | 95.5% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 2318.
 
 | Code | Count |
 |---|---|
-| contrast-low | 156 |
+| contrast-low | 158 |
 | text-overflow | 46 |
 | scene-stripes | 35 |
 | path-jagged | 11 |
@@ -2420,6 +2420,28 @@ Run date: 2026-12-12. Prompts: 2318.
 | c112-edit-cal-slate | pass | 1 | contrast-low |
 | c112-edit-countdown-mayblossom | pass | 1 | - |
 | c112-cal-small-ferry2-r1 | pass | 1 | - |
+| c113-cal-small-canal2 | pass | 2 | - |
+| c113-cal-large-month | pass | 2 | contrast-low |
+| c113-countdown-medium-orchard2 | pass | 1 | - |
+| c113-countdown-small-medlar2 | pass | 1 | - |
+| c113-habits-medium-hedgerow2 | pass | 1 | - |
+| c113-habits-small-gooseberries5 | pass | 1 | - |
+| c113-budget-small-horn2 | pass | 1 | - |
+| c113-budget-all-farrier2 | pass | 1 | - |
+| c113-recipe-large-leeksoup2 | pass | 1 | - |
+| c113-recipe-small-flapjacks2 | pass | 1 | - |
+| c113-training-medium-volleyball2 | pass | 1 | - |
+| c113-training-small-pushups3 | pass | 1 | - |
+| c113-travel-large-heather2 | pass | 1 | - |
+| c113-travel-medium-knittingkit2 | pass | 1 | - |
+| c113-reading-small-peat2 | pass | 1 | - |
+| c113-reading-medium-finish109 | pass | 1 | - |
+| c113-weather-small-roros5 | pass | 1 | - |
+| c113-weather-large-five | pass | 1 | - |
+| c113-progress-small-plums9 | pass | 1 | - |
+| c113-progress-all-leeks2 | pass | 1 | - |
+| c113-edit-cal-slate | pass | 1 | contrast-low |
+| c113-edit-countdown-orchard | pass | 1 | - |
 
 ## First look
 

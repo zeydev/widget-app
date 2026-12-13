@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2362.
+Run date: 2026-12-12. Prompts: 2385.
 
 ## Pass rates
 
-- Valid on the first try: 2084/2362 (88.2%)
-- Valid after one repair: 197/2362 (8.3%)
-- Valid final: 2318/2362 (98.1%)
+- Valid on the first try: 2106/2385 (88.3%)
+- Valid after one repair: 198/2385 (8.3%)
+- Valid final: 2341/2385 (98.2%)
 
 ## Automatic rubric
 
-- Renders: 2321/2362 (98.3%)
-- Fits: 2144/2362 (90.8%)
+- Renders: 2344/2385 (98.3%)
+- Fits: 2165/2385 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2362.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1161 | 1169 | 99.3% |
-| medium | 847 | 854 | 99.2% |
-| large | 758 | 793 | 95.6% |
+| small | 1173 | 1181 | 99.3% |
+| medium | 855 | 862 | 99.2% |
+| large | 765 | 800 | 95.6% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 2362.
 
 | Code | Count |
 |---|---|
-| contrast-low | 160 |
+| contrast-low | 162 |
 | text-overflow | 46 |
 | scene-stripes | 36 |
 | path-jagged | 11 |
@@ -2464,6 +2464,29 @@ Run date: 2026-12-12. Prompts: 2362.
 | c114-progress-all-onions2 | pass | 1 | - |
 | c114-edit-cal-slate | pass | 1 | contrast-low |
 | c114-edit-countdown-harvest | pass | 1 | - |
+| c115-cal-small-lighthouse2 | pass | 2 | - |
+| c115-cal-large-month | pass | 1 | contrast-low |
+| c115-countdown-medium-harbour2 | pass | 1 | - |
+| c115-countdown-small-elder2 | pass | 1 | - |
+| c115-habits-medium-ditch2 | pass | 1 | - |
+| c115-habits-small-loganberries5 | pass | 1 | - |
+| c115-budget-small-banjo2 | pass | 1 | - |
+| c115-budget-all-wheelwright2 | pass | 1 | - |
+| c115-recipe-large-celeriacsoup2 | pass | 1 | - |
+| c115-recipe-small-shortbread2 | pass | 1 | - |
+| c115-training-medium-rugby2 | pass | 1 | - |
+| c115-training-small-squats3 | pass | 1 | - |
+| c115-travel-large-fen2 | pass | 1 | - |
+| c115-travel-medium-fishingkit2 | pass | 1 | - |
+| c115-reading-small-osprey2 | pass | 1 | - |
+| c115-reading-medium-finish111 | pass | 1 | - |
+| c115-weather-small-alta5 | pass | 1 | - |
+| c115-weather-large-five | pass | 1 | - |
+| c115-progress-small-redcurrants9 | pass | 1 | - |
+| c115-progress-all-beetroot2 | pass | 1 | - |
+| c115-edit-cal-slate | pass | 1 | contrast-low |
+| c115-edit-countdown-harbour | pass | 1 | - |
+| c115-progress-small-redcurrants9-r1 | pass | 1 | - |
 
 ## First look
 

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2676.
+Run date: 2026-12-12. Prompts: 2698.
 
 ## Pass rates
 
-- Valid on the first try: 2380/2676 (88.9%)
-- Valid after one repair: 215/2676 (8.0%)
-- Valid final: 2632/2676 (98.4%)
+- Valid on the first try: 2400/2698 (89.0%)
+- Valid after one repair: 217/2698 (8.0%)
+- Valid final: 2654/2698 (98.4%)
 
 ## Automatic rubric
 
-- Renders: 2635/2676 (98.5%)
-- Fits: 2438/2676 (91.1%)
+- Renders: 2657/2698 (98.5%)
+- Fits: 2459/2698 (91.1%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2676.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1320 | 1328 | 99.4% |
-| medium | 961 | 968 | 99.3% |
-| large | 857 | 892 | 96.1% |
+| small | 1331 | 1339 | 99.4% |
+| medium | 969 | 976 | 99.3% |
+| large | 864 | 899 | 96.1% |
 
 ## Failures by checker error code
 
@@ -92,7 +92,7 @@ Run date: 2026-12-12. Prompts: 2676.
 | Code | Count |
 |---|---|
 | contrast-low | 175 |
-| text-overflow | 52 |
+| text-overflow | 53 |
 | scene-stripes | 41 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
@@ -2778,6 +2778,28 @@ Run date: 2026-12-12. Prompts: 2676.
 | c128-progress-all-lovage2 | pass | 1 | - |
 | c128-edit-cal-slate | pass | 1 | - |
 | c128-edit-countdown-orchard | pass | 1 | - |
+| c129-cal-small-causeway2 | pass | 1 | - |
+| c129-cal-large-month | pass | 1 | - |
+| c129-countdown-medium-walnut3 | pass | 1 | - |
+| c129-countdown-small-hazel3 | pass | 1 | - |
+| c129-habits-medium-pantry2 | pass | 2 | - |
+| c129-habits-small-bullaces5 | pass | 1 | - |
+| c129-budget-small-trombone2 | pass | 1 | - |
+| c129-budget-all-glazier2 | pass | 1 | - |
+| c129-recipe-large-salsifysoup2 | pass | 1 | - |
+| c129-recipe-small-lardycake2 | pass | 1 | - |
+| c129-training-medium-orienteering2 | pass | 1 | - |
+| c129-training-small-starjumps3 | pass | 1 | - |
+| c129-travel-large-combe2 | pass | 1 | - |
+| c129-travel-medium-campkit2 | pass | 1 | - |
+| c129-reading-small-whimbrel2 | pass | 1 | - |
+| c129-reading-medium-finish125 | pass | 2 | - |
+| c129-weather-small-vardo5 | pass | 1 | text-overflow |
+| c129-weather-large-five | pass | 1 | - |
+| c129-progress-small-bullaces9 | pass | 1 | - |
+| c129-progress-all-angelica2 | pass | 1 | - |
+| c129-edit-cal-slate | pass | 1 | - |
+| c129-edit-countdown-walnut | pass | 1 | - |
 
 ## First look
 

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2588.
+Run date: 2026-12-12. Prompts: 2610.
 
 ## Pass rates
 
-- Valid on the first try: 2296/2588 (88.7%)
-- Valid after one repair: 211/2588 (8.2%)
-- Valid final: 2544/2588 (98.3%)
+- Valid on the first try: 2318/2610 (88.8%)
+- Valid after one repair: 211/2610 (8.1%)
+- Valid final: 2566/2610 (98.3%)
 
 ## Automatic rubric
 
-- Renders: 2547/2588 (98.4%)
-- Fits: 2351/2588 (90.8%)
+- Renders: 2569/2610 (98.4%)
+- Fits: 2372/2610 (90.9%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2588.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1276 | 1284 | 99.4% |
-| medium | 929 | 936 | 99.3% |
-| large | 829 | 864 | 95.9% |
+| small | 1287 | 1295 | 99.4% |
+| medium | 937 | 944 | 99.3% |
+| large | 836 | 871 | 96.0% |
 
 ## Failures by checker error code
 
@@ -92,7 +92,7 @@ Run date: 2026-12-12. Prompts: 2588.
 | Code | Count |
 |---|---|
 | contrast-low | 175 |
-| text-overflow | 50 |
+| text-overflow | 52 |
 | scene-stripes | 41 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
@@ -2690,6 +2690,28 @@ Run date: 2026-12-12. Prompts: 2588.
 | c124-progress-all-rosemary2 | pass | 1 | - |
 | c124-edit-cal-slate | pass | 1 | - |
 | c124-edit-countdown-rowan | pass | 1 | - |
+| c125-cal-small-market2 | pass | 1 | - |
+| c125-cal-large-month | pass | 1 | - |
+| c125-countdown-medium-hazel2 | pass | 1 | - |
+| c125-countdown-small-chestnut2 | pass | 1 | - |
+| c125-habits-medium-garden2 | pass | 1 | - |
+| c125-habits-small-blackberries5 | pass | 1 | - |
+| c125-budget-small-violin2 | pass | 1 | - |
+| c125-budget-all-printer2 | pass | 1 | text-overflow |
+| c125-recipe-large-carrotsoup2 | pass | 1 | - |
+| c125-recipe-small-ecclescake2 | pass | 1 | - |
+| c125-training-medium-cycling2 | pass | 1 | - |
+| c125-training-small-lunges3 | pass | 1 | - |
+| c125-travel-large-marsh2 | pass | 1 | - |
+| c125-travel-medium-fishingkit2 | pass | 1 | - |
+| c125-reading-small-lapwing2 | pass | 1 | - |
+| c125-reading-medium-finish121 | pass | 1 | - |
+| c125-weather-small-hammerfest5 | pass | 1 | - |
+| c125-weather-large-five | pass | 1 | - |
+| c125-progress-small-blackberries9 | pass | 1 | - |
+| c125-progress-all-sorrel2 | pass | 1 | - |
+| c125-edit-cal-slate | pass | 1 | - |
+| c125-edit-countdown-hazel | pass | 1 | - |
 
 ## First look
 

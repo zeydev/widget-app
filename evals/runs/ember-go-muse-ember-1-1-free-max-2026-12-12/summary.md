@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1963.
+Run date: 2026-12-12. Prompts: 1985.
 
 ## Pass rates
 
-- Valid on the first try: 1725/1963 (87.9%)
-- Valid after one repair: 157/1963 (8.0%)
-- Valid final: 1919/1963 (97.8%)
+- Valid on the first try: 1746/1985 (88.0%)
+- Valid after one repair: 158/1985 (8.0%)
+- Valid final: 1941/1985 (97.8%)
 
 ## Automatic rubric
 
-- Renders: 1922/1963 (97.9%)
-- Fits: 1783/1963 (90.8%)
+- Renders: 1944/1985 (97.9%)
+- Fits: 1803/1985 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1963.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 960 | 968 | 99.2% |
-| medium | 701 | 708 | 99.0% |
-| large | 630 | 665 | 94.7% |
+| small | 971 | 979 | 99.2% |
+| medium | 709 | 716 | 99.0% |
+| large | 637 | 672 | 94.8% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1963.
 
 | Code | Count |
 |---|---|
-| contrast-low | 124 |
+| contrast-low | 126 |
 | text-overflow | 41 |
 | scene-stripes | 25 |
 | path-jagged | 10 |
@@ -2065,6 +2065,28 @@ Run date: 2026-12-12. Prompts: 1963.
 | c96-progress-all-spinach2 | pass | 1 | - |
 | c96-edit-cal-slate | pass | 1 | contrast-low |
 | c96-edit-countdown-harvestmoon | pass | 1 | - |
+| c97-cal-small-pebble2 | pass | 1 | - |
+| c97-cal-large-month | pass | 1 | contrast-low |
+| c97-countdown-medium-blackberry2 | pass | 1 | - |
+| c97-countdown-small-medlar2 | pass | 1 | - |
+| c97-habits-medium-hedgelaying2 | pass | 1 | - |
+| c97-habits-small-blackberries4 | pass | 1 | - |
+| c97-budget-small-cello2 | pass | 1 | - |
+| c97-budget-all-baker2 | pass | 1 | - |
+| c97-recipe-large-leekpotato2 | pass | 1 | - |
+| c97-recipe-small-seedcake2 | pass | 1 | - |
+| c97-training-medium-rowing2 | pass | 1 | - |
+| c97-training-small-planks3 | pass | 1 | - |
+| c97-travel-large-harbour2 | pass | 2 | - |
+| c97-travel-medium-gardenkit2 | pass | 1 | - |
+| c97-reading-small-harbour2 | pass | 1 | - |
+| c97-reading-medium-finish93 | pass | 1 | - |
+| c97-weather-small-oulu5 | pass | 1 | - |
+| c97-weather-large-five | pass | 1 | - |
+| c97-progress-small-medlars9 | pass | 1 | - |
+| c97-progress-all-kale2 | pass | 1 | - |
+| c97-edit-cal-slate | pass | 1 | contrast-low |
+| c97-edit-countdown-blackberry | pass | 1 | - |
 
 ## First look
 

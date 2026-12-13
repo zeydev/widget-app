@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1514.
+Run date: 2026-12-12. Prompts: 1537.
 
 ## Pass rates
 
-- Valid on the first try: 1295/1514 (85.5%)
-- Valid after one repair: 138/1514 (9.1%)
-- Valid final: 1470/1514 (97.1%)
+- Valid on the first try: 1317/1537 (85.7%)
+- Valid after one repair: 139/1537 (9.0%)
+- Valid final: 1493/1537 (97.1%)
 
 ## Automatic rubric
 
-- Renders: 1473/1514 (97.3%)
-- Fits: 1382/1514 (91.3%)
+- Renders: 1496/1537 (97.3%)
+- Fits: 1403/1537 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1514.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 736 | 744 | 98.9% |
-| medium | 539 | 546 | 98.7% |
-| large | 485 | 520 | 93.3% |
+| small | 748 | 756 | 98.9% |
+| medium | 547 | 554 | 98.7% |
+| large | 492 | 527 | 93.4% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1514.
 
 | Code | Count |
 |---|---|
-| contrast-low | 80 |
+| contrast-low | 82 |
 | text-overflow | 27 |
-| scene-stripes | 16 |
+| scene-stripes | 17 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1616,6 +1616,29 @@ Run date: 2026-12-12. Prompts: 1514.
 | c76-edit-cal-slate | pass | 1 | contrast-low |
 | c76-edit-countdown-harvestdance | pass | 1 | - |
 | c76-budget-all-orchardcosts4-r1 | pass | 1 | - |
+| c77-cal-small-wharf2 | pass | 1 | - |
+| c77-cal-large-month | pass | 1 | contrast-low |
+| c77-countdown-medium-lanternwalk2 | pass | 1 | - |
+| c77-countdown-small-chestnut2 | pass | 1 | - |
+| c77-habits-medium-blacksmith2 | pass | 1 | - |
+| c77-habits-small-pears4 | pass | 1 | - |
+| c77-budget-small-tuba2 | pass | 1 | - |
+| c77-budget-all-gardencosts2 | pass | 1 | - |
+| c77-recipe-large-carrotsoup2 | pass | 1 | - |
+| c77-recipe-small-brownies2 | pass | 1 | - |
+| c77-training-medium-cycling2 | pass | 1 | - |
+| c77-training-small-dips2 | pass | 1 | - |
+| c77-travel-large-estuary3 | pass | 1 | scene-stripes |
+| c77-travel-medium-artkit2 | pass | 1 | - |
+| c77-reading-small-lighthouse2 | pass | 1 | - |
+| c77-reading-medium-finish73 | pass | 2 | - |
+| c77-weather-small-tampere4 | pass | 1 | - |
+| c77-weather-large-five | pass | 1 | - |
+| c77-progress-small-apples3 | pass | 1 | - |
+| c77-progress-all-squashrows2 | pass | 1 | - |
+| c77-edit-cal-slate | pass | 1 | contrast-low |
+| c77-edit-countdown-lanternwalk | pass | 1 | - |
+| c77-cal-small-wharf2-r1 | pass | 1 | - |
 
 ## First look
 

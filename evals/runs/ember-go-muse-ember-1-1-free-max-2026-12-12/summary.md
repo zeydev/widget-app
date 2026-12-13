@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2787.
+Run date: 2026-12-12. Prompts: 2809.
 
 ## Pass rates
 
-- Valid on the first try: 2486/2787 (89.2%)
-- Valid after one repair: 221/2787 (7.9%)
-- Valid final: 2743/2787 (98.4%)
+- Valid on the first try: 2508/2809 (89.3%)
+- Valid after one repair: 221/2809 (7.9%)
+- Valid final: 2765/2809 (98.4%)
 
 ## Automatic rubric
 
-- Renders: 2746/2787 (98.5%)
-- Fits: 2546/2787 (91.4%)
+- Renders: 2768/2809 (98.5%)
+- Fits: 2568/2809 (91.4%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2787.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1375 | 1383 | 99.4% |
-| medium | 1002 | 1009 | 99.3% |
-| large | 892 | 927 | 96.2% |
+| small | 1386 | 1394 | 99.4% |
+| medium | 1010 | 1017 | 99.3% |
+| large | 899 | 934 | 96.3% |
 
 ## Failures by checker error code
 
@@ -2889,6 +2889,28 @@ Run date: 2026-12-12. Prompts: 2787.
 | c133-progress-all-beetroot2 | pass | 1 | - |
 | c133-edit-cal-slate | pass | 1 | - |
 | c133-edit-countdown-medlar | pass | 1 | - |
+| c134-cal-small-estuary3 | pass | 1 | - |
+| c134-cal-large-month | pass | 1 | - |
+| c134-countdown-medium-sloe3 | pass | 1 | - |
+| c134-countdown-small-damson3 | pass | 1 | - |
+| c134-habits-medium-boat2 | pass | 1 | - |
+| c134-habits-small-elderberries5 | pass | 1 | - |
+| c134-budget-small-cello2 | pass | 1 | - |
+| c134-budget-all-thatcher2 | pass | 1 | - |
+| c134-recipe-large-leeksoup2 | pass | 1 | - |
+| c134-recipe-small-treacletart2 | pass | 1 | - |
+| c134-training-medium-climbing2 | pass | 1 | - |
+| c134-training-small-dips3 | pass | 1 | - |
+| c134-travel-large-hill2 | pass | 1 | - |
+| c134-travel-medium-marketkit2 | pass | 1 | - |
+| c134-reading-small-snipe2 | pass | 1 | - |
+| c134-reading-medium-finish130 | pass | 1 | - |
+| c134-weather-small-bodo5 | pass | 1 | - |
+| c134-weather-large-five | pass | 1 | - |
+| c134-progress-small-elderberries9 | pass | 1 | - |
+| c134-progress-all-parsnip2 | pass | 1 | - |
+| c134-edit-cal-slate | pass | 1 | - |
+| c134-edit-countdown-sloe | pass | 1 | - |
 
 ## First look
 

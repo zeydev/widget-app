@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2544.
+Run date: 2026-12-12. Prompts: 2566.
 
 ## Pass rates
 
-- Valid on the first try: 2254/2544 (88.6%)
-- Valid after one repair: 209/2544 (8.2%)
-- Valid final: 2500/2544 (98.3%)
+- Valid on the first try: 2275/2566 (88.7%)
+- Valid after one repair: 210/2566 (8.2%)
+- Valid final: 2522/2566 (98.3%)
 
 ## Automatic rubric
 
-- Renders: 2503/2544 (98.4%)
-- Fits: 2307/2544 (90.7%)
+- Renders: 2525/2566 (98.4%)
+- Fits: 2329/2566 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2544.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1254 | 1262 | 99.4% |
-| medium | 913 | 920 | 99.2% |
-| large | 815 | 850 | 95.9% |
+| small | 1265 | 1273 | 99.4% |
+| medium | 921 | 928 | 99.2% |
+| large | 822 | 857 | 95.9% |
 
 ## Failures by checker error code
 
@@ -2646,6 +2646,28 @@ Run date: 2026-12-12. Prompts: 2544.
 | c122-edit-cal-slate | pass | 1 | - |
 | c122-edit-countdown-walnut | pass | 1 | - |
 | c122-progress-all-sage2-r1 | pass | 1 | - |
+| c123-cal-small-ferry2 | pass | 1 | - |
+| c123-cal-large-month | pass | 1 | - |
+| c123-countdown-medium-sloe2 | pass | 1 | - |
+| c123-countdown-small-cobnut2 | pass | 1 | - |
+| c123-habits-medium-smithy2 | pass | 2 | - |
+| c123-habits-small-quinces5 | pass | 1 | - |
+| c123-budget-small-guitar2 | pass | 1 | - |
+| c123-budget-all-gardener2 | pass | 1 | - |
+| c123-recipe-large-leeksoup2 | pass | 1 | - |
+| c123-recipe-small-flapjack2 | pass | 1 | - |
+| c123-training-medium-climbing2 | pass | 1 | - |
+| c123-training-small-plank3 | pass | 1 | - |
+| c123-travel-large-harbor2 | pass | 1 | - |
+| c123-travel-medium-beachkit2 | pass | 1 | - |
+| c123-reading-small-heron2 | pass | 1 | - |
+| c123-reading-medium-finish119 | pass | 1 | - |
+| c123-weather-small-tromso5 | pass | 1 | - |
+| c123-weather-large-five | pass | 1 | - |
+| c123-progress-small-quinces9 | pass | 1 | - |
+| c123-progress-all-thyme3 | pass | 1 | - |
+| c123-edit-cal-slate | pass | 1 | - |
+| c123-edit-countdown-sloe | pass | 1 | - |
 
 ## First look
 

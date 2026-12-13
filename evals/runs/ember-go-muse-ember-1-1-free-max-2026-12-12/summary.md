@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1672.
+Run date: 2026-12-12. Prompts: 1694.
 
 ## Pass rates
 
-- Valid on the first try: 1444/1672 (86.4%)
-- Valid after one repair: 147/1672 (8.8%)
-- Valid final: 1628/1672 (97.4%)
+- Valid on the first try: 1466/1694 (86.5%)
+- Valid after one repair: 147/1694 (8.7%)
+- Valid final: 1650/1694 (97.4%)
 
 ## Automatic rubric
 
-- Renders: 1631/1672 (97.5%)
-- Fits: 1522/1672 (91.0%)
+- Renders: 1653/1694 (97.6%)
+- Fits: 1542/1694 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1672.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 814 | 822 | 99.0% |
-| medium | 596 | 603 | 98.8% |
-| large | 536 | 571 | 93.9% |
+| small | 825 | 833 | 99.0% |
+| medium | 604 | 611 | 98.9% |
+| large | 543 | 578 | 93.9% |
 
 ## Failures by checker error code
 
@@ -91,10 +91,10 @@ Run date: 2026-12-12. Prompts: 1672.
 
 | Code | Count |
 |---|---|
-| contrast-low | 96 |
-| text-overflow | 31 |
+| contrast-low | 101 |
+| text-overflow | 32 |
 | scene-stripes | 19 |
-| path-jagged | 9 |
+| path-jagged | 10 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
 
@@ -1774,6 +1774,28 @@ Run date: 2026-12-12. Prompts: 1672.
 | c83-edit-cal-slate | pass | 1 | contrast-low, text-overflow |
 | c83-edit-countdown-harvestmoon | pass | 1 | - |
 | c83-recipe-large-celeriacsoup2-r1 | pass | 1 | - |
+| c84-cal-small-inlet2 | pass | 1 | - |
+| c84-cal-large-month | pass | 1 | - |
+| c84-countdown-medium-autumnequinox2 | pass | 1 | - |
+| c84-countdown-small-sloe2 | pass | 1 | - |
+| c84-habits-medium-joinery2 | pass | 1 | path-jagged |
+| c84-habits-small-currants5 | pass | 1 | - |
+| c84-budget-small-banjo2 | pass | 1 | - |
+| c84-budget-all-heating2 | pass | 1 | contrast-low |
+| c84-recipe-large-sweetpotatosoup2 | pass | 1 | - |
+| c84-recipe-small-bagels2 | pass | 1 | - |
+| c84-training-medium-dance2 | pass | 1 | - |
+| c84-training-small-stretches3 | pass | 1 | - |
+| c84-travel-large-tidalcauseway2 | pass | 1 | - |
+| c84-travel-medium-firstaid2 | pass | 1 | - |
+| c84-reading-small-causeway2 | pass | 1 | - |
+| c84-reading-medium-finish80 | pass | 1 | text-overflow |
+| c84-weather-small-kotka5 | pass | 1 | - |
+| c84-weather-large-five | pass | 1 | - |
+| c84-progress-small-plums9 | pass | 1 | - |
+| c84-progress-all-onions2 | pass | 1 | - |
+| c84-edit-cal-slate | pass | 1 | - |
+| c84-edit-countdown-autumnequinox | pass | 1 | - |
 
 ## First look
 

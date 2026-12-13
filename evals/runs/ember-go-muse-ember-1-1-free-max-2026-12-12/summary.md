@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1445.
+Run date: 2026-12-12. Prompts: 1469.
 
 ## Pass rates
 
-- Valid on the first try: 1229/1445 (85.1%)
-- Valid after one repair: 135/1445 (9.3%)
-- Valid final: 1401/1445 (97.0%)
+- Valid on the first try: 1251/1469 (85.2%)
+- Valid after one repair: 137/1469 (9.3%)
+- Valid final: 1425/1469 (97.0%)
 
 ## Automatic rubric
 
-- Renders: 1404/1445 (97.2%)
-- Fits: 1319/1445 (91.3%)
+- Renders: 1428/1469 (97.2%)
+- Fits: 1341/1469 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1445.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 700 | 708 | 98.9% |
-| medium | 512 | 519 | 98.7% |
-| large | 461 | 496 | 92.9% |
+| small | 713 | 721 | 98.9% |
+| medium | 522 | 529 | 98.7% |
+| large | 470 | 505 | 93.1% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1445.
 
 | Code | Count |
 |---|---|
-| contrast-low | 74 |
+| contrast-low | 76 |
 | text-overflow | 27 |
-| scene-stripes | 14 |
+| scene-stripes | 15 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1547,6 +1547,30 @@ Run date: 2026-12-12. Prompts: 1445.
 | c73-edit-cal-slate | pass | 1 | contrast-low |
 | c73-edit-countdown-solsticemarket | pass | 1 | - |
 | c73-recipe-large-lentilsoup2-r1 | pass | 2 | - |
+| c74-cal-small-harboursteps2 | pass | 1 | - |
+| c74-cal-large-month | pass | 1 | contrast-low |
+| c74-countdown-medium-frostfair2 | pass | 1 | - |
+| c74-countdown-small-ciderpressing2 | pass | 1 | - |
+| c74-habits-medium-joinery2 | pass | 1 | - |
+| c74-habits-small-quinces4 | pass | 1 | - |
+| c74-budget-small-violin2 | pass | 1 | - |
+| c74-budget-all-orchardcosts3 | pass | 2 | - |
+| c74-recipe-large-pumpkinsoup2 | pass | 1 | - |
+| c74-recipe-small-shortbread2 | pass | 1 | - |
+| c74-training-medium-swimming2 | pass | 1 | - |
+| c74-training-small-lunges3 | pass | 1 | - |
+| c74-travel-large-canal2 | pass | 1 | scene-stripes |
+| c74-travel-medium-gardeningkit2 | pass | 1 | - |
+| c74-reading-small-orchardlight2 | pass | 1 | - |
+| c74-reading-medium-finish70 | pass | 2 | - |
+| c74-weather-small-tampere3 | pass | 1 | - |
+| c74-weather-large-five | pass | 1 | - |
+| c74-progress-small-pears3 | pass | 1 | - |
+| c74-progress-all-gateposts3 | pass | 1 | - |
+| c74-edit-cal-slate | pass | 1 | contrast-low |
+| c74-edit-countdown-frostfair | pass | 1 | - |
+| c74-budget-all-orchardcosts3-r1 | pass | 1 | - |
+| c74-progress-all-gateposts3-r1 | pass | 1 | - |
 
 ## First look
 

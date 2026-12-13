@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c133-cal-small-quay3",
+    "prompt": "today's date in large serif numerals with the weekday under it, quay morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c133-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled mulberry circle, weekends in a darker mulberry tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit mulberry family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c133-countdown-medium-medlar3",
+    "prompt": "countdown to the medlar supper on December 18, 2029, days big on the left with the full event named, the date and a flower symbol motif on the right, medlar umber",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit medlar umber palette with every small line at readable contrast; flower motif clear of all text."
+  },
+  {
+    "id": "c133-countdown-small-quince3",
+    "prompt": "days until the quince harvest on October 29, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c133-habits-medium-orchard2",
+    "prompt": "orchard Saturday: check the ladders, oil the secateurs, stack the crates, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c133-habits-small-quinces5",
+    "prompt": "quinces picked today, all forty-five quinces, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c133-budget-small-saxophone2",
+    "prompt": "saxophone fund saved 4000 of 8000 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "4000 of 8000 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c133-budget-all-saddler2",
+    "prompt": "saddler costs this month: straps 34, buckles 21, thread 13, polish 8, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 76 on one line in every size with the small total inside the right padding (capped shared-row size or its own line per the cycle 107 budget rule), and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; chart columns built as vstack cells with no padding above 64 and no offset-positioned bars; header text at least 4.5:1 contrast in both modes per the cycle 131 wheelwright marginal fault; no color specified."
+  },
+  {
+    "id": "c133-recipe-large-pumpkinsoup2",
+    "prompt": "pumpkin soup tonight: pumpkin, potato, onion, vegetable stock, 45 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c133-recipe-small-mincepie2",
+    "prompt": "one recipe card: mince pie, 30 minutes, serves four, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c133-training-medium-swimming2",
+    "prompt": "swimming week: Tuesday lengths, Thursday open-water swim, Saturday gala heats, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c133-training-small-wallsits3",
+    "prompt": "wall sits done today, 30 wall sits, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c133-travel-large-fen2",
+    "prompt": "two days in a fen village: day one the drove at dawn, day two the washlands at dusk, both days named in text, layered fen scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; fen band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, drove focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c133-travel-medium-beekit2",
+    "prompt": "beekeeping kit: smoker, veil, hive tool, jars, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c133-reading-small-reedwarbler2",
+    "prompt": "one line every evening: the reed warbler keeps its evening fall. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c133-reading-medium-finish129",
+    "prompt": "finishing this month: two books left, Under the Greenwood Tree by Thomas Hardy and The Well-Beloved by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c133-weather-small-kirkenes6",
+    "prompt": "Kirkenes right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Kirkenes named; hero-temperature rule retest."
+  },
+  {
+    "id": "c133-weather-large-five",
+    "prompt": "Kirkenes the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c133-progress-small-quinces9",
+    "prompt": "quinces picked today, 45 of 90 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "45 of 90 with ring halfway at small, picked verb in text per the cycle 115 state-verb rule; no color specified."
+  },
+  {
+    "id": "c133-progress-all-beetroot2",
+    "prompt": "this week so far: 100 of 200 beetroot rows thinned and 260 of 520 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and the full this-week-so-far scope in every size; 20-tick stepped row (each tick ten rows, stated in text) checks the foreach limit with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c133-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in mulberry",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c133-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c133-edit-countdown-medlar",
+    "prompt": "add the words medlar supper under the count and keep the flower symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c133-countdown-medium-medlar3",
+    "intent": "Medlar supper words added under count, layout, full event name, date, and flower motif kept, text clear of decoration."
+  }
+]

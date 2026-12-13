@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2765.
+Run date: 2026-12-12. Prompts: 2787.
 
 ## Pass rates
 
-- Valid on the first try: 2464/2765 (89.1%)
-- Valid after one repair: 221/2765 (8.0%)
-- Valid final: 2721/2765 (98.4%)
+- Valid on the first try: 2486/2787 (89.2%)
+- Valid after one repair: 221/2787 (7.9%)
+- Valid final: 2743/2787 (98.4%)
 
 ## Automatic rubric
 
-- Renders: 2724/2765 (98.5%)
-- Fits: 2524/2765 (91.3%)
+- Renders: 2746/2787 (98.5%)
+- Fits: 2546/2787 (91.4%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2765.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1364 | 1372 | 99.4% |
-| medium | 994 | 1001 | 99.3% |
-| large | 885 | 920 | 96.2% |
+| small | 1375 | 1383 | 99.4% |
+| medium | 1002 | 1009 | 99.3% |
+| large | 892 | 927 | 96.2% |
 
 ## Failures by checker error code
 
@@ -2867,6 +2867,28 @@ Run date: 2026-12-12. Prompts: 2765.
 | c132-edit-cal-slate | pass | 1 | - |
 | c132-edit-countdown-hazelnut | pass | 1 | - |
 | c132-reading-medium-finish128-r1 | pass | 2 | - |
+| c133-cal-small-quay3 | pass | 1 | - |
+| c133-cal-large-month | pass | 1 | - |
+| c133-countdown-medium-medlar3 | pass | 1 | - |
+| c133-countdown-small-quince3 | pass | 1 | - |
+| c133-habits-medium-orchard2 | pass | 1 | - |
+| c133-habits-small-quinces5 | pass | 1 | - |
+| c133-budget-small-saxophone2 | pass | 1 | - |
+| c133-budget-all-saddler2 | pass | 1 | - |
+| c133-recipe-large-pumpkinsoup2 | pass | 1 | - |
+| c133-recipe-small-mincepie2 | pass | 1 | - |
+| c133-training-medium-swimming2 | pass | 1 | - |
+| c133-training-small-wallsits3 | pass | 1 | - |
+| c133-travel-large-fen2 | pass | 1 | - |
+| c133-travel-medium-beekit2 | pass | 1 | - |
+| c133-reading-small-reedwarbler2 | pass | 1 | - |
+| c133-reading-medium-finish129 | pass | 1 | - |
+| c133-weather-small-kirkenes6 | pass | 1 | - |
+| c133-weather-large-five | pass | 1 | - |
+| c133-progress-small-quinces9 | pass | 1 | - |
+| c133-progress-all-beetroot2 | pass | 1 | - |
+| c133-edit-cal-slate | pass | 1 | - |
+| c133-edit-countdown-medlar | pass | 1 | - |
 
 ## First look
 

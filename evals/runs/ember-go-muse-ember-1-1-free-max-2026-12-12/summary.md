@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1491.
+Run date: 2026-12-12. Prompts: 1514.
 
 ## Pass rates
 
-- Valid on the first try: 1272/1491 (85.3%)
-- Valid after one repair: 138/1491 (9.3%)
-- Valid final: 1447/1491 (97.0%)
+- Valid on the first try: 1295/1514 (85.5%)
+- Valid after one repair: 138/1514 (9.1%)
+- Valid final: 1470/1514 (97.1%)
 
 ## Automatic rubric
 
-- Renders: 1450/1491 (97.3%)
-- Fits: 1361/1491 (91.3%)
+- Renders: 1473/1514 (97.3%)
+- Fits: 1382/1514 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1491.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 724 | 732 | 98.9% |
-| medium | 530 | 537 | 98.7% |
-| large | 477 | 512 | 93.2% |
+| small | 736 | 744 | 98.9% |
+| medium | 539 | 546 | 98.7% |
+| large | 485 | 520 | 93.3% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 1491.
 
 | Code | Count |
 |---|---|
-| contrast-low | 78 |
+| contrast-low | 80 |
 | text-overflow | 27 |
 | scene-stripes | 16 |
 | path-jagged | 9 |
@@ -1593,6 +1593,29 @@ Run date: 2026-12-12. Prompts: 1491.
 | c75-progress-all-strawberries2 | pass | 1 | - |
 | c75-edit-cal-slate | pass | 1 | contrast-low |
 | c75-edit-countdown-firstsnow | pass | 1 | - |
+| c76-cal-small-weir2 | pass | 1 | - |
+| c76-cal-large-month | pass | 1 | contrast-low |
+| c76-countdown-medium-harvestdance2 | pass | 1 | - |
+| c76-countdown-small-hazelnut2 | pass | 1 | - |
+| c76-habits-medium-beekeeping2 | pass | 1 | - |
+| c76-habits-small-medlars6 | pass | 1 | - |
+| c76-budget-small-harp2 | pass | 1 | - |
+| c76-budget-all-orchardcosts4 | pass | 1 | - |
+| c76-recipe-large-parsnipsoup2 | pass | 1 | - |
+| c76-recipe-small-crumbles2 | pass | 1 | - |
+| c76-training-medium-skiing2 | pass | 1 | - |
+| c76-training-small-burpees2 | pass | 1 | - |
+| c76-travel-large-fjord3 | pass | 1 | - |
+| c76-travel-medium-firstaidkit2 | pass | 1 | - |
+| c76-reading-small-barn2 | pass | 1 | - |
+| c76-reading-medium-finish72 | pass | 1 | - |
+| c76-weather-small-kuopio4 | pass | 1 | - |
+| c76-weather-large-five | pass | 1 | - |
+| c76-progress-small-plums4 | pass | 1 | - |
+| c76-progress-all-beanrows2 | pass | 1 | - |
+| c76-edit-cal-slate | pass | 1 | contrast-low |
+| c76-edit-countdown-harvestdance | pass | 1 | - |
+| c76-budget-all-orchardcosts4-r1 | pass | 1 | - |
 
 ## First look
 

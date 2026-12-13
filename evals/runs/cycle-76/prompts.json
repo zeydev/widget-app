@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c76-cal-small-weir2",
+    "prompt": "today's date in large serif numerals with the weekday under it, weir morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c76-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled forest-green circle, weekends in a darker forest-green tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit forest-green family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c76-countdown-medium-harvestdance2",
+    "prompt": "countdown to the harvest barn dance on October 10, 2027, days big on the left with the full event named, the date and a drum symbol motif on the right, barn red",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit barn red palette; drum motif clear of all text."
+  },
+  {
+    "id": "c76-countdown-small-hazelnut2",
+    "prompt": "days until the hazelnut harvest on September 12, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c76-habits-medium-beekeeping2",
+    "prompt": "beekeeping Saturday: check the hive frames, clean the smoker, weigh the honey super, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c76-habits-small-medlars6",
+    "prompt": "medlars bletted today, all three medlars, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c76-budget-small-harp2",
+    "prompt": "harp fund saved 480 of 960 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "480 of 960 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c76-budget-all-orchardcosts4",
+    "prompt": "orchard costs this month: pruning 260, grafting 180, picking 320, storage 90, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 850 on one line in every size, and this-month scope in every size; total row fits the small inner width; no color specified."
+  },
+  {
+    "id": "c76-recipe-large-parsnipsoup2",
+    "prompt": "parsnip soup tonight: parsnip, onion, thyme, vegetable stock, 35 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c76-recipe-small-crumbles2",
+    "prompt": "one recipe card: fruit crumble, 30 minutes, serves two, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c76-training-medium-skiing2",
+    "prompt": "skiing week: Tuesday piste drills, Thursday mogul practice, Saturday ridge tour, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c76-training-small-burpees2",
+    "prompt": "burpees done today, 15 burpees, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c76-travel-large-fjord3",
+    "prompt": "two days by a fjord: day one the ferry steps at dawn, day two the pine ridge at dusk, both days named in text, layered fjord scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; fjord band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c76-travel-medium-firstaidkit2",
+    "prompt": "first aid kit: bandages, antiseptic, tweezers, plaster roll, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c76-reading-small-barn2",
+    "prompt": "one line every evening: the barn keeps its hay smell. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c76-reading-medium-finish72",
+    "prompt": "finishing this month: two books left, The Iliad by Homer and The Odyssey by Homer, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c76-weather-small-kuopio4",
+    "prompt": "Kuopio right now, temperature only, hail cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c76-weather-large-five",
+    "prompt": "Kuopio the next five days: today and the four days after, temperature and hail or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c76-progress-small-plums4",
+    "prompt": "plums picked today, 8 of 16 plums done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "8 of 16 plums with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c76-progress-all-beanrows2",
+    "prompt": "this week so far: 10 of 20 bean rows hoed and 30 of 60 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 10-tick row (each tick two rows) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c76-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in forest-green",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c76-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c76-edit-countdown-harvestdance",
+    "prompt": "add the words harvest barn dance under the count and keep the drum symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c76-countdown-medium-harvestdance2",
+    "intent": "Harvest barn dance words added under count, layout, full event name, date, and drum motif kept, text clear of decoration."
+  }
+]

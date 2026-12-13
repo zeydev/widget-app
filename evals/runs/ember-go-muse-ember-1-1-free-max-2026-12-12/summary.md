@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2273.
+Run date: 2026-12-12. Prompts: 2295.
 
 ## Pass rates
 
-- Valid on the first try: 2002/2273 (88.1%)
-- Valid after one repair: 190/2273 (8.4%)
-- Valid final: 2229/2273 (98.1%)
+- Valid on the first try: 2023/2295 (88.1%)
+- Valid after one repair: 191/2295 (8.3%)
+- Valid final: 2251/2295 (98.1%)
 
 ## Automatic rubric
 
-- Renders: 2232/2273 (98.2%)
-- Fits: 2063/2273 (90.8%)
+- Renders: 2254/2295 (98.2%)
+- Fits: 2083/2295 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2273.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1116 | 1124 | 99.3% |
-| medium | 815 | 822 | 99.1% |
-| large | 730 | 765 | 95.4% |
+| small | 1127 | 1135 | 99.3% |
+| medium | 823 | 830 | 99.2% |
+| large | 737 | 772 | 95.5% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2273.
 
 | Code | Count |
 |---|---|
-| contrast-low | 152 |
+| contrast-low | 154 |
 | text-overflow | 46 |
-| scene-stripes | 34 |
+| scene-stripes | 35 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2375,6 +2375,28 @@ Run date: 2026-12-12. Prompts: 2273.
 | c110-progress-all-onions2 | pass | 1 | - |
 | c110-edit-cal-slate | pass | 1 | contrast-low |
 | c110-edit-countdown-frostsupper | pass | 1 | - |
+| c111-cal-small-lock2 | pass | 2 | - |
+| c111-cal-large-month | pass | 1 | contrast-low |
+| c111-countdown-medium-solstice2 | pass | 1 | - |
+| c111-countdown-small-chestnut2 | pass | 1 | - |
+| c111-habits-medium-pruning2 | pass | 1 | - |
+| c111-habits-small-crabapples6 | pass | 1 | - |
+| c111-budget-small-drum2 | pass | 1 | - |
+| c111-budget-all-saddler2 | pass | 1 | - |
+| c111-recipe-large-tomatosoup2 | pass | 1 | - |
+| c111-recipe-small-mincepies2 | pass | 1 | - |
+| c111-training-medium-tennis2 | pass | 1 | - |
+| c111-training-small-starjumps3 | pass | 1 | - |
+| c111-travel-large-quarry2 | pass | 1 | scene-stripes |
+| c111-travel-medium-drawingkit2 | pass | 1 | - |
+| c111-reading-small-quarry2 | pass | 1 | - |
+| c111-reading-medium-finish107 | pass | 1 | - |
+| c111-weather-small-tromso5 | pass | 1 | - |
+| c111-weather-large-five | pass | 1 | - |
+| c111-progress-small-greengages9 | pass | 1 | - |
+| c111-progress-all-spinach2 | pass | 1 | - |
+| c111-edit-cal-slate | pass | 1 | contrast-low |
+| c111-edit-countdown-solstice | pass | 1 | - |
 
 ## First look
 

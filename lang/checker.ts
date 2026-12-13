@@ -909,11 +909,11 @@ class Checker {
       if (node["type"] === "zstack") {
         // In a zstack, a sibling renders over earlier ones, so a shape fill
         // (the today-circle idiom: accent circle, onAccent numeral) is the
-        // effective background for the immediately following sibling only.
-        // Later siblings are separate variants (often mutually exclusive
-        // via `if`) and keep the inherited background. A following sibling
-        // whose `if` differs from the shape's is a different variant and
-        // does not inherit the fill either.
+        // effective background for the next sibling whose `if` matches the
+        // shape's (or either side has none). Siblings in between whose `if`
+        // differs are mutually exclusive variants: they keep the inherited
+        // background and do not consume the pending fill, so a matching
+        // variant listed after them still inherits it.
         let pendingBg: unknown = effBg;
         let pendingIf: unknown = undefined;
         let hasPending = false;
@@ -921,8 +921,10 @@ class Checker {
           let useBg: unknown = effBg;
           if (hasPending) {
             const childIf = isObj(c) ? c["if"] : undefined;
-            if (pendingIf === undefined || childIf === undefined || childIf === pendingIf) useBg = pendingBg;
-            hasPending = false;
+            if (pendingIf === undefined || childIf === undefined || childIf === pendingIf) {
+              useBg = pendingBg;
+              hasPending = false;
+            }
           }
           this.walkContrast(c, `${path}.children[${i}]`, useBg);
           if (isObj(c)) {

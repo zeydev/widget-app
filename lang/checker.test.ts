@@ -318,6 +318,23 @@ test("contrast lint compares zstack text against the preceding sibling fill", ()
   assert.ok(!result.warnings.some((w) => w.code === "contrast-low"), JSON.stringify(result.warnings));
 });
 
+test("contrast lint keeps a sibling fill pending past non-matching variants", () => {
+  const d = validDesign();
+  d.palette = { ground: "#FAF5EE", ink: "#2E231C", accent: "#5B2A63", onAccent: "#FFF7ED", muted: "#75665B", weekend: "#7A1F3D" };
+  d.layouts.small.children[0] = {
+    type: "zstack",
+    children: [
+      { type: "shape", shape: "circle", fill: "accent", frame: { width: 28, height: 28 }, if: 'data.trip == "Kyoto"' },
+      { type: "text", value: "10", font: { size: 15, weight: "regular" }, color: "ink", if: 'data.trip != "Kyoto"' },
+      { type: "text", value: "10", font: { size: 15, weight: "semibold" }, color: "weekend", if: 'data.trip == "Oslo"' },
+      { type: "text", value: "10", font: { size: 15, weight: "semibold" }, color: "onAccent", if: 'data.trip == "Kyoto"' },
+    ],
+  };
+  const result = check(d);
+  assert.deepEqual(result.errors, []);
+  assert.ok(!result.warnings.some((w) => w.code === "contrast-low"), JSON.stringify(result.warnings));
+});
+
 test("contrast lint still warns when zstack text clashes with the sibling fill", () => {
   const d = validDesign();
   d.palette = { ground: "#FAF5EE", ink: "#2E231C", accent: "#A0522D", onAccent: "#FFF7ED", muted: "#75665B" };

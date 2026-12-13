@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2809.
+Run date: 2026-12-12. Prompts: 2831.
 
 ## Pass rates
 
-- Valid on the first try: 2508/2809 (89.3%)
-- Valid after one repair: 221/2809 (7.9%)
-- Valid final: 2765/2809 (98.4%)
+- Valid on the first try: 2527/2831 (89.3%)
+- Valid after one repair: 224/2831 (7.9%)
+- Valid final: 2787/2831 (98.4%)
 
 ## Automatic rubric
 
-- Renders: 2768/2809 (98.5%)
-- Fits: 2568/2809 (91.4%)
+- Renders: 2790/2831 (98.6%)
+- Fits: 2590/2831 (91.5%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2809.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1386 | 1394 | 99.4% |
-| medium | 1010 | 1017 | 99.3% |
-| large | 899 | 934 | 96.3% |
+| small | 1397 | 1405 | 99.4% |
+| medium | 1018 | 1025 | 99.3% |
+| large | 906 | 941 | 96.3% |
 
 ## Failures by checker error code
 
@@ -2911,6 +2911,28 @@ Run date: 2026-12-12. Prompts: 2809.
 | c134-progress-all-parsnip2 | pass | 1 | - |
 | c134-edit-cal-slate | pass | 1 | - |
 | c134-edit-countdown-sloe | pass | 1 | - |
+| c135-cal-small-cove2 | pass | 1 | - |
+| c135-cal-large-month | pass | 1 | - |
+| c135-countdown-medium-rowan3 | pass | 1 | - |
+| c135-countdown-small-rowan3 | pass | 1 | - |
+| c135-habits-medium-smokehouse2 | pass | 2 | - |
+| c135-habits-small-haws5 | pass | 1 | - |
+| c135-budget-small-harp3 | pass | 1 | - |
+| c135-budget-all-blacksmith2 | pass | 1 | - |
+| c135-recipe-large-tomatosoup2 | pass | 2 | - |
+| c135-recipe-small-custardtart2 | pass | 1 | - |
+| c135-training-medium-athletics2 | pass | 1 | - |
+| c135-training-small-situps3 | pass | 1 | - |
+| c135-travel-large-coastal2 | pass | 1 | - |
+| c135-travel-medium-photokit2 | pass | 1 | - |
+| c135-reading-small-godwit2 | pass | 1 | - |
+| c135-reading-medium-finish131 | pass | 2 | - |
+| c135-weather-small-senja5 | pass | 1 | - |
+| c135-weather-large-five | pass | 1 | - |
+| c135-progress-small-haws9 | pass | 1 | - |
+| c135-progress-all-turnip2 | pass | 1 | - |
+| c135-edit-cal-slate | pass | 1 | - |
+| c135-edit-countdown-rowan | pass | 1 | - |
 
 ## First look
 

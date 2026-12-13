@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c102-cal-small-causeway2",
+    "prompt": "today's date in large serif numerals with the weekday under it, causeway morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c102-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled claret circle, weekends in a darker claret tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit claret family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c102-countdown-medium-medlarweigh2",
+    "prompt": "countdown to the medlar weighing on November 7, 2027, days big on the left with the full event named, the date and an anchor symbol motif on the right, orchard umber",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit orchard-umber palette with every small line at readable contrast; anchor motif clear of all text."
+  },
+  {
+    "id": "c102-countdown-small-cherry2",
+    "prompt": "days until the cherry harvest on June 24, 2028, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c102-habits-medium-quilting2",
+    "prompt": "quilting Friday: piece the blocks, baste the layers, stitch the seams, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c102-habits-small-whitecurrants4",
+    "prompt": "whitecurrants picked today, all eighty whitecurrants, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c102-budget-small-harp2",
+    "prompt": "harp fund saved 1140 of 2280 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "1140 of 2280 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c102-budget-all-mason2",
+    "prompt": "mason costs this month: stone 143, mortar 52, sand 38, lintels 67, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 300 on one line in every size, and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; no color specified."
+  },
+  {
+    "id": "c102-recipe-large-turninsoup2",
+    "prompt": "turnip soup tonight: turnip, potato, onion, vegetable stock, 45 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c102-recipe-small-treacle2",
+    "prompt": "one recipe card: treacle tart, 30 minutes, serves six, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c102-training-medium-canoeing2",
+    "prompt": "canoeing week: Tuesday paddle drills, Thursday river laps, Sunday lake crossing, rest days between, each session named in text, no invented times",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c102-training-small-starjumps3",
+    "prompt": "star jumps done today, 50 star jumps, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c102-travel-large-wold2",
+    "prompt": "two days in a wold village: day one the chalk pit at dawn, day two the drove road at dusk, both days named in text, layered wold scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; wold band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, drove road focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c102-travel-medium-birdkit2",
+    "prompt": "birdwatching kit: binoculars, field guide, notebook, flask, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c102-reading-small-wold2",
+    "prompt": "one line every evening: the wold keeps its skylark hush. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c102-reading-medium-finish98",
+    "prompt": "finishing this month: two books left, Satires of Circumstance by Thomas Hardy and Late Lyrics and Earlier by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c102-weather-small-kuusamo5",
+    "prompt": "Kuusamo right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c102-weather-large-five",
+    "prompt": "Kuusamo the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c102-progress-small-cherries9",
+    "prompt": "cherries picked today, 23 of 46 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "23 of 46 with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c102-progress-all-sprouts2",
+    "prompt": "this week so far: 24 of 48 sprout rows thinned and 100 of 200 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and the full this-week-so-far scope in every size; 12-tick stepped row (each tick four rows, stated in text) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c102-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in claret",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c102-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c102-edit-countdown-medlarweigh",
+    "prompt": "add the words medlar weighing under the count and keep the anchor symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c102-countdown-medium-medlarweigh2",
+    "intent": "Medlar weighing words added under count, layout, full event name, date, and anchor motif kept, text clear of decoration."
+  }
+]

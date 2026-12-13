@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2073.
+Run date: 2026-12-12. Prompts: 2096.
 
 ## Pass rates
 
-- Valid on the first try: 1832/2073 (88.4%)
-- Valid after one repair: 160/2073 (7.7%)
-- Valid final: 2029/2073 (97.9%)
+- Valid on the first try: 1852/2096 (88.4%)
+- Valid after one repair: 163/2096 (7.8%)
+- Valid final: 2052/2096 (97.9%)
 
 ## Automatic rubric
 
-- Renders: 2032/2073 (98.0%)
-- Fits: 1882/2073 (90.8%)
+- Renders: 2055/2096 (98.0%)
+- Fits: 1903/2096 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2073.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1015 | 1023 | 99.2% |
-| medium | 741 | 748 | 99.1% |
-| large | 665 | 700 | 95.0% |
+| small | 1027 | 1035 | 99.2% |
+| medium | 750 | 757 | 99.1% |
+| large | 673 | 708 | 95.1% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2073.
 
 | Code | Count |
 |---|---|
-| contrast-low | 134 |
+| contrast-low | 136 |
 | text-overflow | 43 |
-| scene-stripes | 27 |
+| scene-stripes | 28 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2175,6 +2175,29 @@ Run date: 2026-12-12. Prompts: 2073.
 | c101-progress-all-chard2 | pass | 1 | - |
 | c101-edit-cal-slate | pass | 1 | contrast-low |
 | c101-edit-countdown-mowing | pass | 1 | - |
+| c102-cal-small-causeway2 | pass | 1 | - |
+| c102-cal-large-month | pass | 1 | contrast-low |
+| c102-countdown-medium-medlarweigh2 | pass | 1 | - |
+| c102-countdown-small-cherry2 | pass | 1 | - |
+| c102-habits-medium-quilting2 | pass | 2 | - |
+| c102-habits-small-whitecurrants4 | pass | 1 | - |
+| c102-budget-small-harp2 | pass | 1 | - |
+| c102-budget-all-mason2 | pass | 2 | - |
+| c102-recipe-large-turninsoup2 | pass | 1 | - |
+| c102-recipe-small-treacle2 | pass | 1 | - |
+| c102-training-medium-canoeing2 | pass | 1 | - |
+| c102-training-small-starjumps3 | pass | 1 | - |
+| c102-travel-large-wold2 | pass | 1 | scene-stripes |
+| c102-travel-medium-birdkit2 | pass | 1 | - |
+| c102-reading-small-wold2 | pass | 1 | - |
+| c102-reading-medium-finish98 | pass | 2 | - |
+| c102-weather-small-kuusamo5 | pass | 1 | - |
+| c102-weather-large-five | pass | 1 | - |
+| c102-progress-small-cherries9 | pass | 1 | - |
+| c102-progress-all-sprouts2 | pass | 1 | - |
+| c102-edit-cal-slate | pass | 1 | contrast-low |
+| c102-edit-countdown-medlarweigh | pass | 1 | - |
+| c102-budget-all-mason2-r1 | pass | 1 | - |
 
 ## First look
 

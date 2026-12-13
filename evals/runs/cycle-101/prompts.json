@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c101-cal-small-steps2",
+    "prompt": "today's date in large serif numerals with the weekday under it, harbour steps morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c101-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled bronze circle, weekends in a darker bronze tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit bronze family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c101-countdown-medium-mowing2",
+    "prompt": "countdown to the last mowing on August 30, 2027, days big on the left with the full event named, the date and a lantern symbol motif on the right, meadow gold",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit meadow-gold palette with every small line at readable contrast; lantern motif clear of all text."
+  },
+  {
+    "id": "c101-countdown-small-filbert2",
+    "prompt": "days until the filbert harvest on October 6, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c101-habits-medium-rye2",
+    "prompt": "sowing the winter rye Tuesday: broadcast the seed, harrow the headland, roll the field, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c101-habits-small-bilberries4",
+    "prompt": "bilberries picked today, all seventy bilberries, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c101-budget-small-timpani2",
+    "prompt": "timpani fund saved 1080 of 2160 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "1080 of 2160 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c101-budget-all-joiner2",
+    "prompt": "joiner costs this month: oak 112, pine 47, hinges 19, varnish 26, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 204 on one line in every size, and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; no color specified."
+  },
+  {
+    "id": "c101-recipe-large-parsleysoup2",
+    "prompt": "parsley soup tonight: parsley, potato, onion, vegetable stock, 30 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c101-recipe-small-bakewell2",
+    "prompt": "one recipe card: bakewell slice, 35 minutes, serves six, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c101-training-medium-tennis2",
+    "prompt": "tennis week: Tuesday serve drills, Thursday rally practice, Saturday singles ladder, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c101-training-small-burpees3",
+    "prompt": "burpees done today, 15 burpees, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c101-travel-large-fell2",
+    "prompt": "two days in a fell village: day one the sheep fold at dawn, day two the packhorse bridge at dusk, both days named in text, layered fell scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; fell band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, packhorse bridge focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c101-travel-medium-campingkit2",
+    "prompt": "camping kit: ridge tent, gas stove, enamel plates, storm lantern, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c101-reading-small-fell2",
+    "prompt": "one line every evening: the fell keeps its wind hush. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c101-reading-medium-finish97",
+    "prompt": "finishing this month: two books left, The Dynasts by Thomas Hardy and Human Shows by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c101-weather-small-jyvaskyla5",
+    "prompt": "Jyväskylä right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c101-weather-large-five",
+    "prompt": "Jyväskylä the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c101-progress-small-filberts9",
+    "prompt": "filberts picked today, 21 of 42 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "21 of 42 with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c101-progress-all-chard2",
+    "prompt": "this week so far: 22 of 44 chard rows thinned and 90 of 180 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and the full this-week-so-far scope in every size; 11-tick stepped row at the item limit (each tick four rows, stated in text) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c101-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in bronze",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c101-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c101-edit-countdown-mowing",
+    "prompt": "add the words last mowing under the count and keep the lantern symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c101-countdown-medium-mowing2",
+    "intent": "Last mowing words added under count, layout, full event name, date, and lantern motif kept, text clear of decoration."
+  }
+]

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2051.
+Run date: 2026-12-12. Prompts: 2073.
 
 ## Pass rates
 
-- Valid on the first try: 1810/2051 (88.2%)
-- Valid after one repair: 160/2051 (7.8%)
-- Valid final: 2007/2051 (97.9%)
+- Valid on the first try: 1832/2073 (88.4%)
+- Valid after one repair: 160/2073 (7.7%)
+- Valid final: 2029/2073 (97.9%)
 
 ## Automatic rubric
 
-- Renders: 2010/2051 (98.0%)
-- Fits: 1862/2051 (90.8%)
+- Renders: 2032/2073 (98.0%)
+- Fits: 1882/2073 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2051.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1004 | 1012 | 99.2% |
-| medium | 733 | 740 | 99.1% |
-| large | 658 | 693 | 94.9% |
+| small | 1015 | 1023 | 99.2% |
+| medium | 741 | 748 | 99.1% |
+| large | 665 | 700 | 95.0% |
 
 ## Failures by checker error code
 
@@ -91,10 +91,10 @@ Run date: 2026-12-12. Prompts: 2051.
 
 | Code | Count |
 |---|---|
-| contrast-low | 132 |
+| contrast-low | 134 |
 | text-overflow | 43 |
 | scene-stripes | 27 |
-| path-jagged | 10 |
+| path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
 
@@ -2153,6 +2153,28 @@ Run date: 2026-12-12. Prompts: 2051.
 | c100-progress-all-leeks4 | pass | 1 | - |
 | c100-edit-cal-slate | pass | 1 | contrast-low |
 | c100-edit-countdown-sloe | pass | 1 | - |
+| c101-cal-small-steps2 | pass | 1 | path-jagged |
+| c101-cal-large-month | pass | 1 | contrast-low |
+| c101-countdown-medium-mowing2 | pass | 1 | - |
+| c101-countdown-small-filbert2 | pass | 1 | - |
+| c101-habits-medium-rye2 | pass | 1 | - |
+| c101-habits-small-bilberries4 | pass | 1 | - |
+| c101-budget-small-timpani2 | pass | 1 | - |
+| c101-budget-all-joiner2 | pass | 1 | - |
+| c101-recipe-large-parsleysoup2 | pass | 1 | - |
+| c101-recipe-small-bakewell2 | pass | 1 | - |
+| c101-training-medium-tennis2 | pass | 1 | - |
+| c101-training-small-burpees3 | pass | 1 | - |
+| c101-travel-large-fell2 | pass | 1 | - |
+| c101-travel-medium-campingkit2 | pass | 1 | - |
+| c101-reading-small-fell2 | pass | 1 | - |
+| c101-reading-medium-finish97 | pass | 1 | - |
+| c101-weather-small-jyvaskyla5 | pass | 1 | - |
+| c101-weather-large-five | pass | 1 | - |
+| c101-progress-small-filberts9 | pass | 1 | - |
+| c101-progress-all-chard2 | pass | 1 | - |
+| c101-edit-cal-slate | pass | 1 | contrast-low |
+| c101-edit-countdown-mowing | pass | 1 | - |
 
 ## First look
 

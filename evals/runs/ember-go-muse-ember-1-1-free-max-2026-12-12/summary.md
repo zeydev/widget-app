@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2499.
+Run date: 2026-12-12. Prompts: 2521.
 
 ## Pass rates
 
-- Valid on the first try: 2212/2499 (88.5%)
-- Valid after one repair: 206/2499 (8.2%)
-- Valid final: 2455/2499 (98.2%)
+- Valid on the first try: 2233/2521 (88.6%)
+- Valid after one repair: 207/2521 (8.2%)
+- Valid final: 2477/2521 (98.3%)
 
 ## Automatic rubric
 
-- Renders: 2458/2499 (98.4%)
-- Fits: 2265/2499 (90.6%)
+- Renders: 2480/2521 (98.4%)
+- Fits: 2285/2521 (90.6%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2499.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1231 | 1239 | 99.4% |
-| medium | 896 | 903 | 99.2% |
-| large | 800 | 835 | 95.8% |
+| small | 1242 | 1250 | 99.4% |
+| medium | 904 | 911 | 99.2% |
+| large | 807 | 842 | 95.8% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2499.
 
 | Code | Count |
 |---|---|
-| contrast-low | 173 |
+| contrast-low | 175 |
 | text-overflow | 49 |
-| scene-stripes | 40 |
+| scene-stripes | 41 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2601,6 +2601,28 @@ Run date: 2026-12-12. Prompts: 2499.
 | c120-progress-all-mint2 | pass | 1 | text-overflow |
 | c120-edit-cal-slate | pass | 1 | contrast-low |
 | c120-edit-countdown-cider | pass | 1 | - |
+| c121-cal-small-pier2 | pass | 1 | - |
+| c121-cal-large-month | pass | 1 | contrast-low |
+| c121-countdown-medium-pear2 | pass | 1 | - |
+| c121-countdown-small-quince2 | pass | 1 | - |
+| c121-habits-medium-boathouse2 | pass | 2 | - |
+| c121-habits-small-tayberries5 | pass | 1 | - |
+| c121-budget-small-clarinet2 | pass | 1 | - |
+| c121-budget-all-weaver2 | pass | 1 | - |
+| c121-recipe-large-chestnutsoup2 | pass | 1 | - |
+| c121-recipe-small-seedcake2 | pass | 1 | - |
+| c121-training-medium-fencing2 | pass | 1 | - |
+| c121-training-small-dips3 | pass | 1 | - |
+| c121-travel-large-lake2 | pass | 1 | scene-stripes |
+| c121-travel-medium-stationerykit2 | pass | 1 | - |
+| c121-reading-small-grebe2 | pass | 1 | - |
+| c121-reading-medium-finish117 | pass | 1 | - |
+| c121-weather-small-svolvaer5 | pass | 1 | - |
+| c121-weather-large-five | pass | 1 | - |
+| c121-progress-small-tayberries9 | pass | 1 | - |
+| c121-progress-all-balm2 | pass | 1 | - |
+| c121-edit-cal-slate | pass | 1 | contrast-low |
+| c121-edit-countdown-pear | pass | 1 | - |
 
 ## First look
 

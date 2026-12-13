@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1896.
+Run date: 2026-12-12. Prompts: 1919.
 
 ## Pass rates
 
-- Valid on the first try: 1660/1896 (87.6%)
-- Valid after one repair: 155/1896 (8.2%)
-- Valid final: 1852/1896 (97.7%)
+- Valid on the first try: 1682/1919 (87.6%)
+- Valid after one repair: 156/1919 (8.1%)
+- Valid final: 1875/1919 (97.7%)
 
 ## Automatic rubric
 
-- Renders: 1855/1896 (97.8%)
-- Fits: 1724/1896 (90.9%)
+- Renders: 1878/1919 (97.9%)
+- Fits: 1745/1919 (90.9%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1896.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 927 | 935 | 99.1% |
-| medium | 677 | 684 | 99.0% |
-| large | 608 | 643 | 94.6% |
+| small | 938 | 946 | 99.2% |
+| medium | 685 | 692 | 99.0% |
+| large | 616 | 651 | 94.6% |
 
 ## Failures by checker error code
 
@@ -91,8 +91,8 @@ Run date: 2026-12-12. Prompts: 1896.
 
 | Code | Count |
 |---|---|
-| contrast-low | 118 |
-| text-overflow | 37 |
+| contrast-low | 120 |
+| text-overflow | 39 |
 | scene-stripes | 23 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
@@ -1998,6 +1998,29 @@ Run date: 2026-12-12. Prompts: 1896.
 | c93-edit-cal-slate | pass | 1 | contrast-low |
 | c93-edit-countdown-frostfair | pass | 1 | - |
 | c93-progress-all-cabbages2-r1 | pass | 1 | - |
+| c94-cal-small-headland2 | pass | 1 | - |
+| c94-cal-large-month | pass | 1 | contrast-low, text-overflow |
+| c94-countdown-medium-aurora2 | pass | 1 | - |
+| c94-countdown-small-damson2 | pass | 1 | - |
+| c94-habits-medium-cidermaking2 | pass | 1 | - |
+| c94-habits-small-juniper4 | pass | 1 | - |
+| c94-budget-small-tuba2 | pass | 1 | - |
+| c94-budget-all-market2 | pass | 1 | - |
+| c94-recipe-large-barleysoup2 | pass | 1 | - |
+| c94-recipe-small-welshcakes2 | pass | 1 | - |
+| c94-training-medium-archery2 | pass | 1 | - |
+| c94-training-small-deadhangs3 | pass | 1 | - |
+| c94-travel-large-firth2 | pass | 1 | - |
+| c94-travel-medium-surveykit2 | pass | 1 | - |
+| c94-reading-small-firth2 | pass | 1 | - |
+| c94-reading-medium-finish90 | pass | 2 | - |
+| c94-weather-small-kotka5 | pass | 1 | - |
+| c94-weather-large-five | pass | 1 | - |
+| c94-progress-small-damsons9 | pass | 1 | - |
+| c94-progress-all-leeks3 | pass | 1 | - |
+| c94-edit-cal-slate | pass | 1 | contrast-low, text-overflow |
+| c94-edit-countdown-aurora | pass | 1 | - |
+| c94-weather-large-five-r1 | pass | 1 | - |
 
 ## First look
 

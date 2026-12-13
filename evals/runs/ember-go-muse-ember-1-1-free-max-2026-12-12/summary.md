@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2566.
+Run date: 2026-12-12. Prompts: 2588.
 
 ## Pass rates
 
-- Valid on the first try: 2275/2566 (88.7%)
-- Valid after one repair: 210/2566 (8.2%)
-- Valid final: 2522/2566 (98.3%)
+- Valid on the first try: 2296/2588 (88.7%)
+- Valid after one repair: 211/2588 (8.2%)
+- Valid final: 2544/2588 (98.3%)
 
 ## Automatic rubric
 
-- Renders: 2525/2566 (98.4%)
-- Fits: 2329/2566 (90.8%)
+- Renders: 2547/2588 (98.4%)
+- Fits: 2351/2588 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2566.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1265 | 1273 | 99.4% |
-| medium | 921 | 928 | 99.2% |
-| large | 822 | 857 | 95.9% |
+| small | 1276 | 1284 | 99.4% |
+| medium | 929 | 936 | 99.3% |
+| large | 829 | 864 | 95.9% |
 
 ## Failures by checker error code
 
@@ -2668,6 +2668,28 @@ Run date: 2026-12-12. Prompts: 2566.
 | c123-progress-all-thyme3 | pass | 1 | - |
 | c123-edit-cal-slate | pass | 1 | - |
 | c123-edit-countdown-sloe | pass | 1 | - |
+| c124-cal-small-lighthouse2 | pass | 1 | - |
+| c124-cal-large-month | pass | 1 | - |
+| c124-countdown-medium-rowan2 | pass | 1 | - |
+| c124-countdown-small-damson2 | pass | 1 | - |
+| c124-habits-medium-bakery2 | pass | 2 | - |
+| c124-habits-small-sloes5 | pass | 1 | - |
+| c124-budget-small-banjo2 | pass | 1 | - |
+| c124-budget-all-joiner2 | pass | 1 | - |
+| c124-recipe-large-turnipsoup2 | pass | 1 | - |
+| c124-recipe-small-shortbread2 | pass | 1 | - |
+| c124-training-medium-swimming2 | pass | 1 | - |
+| c124-training-small-squats3 | pass | 1 | - |
+| c124-travel-large-cliff2 | pass | 1 | - |
+| c124-travel-medium-trainkit2 | pass | 1 | - |
+| c124-reading-small-owlet2 | pass | 1 | - |
+| c124-reading-medium-finish120 | pass | 1 | - |
+| c124-weather-small-alta5 | pass | 1 | - |
+| c124-weather-large-five | pass | 1 | - |
+| c124-progress-small-sloes9 | pass | 1 | - |
+| c124-progress-all-rosemary2 | pass | 1 | - |
+| c124-edit-cal-slate | pass | 1 | - |
+| c124-edit-countdown-rowan | pass | 1 | - |
 
 ## First look
 

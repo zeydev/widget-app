@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2229.
+Run date: 2026-12-12. Prompts: 2251.
 
 ## Pass rates
 
-- Valid on the first try: 1976/2229 (88.6%)
-- Valid after one repair: 172/2229 (7.7%)
-- Valid final: 2185/2229 (98.0%)
+- Valid on the first try: 1982/2251 (88.0%)
+- Valid after one repair: 188/2251 (8.4%)
+- Valid final: 2207/2251 (98.0%)
 
 ## Automatic rubric
 
-- Renders: 2188/2229 (98.2%)
-- Fits: 2023/2229 (90.8%)
+- Renders: 2210/2251 (98.2%)
+- Fits: 2043/2251 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2229.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1094 | 1102 | 99.3% |
-| medium | 799 | 806 | 99.1% |
-| large | 716 | 751 | 95.3% |
+| small | 1105 | 1113 | 99.3% |
+| medium | 807 | 814 | 99.1% |
+| large | 723 | 758 | 95.4% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2229.
 
 | Code | Count |
 |---|---|
-| contrast-low | 148 |
+| contrast-low | 150 |
 | text-overflow | 46 |
-| scene-stripes | 32 |
+| scene-stripes | 33 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2331,6 +2331,28 @@ Run date: 2026-12-12. Prompts: 2229.
 | c108-progress-all-lettuce2 | pass | 1 | - |
 | c108-edit-cal-slate | pass | 1 | contrast-low, text-overflow |
 | c108-edit-countdown-blossom | pass | 1 | - |
+| c109-cal-small-jetty2 | pass | 1 | - |
+| c109-cal-large-month | pass | 3 | contrast-low |
+| c109-countdown-medium-swim2 | pass | 1 | - |
+| c109-countdown-small-cobnut2 | pass | 1 | - |
+| c109-habits-medium-reeds2 | pass | 2 | - |
+| c109-habits-small-gooseberries5 | pass | 1 | - |
+| c109-budget-small-fiddle2 | pass | 3 | - |
+| c109-budget-all-stonemason2 | pass | 2 | - |
+| c109-recipe-large-cauliflower2 | pass | 1 | - |
+| c109-recipe-small-seedcake2 | pass | 2 | - |
+| c109-training-medium-fencing2 | pass | 3 | - |
+| c109-training-small-stepups3 | pass | 3 | - |
+| c109-travel-large-forest2 | pass | 3 | scene-stripes |
+| c109-travel-medium-foragingkit2 | pass | 3 | - |
+| c109-reading-small-wood2 | pass | 2 | - |
+| c109-reading-medium-finish105 | pass | 3 | - |
+| c109-weather-small-rovaniemi5 | pass | 2 | - |
+| c109-weather-large-five | pass | 2 | - |
+| c109-progress-small-blackberries9 | pass | 2 | - |
+| c109-progress-all-chard2 | pass | 3 | - |
+| c109-edit-cal-slate | pass | 1 | contrast-low |
+| c109-edit-countdown-swim | pass | 3 | - |
 
 ## First look
 

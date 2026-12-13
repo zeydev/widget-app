@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c109-cal-small-jetty2",
+    "prompt": "today's date in large serif numerals with the weekday under it, jetty morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c109-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled teal circle, weekends in a darker teal tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit teal family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c109-countdown-medium-swim2",
+    "prompt": "countdown to the midsummer swim on June 21, 2029, days big on the left with the full event named, the date and a sun symbol motif on the right, solstice gold",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit solstice-gold palette with every small line at readable contrast; sun motif clear of all text."
+  },
+  {
+    "id": "c109-countdown-small-cobnut2",
+    "prompt": "days until the cobnut harvest on October 16, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c109-habits-medium-reeds2",
+    "prompt": "reed bed Saturday: cut the reed, stook the bundles, stack the ridge, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c109-habits-small-gooseberries5",
+    "prompt": "gooseberries picked today, all one hundred gooseberries, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c109-budget-small-fiddle2",
+    "prompt": "fiddle fund saved 1700 of 3400 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "1700 of 3400 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c109-budget-all-stonemason2",
+    "prompt": "stonemason costs this month: stone 83, mortar 19, chisels 12, scaffolding 46, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 160 on one line in every size with the small total inside the right padding (capped shared-row size or its own line per the cycle 107 budget rule), and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; chart columns built as vstack cells with no padding above 64 and no offset-positioned bars; no color specified."
+  },
+  {
+    "id": "c109-recipe-large-cauliflower2",
+    "prompt": "cauliflower soup tonight: cauliflower, leek, celery, vegetable stock, 30 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c109-recipe-small-seedcake2",
+    "prompt": "one recipe card: seed cake, 35 minutes, serves eight, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c109-training-medium-fencing2",
+    "prompt": "fencing week: Tuesday footwork drills, Thursday foil practice, Saturday bout night, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c109-training-small-stepups3",
+    "prompt": "step-ups done today, 20 step-ups, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c109-travel-large-forest2",
+    "prompt": "two days in a forest village: day one the charcoal burn at dawn, day two the sawpit at dusk, both days named in text, layered forest scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; forest band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, sawpit focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c109-travel-medium-foragingkit2",
+    "prompt": "foraging kit: basket, pocket knife, field guide, gloves, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c109-reading-small-wood2",
+    "prompt": "one line every evening: the wood keeps its nightjar hum. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c109-reading-medium-finish105",
+    "prompt": "finishing this month: two books left, The Famous Tragedy of the Queen of Cornwall by Thomas Hardy and The Dynasts by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c109-weather-small-rovaniemi5",
+    "prompt": "Rovaniemi right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c109-weather-large-five",
+    "prompt": "Rovaniemi the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c109-progress-small-blackberries9",
+    "prompt": "blackberries picked today, 55 of 110 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "55 of 110 with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c109-progress-all-chard2",
+    "prompt": "this week so far: 9 of 18 chard rows thinned and 60 of 120 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and the full this-week-so-far scope in every size; 6-tick stepped row (each tick three rows, stated in text) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c109-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in teal",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c109-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c109-edit-countdown-swim",
+    "prompt": "add the words midsummer swim under the count and keep the sun symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c109-countdown-medium-swim2",
+    "intent": "Midsummer swim words added under count, layout, full event name, date, and sun motif kept, text clear of decoration."
+  }
+]

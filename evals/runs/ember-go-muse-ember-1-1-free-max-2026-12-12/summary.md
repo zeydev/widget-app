@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2251.
+Run date: 2026-12-12. Prompts: 2273.
 
 ## Pass rates
 
-- Valid on the first try: 1982/2251 (88.0%)
-- Valid after one repair: 188/2251 (8.4%)
-- Valid final: 2207/2251 (98.0%)
+- Valid on the first try: 2002/2273 (88.1%)
+- Valid after one repair: 190/2273 (8.4%)
+- Valid final: 2229/2273 (98.1%)
 
 ## Automatic rubric
 
-- Renders: 2210/2251 (98.2%)
-- Fits: 2043/2251 (90.8%)
+- Renders: 2232/2273 (98.2%)
+- Fits: 2063/2273 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2251.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1105 | 1113 | 99.3% |
-| medium | 807 | 814 | 99.1% |
-| large | 723 | 758 | 95.4% |
+| small | 1116 | 1124 | 99.3% |
+| medium | 815 | 822 | 99.1% |
+| large | 730 | 765 | 95.4% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2251.
 
 | Code | Count |
 |---|---|
-| contrast-low | 150 |
+| contrast-low | 152 |
 | text-overflow | 46 |
-| scene-stripes | 33 |
+| scene-stripes | 34 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2353,6 +2353,28 @@ Run date: 2026-12-12. Prompts: 2251.
 | c109-progress-all-chard2 | pass | 3 | - |
 | c109-edit-cal-slate | pass | 1 | contrast-low |
 | c109-edit-countdown-swim | pass | 3 | - |
+| c110-cal-small-signal2 | pass | 2 | - |
+| c110-cal-large-month | pass | 1 | contrast-low |
+| c110-countdown-medium-frostsupper2 | pass | 1 | - |
+| c110-countdown-small-mulberry2 | pass | 1 | - |
+| c110-habits-medium-quince2 | pass | 2 | - |
+| c110-habits-small-loganberries6 | pass | 1 | - |
+| c110-budget-small-horn2 | pass | 1 | - |
+| c110-budget-all-weaver2 | pass | 1 | - |
+| c110-recipe-large-mushroomsoup2 | pass | 1 | - |
+| c110-recipe-small-shortbread2 | pass | 1 | - |
+| c110-training-medium-archery2 | pass | 1 | - |
+| c110-training-small-wallsits3 | pass | 1 | - |
+| c110-travel-large-peat2 | pass | 1 | scene-stripes |
+| c110-travel-medium-sketchkit2 | pass | 1 | - |
+| c110-reading-small-moss2 | pass | 1 | - |
+| c110-reading-medium-finish106 | pass | 1 | - |
+| c110-weather-small-seinajoki5 | pass | 1 | - |
+| c110-weather-large-five | pass | 1 | - |
+| c110-progress-small-whitecurrants9 | pass | 1 | - |
+| c110-progress-all-onions2 | pass | 1 | - |
+| c110-edit-cal-slate | pass | 1 | contrast-low |
+| c110-edit-countdown-frostsupper | pass | 1 | - |
 
 ## First look
 

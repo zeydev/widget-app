@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1649.
+Run date: 2026-12-12. Prompts: 1672.
 
 ## Pass rates
 
-- Valid on the first try: 1423/1649 (86.3%)
-- Valid after one repair: 145/1649 (8.8%)
-- Valid final: 1605/1649 (97.3%)
+- Valid on the first try: 1444/1672 (86.4%)
+- Valid after one repair: 147/1672 (8.8%)
+- Valid final: 1628/1672 (97.4%)
 
 ## Automatic rubric
 
-- Renders: 1608/1649 (97.5%)
-- Fits: 1501/1649 (91.0%)
+- Renders: 1631/1672 (97.5%)
+- Fits: 1522/1672 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1649.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 803 | 811 | 99.0% |
-| medium | 588 | 595 | 98.8% |
-| large | 528 | 563 | 93.8% |
+| small | 814 | 822 | 99.0% |
+| medium | 596 | 603 | 98.8% |
+| large | 536 | 571 | 93.9% |
 
 ## Failures by checker error code
 
@@ -91,8 +91,8 @@ Run date: 2026-12-12. Prompts: 1649.
 
 | Code | Count |
 |---|---|
-| contrast-low | 94 |
-| text-overflow | 29 |
+| contrast-low | 96 |
+| text-overflow | 31 |
 | scene-stripes | 19 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
@@ -1751,6 +1751,29 @@ Run date: 2026-12-12. Prompts: 1649.
 | c82-progress-all-carrots2 | pass | 1 | - |
 | c82-edit-cal-slate | pass | 1 | contrast-low |
 | c82-edit-countdown-frostfair | pass | 1 | contrast-low |
+| c83-cal-small-strait2 | pass | 1 | - |
+| c83-cal-large-month | pass | 1 | contrast-low, text-overflow |
+| c83-countdown-medium-harvestmoon2 | pass | 1 | - |
+| c83-countdown-small-almond2 | pass | 1 | - |
+| c83-habits-medium-baking2 | pass | 1 | - |
+| c83-habits-small-raspberries5 | pass | 1 | - |
+| c83-budget-small-trumpet2 | pass | 1 | - |
+| c83-budget-all-fuel2 | pass | 1 | - |
+| c83-recipe-large-celeriacsoup2 | pass | 1 | - |
+| c83-recipe-small-waffles2 | pass | 1 | - |
+| c83-training-medium-orienteering2 | pass | 1 | - |
+| c83-training-small-steps3 | pass | 1 | - |
+| c83-travel-large-chalkvalley2 | pass | 1 | - |
+| c83-travel-medium-camerakit2 | pass | 2 | - |
+| c83-reading-small-valley3 | pass | 1 | - |
+| c83-reading-medium-finish79 | pass | 2 | - |
+| c83-weather-small-turku5 | pass | 1 | - |
+| c83-weather-large-five | pass | 1 | - |
+| c83-progress-small-windfall8 | pass | 1 | - |
+| c83-progress-all-peas2 | pass | 1 | - |
+| c83-edit-cal-slate | pass | 1 | contrast-low, text-overflow |
+| c83-edit-countdown-harvestmoon | pass | 1 | - |
+| c83-recipe-large-celeriacsoup2-r1 | pass | 1 | - |
 
 ## First look
 

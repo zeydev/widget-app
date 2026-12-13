@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2096.
+Run date: 2026-12-12. Prompts: 2118.
 
 ## Pass rates
 
-- Valid on the first try: 1852/2096 (88.4%)
-- Valid after one repair: 163/2096 (7.8%)
-- Valid final: 2052/2096 (97.9%)
+- Valid on the first try: 1872/2118 (88.4%)
+- Valid after one repair: 165/2118 (7.8%)
+- Valid final: 2074/2118 (97.9%)
 
 ## Automatic rubric
 
-- Renders: 2055/2096 (98.0%)
-- Fits: 1903/2096 (90.8%)
+- Renders: 2077/2118 (98.1%)
+- Fits: 1923/2118 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2096.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1027 | 1035 | 99.2% |
-| medium | 750 | 757 | 99.1% |
-| large | 673 | 708 | 95.1% |
+| small | 1038 | 1046 | 99.2% |
+| medium | 758 | 765 | 99.1% |
+| large | 680 | 715 | 95.1% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 2096.
 
 | Code | Count |
 |---|---|
-| contrast-low | 136 |
+| contrast-low | 138 |
 | text-overflow | 43 |
 | scene-stripes | 28 |
 | path-jagged | 11 |
@@ -2198,6 +2198,28 @@ Run date: 2026-12-12. Prompts: 2096.
 | c102-edit-cal-slate | pass | 1 | contrast-low |
 | c102-edit-countdown-medlarweigh | pass | 1 | - |
 | c102-budget-all-mason2-r1 | pass | 1 | - |
+| c103-cal-small-tideline2 | pass | 1 | - |
+| c103-cal-large-month | pass | 2 | contrast-low |
+| c103-countdown-medium-gathering2 | pass | 1 | - |
+| c103-countdown-small-bullace2 | pass | 1 | - |
+| c103-habits-medium-hedgerow2 | pass | 2 | - |
+| c103-habits-small-crabapples4 | pass | 1 | - |
+| c103-budget-small-viola2 | pass | 1 | - |
+| c103-budget-all-plumber2 | pass | 1 | - |
+| c103-recipe-large-cabbagesoup2 | pass | 1 | - |
+| c103-recipe-small-maidshonour2 | pass | 1 | - |
+| c103-training-medium-squash2 | pass | 1 | - |
+| c103-training-small-highknees3 | pass | 1 | - |
+| c103-travel-large-fen2 | pass | 1 | - |
+| c103-travel-medium-climbingkit2 | pass | 1 | - |
+| c103-reading-small-fen2 | pass | 1 | - |
+| c103-reading-medium-finish99 | pass | 1 | - |
+| c103-weather-small-raahe5 | pass | 1 | - |
+| c103-weather-large-five | pass | 1 | - |
+| c103-progress-small-bullaces9 | pass | 1 | - |
+| c103-progress-all-swedes2 | pass | 1 | - |
+| c103-edit-cal-slate | pass | 1 | contrast-low |
+| c103-edit-countdown-gathering | pass | 1 | - |
 
 ## First look
 

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2610.
+Run date: 2026-12-12. Prompts: 2632.
 
 ## Pass rates
 
-- Valid on the first try: 2318/2610 (88.8%)
-- Valid after one repair: 211/2610 (8.1%)
-- Valid final: 2566/2610 (98.3%)
+- Valid on the first try: 2339/2632 (88.9%)
+- Valid after one repair: 212/2632 (8.1%)
+- Valid final: 2588/2632 (98.3%)
 
 ## Automatic rubric
 
-- Renders: 2569/2610 (98.4%)
-- Fits: 2372/2610 (90.9%)
+- Renders: 2591/2632 (98.4%)
+- Fits: 2394/2632 (91.0%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2610.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1287 | 1295 | 99.4% |
-| medium | 937 | 944 | 99.3% |
-| large | 836 | 871 | 96.0% |
+| small | 1298 | 1306 | 99.4% |
+| medium | 945 | 952 | 99.3% |
+| large | 843 | 878 | 96.0% |
 
 ## Failures by checker error code
 
@@ -2712,6 +2712,28 @@ Run date: 2026-12-12. Prompts: 2610.
 | c125-progress-all-sorrel2 | pass | 1 | - |
 | c125-edit-cal-slate | pass | 1 | - |
 | c125-edit-countdown-hazel | pass | 1 | - |
+| c126-cal-small-station2 | pass | 2 | - |
+| c126-cal-large-month | pass | 1 | - |
+| c126-countdown-medium-medlar2 | pass | 1 | - |
+| c126-countdown-small-filbert2 | pass | 1 | - |
+| c126-habits-medium-orchard2 | pass | 1 | - |
+| c126-habits-small-gooseberries5 | pass | 1 | - |
+| c126-budget-small-cello2 | pass | 1 | - |
+| c126-budget-all-tailor2 | pass | 1 | - |
+| c126-recipe-large-cabbagesoup2 | pass | 1 | - |
+| c126-recipe-small-currantbun2 | pass | 1 | - |
+| c126-training-medium-tennis2 | pass | 1 | - |
+| c126-training-small-crunches3 | pass | 1 | - |
+| c126-travel-large-fell2 | pass | 1 | - |
+| c126-travel-medium-sketchkit2 | pass | 1 | - |
+| c126-reading-small-dunlin2 | pass | 1 | - |
+| c126-reading-medium-finish122 | pass | 1 | - |
+| c126-weather-small-vadso5 | pass | 1 | - |
+| c126-weather-large-five | pass | 1 | - |
+| c126-progress-small-gooseberries9 | pass | 1 | - |
+| c126-progress-all-chive2 | pass | 1 | - |
+| c126-edit-cal-slate | pass | 1 | - |
+| c126-edit-countdown-medlar | pass | 1 | - |
 
 ## First look
 

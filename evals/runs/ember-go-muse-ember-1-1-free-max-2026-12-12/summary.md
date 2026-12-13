@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1919.
+Run date: 2026-12-12. Prompts: 1941.
 
 ## Pass rates
 
-- Valid on the first try: 1682/1919 (87.6%)
-- Valid after one repair: 156/1919 (8.1%)
-- Valid final: 1875/1919 (97.7%)
+- Valid on the first try: 1703/1941 (87.7%)
+- Valid after one repair: 157/1941 (8.1%)
+- Valid final: 1897/1941 (97.7%)
 
 ## Automatic rubric
 
-- Renders: 1878/1919 (97.9%)
-- Fits: 1745/1919 (90.9%)
+- Renders: 1900/1941 (97.9%)
+- Fits: 1764/1941 (90.9%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1919.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 938 | 946 | 99.2% |
-| medium | 685 | 692 | 99.0% |
-| large | 616 | 651 | 94.6% |
+| small | 949 | 957 | 99.2% |
+| medium | 693 | 700 | 99.0% |
+| large | 623 | 658 | 94.7% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1919.
 
 | Code | Count |
 |---|---|
-| contrast-low | 120 |
-| text-overflow | 39 |
-| scene-stripes | 23 |
+| contrast-low | 122 |
+| text-overflow | 40 |
+| scene-stripes | 24 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2021,6 +2021,28 @@ Run date: 2026-12-12. Prompts: 1919.
 | c94-edit-cal-slate | pass | 1 | contrast-low, text-overflow |
 | c94-edit-countdown-aurora | pass | 1 | - |
 | c94-weather-large-five-r1 | pass | 1 | - |
+| c95-cal-small-shingle2 | pass | 1 | - |
+| c95-cal-large-month | pass | 1 | contrast-low |
+| c95-countdown-medium-midsummer2 | pass | 1 | - |
+| c95-countdown-small-crab2 | pass | 1 | - |
+| c95-habits-medium-threshing2 | pass | 1 | - |
+| c95-habits-small-cherries4 | pass | 1 | - |
+| c95-budget-small-trumpet2 | pass | 1 | - |
+| c95-budget-all-grocer2 | pass | 1 | text-overflow |
+| c95-recipe-large-nettlesoup2 | pass | 1 | - |
+| c95-recipe-small-eccles2 | pass | 1 | - |
+| c95-training-medium-fencing2 | pass | 1 | - |
+| c95-training-small-situps4 | pass | 1 | - |
+| c95-travel-large-glen2 | pass | 2 | scene-stripes |
+| c95-travel-medium-beekit2 | pass | 1 | - |
+| c95-reading-small-glen2 | pass | 1 | - |
+| c95-reading-medium-finish91 | pass | 1 | - |
+| c95-weather-small-kuopio5 | pass | 1 | - |
+| c95-weather-large-five | pass | 1 | - |
+| c95-progress-small-crabapples9 | pass | 1 | - |
+| c95-progress-all-broccoli2 | pass | 1 | - |
+| c95-edit-cal-slate | pass | 1 | contrast-low |
+| c95-edit-countdown-midsummer | pass | 1 | - |
 
 ## First look
 

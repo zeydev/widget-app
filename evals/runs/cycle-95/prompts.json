@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c95-cal-small-shingle2",
+    "prompt": "today's date in large serif numerals with the weekday under it, shingle morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c95-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled russet circle, weekends in a darker russet tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit russet family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c95-countdown-medium-midsummer2",
+    "prompt": "countdown to the midsummer swim on June 21, 2028, days big on the left with the full event named, the date and a sun symbol motif on the right, midsummer gold",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit midsummer-gold palette with every small line at readable contrast; sun motif clear of all text."
+  },
+  {
+    "id": "c95-countdown-small-crab2",
+    "prompt": "days until the crab apple harvest on September 27, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c95-habits-medium-threshing2",
+    "prompt": "threshing Tuesday: flail the barley, winnow the chaff, sack the grain, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c95-habits-small-cherries4",
+    "prompt": "cherries picked today, all twenty-two cherries, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c95-budget-small-trumpet2",
+    "prompt": "trumpet fund saved 660 of 1320 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "660 of 1320 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c95-budget-all-grocer2",
+    "prompt": "grocer costs this month: tea 15, coffee 29, sugar 12, biscuits 18, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 74 on one line in every size, and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; no color specified."
+  },
+  {
+    "id": "c95-recipe-large-nettlesoup2",
+    "prompt": "nettle soup tonight: nettles, potato, onion, vegetable stock, 35 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c95-recipe-small-eccles2",
+    "prompt": "one recipe card: eccles cakes, 35 minutes, serves six, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c95-training-medium-fencing2",
+    "prompt": "fencing week: Tuesday foil footwork, Thursday bout practice, Saturday club match, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c95-training-small-situps4",
+    "prompt": "sit-ups done today, 40 sit-ups, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c95-travel-large-glen2",
+    "prompt": "two days in a glen village: day one the waterfall path at dawn, day two the bothy at dusk, both days named in text, layered glen scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; glen band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, bothy focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c95-travel-medium-beekit2",
+    "prompt": "bee kit: smoker, hive tool, veil and hat, queen excluder, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c95-reading-small-glen2",
+    "prompt": "one line every evening: the glen keeps its waterfall hush. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c95-reading-medium-finish91",
+    "prompt": "finishing this month: two books left, Desperate Remedies by Thomas Hardy and A Laodicean by Thomas Hardy, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c95-weather-small-kuopio5",
+    "prompt": "Kuopio right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c95-weather-large-five",
+    "prompt": "Kuopio the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c95-progress-small-crabapples9",
+    "prompt": "crab apples picked today, 19 of 38 done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "19 of 38 with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c95-progress-all-broccoli2",
+    "prompt": "this week so far: 10 of 20 broccoli rows thinned and 45 of 90 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names and the full this-week-so-far scope in every size; 10-tick stepped row (each tick two rows) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c95-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in russet",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c95-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c95-edit-countdown-midsummer",
+    "prompt": "add the words midsummer swim under the count and keep the sun symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c95-countdown-medium-midsummer2",
+    "intent": "Midsummer swim words added under count, layout, full event name, date, and sun motif kept, text clear of decoration."
+  }
+]

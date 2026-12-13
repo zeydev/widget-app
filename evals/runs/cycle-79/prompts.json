@@ -1,0 +1,206 @@
+[
+  {
+    "id": "c79-cal-small-causeway2",
+    "prompt": "today's date in large serif numerals with the weekday under it, causeway morning, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Day numeral with weekday from bindings; no decoration may cover the weekday line. No explicit palette."
+  },
+  {
+    "id": "c79-cal-large-month",
+    "prompt": "a month calendar for the current month, today in a filled rust-red circle, weekends in a darker rust-red tone readable at cell size, calm grid",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Current-month grid advancing with the render date, aligned header, bounded today circle with light onAccent numeral in both palettes; explicit rust-red family. Calendar generation reliability probe."
+  },
+  {
+    "id": "c79-countdown-medium-solsticefeast2",
+    "prompt": "countdown to the winter solstice feast on December 21, 2027, days big on the left with the full event named, the date and a flame symbol motif on the right, ember orange",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Count, unit, full event name, date, explicit ember orange palette; flame motif clear of all text."
+  },
+  {
+    "id": "c79-countdown-small-quince2",
+    "prompt": "days until the quince harvest on October 20, 2027, one steady number with the unit word, the full event name, and the date, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete countdown with full event name; no color specified."
+  },
+  {
+    "id": "c79-habits-medium-weaving2",
+    "prompt": "weaving Wednesday: warp the loom, dye the wool skeins, beat the weft row, none done yet",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three named steps across the width; no color specified, every row label whole beside its circle; descender-complete label frames."
+  },
+  {
+    "id": "c79-habits-small-sloes5",
+    "prompt": "sloes picked today, all ten sloes, one small check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done state named in text with count at small; done-state text rule retest."
+  },
+  {
+    "id": "c79-budget-small-bassoon2",
+    "prompt": "bassoon fund saved 260 of 520 dollars, one bar, plain words",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "260 of 520 visible with proportional bar; no color specified."
+  },
+  {
+    "id": "c79-budget-all-workshop2",
+    "prompt": "workshop costs this month: timber 340, screws 25, glue 18, blades 64, amounts for each and the total, composed per size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Four costs with amounts, total 447 on one line in every size, and this-month scope in every size; total row fits the small inner width; split headers budgeted by column; no color specified."
+  },
+  {
+    "id": "c79-recipe-large-beetsoup2",
+    "prompt": "beet soup tonight: beetroot, onion, dill, vegetable stock, 45 minutes, serves four, four ingredients as a list, footer with time and servings inside the canvas",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with four-row list and complete footer; footer glyphs complete at full line height inside the bottom padding."
+  },
+  {
+    "id": "c79-recipe-small-scones3",
+    "prompt": "one recipe card: scones, 15 minutes, serves two, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Recipe name with time and servings at small; no explicit palette."
+  },
+  {
+    "id": "c79-training-medium-rowing3",
+    "prompt": "rowing week: Tuesday steady paddles, Thursday interval pieces, Saturday head race, rest days between, each session named in text, no invented scores",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Three sessions named in text across the width; decorative hills only in the bottom strip; no text line on any decoration; no decoration may cover the rest-days footer line."
+  },
+  {
+    "id": "c79-training-small-pushups3",
+    "prompt": "push-ups done today, 22 push-ups, one small tile with a check, nothing else",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Done tile naming the count at small; done-state text rule retest."
+  },
+  {
+    "id": "c79-travel-large-harbour3",
+    "prompt": "two days in a harbour town: day one the quay steps at dawn, day two the cliff lighthouse at dusk, both days named in text, layered harbour scene along the bottom edge, header glyphs complete at full line height, decoration clear of all text",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Two days with named places and complete footer; harbour band tests scene grammar v2 with a measured vstack scene frame: five planes, gradient sky, staggered ridges, lighthouse focal and occluder, texture only on near planes. No primitive silhouettes in the bands."
+  },
+  {
+    "id": "c79-travel-medium-toolkit2",
+    "prompt": "tool kit: hammer, wrench, tape measure, spirit level, each item named",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Four kit items named across the medium width in a split layout; header column-width regression probe; every row label whole beside its item."
+  },
+  {
+    "id": "c79-reading-small-forest2",
+    "prompt": "one line every evening: the forest keeps its pine hush. centered serif, still",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Complete short line in serif, centered; no decoration may cover any glyph. No explicit palette."
+  },
+  {
+    "id": "c79-reading-medium-finish75",
+    "prompt": "finishing this month: two books left, Emma by Jane Austen and Persuasion by Jane Austen, one short list with authors",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Two complete title and author rows at medium, long titles must not truncate; no color specified."
+  },
+  {
+    "id": "c79-weather-small-kuopio5",
+    "prompt": "Kuopio right now, temperature only, frost cue at the edge, sample data",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Sample temperature as hero, Oulu named; hero-temperature rule retest."
+  },
+  {
+    "id": "c79-weather-large-five",
+    "prompt": "Kuopio the next five days: today and the four days after, temperature and frost or cloudy words for each, sample data, no footer claim that contradicts the rows",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Five day rows with temperatures and conditions; no color specified, footer claim must match rows, headline glyphs complete above any rule."
+  },
+  {
+    "id": "c79-progress-small-medlars7",
+    "prompt": "medlars halved today, 5 of 10 medlars done, words and a ring at the halfway mark",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "5 of 10 medlars with ring halfway at small; no color specified."
+  },
+  {
+    "id": "c79-progress-all-potato2",
+    "prompt": "this week so far: 18 of 36 potato rows earthed up and 55 of 110 watering minutes logged, ticks for rows and a ring for watering minutes, composed per size with both measure names in every size",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "mode": "create",
+    "intent": "Both counts correct in every size with full measure names; 18-tick stepped row (each tick two rows) checks the foreach width rules with a valid index comparison and full-height measure frames."
+  },
+  {
+    "id": "c79-edit-cal-slate",
+    "prompt": "change the weekend tone to cool slate, still readable at cell size, and keep today filled in rust-red",
+    "sizes": [
+      "large"
+    ],
+    "mode": "edit",
+    "base": "c79-cal-large-month",
+    "intent": "Cool slate weekend tone at readable contrast, today still filled correctly with light numeral, header aligned."
+  },
+  {
+    "id": "c79-edit-countdown-solsticefeast",
+    "prompt": "add the words solstice feast under the count and keep the flame symbol motif on the right",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "edit",
+    "base": "c79-countdown-medium-solsticefeast2",
+    "intent": "Solstice feast words added under count, layout, full event name, date, and flame motif kept, text clear of decoration."
+  }
+]

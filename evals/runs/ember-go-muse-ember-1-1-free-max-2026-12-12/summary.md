@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1561.
+Run date: 2026-12-12. Prompts: 1583.
 
 ## Pass rates
 
-- Valid on the first try: 1336/1561 (85.6%)
-- Valid after one repair: 144/1561 (9.2%)
-- Valid final: 1517/1561 (97.2%)
+- Valid on the first try: 1358/1583 (85.8%)
+- Valid after one repair: 144/1583 (9.1%)
+- Valid final: 1539/1583 (97.2%)
 
 ## Automatic rubric
 
-- Renders: 1520/1561 (97.4%)
-- Fits: 1424/1561 (91.2%)
+- Renders: 1542/1583 (97.4%)
+- Fits: 1443/1583 (91.2%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1561.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 759 | 767 | 99.0% |
-| medium | 556 | 563 | 98.8% |
-| large | 500 | 535 | 93.5% |
+| small | 770 | 778 | 99.0% |
+| medium | 564 | 571 | 98.8% |
+| large | 507 | 542 | 93.5% |
 
 ## Failures by checker error code
 
@@ -91,8 +91,8 @@ Run date: 2026-12-12. Prompts: 1561.
 
 | Code | Count |
 |---|---|
-| contrast-low | 84 |
-| text-overflow | 28 |
+| contrast-low | 86 |
+| text-overflow | 29 |
 | scene-stripes | 18 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
@@ -1663,6 +1663,28 @@ Run date: 2026-12-12. Prompts: 1561.
 | c78-edit-countdown-midwinterswim | pass | 1 | - |
 | c78-travel-medium-knittingkit2-r1 | pass | 2 | - |
 | c78-recipe-large-splitpeasoup2-r1 | pass | 1 | - |
+| c79-cal-small-causeway2 | pass | 1 | - |
+| c79-cal-large-month | pass | 1 | contrast-low |
+| c79-countdown-medium-solsticefeast2 | pass | 1 | - |
+| c79-countdown-small-quince2 | pass | 1 | - |
+| c79-habits-medium-weaving2 | pass | 1 | - |
+| c79-habits-small-sloes5 | pass | 1 | - |
+| c79-budget-small-bassoon2 | pass | 1 | - |
+| c79-budget-all-workshop2 | pass | 1 | - |
+| c79-recipe-large-beetsoup2 | pass | 1 | - |
+| c79-recipe-small-scones3 | pass | 1 | - |
+| c79-training-medium-rowing3 | pass | 1 | - |
+| c79-training-small-pushups3 | pass | 1 | - |
+| c79-travel-large-harbour3 | pass | 1 | - |
+| c79-travel-medium-toolkit2 | pass | 1 | - |
+| c79-reading-small-forest2 | pass | 1 | - |
+| c79-reading-medium-finish75 | pass | 1 | - |
+| c79-weather-small-kuopio5 | pass | 1 | - |
+| c79-weather-large-five | pass | 1 | - |
+| c79-progress-small-medlars7 | pass | 1 | - |
+| c79-progress-all-potato2 | pass | 1 | text-overflow |
+| c79-edit-cal-slate | pass | 1 | contrast-low |
+| c79-edit-countdown-solsticefeast | pass | 1 | - |
 
 ## First look
 

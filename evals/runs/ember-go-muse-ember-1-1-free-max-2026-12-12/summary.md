@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2831.
+Run date: 2026-12-12. Prompts: 2854.
 
 ## Pass rates
 
-- Valid on the first try: 2527/2831 (89.3%)
-- Valid after one repair: 224/2831 (7.9%)
-- Valid final: 2787/2831 (98.4%)
+- Valid on the first try: 2550/2854 (89.3%)
+- Valid after one repair: 224/2854 (7.8%)
+- Valid final: 2810/2854 (98.5%)
 
 ## Automatic rubric
 
-- Renders: 2790/2831 (98.6%)
-- Fits: 2590/2831 (91.5%)
+- Renders: 2813/2854 (98.6%)
+- Fits: 2612/2854 (91.5%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2831.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1397 | 1405 | 99.4% |
-| medium | 1018 | 1025 | 99.3% |
-| large | 906 | 941 | 96.3% |
+| small | 1409 | 1417 | 99.4% |
+| medium | 1027 | 1034 | 99.3% |
+| large | 914 | 949 | 96.3% |
 
 ## Failures by checker error code
 
@@ -92,7 +92,7 @@ Run date: 2026-12-12. Prompts: 2831.
 | Code | Count |
 |---|---|
 | contrast-low | 178 |
-| text-overflow | 54 |
+| text-overflow | 55 |
 | scene-stripes | 41 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
@@ -2933,6 +2933,29 @@ Run date: 2026-12-12. Prompts: 2831.
 | c135-progress-all-turnip2 | pass | 1 | - |
 | c135-edit-cal-slate | pass | 1 | - |
 | c135-edit-countdown-rowan | pass | 1 | - |
+| c136-cal-small-inlet2 | pass | 1 | - |
+| c136-cal-large-month | pass | 1 | - |
+| c136-countdown-medium-bramble3 | pass | 1 | - |
+| c136-countdown-small-bramble3 | pass | 1 | - |
+| c136-habits-medium-bakehouse2 | pass | 1 | - |
+| c136-habits-small-cherryplums5 | pass | 1 | - |
+| c136-budget-small-viola2 | pass | 1 | - |
+| c136-budget-all-joiner2 | pass | 1 | - |
+| c136-recipe-large-mushroomsoup2 | pass | 1 | - |
+| c136-recipe-small-gingerbiscuit2 | pass | 1 | - |
+| c136-training-medium-cycling2 | pass | 1 | - |
+| c136-training-small-calfs3 | pass | 1 | - |
+| c136-travel-large-quarry2 | pass | 1 | - |
+| c136-travel-medium-sewingkit3 | pass | 1 | - |
+| c136-reading-small-dunlin2 | pass | 1 | - |
+| c136-reading-medium-finish132 | pass | 1 | - |
+| c136-weather-small-reine5 | pass | 1 | - |
+| c136-weather-large-five | pass | 1 | - |
+| c136-progress-small-cherryplums9 | pass | 1 | - |
+| c136-progress-all-spinach2 | pass | 1 | - |
+| c136-edit-cal-slate | pass | 1 | - |
+| c136-edit-countdown-bramble | pass | 1 | - |
+| c136-budget-all-joiner2-r1 | pass | 1 | text-overflow |
 
 ## First look
 

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1376.
+Run date: 2026-12-12. Prompts: 1400.
 
 ## Pass rates
 
-- Valid on the first try: 1168/1376 (84.9%)
-- Valid after one repair: 127/1376 (9.2%)
-- Valid final: 1332/1376 (96.8%)
+- Valid on the first try: 1190/1400 (85.0%)
+- Valid after one repair: 129/1400 (9.2%)
+- Valid final: 1356/1400 (96.9%)
 
 ## Automatic rubric
 
-- Renders: 1335/1376 (97.0%)
-- Fits: 1256/1376 (91.3%)
+- Renders: 1359/1400 (97.1%)
+- Fits: 1278/1400 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1376.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 666 | 674 | 98.8% |
-| medium | 486 | 493 | 98.6% |
-| large | 438 | 473 | 92.6% |
+| small | 678 | 686 | 98.8% |
+| medium | 496 | 503 | 98.6% |
+| large | 446 | 481 | 92.7% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1376.
 
 | Code | Count |
 |---|---|
-| contrast-low | 68 |
-| text-overflow | 25 |
-| scene-stripes | 12 |
+| contrast-low | 70 |
+| text-overflow | 27 |
+| scene-stripes | 13 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1478,6 +1478,30 @@ Run date: 2026-12-12. Prompts: 1376.
 | c70-progress-all-tomatoplants2 | pass | 1 | - |
 | c70-edit-cal-slate | pass | 1 | contrast-low |
 | c70-edit-countdown-frostfair | pass | 1 | - |
+| c71-cal-small-quayside2 | pass | 1 | - |
+| c71-cal-large-month | pass | 2 | contrast-low, text-overflow |
+| c71-countdown-medium-maydayfair2 | pass | 1 | - |
+| c71-countdown-small-shearing2 | pass | 1 | - |
+| c71-habits-medium-chandlery2 | pass | 1 | - |
+| c71-habits-small-medlars5 | pass | 1 | - |
+| c71-budget-small-flute2 | pass | 1 | - |
+| c71-budget-all-boathire2 | pass | 1 | - |
+| c71-recipe-large-mushroombarleysoup2 | pass | 1 | - |
+| c71-recipe-small-parkin2 | pass | 1 | - |
+| c71-training-medium-rowing2 | pass | 1 | - |
+| c71-training-small-pressups2 | pass | 1 | - |
+| c71-travel-large-fjord2 | pass | 2 | scene-stripes |
+| c71-travel-medium-picnukkit2 | pass | 1 | - |
+| c71-reading-small-tidelight2 | pass | 1 | - |
+| c71-reading-medium-finish67 | pass | 1 | - |
+| c71-weather-small-tampere2 | pass | 1 | - |
+| c71-weather-large-five | pass | 1 | - |
+| c71-progress-small-figs3 | pass | 1 | - |
+| c71-progress-all-leekrows2 | pass | 1 | - |
+| c71-edit-cal-slate | pass | 1 | contrast-low, text-overflow |
+| c71-edit-countdown-maydayfair | pass | 1 | - |
+| c71-training-medium-rowing2-r1 | pass | 1 | - |
+| c71-budget-all-boathire2-r1 | pass | 1 | - |
 
 ## First look
 

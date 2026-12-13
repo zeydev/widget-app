@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1469.
+Run date: 2026-12-12. Prompts: 1491.
 
 ## Pass rates
 
-- Valid on the first try: 1251/1469 (85.2%)
-- Valid after one repair: 137/1469 (9.3%)
-- Valid final: 1425/1469 (97.0%)
+- Valid on the first try: 1272/1491 (85.3%)
+- Valid after one repair: 138/1491 (9.3%)
+- Valid final: 1447/1491 (97.0%)
 
 ## Automatic rubric
 
-- Renders: 1428/1469 (97.2%)
-- Fits: 1341/1469 (91.3%)
+- Renders: 1450/1491 (97.3%)
+- Fits: 1361/1491 (91.3%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1469.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 713 | 721 | 98.9% |
-| medium | 522 | 529 | 98.7% |
-| large | 470 | 505 | 93.1% |
+| small | 724 | 732 | 98.9% |
+| medium | 530 | 537 | 98.7% |
+| large | 477 | 512 | 93.2% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 1469.
 
 | Code | Count |
 |---|---|
-| contrast-low | 76 |
+| contrast-low | 78 |
 | text-overflow | 27 |
-| scene-stripes | 15 |
+| scene-stripes | 16 |
 | path-jagged | 9 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -1571,6 +1571,28 @@ Run date: 2026-12-12. Prompts: 1469.
 | c74-edit-countdown-frostfair | pass | 1 | - |
 | c74-budget-all-orchardcosts3-r1 | pass | 1 | - |
 | c74-progress-all-gateposts3-r1 | pass | 1 | - |
+| c75-cal-small-lockside2 | pass | 1 | - |
+| c75-cal-large-month | pass | 1 | contrast-low |
+| c75-countdown-medium-firstsnow2 | pass | 1 | - |
+| c75-countdown-small-walnut2 | pass | 1 | - |
+| c75-habits-medium-pottery2 | pass | 1 | - |
+| c75-habits-small-apricots3 | pass | 1 | - |
+| c75-budget-small-cello3 | pass | 1 | - |
+| c75-budget-all-boathire3 | pass | 1 | - |
+| c75-recipe-large-kale2 | pass | 1 | - |
+| c75-recipe-small-flapjacks2 | pass | 1 | - |
+| c75-training-medium-climbing2 | pass | 1 | - |
+| c75-training-small-planks3 | pass | 1 | - |
+| c75-travel-large-lighthouse2 | pass | 1 | scene-stripes |
+| c75-travel-medium-sewingkit2 | pass | 1 | - |
+| c75-reading-small-quay2 | pass | 1 | - |
+| c75-reading-medium-finish71 | pass | 2 | - |
+| c75-weather-small-oulu4 | pass | 1 | - |
+| c75-weather-large-five | pass | 1 | - |
+| c75-progress-small-figs4 | pass | 1 | - |
+| c75-progress-all-strawberries2 | pass | 1 | - |
+| c75-edit-cal-slate | pass | 1 | contrast-low |
+| c75-edit-countdown-firstsnow | pass | 1 | - |
 
 ## First look
 

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2654.
+Run date: 2026-12-12. Prompts: 2676.
 
 ## Pass rates
 
-- Valid on the first try: 2359/2654 (88.9%)
-- Valid after one repair: 214/2654 (8.1%)
-- Valid final: 2610/2654 (98.3%)
+- Valid on the first try: 2380/2676 (88.9%)
+- Valid after one repair: 215/2676 (8.0%)
+- Valid final: 2632/2676 (98.4%)
 
 ## Automatic rubric
 
-- Renders: 2613/2654 (98.5%)
-- Fits: 2416/2654 (91.0%)
+- Renders: 2635/2676 (98.5%)
+- Fits: 2438/2676 (91.1%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2654.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1309 | 1317 | 99.4% |
-| medium | 953 | 960 | 99.3% |
-| large | 850 | 885 | 96.0% |
+| small | 1320 | 1328 | 99.4% |
+| medium | 961 | 968 | 99.3% |
+| large | 857 | 892 | 96.1% |
 
 ## Failures by checker error code
 
@@ -2756,6 +2756,28 @@ Run date: 2026-12-12. Prompts: 2654.
 | c127-progress-all-fennel2 | pass | 1 | - |
 | c127-edit-cal-slate | pass | 1 | - |
 | c127-edit-countdown-plum | pass | 1 | - |
+| c128-cal-small-breakwater2 | pass | 1 | - |
+| c128-cal-large-month | pass | 1 | - |
+| c128-countdown-medium-orchard2 | pass | 1 | - |
+| c128-countdown-small-pear3 | pass | 1 | - |
+| c128-habits-medium-kitchen2 | pass | 1 | - |
+| c128-habits-small-damsons5 | pass | 1 | - |
+| c128-budget-small-piccolo2 | pass | 1 | - |
+| c128-budget-all-smith2 | pass | 1 | - |
+| c128-recipe-large-swedesoup2 | pass | 1 | - |
+| c128-recipe-small-bathbun2 | pass | 1 | - |
+| c128-training-medium-archery2 | pass | 1 | - |
+| c128-training-small-pressups3 | pass | 1 | - |
+| c128-travel-large-wold2 | pass | 1 | - |
+| c128-travel-medium-birdwatchkit2 | pass | 1 | - |
+| c128-reading-small-stonechat2 | pass | 1 | - |
+| c128-reading-medium-finish124 | pass | 2 | - |
+| c128-weather-small-berlevag5 | pass | 1 | - |
+| c128-weather-large-five | pass | 1 | - |
+| c128-progress-small-damsons9 | pass | 1 | - |
+| c128-progress-all-lovage2 | pass | 1 | - |
+| c128-edit-cal-slate | pass | 1 | - |
+| c128-edit-countdown-orchard | pass | 1 | - |
 
 ## First look
 

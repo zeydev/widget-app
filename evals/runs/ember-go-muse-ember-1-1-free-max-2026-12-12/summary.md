@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2698.
+Run date: 2026-12-12. Prompts: 2720.
 
 ## Pass rates
 
-- Valid on the first try: 2400/2698 (89.0%)
-- Valid after one repair: 217/2698 (8.0%)
-- Valid final: 2654/2698 (98.4%)
+- Valid on the first try: 2422/2720 (89.0%)
+- Valid after one repair: 217/2720 (8.0%)
+- Valid final: 2676/2720 (98.4%)
 
 ## Automatic rubric
 
-- Renders: 2657/2698 (98.5%)
-- Fits: 2459/2698 (91.1%)
+- Renders: 2679/2720 (98.5%)
+- Fits: 2481/2720 (91.2%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2698.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1331 | 1339 | 99.4% |
-| medium | 969 | 976 | 99.3% |
-| large | 864 | 899 | 96.1% |
+| small | 1342 | 1350 | 99.4% |
+| medium | 977 | 984 | 99.3% |
+| large | 871 | 906 | 96.1% |
 
 ## Failures by checker error code
 
@@ -2800,6 +2800,28 @@ Run date: 2026-12-12. Prompts: 2698.
 | c129-progress-all-angelica2 | pass | 1 | - |
 | c129-edit-cal-slate | pass | 1 | - |
 | c129-edit-countdown-walnut | pass | 1 | - |
+| c130-cal-small-harbour3 | pass | 1 | - |
+| c130-cal-large-month | pass | 1 | - |
+| c130-countdown-medium-quince3 | pass | 1 | - |
+| c130-countdown-small-medlar3 | pass | 1 | - |
+| c130-habits-medium-larder2 | pass | 1 | - |
+| c130-habits-small-crabapples5 | pass | 1 | - |
+| c130-budget-small-clarinet2 | pass | 1 | - |
+| c130-budget-all-farrier2 | pass | 1 | - |
+| c130-recipe-large-celeriacsoup2 | pass | 1 | - |
+| c130-recipe-small-ecclescake2 | pass | 1 | - |
+| c130-training-medium-fell2 | pass | 1 | - |
+| c130-training-small-squats3 | pass | 1 | - |
+| c130-travel-large-holloway2 | pass | 1 | - |
+| c130-travel-medium-sketchkit2 | pass | 1 | - |
+| c130-reading-small-skylark2 | pass | 1 | - |
+| c130-reading-medium-finish126 | pass | 1 | - |
+| c130-weather-small-hammerfest5 | pass | 1 | - |
+| c130-weather-large-five | pass | 1 | - |
+| c130-progress-small-crabapples9 | pass | 1 | - |
+| c130-progress-all-sorrel2 | pass | 1 | - |
+| c130-edit-cal-slate | pass | 1 | - |
+| c130-edit-countdown-quince | pass | 1 | - |
 
 ## First look
 

@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 1829.
+Run date: 2026-12-12. Prompts: 1851.
 
 ## Pass rates
 
-- Valid on the first try: 1594/1829 (87.2%)
-- Valid after one repair: 154/1829 (8.4%)
-- Valid final: 1785/1829 (97.6%)
+- Valid on the first try: 1615/1851 (87.3%)
+- Valid after one repair: 155/1851 (8.4%)
+- Valid final: 1807/1851 (97.6%)
 
 ## Automatic rubric
 
-- Renders: 1788/1829 (97.8%)
-- Fits: 1665/1829 (91.0%)
+- Renders: 1810/1851 (97.8%)
+- Fits: 1683/1851 (90.9%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 1829.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 893 | 901 | 99.1% |
-| medium | 652 | 659 | 98.9% |
-| large | 586 | 621 | 94.4% |
+| small | 904 | 912 | 99.1% |
+| medium | 660 | 667 | 99.0% |
+| large | 593 | 628 | 94.4% |
 
 ## Failures by checker error code
 
@@ -91,8 +91,8 @@ Run date: 2026-12-12. Prompts: 1829.
 
 | Code | Count |
 |---|---|
-| contrast-low | 111 |
-| text-overflow | 36 |
+| contrast-low | 114 |
+| text-overflow | 37 |
 | scene-stripes | 23 |
 | path-jagged | 10 |
 | foreach-axis | 4 |
@@ -1931,6 +1931,28 @@ Run date: 2026-12-12. Prompts: 1829.
 | c90-progress-all-lettuce2 | pass | 1 | - |
 | c90-edit-cal-slate | pass | 1 | contrast-low |
 | c90-edit-countdown-orchard | pass | 1 | - |
+| c91-cal-small-dune2 | pass | 1 | - |
+| c91-cal-large-month | pass | 1 | contrast-low |
+| c91-countdown-medium-lantern2 | pass | 1 | - |
+| c91-countdown-small-quince2 | pass | 1 | - |
+| c91-habits-medium-thatching2 | pass | 1 | - |
+| c91-habits-small-blackcurrants4 | pass | 1 | - |
+| c91-budget-small-oboe2 | pass | 1 | - |
+| c91-budget-all-studio2 | pass | 1 | - |
+| c91-recipe-large-swedesoup2 | pass | 1 | - |
+| c91-recipe-small-fatrascals2 | pass | 1 | - |
+| c91-training-medium-running2 | pass | 1 | - |
+| c91-training-small-lunges3 | pass | 1 | - |
+| c91-travel-large-valley2 | pass | 1 | - |
+| c91-travel-medium-toolkit2 | pass | 2 | contrast-low |
+| c91-reading-small-valley2 | pass | 1 | - |
+| c91-reading-medium-finish87 | pass | 1 | - |
+| c91-weather-small-turku5 | pass | 1 | - |
+| c91-weather-large-five | pass | 1 | text-overflow |
+| c91-progress-small-figs9 | pass | 1 | - |
+| c91-progress-all-beans2 | pass | 1 | - |
+| c91-edit-cal-slate | pass | 1 | contrast-low |
+| c91-edit-countdown-lantern | pass | 1 | - |
 
 ## First look
 

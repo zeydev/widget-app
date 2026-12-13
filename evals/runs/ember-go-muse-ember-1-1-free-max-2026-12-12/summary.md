@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2184.
+Run date: 2026-12-12. Prompts: 2207.
 
 ## Pass rates
 
-- Valid on the first try: 1934/2184 (88.6%)
-- Valid after one repair: 169/2184 (7.7%)
-- Valid final: 2140/2184 (98.0%)
+- Valid on the first try: 1957/2207 (88.7%)
+- Valid after one repair: 169/2207 (7.7%)
+- Valid final: 2163/2207 (98.0%)
 
 ## Automatic rubric
 
-- Renders: 2143/2184 (98.1%)
-- Fits: 1982/2184 (90.8%)
+- Renders: 2166/2207 (98.1%)
+- Fits: 2003/2207 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2184.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1071 | 1079 | 99.3% |
-| medium | 782 | 789 | 99.1% |
-| large | 701 | 736 | 95.2% |
+| small | 1083 | 1091 | 99.3% |
+| medium | 791 | 798 | 99.1% |
+| large | 709 | 744 | 95.3% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2184.
 
 | Code | Count |
 |---|---|
-| contrast-low | 144 |
+| contrast-low | 146 |
 | text-overflow | 44 |
-| scene-stripes | 30 |
+| scene-stripes | 31 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2286,6 +2286,29 @@ Run date: 2026-12-12. Prompts: 2184.
 | c106-progress-all-kale2 | pass | 1 | - |
 | c106-edit-cal-slate | pass | 1 | contrast-low |
 | c106-edit-countdown-supper | pass | 1 | - |
+| c107-cal-small-orchard2 | pass | 1 | - |
+| c107-cal-large-month | pass | 1 | contrast-low |
+| c107-countdown-medium-lantern2 | pass | 1 | - |
+| c107-countdown-small-medlar2 | pass | 1 | - |
+| c107-habits-medium-pressing2 | pass | 1 | - |
+| c107-habits-small-damsons5 | pass | 1 | - |
+| c107-budget-small-cello2 | pass | 1 | - |
+| c107-budget-all-beekeeper2 | pass | 1 | - |
+| c107-recipe-large-parsnipsoup2 | pass | 1 | - |
+| c107-recipe-small-eccles2 | pass | 1 | - |
+| c107-training-medium-swimming2 | pass | 1 | - |
+| c107-training-small-lunges3 | pass | 1 | - |
+| c107-travel-large-marsh2 | pass | 1 | scene-stripes |
+| c107-travel-medium-fishingkit2 | pass | 1 | - |
+| c107-reading-small-marsh2 | pass | 1 | - |
+| c107-reading-medium-finish103 | pass | 1 | - |
+| c107-weather-small-oulu6 | pass | 1 | - |
+| c107-weather-large-five | pass | 1 | - |
+| c107-progress-small-grapes9 | pass | 1 | - |
+| c107-progress-all-peas2 | pass | 1 | - |
+| c107-edit-cal-slate | pass | 1 | contrast-low |
+| c107-edit-countdown-lantern | pass | 1 | - |
+| c107-budget-all-beekeeper2-r1 | pass | 1 | - |
 
 ## First look
 

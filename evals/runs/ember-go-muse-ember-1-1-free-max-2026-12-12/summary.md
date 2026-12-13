@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2140.
+Run date: 2026-12-12. Prompts: 2162.
 
 ## Pass rates
 
-- Valid on the first try: 1893/2140 (88.5%)
-- Valid after one repair: 166/2140 (7.8%)
-- Valid final: 2096/2140 (97.9%)
+- Valid on the first try: 1915/2162 (88.6%)
+- Valid after one repair: 166/2162 (7.7%)
+- Valid final: 2118/2162 (98.0%)
 
 ## Automatic rubric
 
-- Renders: 2099/2140 (98.1%)
-- Fits: 1943/2140 (90.8%)
+- Renders: 2121/2162 (98.1%)
+- Fits: 1963/2162 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2140.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1049 | 1057 | 99.2% |
-| medium | 766 | 773 | 99.1% |
-| large | 687 | 722 | 95.2% |
+| small | 1060 | 1068 | 99.3% |
+| medium | 774 | 781 | 99.1% |
+| large | 694 | 729 | 95.2% |
 
 ## Failures by checker error code
 
@@ -91,7 +91,7 @@ Run date: 2026-12-12. Prompts: 2140.
 
 | Code | Count |
 |---|---|
-| contrast-low | 140 |
+| contrast-low | 142 |
 | text-overflow | 43 |
 | scene-stripes | 29 |
 | path-jagged | 11 |
@@ -2242,6 +2242,28 @@ Run date: 2026-12-12. Prompts: 2140.
 | c104-progress-all-turnips2 | pass | 1 | - |
 | c104-edit-cal-slate | pass | 1 | contrast-low |
 | c104-edit-countdown-thinning | pass | 1 | - |
+| c105-cal-small-harbour2 | pass | 1 | - |
+| c105-cal-large-month | pass | 1 | contrast-low |
+| c105-countdown-medium-vineyard2 | pass | 1 | - |
+| c105-countdown-small-hazel2 | pass | 1 | - |
+| c105-habits-medium-hedgelaying2 | pass | 1 | - |
+| c105-habits-small-medlars5 | pass | 1 | - |
+| c105-budget-small-clarinet2 | pass | 1 | - |
+| c105-budget-all-baker2 | pass | 1 | - |
+| c105-recipe-large-leeksoup2 | pass | 1 | - |
+| c105-recipe-small-parkin2 | pass | 1 | - |
+| c105-training-medium-rowing2 | pass | 1 | - |
+| c105-training-small-pressups3 | pass | 1 | - |
+| c105-travel-large-moor2 | pass | 1 | - |
+| c105-travel-medium-birdkit2 | pass | 1 | - |
+| c105-reading-small-moor2 | pass | 1 | - |
+| c105-reading-medium-finish101 | pass | 1 | - |
+| c105-weather-small-vaasa5 | pass | 1 | - |
+| c105-weather-large-five | pass | 1 | - |
+| c105-progress-small-plums9 | pass | 1 | - |
+| c105-progress-all-beans2 | pass | 1 | - |
+| c105-edit-cal-slate | pass | 1 | contrast-low |
+| c105-edit-countdown-vineyard | pass | 1 | - |
 
 ## First look
 

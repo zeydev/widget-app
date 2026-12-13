@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ref-f1-battery",
+    "prompt": "my phone battery, just the percentage",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One oversized percentage numeral with a small charging state word; nothing else competes.",
+    "family": "1-hero-numeral",
+    "category": "battery-device-status/ref2, apple-system-widgets/ref2"
+  },
+  {
+    "id": "ref-f1-sunset-countdown",
+    "prompt": "how long until sunset today",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "The time remaining is the hero, with a sun arc or sun glyph at one edge clear of the text.",
+    "family": "1-hero-numeral",
+    "category": "astronomy-sun-moon/ref1"
+  },
+  {
+    "id": "ref-f1-word-poster",
+    "prompt": "one interesting word to learn today, big enough to learn from",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "One enormous word fills the tile like a poster, with a tiny gloss; no chart or extra rows.",
+    "family": "1-hero-numeral",
+    "category": "language-learning/ref2, style-typography-heavy/ref1"
+  },
+  {
+    "id": "ref-f2-weather-coat",
+    "prompt": "weather in Bergen right now, tell me if I need a coat",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Temperature hero plus one short verdict sentence about a coat; Bergen and the state words stay in every size.",
+    "family": "2-hero-plus-voice",
+    "category": "weather/ref1"
+  },
+  {
+    "id": "ref-f2-sleep-verdict",
+    "prompt": "last night's sleep in one verdict, seven hours twenty",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Sleep duration is the hero and one verdict sentence interprets the night; supporting times stay small.",
+    "family": "2-hero-plus-voice",
+    "category": "health-sleep-mindfulness/ref2"
+  },
+  {
+    "id": "ref-f2-streak-track",
+    "prompt": "my reading streak, tell me at a glance if I am on track",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Streak number hero plus one sentence saying whether today is done or still open.",
+    "family": "2-hero-plus-voice",
+    "category": "fitness-activity/ref3, habits-productivity/ref1"
+  },
+  {
+    "id": "ref-f3-departures",
+    "prompt": "next trains from my home station, platform included",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Fixed columns for time, destination, platform and status, with a plain language line for the next train.",
+    "family": "3-state-rows-overflow",
+    "category": "transit-commute/ref3"
+  },
+  {
+    "id": "ref-f3-groceries",
+    "prompt": "my Saturday grocery list with eight items",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Full size checklist rows for the first items, then a counted overflow line for the rest; list name in the header.",
+    "family": "3-state-rows-overflow",
+    "category": "lists-shopping/ref2, food-recipes/ref1"
+  },
+  {
+    "id": "ref-f3-birthdays",
+    "prompt": "three upcoming birthdays with days left for each",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Name left and days left right aligned per row, one event colour identity, no truncated names.",
+    "family": "3-state-rows-overflow",
+    "category": "countdowns-events/ref1"
+  },
+  {
+    "id": "ref-f4-flashcard",
+    "prompt": "a Spanish flashcard for the word harbour",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Size ladder for one card: word only at small, word plus gloss at medium, fuller card at large; gloss shrinks instead of truncating.",
+    "family": "4-size-ladder",
+    "category": "education-study/ref1"
+  },
+  {
+    "id": "ref-f4-commute",
+    "prompt": "my commute to work by train",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Size ladder: start action at small, current trip in the middle size, fuller trip detail at large.",
+    "family": "4-size-ladder",
+    "category": "transit-commute/ref1"
+  },
+  {
+    "id": "ref-f4-focus-day",
+    "prompt": "my focus day, sessions and total time",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Same focus identity at every size: remaining time hero at small, stage fraction and task added at medium, day stats at large.",
+    "family": "4-size-ladder",
+    "category": "focus-pomodoro/ref1, focus-pomodoro/ref2"
+  },
+  {
+    "id": "ref-f5-bicycle-fund",
+    "prompt": "my savings goal for a bicycle, halfway there",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One progress encoding (ring, bar, or fill) whose fill matches the printed saved and goal amounts.",
+    "family": "5-progress-fill",
+    "category": "finance-budget/ref1, countdowns-events/ref3"
+  },
+  {
+    "id": "ref-f5-budget-pace",
+    "prompt": "my monthly budget pace, spent against plan",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Spent amount with a pace comparison against even spending through the month, labelled under or over in words.",
+    "family": "5-progress-fill",
+    "category": "finance-budget/ref1"
+  },
+  {
+    "id": "ref-f5-journal-dots",
+    "prompt": "my journaling streak over the last two weeks",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "A two week dot or cell grid where filled cells match the printed done count, with the streak number visible.",
+    "family": "5-progress-fill",
+    "category": "gaming/ref3, habits-productivity/ref1"
+  },
+  {
+    "id": "ref-f6-harbour",
+    "prompt": "a quiet harbour sunset for my home screen",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One low scene strip at the bottom edge, clear of any text, with a gradient sky and overlapping ridges.",
+    "family": "6-scene-at-edge",
+    "category": "astronomy-sun-moon/ref1, style-photo-editorial/ref2"
+  },
+  {
+    "id": "ref-f6-garden",
+    "prompt": "my garden in June, tomatoes ripening",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Garden scene at one edge with one status line inside the scene area and the subject named in text.",
+    "family": "6-scene-at-edge",
+    "category": "pets-plants-garden/ref2, pets-plants-garden/ref3"
+  },
+  {
+    "id": "ref-f6-coast-time",
+    "prompt": "a coastal path on a bright morning with the time",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Scene grammar at every size with the clock readable above the scene and no text on any band.",
+    "family": "6-scene-at-edge",
+    "category": "travel-trips-maps/ref2, astronomy-sun-moon/ref2"
+  },
+  {
+    "id": "ref-f7-device",
+    "prompt": "phone storage and battery at a glance",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Fixed trailing columns pair each percentage with its absolute amount; at most three metrics.",
+    "family": "7-dashboard-columns",
+    "category": "battery-device-status/ref2, style-data-dashboards/ref1"
+  },
+  {
+    "id": "ref-f7-spending",
+    "prompt": "my spending this month: housing, food, travel, books",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Hero total plus four category rows with amounts in a fixed column and bars at the same pitch as their labels.",
+    "family": "7-dashboard-columns",
+    "category": "finance-budget/ref3, style-data-dashboards/ref1"
+  },
+  {
+    "id": "ref-f7-world-clocks",
+    "prompt": "times in Lisbon, Kyoto and New York side by side",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "One small clock or time column per city with its name and offset, columns aligned across the row.",
+    "family": "7-dashboard-columns",
+    "category": "clocks-timers/ref2"
+  },
+  {
+    "id": "ref-f8-next-task",
+    "prompt": "what I am doing next, nothing else",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Next up only: relative time plus the single next item, quiet ground, no extra zones.",
+    "family": "8-lock-screen-quiet",
+    "category": "habits-productivity/ref3, lock-screen/ref1"
+  },
+  {
+    "id": "ref-f8-front-door",
+    "prompt": "is my front door locked right now",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "State word leads, then the door name, then room in tiny caps; one glyph at most.",
+    "family": "8-lock-screen-quiet",
+    "category": "smart-home/ref3"
+  },
+  {
+    "id": "ref-f8-one-intention",
+    "prompt": "one short intention to see above the clock",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "A single short line of text with no boxes or extra labels, reading like system furniture.",
+    "family": "8-lock-screen-quiet",
+    "category": "lock-screen/ref2, notes-journaling/ref1"
+  }
+]

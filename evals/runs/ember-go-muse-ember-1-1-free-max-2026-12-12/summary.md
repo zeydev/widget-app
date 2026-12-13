@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2521.
+Run date: 2026-12-12. Prompts: 2544.
 
 ## Pass rates
 
-- Valid on the first try: 2233/2521 (88.6%)
-- Valid after one repair: 207/2521 (8.2%)
-- Valid final: 2477/2521 (98.3%)
+- Valid on the first try: 2254/2544 (88.6%)
+- Valid after one repair: 209/2544 (8.2%)
+- Valid final: 2500/2544 (98.3%)
 
 ## Automatic rubric
 
-- Renders: 2480/2521 (98.4%)
-- Fits: 2285/2521 (90.6%)
+- Renders: 2503/2544 (98.4%)
+- Fits: 2307/2544 (90.7%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2521.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1242 | 1250 | 99.4% |
-| medium | 904 | 911 | 99.2% |
-| large | 807 | 842 | 95.8% |
+| small | 1254 | 1262 | 99.4% |
+| medium | 913 | 920 | 99.2% |
+| large | 815 | 850 | 95.9% |
 
 ## Failures by checker error code
 
@@ -92,7 +92,7 @@ Run date: 2026-12-12. Prompts: 2521.
 | Code | Count |
 |---|---|
 | contrast-low | 175 |
-| text-overflow | 49 |
+| text-overflow | 50 |
 | scene-stripes | 41 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
@@ -2623,6 +2623,29 @@ Run date: 2026-12-12. Prompts: 2521.
 | c121-progress-all-balm2 | pass | 1 | - |
 | c121-edit-cal-slate | pass | 1 | contrast-low |
 | c121-edit-countdown-pear | pass | 1 | - |
+| c122-cal-small-harbour2 | pass | 1 | - |
+| c122-cal-large-month | pass | 1 | - |
+| c122-countdown-medium-walnut2 | pass | 1 | - |
+| c122-countdown-small-medlar2 | pass | 2 | - |
+| c122-habits-medium-mill2 | pass | 1 | - |
+| c122-habits-small-loganberries5 | pass | 1 | - |
+| c122-budget-small-oboe2 | pass | 1 | - |
+| c122-budget-all-potter2 | pass | 1 | text-overflow |
+| c122-recipe-large-parsnipsoup2 | pass | 1 | - |
+| c122-recipe-small-treacletoffee2 | pass | 1 | - |
+| c122-training-medium-rowing2 | pass | 1 | - |
+| c122-training-small-pushups3 | pass | 1 | - |
+| c122-travel-large-moor2 | pass | 1 | - |
+| c122-travel-medium-picnickit2 | pass | 2 | - |
+| c122-reading-small-curlew2 | pass | 1 | - |
+| c122-reading-medium-finish118 | pass | 1 | - |
+| c122-weather-small-narvik5 | pass | 1 | - |
+| c122-weather-large-five | pass | 1 | - |
+| c122-progress-small-loganberries9 | pass | 1 | - |
+| c122-progress-all-sage2 | pass | 1 | - |
+| c122-edit-cal-slate | pass | 1 | - |
+| c122-edit-countdown-walnut | pass | 1 | - |
+| c122-progress-all-sage2-r1 | pass | 1 | - |
 
 ## First look
 

@@ -906,7 +906,37 @@ class Checker {
       }
     }
     if (Array.isArray(node["children"])) {
-      node["children"].forEach((c, i) => this.walkContrast(c, `${path}.children[${i}]`, effBg));
+      if (node["type"] === "zstack") {
+        // In a zstack, a sibling renders over earlier ones, so a shape fill
+        // (the today-circle idiom: accent circle, onAccent numeral) is the
+        // effective background for the immediately following sibling only.
+        // Later siblings are separate variants (often mutually exclusive
+        // via `if`) and keep the inherited background. A following sibling
+        // whose `if` differs from the shape's is a different variant and
+        // does not inherit the fill either.
+        let pendingBg: unknown = effBg;
+        let pendingIf: unknown = undefined;
+        let hasPending = false;
+        node["children"].forEach((c, i) => {
+          let useBg: unknown = effBg;
+          if (hasPending) {
+            const childIf = isObj(c) ? c["if"] : undefined;
+            if (pendingIf === undefined || childIf === undefined || childIf === pendingIf) useBg = pendingBg;
+            hasPending = false;
+          }
+          this.walkContrast(c, `${path}.children[${i}]`, useBg);
+          if (isObj(c)) {
+            const cand = c["fill"] !== undefined ? c["fill"] : c["background"];
+            if (cand !== undefined && this.bgColor(cand) !== null) {
+              pendingBg = cand;
+              pendingIf = c["if"];
+              hasPending = true;
+            }
+          }
+        });
+      } else {
+        node["children"].forEach((c, i) => this.walkContrast(c, `${path}.children[${i}]`, effBg));
+      }
     }
     if (node["child"] !== undefined) this.walkContrast(node["child"], `${path}.child`, effBg);
     if (node["overlay"] !== undefined) this.walkContrast(node["overlay"], `${path}.overlay`, effBg);
@@ -1082,6 +1112,13 @@ class Checker {
     const walk = (node: unknown, p: string): void => {
       if (!isObj(node)) return;
       if (node["type"] === "gradient") hasGradient = true;
+      // Gradient skies also arrive as fills/backgrounds on shapes and paths
+      // (for example a rect with a linear stops fill), not only as
+      // standalone gradient nodes.
+      for (const cand of [node["fill"], node["background"]]) {
+        if (isObj(cand) && Array.isArray(cand["stops"]) && cand["stops"].length > 0) hasGradient = true;
+        if (isObj(cand) && (cand["kind"] === "linear" || cand["kind"] === "radial")) hasGradient = true;
+      }
       if (node["type"] === "path" && node["fill"] !== undefined && isObj(node["frame"])) {
         const frame = node["frame"];
         const h = frame["height"];

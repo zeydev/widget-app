@@ -302,6 +302,36 @@ test("contrast lint blends alpha text over its background", () => {
   assert.ok(result.warnings.some((w) => w.code === "contrast-low"), JSON.stringify(result.warnings));
 });
 
+test("contrast lint compares zstack text against the preceding sibling fill", () => {
+  const d = validDesign();
+  d.palette = { ground: "#FAF5EE", ink: "#2E231C", accent: "#A0522D", onAccent: "#FFF7ED", muted: "#75665B" };
+  d.layouts.small.children[0] = {
+    type: "zstack",
+    children: [
+      { type: "shape", shape: "circle", fill: "accent", frame: { width: 28, height: 28 }, if: 'data.trip == "Kyoto"' },
+      { type: "text", value: "10", font: { size: 15, weight: "semibold" }, color: "onAccent", if: 'data.trip == "Kyoto"' },
+      { type: "text", value: "10", font: { size: 15, weight: "regular" }, color: "ink", if: 'data.trip != "Kyoto"' },
+    ],
+  };
+  const result = check(d);
+  assert.deepEqual(result.errors, []);
+  assert.ok(!result.warnings.some((w) => w.code === "contrast-low"), JSON.stringify(result.warnings));
+});
+
+test("contrast lint still warns when zstack text clashes with the sibling fill", () => {
+  const d = validDesign();
+  d.palette = { ground: "#FAF5EE", ink: "#2E231C", accent: "#A0522D", onAccent: "#FFF7ED", muted: "#75665B" };
+  d.layouts.small.children[0] = {
+    type: "zstack",
+    children: [
+      { type: "shape", shape: "circle", fill: "accent", frame: { width: 28, height: 28 } },
+      { type: "text", value: "10", font: { size: 15, weight: "semibold" }, color: "ink" },
+    ],
+  };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "contrast-low"), JSON.stringify(result.warnings));
+});
+
 test("contrast lint warns when gradient stops differ widely", () => {
   const d = validDesign();
   d.layouts.small.background = {
@@ -528,6 +558,32 @@ test("a gradient sky exempts the stripe warning", () => {
     type: "zstack",
     children: [
       { type: "gradient", gradient: { stops: [{ color: "accent", at: 0 }, { color: "ground", at: 1 }] } },
+      band, band, band,
+    ],
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "scene-stripes"), JSON.stringify(result.warnings));
+});
+
+test("a gradient-filled sky shape exempts the stripe warning", () => {
+  const band = {
+    type: "path",
+    frame: { maxWidth: "infinity", height: 60 },
+    commands: [
+      { move: [0, 0.6] }, { quad: [0.5, 0.2, 1, 0.5] },
+      { line: [1, 1] }, { line: [0, 1] }, { close: true },
+    ],
+    fill: "accent",
+  };
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "zstack",
+    children: [
+      {
+        type: "shape", shape: "rect",
+        fill: { kind: "linear", stops: [{ color: "#BFD4E6" }, { color: "#F2E3C1" }] },
+        frame: { maxWidth: "infinity", height: 80 },
+      },
       band, band, band,
     ],
   };

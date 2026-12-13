@@ -1,17 +1,17 @@
 # Generation eval: ember-go/muse-ember-1.1-free#max
 
-Run date: 2026-12-12. Prompts: 2385.
+Run date: 2026-12-12. Prompts: 2408.
 
 ## Pass rates
 
-- Valid on the first try: 2106/2385 (88.3%)
-- Valid after one repair: 198/2385 (8.3%)
-- Valid final: 2341/2385 (98.2%)
+- Valid on the first try: 2127/2408 (88.3%)
+- Valid after one repair: 200/2408 (8.3%)
+- Valid final: 2364/2408 (98.2%)
 
 ## Automatic rubric
 
-- Renders: 2344/2385 (98.3%)
-- Fits: 2165/2385 (90.8%)
+- Renders: 2367/2408 (98.3%)
+- Fits: 2186/2408 (90.8%)
 
 ## Time
 
@@ -30,9 +30,9 @@ Run date: 2026-12-12. Prompts: 2385.
 
 | Size | Final | Total | Rate |
 |---|---|---|---|
-| small | 1173 | 1181 | 99.3% |
-| medium | 855 | 862 | 99.2% |
-| large | 765 | 800 | 95.6% |
+| small | 1185 | 1193 | 99.3% |
+| medium | 863 | 870 | 99.2% |
+| large | 772 | 807 | 95.7% |
 
 ## Failures by checker error code
 
@@ -91,9 +91,9 @@ Run date: 2026-12-12. Prompts: 2385.
 
 | Code | Count |
 |---|---|
-| contrast-low | 162 |
+| contrast-low | 164 |
 | text-overflow | 46 |
-| scene-stripes | 36 |
+| scene-stripes | 37 |
 | path-jagged | 11 |
 | foreach-axis | 4 |
 | contrast-gradient | 2 |
@@ -2487,6 +2487,29 @@ Run date: 2026-12-12. Prompts: 2385.
 | c115-edit-cal-slate | pass | 1 | contrast-low |
 | c115-edit-countdown-harbour | pass | 1 | - |
 | c115-progress-small-redcurrants9-r1 | pass | 1 | - |
+| c116-cal-small-market2 | pass | 2 | - |
+| c116-cal-large-month | pass | 1 | contrast-low |
+| c116-countdown-medium-apple2 | pass | 1 | - |
+| c116-countdown-small-walnut2 | pass | 1 | - |
+| c116-habits-medium-pond2 | pass | 1 | - |
+| c116-habits-small-medlars5 | pass | 1 | - |
+| c116-budget-small-cello2 | pass | 1 | - |
+| c116-budget-all-blacksmith2 | pass | 1 | - |
+| c116-recipe-large-turnipsoup2 | pass | 1 | - |
+| c116-recipe-small-gingerbread2 | pass | 1 | - |
+| c116-training-medium-cricket2 | pass | 1 | - |
+| c116-training-small-stepups3 | pass | 1 | - |
+| c116-travel-large-coal2 | pass | 1 | scene-stripes |
+| c116-travel-medium-mapkit2 | pass | 1 | - |
+| c116-reading-small-wader2 | pass | 1 | - |
+| c116-reading-medium-finish112 | pass | 1 | - |
+| c116-weather-small-vardo5 | pass | 1 | - |
+| c116-weather-large-five | pass | 2 | - |
+| c116-progress-small-whitecurrants9 | pass | 1 | - |
+| c116-progress-all-parsley2 | pass | 1 | - |
+| c116-edit-cal-slate | pass | 1 | contrast-low |
+| c116-edit-countdown-apple | pass | 1 | - |
+| c116-recipe-small-gingerbread2-r1 | pass | 1 | - |
 
 ## First look
 

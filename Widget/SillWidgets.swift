@@ -79,7 +79,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 placeholderPreviewID: nil
             )
         }
-        return Timeline(entries: entries, policy: .atEnd)
+        let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
+        return Timeline(entries: entries, policy: .after(reload))
     }
 
     /// Nil when there is no choice or the chosen design is gone.
@@ -184,8 +185,17 @@ struct SillWidgetView: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
+    /// Nil for placeholder states, so those taps just open the app.
+    private var widgetURL: URL? {
+        guard let designID = entry.designID else { return nil }
+        return URL(string: "sill://widget/\(designID)")
+    }
+
     var body: some View {
         content
+            // Tapping a placed widget opens its detail screen. The scheme
+            // literal must match APP_URL_SCHEME in the app target.
+            .widgetURL(widgetURL)
             .accessibilityElement(children: .combine)
             // The design's root background fills the widget, so the container
             // stays clear when a design is drawn. Placeholder states get the

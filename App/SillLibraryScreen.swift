@@ -1,6 +1,7 @@
 import DesignKit
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 import WidgetCore
 
 // B1 library. The size picker and widget detail live in their own files.
@@ -18,10 +19,14 @@ struct SillLibraryScreen: View {
     let onReload: () -> Void
     let onCreate: (String?) -> Void
     let onOpen: (String) -> Void
+    /// Receives the raw bytes of a picked `.json` file. The parent validates
+    /// and saves; this view only reads the file.
+    var onImport: (Data) -> Void = { _ in }
 
     @Environment(\.theme) private var theme
     @State private var designsByID: [String: WidgetDesign] = [:]
     @State private var sampleDesign: WidgetDesign?
+    @State private var showingImporter = false
 
     private let suggestions = [
         "A countdown to the weekend",
@@ -61,6 +66,17 @@ struct SillLibraryScreen: View {
                     .background(theme.background)
             }
         }
+        .fileImporter(
+            isPresented: $showingImporter,
+            allowedContentTypes: [.json, .data]
+        ) { result in
+            if case let .success(url) = result {
+                let scoped = url.startAccessingSecurityScopedResource()
+                let data = try? Data(contentsOf: url)
+                if scoped { url.stopAccessingSecurityScopedResource() }
+                if let data { onImport(data) }
+            }
+        }
         .refreshable { onReload() }
         .onAppear {
             rebuildDesigns(widgets)
@@ -89,6 +105,10 @@ struct SillLibraryScreen: View {
                 }
             }
             Spacer(minLength: 0)
+            SillRoundButton(symbol: "square.and.arrow.down", label: "Import a widget") {
+                showingImporter = true
+            }
+            .accessibilityIdentifier("import-widget")
             SillRoundButton(symbol: "plus", label: "Create a widget", tinted: true) { onCreate(nil) }
                 .accessibilityIdentifier(widgets.isEmpty ? "create-widget-top-empty" : "create-widget")
         }
@@ -433,10 +453,15 @@ private struct FlowLayout: Layout {
         SillWidgetDetail(
             widget: SillLibraryPreviewFixtures.weatherWidget,
             createdAt: .now,
+            versions: [],
             onEdit: { _ in },
             onPreview: { _ in },
             onGuide: { _ in },
-            onDelete: {}
+            onDelete: {},
+            onDuplicate: {},
+            onRename: { _ in },
+            onRevert: { _ in },
+            onCountdownChange: { _ in }
         )
     }
 }

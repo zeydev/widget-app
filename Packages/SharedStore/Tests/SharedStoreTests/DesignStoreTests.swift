@@ -159,8 +159,29 @@ final class DesignTimelineTests: XCTestCase {
 
         XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .hourly)
         let entries = DesignTimeline.entries(designJSON: data, now: now)
-        XCTAssertEqual(entries.count, DesignTimeline.hourEntryCount)
-        XCTAssertEqual(entries[2].date.timeIntervalSince(now), 2 * 3_600)
+        XCTAssertEqual(entries.count, DesignTimeline.slowEntryCount)
+        XCTAssertEqual(entries[2].date.timeIntervalSince(now), 2 * DesignTimeline.slowStep)
+    }
+
+    func testSlowTimelineSpansTwelveHoursAndReloadsAfterTheLastEntry() {
+        let data = json(#"{"version":1,"name":"Plain","layouts":{"small":{"type":"spacer"}}}"#)
+
+        let entries = DesignTimeline.entries(designJSON: data, now: now)
+        XCTAssertEqual(entries.count, 48)
+        XCTAssertEqual(entries.last?.date.timeIntervalSince(now), 47 * 900)
+        XCTAssertEqual(
+            DesignTimeline.reloadDate(designJSON: data, now: now).timeIntervalSince(now),
+            48 * 900
+        )
+    }
+
+    func testMinuteTimelineReloadsOneHourIn() {
+        let data = json(#"{"version":1,"name":"Clock","layouts":{"small":{"type":"text","value":"{{ date.minute }}"}}}"#)
+
+        XCTAssertEqual(
+            DesignTimeline.reloadDate(designJSON: data, now: now).timeIntervalSince(now),
+            61 * 60
+        )
     }
 
     func testPlainDesignUsesHourlyEntries() {

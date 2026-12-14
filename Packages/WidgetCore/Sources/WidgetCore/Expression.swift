@@ -128,7 +128,7 @@ func groupThousands(_ text: String) -> String {
 /// parseISODate accepts "2026-12-10", "2026-12-10T09:30:00", the same with a
 /// space, and ISO 8601 forms with Z, offsets, and fractional seconds.
 /// Zone-less forms are read in the given time zone.
-func parseISODate(_ text: String, timeZone: TimeZone) -> Date? {
+public func parseISODate(_ text: String, timeZone: TimeZone) -> Date? {
     let trimmed = text.trimmingCharacters(in: .whitespaces)
     if let date = makeISO8601Formatter().date(from: trimmed) {
         return date

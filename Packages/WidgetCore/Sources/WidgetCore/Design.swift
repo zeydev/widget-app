@@ -836,12 +836,12 @@ public struct SymbolFields: Codable, Sendable, Equatable {
 public struct ShapeFields: Codable, Sendable, Equatable {
     public var shape: ShapeKind
     public var fill: Fill?
-    public var stroke: String?
+    public var stroke: Fill?
     public var strokeWidth: Double?
     public var radius: Double?
 
     public init(
-        shape: ShapeKind, fill: Fill? = nil, stroke: String? = nil,
+        shape: ShapeKind, fill: Fill? = nil, stroke: Fill? = nil,
         strokeWidth: Double? = nil, radius: Double? = nil
     ) {
         self.shape = shape
@@ -855,11 +855,11 @@ public struct ShapeFields: Codable, Sendable, Equatable {
 public struct PathFields: Codable, Sendable, Equatable {
     public var commands: [PathCommand]
     public var fill: Fill?
-    public var stroke: String?
+    public var stroke: Fill?
     public var strokeWidth: Double?
 
     public init(
-        commands: [PathCommand], fill: Fill? = nil, stroke: String? = nil,
+        commands: [PathCommand], fill: Fill? = nil, stroke: Fill? = nil,
         strokeWidth: Double? = nil
     ) {
         self.commands = commands
@@ -1083,7 +1083,7 @@ extension Node: Codable {
             self = .shape(ShapeFields(
                 shape: try container.decode(ShapeKind.self, forKey: .shape),
                 fill: try container.decodeIfPresent(Fill.self, forKey: .fill),
-                stroke: try container.decodeIfPresent(String.self, forKey: .stroke),
+                stroke: try container.decodeIfPresent(Fill.self, forKey: .stroke),
                 strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth),
                 radius: try container.decodeIfPresent(Double.self, forKey: .radius)
             ), try Modifiers.decode(from: container))
@@ -1095,7 +1095,7 @@ extension Node: Codable {
             self = .path(PathFields(
                 commands: try container.decode([PathCommand].self, forKey: .commands),
                 fill: try container.decodeIfPresent(Fill.self, forKey: .fill),
-                stroke: try container.decodeIfPresent(String.self, forKey: .stroke),
+                stroke: try container.decodeIfPresent(Fill.self, forKey: .stroke),
                 strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth)
             ), try Modifiers.decode(from: container))
         case "gradient":

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "Test widget",
+  "data": {
+    "trip": "Kyoto"
+  },
+  "palette": {
+    "ground": "#0A0A0B",
+    "ink": "#FFFFFF",
+    "accent": "#C9653E",
+    "muted": "#A2A6AF"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "background": "ground",
+      "padding": 16,
+      "children": [
+        {
+          "type": "path",
+          "commands": [
+            { "move": [0.05, 0.7] },
+            { "quad": [0.4, 0.1, 0.95, 0.5] }
+          ],
+          "stroke": {
+            "kind": "linear",
+            "stops": [
+              { "color": "accent" },
+              { "color": "accent" },
+              { "color": "accent" },
+              { "color": "accent" },
+              { "color": "accent" },
+              { "color": "accent" },
+              { "color": "accent" }
+            ]
+          },
+          "strokeWidth": 4
+        }
+      ]
+    }
+  }
+}

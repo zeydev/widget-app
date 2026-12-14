@@ -968,7 +968,7 @@
           "$ref": "#/$defs/fill"
         },
         "stroke": {
-          "$ref": "#/$defs/color"
+          "$ref": "#/$defs/fill"
         },
         "strokeWidth": {
           "type": "number",
@@ -1045,7 +1045,7 @@
           "$ref": "#/$defs/fill"
         },
         "stroke": {
-          "$ref": "#/$defs/color"
+          "$ref": "#/$defs/fill"
         },
         "strokeWidth": {
           "type": "number",

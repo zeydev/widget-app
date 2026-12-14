@@ -74,6 +74,7 @@ function validateSubObjects(node: any, where: string) {
   }
   if (node.background) validateGradient(node.background, `${where}.background`);
   if (node.fill) validateGradient(node.fill, `${where}.fill`);
+  if (node.stroke) validateGradient(node.stroke, `${where}.stroke`);
   if (node.gradient) validateGradient(node.gradient, `${where}.gradient`);
   if (node.commands) {
     const lengths: Record<string, number> = { move: 2, line: 2, quad: 4, curve: 6 };
@@ -119,9 +120,9 @@ function walk(node: any, where: string, depth: number, out: WalkOut): void {
 
 function collectColors(node: any, out: string[]): void {
   if (!node || typeof node !== "object") return;
-  const colorFields = ["color", "stroke", "track"];
+  const colorFields = ["color", "track"];
   for (const f of colorFields) if (typeof node[f] === "string") out.push(node[f]);
-  for (const f of ["fill", "background"]) {
+  for (const f of ["fill", "background", "stroke"]) {
     const v = node[f];
     if (typeof v === "string") out.push(v);
     else if (v && typeof v === "object") for (const s of v.stops ?? []) out.push(s.color);

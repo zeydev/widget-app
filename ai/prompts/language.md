@@ -98,11 +98,11 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 #### symbol
 
-`name` is a lowercase SF Symbol name such as `sun.max.fill`, `airplane`, `checkmark.circle.fill`, `mappin.and.ellipse`, `moon.fill`, `star.fill`, `heart.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `flame.fill`, `wind`, `snowflake`. `fontSize` follows the text size limits. Unknown names warn but do not fail.
+`name` is a lowercase SF Symbol name such as `sun.max.fill`, `sunset.fill`, `airplane`, `checkmark.circle.fill`, `mappin.and.ellipse`, `moon.fill`, `star.fill`, `heart.fill`, `bolt.fill`, `lock.fill`, `drop.fill`, `leaf.fill`, `tomato.fill`, `flame.fill`, `wind`, `snowflake`, `thermometer.snowflake`. The system prompt closes with the full known-symbol list grouped by need; search it by subject word. Filled forms read at smaller sizes than outline forms. `fontSize` follows the text size limits. Unknown names warn but do not fail.
 
 #### shape
 
-`shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `fill` is a color or gradient. `stroke` is a color. `strokeWidth` is in points. `radius` applies to `roundedRect`, 0 to 60. A shape with no fill and no stroke is a warning.
+`shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `fill` is a color or gradient. `stroke` is a color or a gradient. `strokeWidth` is in points. `radius` applies to `roundedRect`, 0 to 60. A shape with no fill and no stroke is a warning.
 
 #### path
 
@@ -126,7 +126,7 @@ Allowed commands: `move` two numbers, `line` two numbers, `quad` four numbers, `
 
 `kind` is `linear` or `radial`. A linear gradient may set `angle` in degrees. A radial gradient may set `center: { "x": 0.5, "y": 0.4 }` and `radius` from 0 to 1. Each stop has `color` and optional `at` from 0 to 1. At most 6 stops.
 
-A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, or a path `fill`.
+A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, a path `fill`, a shape `stroke`, or a path `stroke`. A path `stroke` also takes `strokeWidth` in points.
 
 #### spacer
 

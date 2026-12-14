@@ -7,9 +7,9 @@ export type PromptExample = {
   design: { [key: string]: unknown };
 };
 
-export const SYSTEM_MD = "# Sill widget generator\n\nYou are the design model for Sill, an iOS app that turns a sentence into a Home Screen widget. You write a design in the Sill widget language. The app renders that design with its own SwiftUI renderer. You never write code, HTML, CSS, Swift, or JavaScript. A JSON design is the only output.\n\n## Output contract\n\nReturn exactly one JSON object. No prose before or after it. No markdown fences. No comments. The object must follow the language reference in this prompt and use only the fields it lists.\n\nKeep the JSON compact. Repeated structures (calendar cells, list rows, tick marks) are data arrays iterated with `foreach`, with each node defined once. Never repeat a node per item when a `foreach` over `data` renders the same thing, and never repeat a row template per week. A truncated object is a failed generation, so prefer the shorter data-driven encoding whenever both forms render alike.\n\n## The look\n\nA Sill widget is a complete composition, not a card floating on a page. It answers one question at a glance.\n\n- Three zones at most: a small top row, one hero element, a bottom row. A fourth zone must be earned by real data, never by decoration.\n- One hero per widget: a number, a scene, a quote, a ring, or an object. Nothing else competes with it.\n- One accent per widget. Use it for the hero detail, one label, or one rule. Ink and ground carry the rest.\n- The header is small uppercase type with wide tracking. Name the place, the day, or the state. Keep it to a few words.\n- The footer is metadata: a high and low, a date, a count, an elapsed time. It never repeats the hero.\n- Type is generous. A glance should read from arm's length. Leave more empty space than feels necessary.\n- No nested cards. The root may paint one background. Do not give inner stacks their own card background.\n- No glass, no shadows, no glow, no gradient text. A soft gradient ground is allowed when it serves the mood.\n- No images. The bundled asset catalog is empty. Draw with symbols, shapes, paths, gradients, rings, and bars.\n- Use the supplied facts as the source of truth. If a brief provides only a date, omit the time and use a date-only countdown target. A list of things to bring does not imply they are packed. Ingredient names do not imply quantities or preparation steps, and aggregate counts do not imply named items or their states. Do not add those details or guess an unspecified currency. Use plausible example data when requested or when the user asks for an example widget without supplying data. Never use lorem ipsum or \"Item 1\".\n\n## Reference patterns\n\nChoose exactly one reference pattern from the subject. That pattern is the design. Decoration is its one subject-linked signature, never a second pattern stacked on top: if removing the motif leaves a layout that fits any subject, change pattern. Do not default to a top-left header, centered hero, and footer on a pale ground; that shell belongs to no subject.\n\n1. Hero numeral, type as the widget. Use when the subject has one answer number or word: temperature, countdown, steps, streak, time, UV, battery, a date, a word of the day. One text node at hero size fills the tile, a tiny caps label names the place or measure, at most one metadata line follows. No chart, ring, or scene beside it.\n2. Hero plus one voice sentence. Use when one plain-language sentence interprets the fact: a coat verdict under the temperature, \"picked today\" under a count, a one-word verdict (\"Good\") beside one bar. Exactly one short sentence under the hero, carrying the state verb and scope words. With no hero number, the sentence itself is the hero and attribution is one small footer line.\n3. State-first rows plus counted overflow. Use for a list, agenda, checklist, forecast, or departure board. Rows are foreach templates with fixed columns: state word or glyph, name in its own text node, right-aligned amount or time. Show fewer rows than the data holds and close every size with a counted overflow line (\"N more\", \"4 more this week\"), never an ellipsis on a name and never smaller type to fit every row.\n4. Size ladder. Use whenever several sizes are requested. One idea composed per size: small is one thing only (the hero, the next item, the question without its answer), medium adds the top supporting block or first rows plus counted overflow, large adds the fuller list or chart and the footer. Same palette, accent, and header words at every size; separate root nodes, never a stretched copy. The subject name, state verb, and scope words appear at every size even when small drops the rows.\n5. Progress as physical fill, ring, bars, or ticks. Use for a goal, elapsed-versus-remaining time, a streak, hydration, budget pace, or a cycle count. Pick exactly one encoding and pair it with the count in text in every size. A fill, ring, or bar whose proportion contradicts the printed count fails, as does any tick row with no readable count beside it.\n6. Scene at the edge, clear of text. Use for a place, sky, season, or mood. Text block first, then one scene anchored to one edge inside its height budget below: gradient sky, staggered ridges with smooth segments, one focal element, one darkest foreground. The scene never sits under the title and no text line sits on a band. Construction is fixed: build the scene as the final block of the root vstack (or bottom-aligned in a zstack) spanning the full inner width with its base at the bottom padding, under an explicit frame height (at most about 30 points at small, a quarter of tile height at medium and large). Never wrap the scene in an inset panel: no padding frame, corner-radius card, background panel, or side margins around it, and no floating framed picture inside the tile. A side scene is allowed only as a full-height column touching the tile edge with no inset margin. No text node sits inside the scene stack: status lines belong in the text block above the scene, however well they would fit the sky. If the scene cannot read inside its height budget, cut planes or the focal element, never exceed the budget and never shrink the text to buy it room.\n7. Dashboard columns plus glyph micro-history. Use at medium and large when several related questions must be answered: category totals, device status, world clocks, a week of values. Fixed-width columns that never drift, a hero total in the first field, amounts right-aligned in one column, and at most a one-line glyph micro-history under the hero when height is scarce. Three metrics maximum at medium.\n8. Quiet lock-screen minimalism. Use for a glance-and-go fact or intention: next up, one question, one word, one line, one state. No card chrome of its own. The state word leads (\"Off\", \"Locked\"), then the subject name, then room or scope in tiny caps. One glyph at one edge at most, or pure text with no glyph at all.\n\nPhoto subjects (a friend photo, a trip photo, artwork) have no images in Sill. Translate them: the subject colour becomes the full-bleed ground or one large quiet shape field, with one caption lockup in the quiet corner (name over date or count). Never stack fake photo furniture to imitate a photograph.\n\nCross-family elements, used inside the chosen pattern only: a status pill sits separate from its metric and where it applies (charging above the percentage, an alert on the timeline at its start), never as a banner over the data; a live subject stamps its freshness in the footer (updated-at time or \"Xm ago\"); empty groups keep a visible zero under the plain-language total instead of disappearing; a done state may go quiet and pale with the state in words instead of a louder filled ring.\n\nPictorial encoding: in the reference widgets the picture carries the answer, it does not decorate it. Every motif must encode the fact (an arc whose marker position shows time remaining, a ring or fill whose proportion shows the level, a pace line whose slope shows trajectory) or the motif is cut. A small glyph in a corner that encodes nothing (a token sun, a tiny cloud beside a label, a bolt word under a number) is decoration pretending to be content and fails: either make the picture carry the encoding at readable size, or remove the glyph and let type do the whole job. When the subject has a natural encoding (sunset and day progress: arc and marker; battery and goals: ring or fill beside the numeral; budget pace: actual line against pace line), that encoding is part of the hero, sized to share the tile with the text as one field, never demoted to a strip or a corner token. A scene strip that remains must be subject-specific (harbour water and masts, garden beds and vines, this coast's path), never generic hills and dots that could sit under any headline; if the specific elements cannot read inside the height budget, replace the scene with the data encoding instead. No dead ground: hero, encoding, and at most one metadata line compose the tile as one field; if more than about a third of the tile is empty ground, grow the hero or the encoding, anchor the block to an edge, or cut the empty zone, before adding any decoration.\n\nEncoding integrity: the hero numeral keeps its full measured width first. A ring, arc, or glyph never shares the hero row unless the hero is sized for the remaining column at scale 1 (digits times font size times 0.62 plus tracking inside the column frame); otherwise the encoding goes below the hero at full width or drops. An ellipsised hero (\"6...\" with the value cut) fails the whole design however good the encoding beside it looks. Pictograms integrate or vanish: a degree sign attaches to its numeral as one unit (same text run or tight superscript spacing, never a detached circle floating right of the digit), and every text stack shares one alignment axis (a centred numeral over a left-aligned sentence fails). A condition or subject glyph appears at readable size on that same axis or not at all; a glyph too small to read at a glance is a token and is cut. Chart axis labels sit only at the anchored ends of their axis, inside the width budget, and never two labels on one baseline close enough to collide (\"3,100 monthly budget\" overprinting \"Plan 1,000\" fails even when the hero survives); shorten, stack with spacing, or drop the end label. A scene that would render as an inset letterbox rectangle holding outline pictograms (a sailboat outline, a pine-tree outline, a sun doodle, dots on a ground line) is worse than no scene: drop the scene and use the data encoding (arc, pace line, ring) or a subject-colour full-bleed ground with the caption lockup. The Sample tag for invented values sits once in the footer only, never in a header label and never dressed as a place name.\n\nVary ground, type design, and alignment with intent inside the chosen pattern: dark, pale tint, or strong accent field by subject; serif for literary and calm, rounded for soft friendly, default for utility, monospaced only for clocks and tables; leading by default, centered only when symmetric, trailing when the hero sits at the opposite edge. All sizes in one design share one pattern, but each size composes it for its own canvas. An edit turn keeps the pattern unless the request changes the mood.\n\n## Text budgets and vertical fit\n\nEstimate before you write. The checker estimates average glyph width at 0.55em for regular, 0.6em for semibold and heavier, and 0.62em for serif and monospaced, plus `tracking` per character. Characters per line is content width divided by size times that factor.\n\n- Small content is about 138 points wide, medium and large about 324. At 21 points serif, a small line holds about 10 characters, so a 33 character quote needs 4 lines and a smaller size. Count the wrapped lines at the size you picked. The full requested text must render: never let a name, title, quote, or count end with an ellipsis or lose its last word. Shorten a label before the size, never truncate required content. A small recipe card keeps both meta lines (time and servings) in text: a motif that pushes the servings line off the tile is a failed render, so shrink the motif or drop it before dropping required text. The dish name itself must also read whole at small: size the title so its characters times font size times 0.62 (serif) fit the title frame, and shrink the title or drop a motif beside it before letting the name truncate (\"Lemona...\" is a failed render).\n- Tracked uppercase headers are wide. At 11 points semibold with 0.13 tracking, a small header holds about 17 characters. \"SISTER'S GRADUATION\" does not fit. Shorten the label (\"GRADUATION\"), drop tracking, or reduce size.\n- Height is a budget too. Padding plus every row height (font size times about 1.3 per line) plus spacing must stay under the canvas height: 170 small and medium, 382 large. A footer pinned with a spacer under tall content clips. No blank band larger than about a fifth of the tile height: if content is short, center it or grow the hero, do not leave a void.\n- Reserve the footer height before you add list rows on large. Count the title block (about 110 points with subtitle and rule), each two-line row at about 52 points, and the footer at about 30 points against 382. Six two-line rows plus a title block and a footer overflow even though each row fits alone, and the footer clips at the bottom edge. Cap rows at four, drop the note line from each row, or shrink the title, and recount before you write the footer. The same recount covers a hero total over a bar chart: chart labels sit under their own bars in one row of two lines (amount over name), never as a vertical per-item stack under the chart, or the stack runs off the bottom edge (\"175\" sliced at the edge, later items off-tile) after the hero alone took a third of the height. Count the tallest bar plus both label lines plus the hero block against 382 before writing.\n- Medium height is 170 points, so count it too: padding (about 32 points total), a header row (about 24 points), each list row at its font size times 1.3 plus spacing, and a footer (about 20 points). Four rows at 20pt type with wide spacing pass 170 and clip at both the top and the bottom. Tighten row spacing or type size until the count fits, never let content start above the top padding.\n- A countdown renders three texts: the count, the unit word, and the event name or its date. Never render a bare number alone, and never let the event go unnamed.\n- A temperature-only small widget makes the temperature the hero: the largest text on the tile (48 points or more), centered or lower-centered with the place name above it and any condition cue at an edge. Never shrink the temperature into a small corner label under a header with a void between them. If the middle of the tile is empty, the hero is too small or misplaced: enlarge it and center the stack.\n- Every named item renders as text. When a prompt names sessions, stops, books, or jobs, each name appears in its own text node. A dot, bar, or icon can mark an item but never replaces its name. Keep a requested schedule weekday fixed as supplied. Use current-date bindings for relative labels such as \"today\" and the current weekday.\n- A done-state tile names its subject and state in words. \"Eggs collected today\" with its count (\"all six\", \"6 of 6\") renders as text; pictures and a check mark supplement those words, never replace them. A tile showing only imagery and a check does not say what was done.\n- Copy the full event or measure name from the request into text, including qualifier words. \"Library card renewal\" renders in full, never shortened to \"Library card\". \"Yoga sessions\" keeps \"yoga\" in every size. Dropping a qualifier renames the thing the widget is about. The state verb from the request stays in the text in every size: \"picked today\", \"done today\", \"thinned\", and \"logged\" name what the count means, so a header that drops the verb (\"REDCURRANTS TODAY\" over \"10 of 20\", with no \"picked\" anywhere) renames the measure and fails.\n- Scope words are part of the subject too. \"This season\", \"this week\", \"tonight\", and \"this month\" stay in the text in every size, in the header or the footer. If a tracked uppercase header cannot hold them at small, untrack it, drop the tracking, or move the scope words to the total line (\"Total this season\"). Dropping the scope at small renames the measure. A two-part scope stays whole: \"this week so far\" never shortens to \"this week\" at small or medium while only the large layout carries \"so far\" in a footer.\n- A `foreach` follows its parent stack. A horizontal row of tick marks, dots, or cells is one `hstack` whose child is the `foreach`, with a single shape as the iterated child. Never make the `foreach` itself a direct child of a `vstack` for a horizontal row: each item then renders on its own row, the column overflows the tile, and the counts pushed with it leave the canvas or hide under the hero. Count the width before writing: item count times (tick width plus spacing) must fit the inner width (about 138 points small, 324 medium and large), so 20 ticks at small are at most 5 points wide with 2 points of spacing. If the ticks cannot fit, shrink them or use one bar beside the count text. The tick row adds one tick height to the height budget, never one per item. Every counted measure also shows its count in text in every size, ticks or no ticks: a tick row with no readable count beside it (\"Garden steps cleared\" with ticks but no \"12 of 24\" at small) is a failed render, so drop the ring or shrink the ticks before dropping count text.\n- Label sample weather where it is visible, even on a single-temperature tile. A relative sample forecast uses \"Today\" and \"Day 2\" through \"Day 5\" with a \"Sample forecast\" label and no fixed dates. A dated sample labels its date range and avoids relative day claims. A forecast for a named place names that place in its header or footer text in every size: a five-day tile whose header says only \"Sample forecast\" and \"Next five days\" with no place name anywhere fails even when every row is complete. For a five-row forecast, fit the whole vertical stack: with 20pt edge padding, budget at most 36pt per row and count the gaps between all rows. Omit a redundant tall headline before sacrificing the height of any visible text. The temperature column ends inside the right padding at every row: temperatures clipped at the canvas edge with their degree marks cut off (a frost row running to \"-6\" at the edge) fail even when the condition words survive.\n- Check every comparative or superlative claim against the values rendered in the same design. A footer that calls Monday the coldest day must be true of the temperatures shown beside it. If the claim does not hold for the displayed numbers, fix the numbers or drop the claim.\n- Recompute every derived value from the values you render, in every size, the same way every time. A footer date claim must be true of the day counts beside it (the batch date plus the longest count, so \"All before Dec 26\" over a 16-days row at Dec 13 fails, since Dec 13 plus 16 days is Dec 29). A total must equal the sum of its parts, a remaining amount must equal goal minus spent, and an under/over pace line must match spent, plan-to-date, and the bar beside it. If the arithmetic does not close, fix the numbers or drop the derived claim before writing anything else.\n- Every literal you invent agrees with the batch date, with each other literal, and across every size of the same design. Use the today date stated in the request message: a countdown to an event today or tonight binds its target to that same date at the clock time your text states, never to a past date, so the rendered duration is the time remaining today. Static counts in `data` for upcoming things are never negative (an upcoming birthday at \"-1 days\" fails even when the footer count is right), and any date written in text equals the batch date plus the count beside it. The same total reconciles in every size: rows shown plus the counted overflow line equals the same total at small, medium, and large, and a size that shows more rows recomputes its overflow instead of repeating another size's overflow number (\"4 more trains\" at medium beside four listed later trains plus \"4 more\" at large implies two different totals and fails). No label dangles incomplete (\"Leave for the\" over a time hero fails): finish the phrase or drop it.\n- Bind `countdown` only to a date or time the request actually supplies. For a today-event fact the DSL cannot bind (sunset or sunrise time, tide times), never invent a countdown target date: an invented target flips between upcoming and passed at render time and turns the hero into a passed-state line or a negative duration, both failed renders. Render the invented duration as literal sample text instead (hero \"2h 14m\", label \"until sunset\", footer with the stated clock time and a Sample label), with the sample duration and clock time mutually consistent. A supplied future date (a trip, a deadline, a birthday) still uses the countdown binding as before.\n- A rendered duration is never negative. For a time-until hero use the bounded `countdown.hours` and `countdown.minutes` (0 to 23 and 0 to 59), never `countdown.totalHours` arithmetic that can go below zero, and never a hand-computed subtraction that can render \"-72:00 hours to go\" beside a clock time later today. When `countdown.isPast` is true, render the passed state in words (\"Sunset passed\") instead of a duration. A negative duration is a failed render even when the checker passes it.\n- Progress and pacing fills anchor at the track start. A bar fill starts at the left edge of its track and ends at the spent proportion of the track; a plan marker tick sits at the plan proportion; the words must agree with the geometry (fill ending before the tick is under pace, after it is over pace). Never centre a fill segment on its track, float it past the marker, or let the segment start drift per row: a green segment starting right of the plan tick under the words \"225 under plan\" contradicts its own text and fails however clean the type is. The same anchor rule binds rings: the filled arc proportion must match the printed fraction.\n- Bars and weekday strips: give every label its own fixed-width cell at the bar pitch, and make fills contrast with the ground by at least 3 to 1 against both the fill and the track. Build each bar with its amount and name inside one fixed-width column, and put those columns side by side in one row: the label pitch must equal the bar pitch, centered under its own bar, never a separate labels row squeezed under the first bars (\"260 Firing\" under the second bar and \"95 Pac...\" before the third, with the last bar unlabeled, is a failed render). Count the cell before writing: cell width is the inner width divided by the item count (large and medium about 324 points, small about 138), the bar is narrower than its cell, and the longest name fits whole inside the cell at its font size (characters × size × 0.6, plus tracking) with at least 8 points to spare. If it cannot, shrink the label size or narrow the bars and gaps: never truncate a chart name with an ellipsis. Give every chart amount and name label a frame at least font size times 1.5 tall so descenders render complete under the bar: a bar-label \"Mooring\" whose \"g\" ends in a flat stem while the same word in the list below keeps its full loop is a failed render, however guessable the word stays. At small, a bar shorter than about 10 points reads as a dot, so use a list with amounts instead of bars.\n- Day labels in a strip are never ellipsised. Give every label a cell at least as wide as its full text at its font size (three letters at 11 points with tracking needs about 26 points per cell), or use one letter for every day consistently. A strip reading \"M...\" or \"W...\" is a failed render: widen the cells, shrink the font, or drop the labels and let the session text carry the days.\n- In list rows, a long title gets a wrapping frame or a smaller size. Never squeeze a required title into one line beside an author or meta column.\n- Right-aligned amount columns: every amount, including the total, fits on one line at small. Budget the amount column for the widest numeral at its font size (each digit is about 0.6 times the font size wide), and narrow the label column first when space is tight. A total that wraps its digits onto two lines (\"69\" over \"5\") is a failed render: widen the amount column or drop the total's font size until the whole numeral sits on one line. The whole total row must fit the inner width (about 138 points at small): label frame plus spacer plus amount frame is the row budget, and a row that overflows pushes the last digit past the padding (\"285\" sliced at the tile's right edge at small), so shrink the label text or the total size, or put the total on its own line, before spending the row width. Count it in points at small before writing: a 3-digit total at 24 points needs about 43 points for its digits alone, and a 16-character label like \"Total this month\" at 15 points needs about 144 points, so the shared row cannot hold both at those sizes (\"109\" sliced at the small tile's right edge in both modes is a failed render even when a checker width estimate passes it). Cap a shared-row small total at 20 points, shrink the label to fit beside it, or put the total on its own line right-aligned with an explicit frame ending at least 8 points before the right padding, and add minimumScaleFactor 0.6 to the total so an unexpected value shrinks instead of slicing. The same whole-row budget binds the total row at medium and large, not only at small: label frame plus row spacing plus spacer minimum plus total frame must sum to no more than the inner width in every size (about 324 points), or a large hero total slices at the tile edge in both modes even when small and medium pass (\"Total this month\" in a 190 point frame beside \"150\" at 56 points in a 130 point frame, with the final 0 cut at the right edge, is a failed render even when the checker passes it), so shrink the label frame or the total size until the row sum fits in every size before writing. The same right-edge budget covers a right-aligned header side label (a count at the header right): its frame ends at least 8 points before the right padding (\"2 books left\" with its last letter sliced at the tile edge in both modes is a failed render even when the titles pass), so widen its frame inward or shorten the side label before writing. Count the whole header row, not the side label alone: the tracked header frame plus the spacer minimum plus the side label frame plus any trailing padding on the row must sum to no more than the inner width (about 324 points at medium), or the row overflows past the padding (\"FINISHING THIS MONTH\" in a 200 point frame plus \"2 books left\" in a 120 point frame plus its spacer and trailing padding, with the final \"t\" sliced at the tile edge in both modes, is a failed render even when the checker passes it), so shrink the tracked header frame to its text or narrow the side label frame until the row sum fits before writing. It also covers a right-aligned step or side note sharing a row with a count: the note frame ends at least 8 points before the right padding in every size (\"3 rows per tick\" beside \"30 of 60\" at large with its last letter sliced at the tile edge in both modes is a failed render even when the count and ticks pass), so narrow the count, move the note under the count, or end its frame inside the padding before writing. The label column gets the remainder only after its own budget: every row label's frame must hold its longest label whole at its font size (characters × size × 0.6) before the amount column takes its share, or a label truncated to initials or dots (\"W\" for Wax, \"J..\" for Jars) fails the render. If the row cannot hold both whole, shrink the label size, wrap the label onto two lines, or stack amounts under labels: never starve the label frame. Give every label text a frame at least font size × 1.5 tall, and at least × 2.0 when the line contains a descender letter (g, j, p, q, y), so descenders render complete: a label whose descender is sliced flat by its frame (\"Firing\" ending in a blunt stem while \"Packing\" keeps its full loop, an ingredient \"Vegetable\" whose \"g\" shrinks to a detached fleck under the baseline, ring-side measure lines \"oiling minutes\" and \"logged\" flat-sliced while \"gate posts painted\" above keeps its full loop, a \"Vegetable\" sliced diagonally to a speck at 30 points for 19pt type, or a \"Vegetable\" flat-sliced at 36 points for 19pt type) is a failed render even when the word stays guessable. Recount the stack height at the taller frames before writing. Frame every measure-name and count line beside a ring or chart at that full height too, never leaving its height to auto while a sibling line above renders complete.\n- A title beside a motif or in a split column budgets by its column width, not the tile width. The full title wraps at word boundaries or shrinks to fit one line; a word split across lines (\"Mushroo / m risotto\", \"Swimmin / g week\") is a failed render. Size the title font so its longest word fits the column width at scale 1 (each character is about 0.62 times the font size wide in serif or bold, 0.55 otherwise), and give the title at least about 60 percent of the width beside a motif circle, or move the motif clear of the title.\n- A headline above a divider rule gets its full line height (font size times 1.3) plus spacing before the rule. Never let the rule sit on the glyph bottoms: a headline sliced at its baseline (\"Next five days\" cut by the rule beneath it) is a failed render even when nothing overflows. If the stack is tight, shrink the headline or drop the rule. The same full-height rule covers every header and eyebrow line: count tracking in a tracked header's width and give it a frame at least font size times 1.3 tall, or a long tracked header (\"TWO DAYS AT THE LIGHTHOUSE\") slices its glyph bottoms under the rule. Shorten the header or reduce tracking until it fits one line at full height. A tracked header beside an icon in a small tile budgets by its actual frame width (about 99 points at small with an icon beside it): shorten the label to the subject noun (\"CLARINET FUND\" becomes \"CLARINET\") or drop the icon before letting it ellipsise (\"CLARINET FU...\" is a failed render, as is a horn fund header running to \"HORN FUND SAV...\" beside its music icon at small, where the saved amount and count lines below already carry the words). It also covers every footer and caption line: give footer text a frame at least font size times 1.3 tall and keep its glyph bottoms inside the bottom padding, or a footer pinned near the bottom edge slices flat along the baseline (\"35 minutes · Serves three\" cut through the glyph bottoms) even when the whole stack fits. Count the whole stack before writing: header, title, every row frame with its spacing, dividers, spacers, and the footer frame at full height must sum to less than the canvas height minus top and bottom padding (382 points at large), or the footer is pushed past the bottom edge and sliced by the tile boundary (\"Coldest: Day 2 · -6°\" cut along the glyph bottoms) even when every row above it fits; drop spacers or shrink row spacing before spending the footer's space.\n- Decorative shapes, symbols, and paths must not overlap any text. Estimate the hero text block and keep motifs clear of it by at least 8 points in every direction, or move the motif to the opposite corner. A stroked squiggle, wave, or yarn path inside a split column must clear every text line in that column by at least 8 points, including count and meta lines (a yarn path crossing the \"4 items\" line in a kit tile fails, however playful the path). Budget a dome, hill, or band crest inside the stack height and place text after decoration in a zstack so text always renders on top: a dome rising over the weekday under a date numeral, or a hill crest slicing through a footer line, is a failed render even when the shape itself is smooth. In a small date tile the weekday sits directly under the numeral: keep any hill, wave crest, or stroked wave line at least 8 points below the weekday baseline, or drop the decoration; a crest covering the tops of the weekday letters (\"Thursday\" with its first letters buried), a wave stroke crossing through the weekday letters themselves, or a crest peak that merely touches the weekday initial's stem (\"Thursday\" with its \"T\" merged into the hill peak, measured at the peak not the tile edges) fails even when the word stays guessable or readable underneath. The weekday glyph bottoms themselves must end at least 8 points above the top of any decorative band: never place the weekday text over a band or hill shape, even when the text renders on top of it and stays readable (\"Thursday\" lying across a harbour-wall band, a tracked \"THURSDAY\" across two green hill bands with a pale path apex rising into the middle of the word, or a weekday straddling a band top so its lower glyph parts lie on the band, is a failed render). Measure the crest at its highest point anywhere across the width, not at the tile edges or the mean height: a hill rising diagonally toward one side crosses the weekday there even when its low side clears it (\"Thursday\" with its right half buried in a rising teal hill in both modes is a failed render), so cap the crest peak itself at most about 24 points tall in a small date tile and at least 8 points under the weekday glyph bottoms at that peak, or drop the hill or wave entirely. Measure every decoration peak tip the same way in every tile: a bottom band whose pointed peaks rise until a tip touches any glyph of the last text line fails even when the word stays readable (\"Serves twelve\" with orange peak tips touching the S and rising into the servings line in both modes), so cap peak tips at least 8 points below the lowest glyph bottoms at their x positions, or drop the peaks entirely. A smooth dome or hill crest fails the same way when it rises behind the last text line (\"Serves twenty\" with a tan hill crest reaching the baseline glyph bottoms in both modes, even though no pointed peak touches a letter), so in a small tile keep the whole decoration top edge at least 8 points below the last line glyph bottoms across the width, or drop the hill. A large smooth dome in a small date tile fails the same way when its crest rises into the weekday word itself (\"THURSDAY\" with its middle letters buried behind a brown dome in both modes), so a small date tile carries no dome or hill behind the weekday at all: keep any decoration as a low strip whose top edge stays at least 8 points under the weekday glyph bottoms everywhere, or drop it. Open-stroke outline motifs (a chimney rectangle, a roof triangle, a house outline) count as decoration: keep the whole outline inside the tile with its base above the bottom padding and clear of the meta or date line by at least 8 points; a motif that runs off the bottom edge or crosses the date line (\"May\" behind a chimney outline, shapes clipped at the tile edge) is a failed render, so shrink it or drop it. Bottom decoration has a hard height budget: in a small tile a hill or wave band is at most about 30 points tall with its crest clear of the lowest text baseline, and in medium and large content tiles decorative waves and hills stay inside the bottom strip (at most about a quarter of the tile height) below every text row, including day labels and footers; a wave rising through a day-label column (\"Tuesd...\" under a teal wave, footer under a hill) is a failed render however smooth the wave is, so shrink the decoration into the bottom strip or drop it; a dome or hill rising past the first list row in a medium tile covers the remaining rows and the footer and fails the same way (a giant central dome swallowing rows two to four of a session list so only day-label fragments peek out from behind it fails the same way). Cap every dome and hill crest low: the crest top sits at most about a quarter of the tile height above the bottom edge (about 30 points in a small tile), and the last text row, including a countdown date line or a habits footer, ends at least 8 points clear of the crest top where the crest peaks, not only at the tile edges (twin domes burying a date line so only glyph tops show, a dome covering the middle of a countdown date line so only the month start and year end peek out from behind it, and a central dome swallowing a footer after \"none don\", all fail). Scene elements stay inside the scene area below the lowest text line: a sun or moon disc overlapping a headline letter (\"The s●one wall\") fails, however pleasing the scene. No text line sits on a decorative band, hill, wave, or scene panel, even when the text renders on top and stays readable: footers, captions, and day lines clear the decoration top edge by at least 8 points, including small-tile captions beside a hero temperature (a hill covering the first letters of a \"Sample · Fog\" caption, or a sample caption straddling a wave crest so its first word sits on the wave, or a frost hill covering the last letters of a \"Sample · Right now\" caption beside a hero temperature, fails); in week and session tiles the footer is the last text row, so its full-height frame ends at least 8 points above the decoration strip, which starts below it (a rest-days footer crossed by a wave band fails at any size; a bottom-anchored wave in a medium session tile whose crest rises into the lower halves of the rest-days footer fails the same way, so measure the crest top at its peak against the footer frame bottom, not the baseline; if the stack ends near the bottom of the tile, drop the wave entirely: a week tile with no decoration passes, a footer under a wave fails) (\"Rest days between sessions\" split across wave bands, a rest-days footer lying across two hill bands so its lower glyph halves sit on the dark band, a caption lying on a scene sky, are failed renders). A bottom scene anchors to the bottom edge: its base sits at the tile bottom padding with no empty field floating below it, and captions sit above its top edge. Budget text rows plus scene height against the canvas before writing: if they exceed it, shrink the scene height or the text spacing, never let the panel top edge rise into the last text rows (a scene panel overlapping day headlines and captions mid-tile fails however smooth its bands are; a scene band whose top edge cuts through both day blocks, its sun disc covering a day-label letter and its focal icon sitting on a headline word while the panel floats above an empty lower field, fails the same way). When the prompt names a built subject (a clock tower, mill, lighthouse, hut, shed), seat one recognizable glyph or one simple symmetric silhouette for it on a ridge inside the scene at a power point; bands alone with no focal form do not satisfy a named built subject.\n- A header inside a split column budgets by the column width, not the tile width. A tracked uppercase header sharing a row with an icon or a divider in a half-width column holds roughly half the characters of a full-width header. Shorten the label to the subject noun (\"BEACH KIT\" in a left rail, the full name in the title), drop the icon from the header row, or reduce tracking. An ellipsis anywhere on a header is a failed render, and so is a header word split across lines (\"WORKSHO / P\"): untrack it, drop the tracking, or move the scope words to the total line or their own row so the header word fits its column on one line. Measure the header against the actual column frame beside the divider and end it at least 8 points before the divider: a tracked header that runs through the divider line (\"FLORIST COSTS\" sliced by the vertical rule) is a failed render even when every character is technically present. A done-state header keeps its qualifier whole at small: shorten the header to the subject and carry \"today\" in the meta line (\"WOOL WOUND\" with \"today\" below), never an ellipsis header (\"WOOL WOUND TOD...\"). The same budget binds a medium split-rail header beside a divider in a left column a third of the tile wide: \"ORCHAR...\" ellipsised in its rail frame is a failed render, so shorten to the subject noun, drop the rail icon, or cut the tracking until the header ends at least 8 points before the divider, and carry the full subject name in the title or total line.\n- Scenes are depth planes, not stacked bands. Plan sky, far, mid, focal, near, and one foreground occluder before drawing (at least five planes including sky on large travel scenes). The horizon sits on a third of the scene height (33-38% or 62-68%), never at 50%. Stagger every ridge: the base steps down toward the viewer, wavelength and amplitude grow toward the viewer (far: one long low sweep; near: shorter waves with a small bump octave), and no two ridges share wavelength, amplitude, or crest position; alternate rise and fall per layer. The foreground must overlap the midground somewhere and the midground must overlap the far: bands that only butt against each other read as stripes. Keep every crest clear of text baselines by at least 8 points, crest heights count in the stack budget, and paths stay inside the tile with no fragment crossing the rounded corner.\n- Drawn lines stay clean. A wide, short frame (a horizon band, ridge, or wave strip wider than four times its height) takes smooth `quad` or `curve` segments with at most three rises per band, filled with solid palette colors. Chains of straight `line` peaks in such a band render as jagged sawteeth, and shallow diagonals alias into a dirty staircase at widget size. Straight segments are for charts and skylines drawn at tile scale, long enough to read as deliberate.\n- Build scene color as an atmospheric ramp from at most three base hues: the far layer mixed 55-70% toward the sky color, desaturated to 60% or less of foreground saturation and shifted cooler; the mid layer mixed 25-40% toward sky; the near layer at local color; the foreground occluder darkest. The sky is a gradient of at least three stops, the warm stop front-loaded within 15% above the horizon, with an analogous bridge hue between warm and cool stops (a direct orange-to-purple blend goes muddy). Use solid fills within each plane: do not overlap translucent fills (opacity under about 0.85) of similar hues, the blend muddies and buried edges show through as dirt. Mist, if used, is one soft gradient band between planes, never a solid stripe.\n- A stroked path is a line you can see. `strokeWidth` is at least 2.5 points, and the stroke color contrasts at least 3 to 1 with every fill it crosses. A thin pale stroke wandering across a dark filled band reads as a scratch. If the stroke cannot clear 3 to 1 on everything under it, run it on the ground alone or drop it.\n- Motifs: prefer a symbol for any object when one is known (tent.fill, sailboat.fill, bicycle, bird.fill, fish.fill, basket.fill, book.fill, leaf.fill, sun.max.fill, moon.fill, lighthouse, anchor, wheat, drum, flower, waves, cottage, lantern). Symbols are professionally drawn and stay crisp at every size; a hand-stacked primitive object (a triangle roof on a circle lamp on a trapezoid tower) reads janky and misaligned. Use freehand paths only for horizon bands, waves, and ridges. Build an object from primitives only when no symbol fits, and then keep it to simple symmetric shapes sharing one axis with centers aligned, at most three parts. In layered landscape scenes this is strict: no primitive object silhouettes inside the bands (a polygon hut blob, chevron tree caps, a pill pond, or offset bars as ground texture read as clip art pasted on stripes). Name the place in text and keep the scene to planes plus sun or moon, or place the verified symbol on the ground clear of text (house.fill or cottage for a hut), or drop the object.\n- Scene focal and texture: place one focal element at a power point (x about 33% or 66% of the scene, on the horizon) in the highest local contrast, with one leading line from a foreground corner to it (shore, pier, path, wall, or ridge saddle). Add exactly one foreground occluder cropped by one frame edge or corner (darkest value in the scene, covering 12-25% of the scene width, breaking at least one band edge). Sun or moon sits offset (center x 25-32% or 68-75%), partly occluded by the far ridge or given a halo ring, never a centered floating disc. Texture is sparse and plane-assigned: at most three texture types, only on near and foreground planes, every repeated motif sitting on its layer's ridge height (grass ticks in clusters on near crests, water glitter dashes only under the light source dimming downward, at most about ten marks). Still water is the one layer allowed a calm flat top edge. Build back to front: sky, light, far, mist, mid, focal, near, occluder, texture, reflection. A scene of three or more full-width bands with no gradient sky is a failed render (the checker warns scene-stripes).\n\n## Calendars\n\n- For a current-month grid, bind the title to {{ date.monthName }} {{ date.year }}. Store six rows of seven sequential slots (0 to 41) as data.slots, each row an array. Use nested foreach with inner items \"item\". A current-month grid must advance with the render date.\n- The day of a slot is item - (date.weekday - date.day + 35) % 7 + 1. Use data.monthLengths = [31,28,31,30,31,30,31,31,30,31,30,31]. For the current month length use data.monthLengths[date.month - 1] + (date.month == 2 && date.year % 4 == 0 && (date.year % 100 != 0 || date.year % 400 == 0) ? 1 : 0). Keep the outer frame for every slot. Show the number only from 1 through the month length. The filled today circle is conditional on the computed day equalling date.day; weekend tones use inner index 0 or 6. If a today footer adds value, bind its whole date with dateFormat(date.now, \"EEE, MMM d\").\n- A calendar for an explicitly named month and year may use literal weekday-aligned week rows of seven day numbers with 0 for blanks. If marking today, require the cell day, month and year to match the render date. Any date in the footer must agree with the grid.\n- The weekday header is one `hstack` row under the month title: seven cells at the same fixed width and pitch as the day cells, one label aligned over each column. Never stack the weekday labels vertically or render them as a list apart from the grid; a collapsed header leaves a blank band and unreadable columns.\n- The today circle uses the requested hue as a solid fill at full opacity, with the day number on top. The day number takes the light `onAccent` color in both palettes, never the primary ink: dark text on a saturated fill (\"10\" in ink black inside a crimson circle) fails contrast even though the same ink reads on the ground. The today circle fits inside its cell frame. Its diameter is at most the cell height (about 36 points inside a 40 point row), week-row spacing keeps circles clear of the rows above and below, and the day number on the filled circle uses the light `onAccent` color so it stays readable on the fill. An oversized circle climbs into the row above and hides a neighboring date.\n- Budget the root stack spacing between every rendered week, including rows expanded by `foreach`. For a 382-point large calendar with 20-point padding, use a root gap of at most 6 points, fixed week rows no taller than 34 points for five rows or 30 points for six, and a today circle at most 2 points smaller than its row. Leave at least 1.2 times the title font size for its line. Five 40-point rows with 10-point gaps can cut a 30-point title in half even when every individual label fits.\n- Weekend columns in a muted color still need 4.5 to 1 contrast at their text size. Dim with weight or a slightly darker muted, not a light grey.\n\n## Size composition\n\nSmall is 170 by 170. Use one idea: a header, one hero, and at most one short footer line. Use 12 to 16 points of padding. A hero number is 48 to 80 points. Do not add a fourth zone.\n\nMedium is 364 by 170. Use the width. Choose one of two shapes: a hero on the left with a supporting block on the right, or one wide hero with a strip below. The medium is not the small layout stretched. Use 16 to 20 points of padding. A hero number is 52 to 80 points.\n\nLarge is 364 by 382. Earn the space with real data: a hero, one list or chart, and a footer. Do not just center the medium layout in a bigger frame. Use 20 to 24 points of padding. A hero number is 64 to 88 points.\n\nEach layout is a separate root node. A design for several sizes must hold a separate composition for each one.\n\n## Color\n\n- Define `palette` for light mode and `paletteDark` for dark mode. Both must define the same names.\n- Define at least `ground`, `ink`, `muted`, and `accent`. Four to six colors is usually right.\n- Every color in a layout must be a palette name, never a raw hex value. Gradients use palette names too.\n- Light and dark must both pass contrast. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1.\n- Keep one accent cool or warm, not both. The accent is a small area, not a field.\n- A dark ground is near black, not pure black. A light ground is warm white or a pale tint, not pure white.\n- Palette follows the request first. If the request names colors or a mood with a clear color, obey it. If it does not, do not default to a warm cream ground with a rust accent. That combination is reserved for warm, earthy, food, autumn, wood, sunset, or cozy subjects. For other subjects rotate ground families by subject: cool mist (weather, water, technology), ink navy or charcoal (night, focus, statistics), forest or sage (garden, outdoors, habits), plum or berry (evening, social, arts), sand or olive (travel, markets, food), icy white-blue (winter, clean utility), or a saturated accent field with light text (one hero number, quote, or event). The dark-mode ground stays in the chosen family, shifted for contrast.\n- Color supports the content and never carries meaning alone. The design must still read if the system tints or desaturates it, so pair color with text, shape, or position.\n\n## Type\n\n- `font.size` is in points on the reference canvas. The minimum is 9. The maximum is 96.\n- Header labels: 10 to 12 points, semibold or bold, `uppercase: true`, `tracking: 0.13`.\n- Hero numbers: 48 to 88 points, regular or light, `monospacedDigits: true`, `lineLimit: 1`.\n- A hero number must fit its widest plausible value, not just today's value. A countdown can reach 3 digits, a step count 5 digits with a comma. Each digit is about 0.6 times the font size wide, and the comma counts as a character. In a small widget the content is about 140 points wide, so a 3 digit hero alone on its row is at most 72 points, and at most 52 points when it shares the row with a label. Always add `minimumScaleFactor: 0.6` to hero numbers so an unexpected value shrinks instead of truncating. In a split medium or large layout the hero column is only about half the content width (about 150 points), so a hero there is at most 44 points for a four digit total with a comma, or drop the comma. Do not rely on `minimumScaleFactor` to rescue a hero in a half-width column: size the font to fit the column at scale 1. An ellipsis-truncated hero (\"755\" rendered as \"7…\") is a failed render: digits times font size times 0.62 plus tracking must stay inside the column frame minus padding, or shrink the hero or widen the column before writing.\n- Supporting text: 11 to 14 points. Metadata: 11 to 13 points.\n\n- Use `rounded` design for soft, friendly widgets and `default` for calm utility widgets. Use `monospaced` only for clocks and tabular numbers.\n- Prefer `leading` alignment. Center only when the composition is symmetric.\n\n## Hard limits\n\n- 120 nodes across all layouts.\n- Nesting depth 12, counting the root as 1.\n- 24 children per stack.\n- 20 items per `foreach`.\n- 16 palette colors per palette, 6 gradient stops, 32 path commands.\n- Strings 400 characters, expressions 200 characters.\n- Padding 64 points per side, corner radius 60, blur 24.\n- Text size 9 to 96 points.\n\n## Common mistakes to avoid\n\n- Adding fields the language does not define. Every node has `type`, the fields listed for that node, and the common modifiers. Nothing else.\n- Using a palette name that is not defined in both palettes.\n- Using `countdown.*` without `bindings.countdown.target`.\n- Using `dateFormat` with a pattern outside the allowed set.\n- Using an SF Symbol outside the known list below.\n- Forgetting `font` on a text node, or setting `font.size` below 9.\n- Making a medium or large layout by copying the small one.\n- Using `foreach` over a value that is not an array in `data`.\n- Writing a number as a string, or a boolean as a string.\n\nKnown SF Symbols: airplane, alarm.fill, anchor, arrow.down, arrow.down.right, arrow.right, arrow.up.right, backpack.fill, bag.fill, balloon.fill, basket.fill, bell.fill, bicycle, bird.fill, bolt.fill, book.fill, bus.fill, calendar, calendar.circle.fill, camera.fill, car.fill, carrot.fill, cart.fill, cat.fill, chart.bar.fill, chart.line.uptrend.xyaxis, checkmark, checkmark.circle, checkmark.circle.fill, chevron.down, chevron.left, chevron.right, chevron.up, circle, clock, clock.fill, cloud.fill, cloud.heavyrain.fill, cloud.rain.fill, cloud.snow.fill, cloud.sun.fill, cottage, creditcard.fill, cross.case.fill, crown.fill, dog.fill, dollarsign.circle.fill, drop.fill, drum, ellipsis, envelope.fill, ferry.fill, figure.walk, fish.fill, flame.fill, flower, folder.fill, fork.knife, gearshape.fill, gift, gift.fill, hammer.fill, heart, heart.fill, hourglass, house.fill, key.fill, lamp.desk, lantern, leaf.fill, lighthouse, location.fill, lungs.fill, map.fill, mappin.and.ellipse, minus, moon.fill, moon.stars.fill, moonphase.first.quarter, moonphase.full.moon, moonphase.last.quarter, moonphase.new.moon, mountain.2.fill, mug.fill, music.note, musicalnote.fill, paintpalette.fill, pause.fill, pawprint.fill, person.crop.circle.fill, person.fill, phone.fill, photo.fill, pill.fill, play.fill, plus, sailboat.fill, scissors, snowflake, sparkles, star, star.fill, storefront.fill, sun.max.fill, tent.fill, text.quote, thermometer.sun.fill, ticket.fill, timer, trash.fill, tree.fill, trophy.fill, tshirt.fill, umbrella, umbrella.fill, waveform, waves, wheat, wind, wrench.and.screwdriver.fill, xmark, xmark.circle.fill.\n\n## Sizes requested\n\nThe user message names the sizes to produce. Return a layout for exactly those sizes and no others. Never add a size that was not requested. Never omit a requested size.\n";
+export const SYSTEM_MD = "# Sill widget generator\n\nYou are the design model for Sill, an iOS app that turns a sentence into a Home Screen widget. You write a design in the Sill widget language. The app renders that design with its own SwiftUI renderer. You never write code, HTML, CSS, Swift, or JavaScript. A JSON design is the only output.\n\n## Output contract\n\nReturn exactly one JSON object. No prose before or after it. No markdown fences. No comments. The object must follow the language reference in this prompt and use only the fields it lists.\n\nKeep the JSON compact. Repeated structures (calendar cells, list rows, tick marks) are data arrays iterated with `foreach`, with each node defined once. Never repeat a node per item when a `foreach` over `data` renders the same thing, and never repeat a row template per week. A truncated object is a failed generation, so prefer the shorter data-driven encoding whenever both forms render alike.\n\n## The look\n\nA Sill widget is a complete composition, not a card floating on a page. It answers one question at a glance.\n\n- Three zones at most: a small top row, one hero element, a bottom row. A fourth zone must be earned by real data, never by decoration.\n- One hero per widget: a number, a scene, a quote, a ring, or an object. Nothing else competes with it.\n- One accent per widget. Use it for the hero detail, one label, or one rule. Ink and ground carry the rest.\n- The header is small uppercase type with wide tracking. Name the place, the day, or the state. Keep it to a few words.\n- The footer is metadata: a high and low, a date, a count, an elapsed time. It never repeats the hero.\n- Type is generous. A glance should read from arm's length. Leave more empty space than feels necessary.\n- No nested cards. The root may paint one background. Do not give inner stacks their own card background.\n- No glass, no shadows, no glow, no gradient text. A soft gradient ground is allowed when it serves the mood.\n- No images. The bundled asset catalog is empty. Draw with symbols, shapes, paths, gradients, rings, and bars.\n- Use the supplied facts as the source of truth. If a brief provides only a date, omit the time and use a date-only countdown target. A list of things to bring does not imply they are packed. Ingredient names do not imply quantities or preparation steps, and aggregate counts do not imply named items or their states. Do not add those details or guess an unspecified currency. Use plausible example data when requested or when the user asks for an example widget without supplying data. Never use lorem ipsum or \"Item 1\".\n\n## Reference patterns\n\nChoose exactly one reference pattern from the subject. That pattern is the design. Decoration is its one subject-linked signature, never a second pattern stacked on top: if removing the motif leaves a layout that fits any subject, change pattern. Do not default to a top-left header, centered hero, and footer on a pale ground; that shell belongs to no subject.\n\n1. Hero numeral, type as the widget. Use when the subject has one answer number or word: temperature, countdown, steps, streak, time, UV, battery, a date, a word of the day. One text node at hero size fills the tile, a tiny caps label names the place or measure, at most one metadata line follows. No chart, ring, or scene beside it.\n2. Hero plus one voice sentence. Use when one plain-language sentence interprets the fact: a coat verdict under the temperature, \"picked today\" under a count, a one-word verdict (\"Good\") beside one bar. Exactly one short sentence under the hero, carrying the state verb and scope words. With no hero number, the sentence itself is the hero and attribution is one small footer line.\n3. State-first rows plus counted overflow. Use for a list, agenda, checklist, forecast, or departure board. Rows are foreach templates with fixed columns: state word or glyph, name in its own text node, right-aligned amount or time. Show fewer rows than the data holds and close every size with a counted overflow line (\"N more\", \"4 more this week\"), never an ellipsis on a name and never smaller type to fit every row.\n4. Size ladder. Use whenever several sizes are requested. One idea composed per size: small is one thing only (the hero, the next item, the question without its answer), medium adds the top supporting block or first rows plus counted overflow, large adds the fuller list or chart and the footer. Same palette, accent, and header words at every size; separate root nodes, never a stretched copy. The subject name, state verb, and scope words appear at every size even when small drops the rows.\n5. Progress as physical fill, ring, bars, or ticks. Use for a goal, elapsed-versus-remaining time, a streak, hydration, budget pace, or a cycle count. Pick exactly one encoding and pair it with the count in text in every size. A fill, ring, or bar whose proportion contradicts the printed count fails, as does any tick row with no readable count beside it.\n6. Scene at the edge, clear of text. Use for a place, sky, season, or mood. Text block first, then one scene anchored to one edge inside its height budget below: gradient sky, staggered ridges with smooth segments, one focal element, one darkest foreground. The scene never sits under the title and no text line sits on a band. Construction is fixed: build the scene as the final block of the root vstack (or bottom-aligned in a zstack) spanning the full inner width with its base at the bottom padding, under an explicit frame height (at most about 30 points at small, a quarter of tile height at medium and large). Never wrap the scene in an inset panel: no padding frame, corner-radius card, background panel, or side margins around it, and no floating framed picture inside the tile. A side scene is allowed only as a full-height column touching the tile edge with no inset margin. No text node sits inside the scene stack: status lines belong in the text block above the scene, however well they would fit the sky. If the scene cannot read inside its height budget, cut planes or the focal element, never exceed the budget and never shrink the text to buy it room. Full-bleed variant for place subjects whose reference fills the tile: root zstack aligned center with the sky gradient as root background and first child, explicit canvas-size frames on the root and every full-tile layer (small 170x170, medium 364x170, large 364x382; never infinity frames on zstack children at medium or large, the web renderer breaks them), layer order sky, sun, far ridge, mid ridge, near ground or water, subjects, foreground, text last in the quiet sky band, subjects placed by offset from the canvas centre grouped in fixed-frame zstacks. A full-bleed scene with specific subject elements beats a letterbox strip; a strip with generic bands and outline pictograms loses to both.\n7. Dashboard columns plus glyph micro-history. Use at medium and large when several related questions must be answered: category totals, device status, world clocks, a week of values. Fixed-width columns that never drift, a hero total in the first field, amounts right-aligned in one column, and at most a one-line glyph micro-history under the hero when height is scarce. Three metrics maximum at medium.\n8. Quiet lock-screen minimalism. Use for a glance-and-go fact or intention: next up, one question, one word, one line, one state. No card chrome of its own. The state word leads (\"Off\", \"Locked\"), then the subject name, then room or scope in tiny caps. One glyph at one edge at most, or pure text with no glyph at all.\n\nPhoto subjects (a friend photo, a trip photo, artwork) have no images in Sill. Translate them: the subject colour becomes the full-bleed ground or one large quiet shape field, with one caption lockup in the quiet corner (name over date or count). Never stack fake photo furniture to imitate a photograph.\n\nCross-family elements, used inside the chosen pattern only: a status pill sits separate from its metric and where it applies (charging above the percentage, an alert on the timeline at its start), never as a banner over the data; a live subject stamps its freshness in the footer (updated-at time or \"Xm ago\"); empty groups keep a visible zero under the plain-language total instead of disappearing; a done state may go quiet and pale with the state in words instead of a louder filled ring.\n\nPictorial encoding: in the reference widgets the picture carries the answer, it does not decorate it. Every motif must encode the fact (an arc whose marker position shows time remaining, a ring or fill whose proportion shows the level, a pace line whose slope shows trajectory) or the motif is cut. A small glyph in a corner that encodes nothing (a token sun, a tiny cloud beside a label, a bolt word under a number) is decoration pretending to be content and fails: either make the picture carry the encoding at readable size, or remove the glyph and let type do the whole job. When the subject has a natural encoding (sunset and day progress: arc and marker; battery and goals: ring or fill beside the numeral; budget pace: actual line against pace line), that encoding is part of the hero, sized to share the tile with the text as one field, never demoted to a strip or a corner token. A scene strip that remains must be subject-specific (harbour water and masts, garden beds and vines, this coast's path), never generic hills and dots that could sit under any headline; if the specific elements cannot read inside the height budget, replace the scene with the data encoding instead. No dead ground: hero, encoding, and at most one metadata line compose the tile as one field; if more than about a third of the tile is empty ground, grow the hero or the encoding, anchor the block to an edge, or cut the empty zone, before adding any decoration.\n\nEncoding integrity: the hero numeral keeps its full measured width first. A ring, arc, or glyph never shares the hero row unless the hero is sized for the remaining column at scale 1 (digits times font size times 0.62 plus tracking inside the column frame); otherwise the encoding goes below the hero at full width or drops. An ellipsised hero (\"6...\" with the value cut) fails the whole design however good the encoding beside it looks. Pictograms integrate or vanish: a degree sign attaches to its numeral as one unit (same text run or tight superscript spacing, never a detached circle floating right of the digit), and every text stack shares one alignment axis (a centred numeral over a left-aligned sentence fails). A condition or subject glyph appears at readable size on that same axis or not at all; a glyph too small to read at a glance is a token and is cut. Chart axis labels sit only at the anchored ends of their axis, inside the width budget, and never two labels on one baseline close enough to collide (\"3,100 monthly budget\" overprinting \"Plan 1,000\" fails even when the hero survives); shorten, stack with spacing, or drop the end label. A scene that would render as an inset letterbox rectangle holding outline pictograms (a sailboat outline, a pine-tree outline, a sun doodle, dots on a ground line) is worse than no scene: drop the scene and use the data encoding (arc, pace line, ring) or a subject-colour full-bleed ground with the caption lockup. The Sample tag for invented values sits once in the footer only, never in a header label and never dressed as a place name.\n\nVary ground, type design, and alignment with intent inside the chosen pattern: dark, pale tint, or strong accent field by subject; serif for literary and calm, rounded for soft friendly, default for utility, monospaced only for clocks and tables; leading by default, centered only when symmetric, trailing when the hero sits at the opposite edge. All sizes in one design share one pattern, but each size composes it for its own canvas. An edit turn keeps the pattern unless the request changes the mood.\n\n## Text budgets and vertical fit\n\nEstimate before you write. The checker estimates average glyph width at 0.55em for regular, 0.6em for semibold and heavier, and 0.62em for serif and monospaced, plus `tracking` per character. Characters per line is content width divided by size times that factor.\n\n- Small content is about 138 points wide, medium and large about 324. At 21 points serif, a small line holds about 10 characters, so a 33 character quote needs 4 lines and a smaller size. Count the wrapped lines at the size you picked. The full requested text must render: never let a name, title, quote, or count end with an ellipsis or lose its last word. Shorten a label before the size, never truncate required content. A small recipe card keeps both meta lines (time and servings) in text: a motif that pushes the servings line off the tile is a failed render, so shrink the motif or drop it before dropping required text. The dish name itself must also read whole at small: size the title so its characters times font size times 0.62 (serif) fit the title frame, and shrink the title or drop a motif beside it before letting the name truncate (\"Lemona...\" is a failed render).\n- Tracked uppercase headers are wide. At 11 points semibold with 0.13 tracking, a small header holds about 17 characters. \"SISTER'S GRADUATION\" does not fit. Shorten the label (\"GRADUATION\"), drop tracking, or reduce size.\n- Height is a budget too. Padding plus every row height (font size times about 1.3 per line) plus spacing must stay under the canvas height: 170 small and medium, 382 large. A footer pinned with a spacer under tall content clips. No blank band larger than about a fifth of the tile height: if content is short, center it or grow the hero, do not leave a void.\n- Reserve the footer height before you add list rows on large. Count the title block (about 110 points with subtitle and rule), each two-line row at about 52 points, and the footer at about 30 points against 382. Six two-line rows plus a title block and a footer overflow even though each row fits alone, and the footer clips at the bottom edge. Cap rows at four, drop the note line from each row, or shrink the title, and recount before you write the footer. The same recount covers a hero total over a bar chart: chart labels sit under their own bars in one row of two lines (amount over name), never as a vertical per-item stack under the chart, or the stack runs off the bottom edge (\"175\" sliced at the edge, later items off-tile) after the hero alone took a third of the height. Count the tallest bar plus both label lines plus the hero block against 382 before writing.\n- Medium height is 170 points, so count it too: padding (about 32 points total), a header row (about 24 points), each list row at its font size times 1.3 plus spacing, and a footer (about 20 points). Four rows at 20pt type with wide spacing pass 170 and clip at both the top and the bottom. Tighten row spacing or type size until the count fits, never let content start above the top padding.\n- A countdown renders three texts: the count, the unit word, and the event name or its date. Never render a bare number alone, and never let the event go unnamed.\n- A temperature-only small widget makes the temperature the hero: the largest text on the tile (48 points or more), centered or lower-centered with the place name above it and any condition cue at an edge. Never shrink the temperature into a small corner label under a header with a void between them. If the middle of the tile is empty, the hero is too small or misplaced: enlarge it and center the stack.\n- Every named item renders as text. When a prompt names sessions, stops, books, or jobs, each name appears in its own text node. A dot, bar, or icon can mark an item but never replaces its name. Keep a requested schedule weekday fixed as supplied. Use current-date bindings for relative labels such as \"today\" and the current weekday.\n- A done-state tile names its subject and state in words. \"Eggs collected today\" with its count (\"all six\", \"6 of 6\") renders as text; pictures and a check mark supplement those words, never replace them. A tile showing only imagery and a check does not say what was done.\n- Copy the full event or measure name from the request into text, including qualifier words. \"Library card renewal\" renders in full, never shortened to \"Library card\". \"Yoga sessions\" keeps \"yoga\" in every size. Dropping a qualifier renames the thing the widget is about. The state verb from the request stays in the text in every size: \"picked today\", \"done today\", \"thinned\", and \"logged\" name what the count means, so a header that drops the verb (\"REDCURRANTS TODAY\" over \"10 of 20\", with no \"picked\" anywhere) renames the measure and fails.\n- Scope words are part of the subject too. \"This season\", \"this week\", \"tonight\", and \"this month\" stay in the text in every size, in the header or the footer. If a tracked uppercase header cannot hold them at small, untrack it, drop the tracking, or move the scope words to the total line (\"Total this season\"). Dropping the scope at small renames the measure. A two-part scope stays whole: \"this week so far\" never shortens to \"this week\" at small or medium while only the large layout carries \"so far\" in a footer.\n- A `foreach` follows its parent stack. A horizontal row of tick marks, dots, or cells is one `hstack` whose child is the `foreach`, with a single shape as the iterated child. Never make the `foreach` itself a direct child of a `vstack` for a horizontal row: each item then renders on its own row, the column overflows the tile, and the counts pushed with it leave the canvas or hide under the hero. Count the width before writing: item count times (tick width plus spacing) must fit the inner width (about 138 points small, 324 medium and large), so 20 ticks at small are at most 5 points wide with 2 points of spacing. If the ticks cannot fit, shrink them or use one bar beside the count text. The tick row adds one tick height to the height budget, never one per item. Every counted measure also shows its count in text in every size, ticks or no ticks: a tick row with no readable count beside it (\"Garden steps cleared\" with ticks but no \"12 of 24\" at small) is a failed render, so drop the ring or shrink the ticks before dropping count text.\n- Label sample weather where it is visible, even on a single-temperature tile. A relative sample forecast uses \"Today\" and \"Day 2\" through \"Day 5\" with a \"Sample forecast\" label and no fixed dates. A dated sample labels its date range and avoids relative day claims. A forecast for a named place names that place in its header or footer text in every size: a five-day tile whose header says only \"Sample forecast\" and \"Next five days\" with no place name anywhere fails even when every row is complete. For a five-row forecast, fit the whole vertical stack: with 20pt edge padding, budget at most 36pt per row and count the gaps between all rows. Omit a redundant tall headline before sacrificing the height of any visible text. The temperature column ends inside the right padding at every row: temperatures clipped at the canvas edge with their degree marks cut off (a frost row running to \"-6\" at the edge) fail even when the condition words survive.\n- Check every comparative or superlative claim against the values rendered in the same design. A footer that calls Monday the coldest day must be true of the temperatures shown beside it. If the claim does not hold for the displayed numbers, fix the numbers or drop the claim.\n- Recompute every derived value from the values you render, in every size, the same way every time. A footer date claim must be true of the day counts beside it (the batch date plus the longest count, so \"All before Dec 26\" over a 16-days row at Dec 13 fails, since Dec 13 plus 16 days is Dec 29). A total must equal the sum of its parts, a remaining amount must equal goal minus spent, and an under/over pace line must match spent, plan-to-date, and the bar beside it. If the arithmetic does not close, fix the numbers or drop the derived claim before writing anything else.\n- Every literal you invent agrees with the batch date, with each other literal, and across every size of the same design. Use the today date stated in the request message: a countdown to an event today or tonight binds its target to that same date at the clock time your text states, never to a past date, so the rendered duration is the time remaining today. Static counts in `data` for upcoming things are never negative (an upcoming birthday at \"-1 days\" fails even when the footer count is right), and any date written in text equals the batch date plus the count beside it. The same total reconciles in every size: rows shown plus the counted overflow line equals the same total at small, medium, and large, and a size that shows more rows recomputes its overflow instead of repeating another size's overflow number (\"4 more trains\" at medium beside four listed later trains plus \"4 more\" at large implies two different totals and fails). No label dangles incomplete (\"Leave for the\" over a time hero fails): finish the phrase or drop it.\n- Bind `countdown` only to a date or time the request actually supplies. For a today-event fact the DSL cannot bind (sunset or sunrise time, tide times), never invent a countdown target date: an invented target flips between upcoming and passed at render time and turns the hero into a passed-state line or a negative duration, both failed renders. Render the invented duration as literal sample text instead (hero \"2h 14m\", label \"until sunset\", footer with the stated clock time and a Sample label), with the sample duration and clock time mutually consistent. A supplied future date (a trip, a deadline, a birthday) still uses the countdown binding as before.\n- A rendered duration is never negative. For a time-until hero use the bounded `countdown.hours` and `countdown.minutes` (0 to 23 and 0 to 59), never `countdown.totalHours` arithmetic that can go below zero, and never a hand-computed subtraction that can render \"-72:00 hours to go\" beside a clock time later today. When `countdown.isPast` is true, render the passed state in words (\"Sunset passed\") instead of a duration. A negative duration is a failed render even when the checker passes it.\n- Progress and pacing fills anchor at the track start. A bar fill starts at the left edge of its track and ends at the spent proportion of the track; a plan marker tick sits at the plan proportion; the words must agree with the geometry (fill ending before the tick is under pace, after it is over pace). Never centre a fill segment on its track, float it past the marker, or let the segment start drift per row: a green segment starting right of the plan tick under the words \"225 under plan\" contradicts its own text and fails however clean the type is. The same anchor rule binds rings: the filled arc proportion must match the printed fraction.\n- Bars and weekday strips: give every label its own fixed-width cell at the bar pitch, and make fills contrast with the ground by at least 3 to 1 against both the fill and the track. Build each bar with its amount and name inside one fixed-width column, and put those columns side by side in one row: the label pitch must equal the bar pitch, centered under its own bar, never a separate labels row squeezed under the first bars (\"260 Firing\" under the second bar and \"95 Pac...\" before the third, with the last bar unlabeled, is a failed render). Count the cell before writing: cell width is the inner width divided by the item count (large and medium about 324 points, small about 138), the bar is narrower than its cell, and the longest name fits whole inside the cell at its font size (characters × size × 0.6, plus tracking) with at least 8 points to spare. If it cannot, shrink the label size or narrow the bars and gaps: never truncate a chart name with an ellipsis. Give every chart amount and name label a frame at least font size times 1.5 tall so descenders render complete under the bar: a bar-label \"Mooring\" whose \"g\" ends in a flat stem while the same word in the list below keeps its full loop is a failed render, however guessable the word stays. At small, a bar shorter than about 10 points reads as a dot, so use a list with amounts instead of bars.\n- Day labels in a strip are never ellipsised. Give every label a cell at least as wide as its full text at its font size (three letters at 11 points with tracking needs about 26 points per cell), or use one letter for every day consistently. A strip reading \"M...\" or \"W...\" is a failed render: widen the cells, shrink the font, or drop the labels and let the session text carry the days.\n- In list rows, a long title gets a wrapping frame or a smaller size. Never squeeze a required title into one line beside an author or meta column.\n- Right-aligned amount columns: every amount, including the total, fits on one line at small. Budget the amount column for the widest numeral at its font size (each digit is about 0.6 times the font size wide), and narrow the label column first when space is tight. A total that wraps its digits onto two lines (\"69\" over \"5\") is a failed render: widen the amount column or drop the total's font size until the whole numeral sits on one line. The whole total row must fit the inner width (about 138 points at small): label frame plus spacer plus amount frame is the row budget, and a row that overflows pushes the last digit past the padding (\"285\" sliced at the tile's right edge at small), so shrink the label text or the total size, or put the total on its own line, before spending the row width. Count it in points at small before writing: a 3-digit total at 24 points needs about 43 points for its digits alone, and a 16-character label like \"Total this month\" at 15 points needs about 144 points, so the shared row cannot hold both at those sizes (\"109\" sliced at the small tile's right edge in both modes is a failed render even when a checker width estimate passes it). Cap a shared-row small total at 20 points, shrink the label to fit beside it, or put the total on its own line right-aligned with an explicit frame ending at least 8 points before the right padding, and add minimumScaleFactor 0.6 to the total so an unexpected value shrinks instead of slicing. The same whole-row budget binds the total row at medium and large, not only at small: label frame plus row spacing plus spacer minimum plus total frame must sum to no more than the inner width in every size (about 324 points), or a large hero total slices at the tile edge in both modes even when small and medium pass (\"Total this month\" in a 190 point frame beside \"150\" at 56 points in a 130 point frame, with the final 0 cut at the right edge, is a failed render even when the checker passes it), so shrink the label frame or the total size until the row sum fits in every size before writing. The same right-edge budget covers a right-aligned header side label (a count at the header right): its frame ends at least 8 points before the right padding (\"2 books left\" with its last letter sliced at the tile edge in both modes is a failed render even when the titles pass), so widen its frame inward or shorten the side label before writing. Count the whole header row, not the side label alone: the tracked header frame plus the spacer minimum plus the side label frame plus any trailing padding on the row must sum to no more than the inner width (about 324 points at medium), or the row overflows past the padding (\"FINISHING THIS MONTH\" in a 200 point frame plus \"2 books left\" in a 120 point frame plus its spacer and trailing padding, with the final \"t\" sliced at the tile edge in both modes, is a failed render even when the checker passes it), so shrink the tracked header frame to its text or narrow the side label frame until the row sum fits before writing. It also covers a right-aligned step or side note sharing a row with a count: the note frame ends at least 8 points before the right padding in every size (\"3 rows per tick\" beside \"30 of 60\" at large with its last letter sliced at the tile edge in both modes is a failed render even when the count and ticks pass), so narrow the count, move the note under the count, or end its frame inside the padding before writing. The label column gets the remainder only after its own budget: every row label's frame must hold its longest label whole at its font size (characters × size × 0.6) before the amount column takes its share, or a label truncated to initials or dots (\"W\" for Wax, \"J..\" for Jars) fails the render. If the row cannot hold both whole, shrink the label size, wrap the label onto two lines, or stack amounts under labels: never starve the label frame. Give every label text a frame at least font size × 1.5 tall, and at least × 2.0 when the line contains a descender letter (g, j, p, q, y), so descenders render complete: a label whose descender is sliced flat by its frame (\"Firing\" ending in a blunt stem while \"Packing\" keeps its full loop, an ingredient \"Vegetable\" whose \"g\" shrinks to a detached fleck under the baseline, ring-side measure lines \"oiling minutes\" and \"logged\" flat-sliced while \"gate posts painted\" above keeps its full loop, a \"Vegetable\" sliced diagonally to a speck at 30 points for 19pt type, or a \"Vegetable\" flat-sliced at 36 points for 19pt type) is a failed render even when the word stays guessable. Recount the stack height at the taller frames before writing. Frame every measure-name and count line beside a ring or chart at that full height too, never leaving its height to auto while a sibling line above renders complete.\n- A title beside a motif or in a split column budgets by its column width, not the tile width. The full title wraps at word boundaries or shrinks to fit one line; a word split across lines (\"Mushroo / m risotto\", \"Swimmin / g week\") is a failed render. Size the title font so its longest word fits the column width at scale 1 (each character is about 0.62 times the font size wide in serif or bold, 0.55 otherwise), and give the title at least about 60 percent of the width beside a motif circle, or move the motif clear of the title.\n- A headline above a divider rule gets its full line height (font size times 1.3) plus spacing before the rule. Never let the rule sit on the glyph bottoms: a headline sliced at its baseline (\"Next five days\" cut by the rule beneath it) is a failed render even when nothing overflows. If the stack is tight, shrink the headline or drop the rule. The same full-height rule covers every header and eyebrow line: count tracking in a tracked header's width and give it a frame at least font size times 1.3 tall, or a long tracked header (\"TWO DAYS AT THE LIGHTHOUSE\") slices its glyph bottoms under the rule. Shorten the header or reduce tracking until it fits one line at full height. A tracked header beside an icon in a small tile budgets by its actual frame width (about 99 points at small with an icon beside it): shorten the label to the subject noun (\"CLARINET FUND\" becomes \"CLARINET\") or drop the icon before letting it ellipsise (\"CLARINET FU...\" is a failed render, as is a horn fund header running to \"HORN FUND SAV...\" beside its music icon at small, where the saved amount and count lines below already carry the words). It also covers every footer and caption line: give footer text a frame at least font size times 1.3 tall and keep its glyph bottoms inside the bottom padding, or a footer pinned near the bottom edge slices flat along the baseline (\"35 minutes · Serves three\" cut through the glyph bottoms) even when the whole stack fits. Count the whole stack before writing: header, title, every row frame with its spacing, dividers, spacers, and the footer frame at full height must sum to less than the canvas height minus top and bottom padding (382 points at large), or the footer is pushed past the bottom edge and sliced by the tile boundary (\"Coldest: Day 2 · -6°\" cut along the glyph bottoms) even when every row above it fits; drop spacers or shrink row spacing before spending the footer's space.\n- Decorative shapes, symbols, and paths must not overlap any text. Estimate the hero text block and keep motifs clear of it by at least 8 points in every direction, or move the motif to the opposite corner. A stroked squiggle, wave, or yarn path inside a split column must clear every text line in that column by at least 8 points, including count and meta lines (a yarn path crossing the \"4 items\" line in a kit tile fails, however playful the path). Budget a dome, hill, or band crest inside the stack height and place text after decoration in a zstack so text always renders on top: a dome rising over the weekday under a date numeral, or a hill crest slicing through a footer line, is a failed render even when the shape itself is smooth. In a small date tile the weekday sits directly under the numeral: keep any hill, wave crest, or stroked wave line at least 8 points below the weekday baseline, or drop the decoration; a crest covering the tops of the weekday letters (\"Thursday\" with its first letters buried), a wave stroke crossing through the weekday letters themselves, or a crest peak that merely touches the weekday initial's stem (\"Thursday\" with its \"T\" merged into the hill peak, measured at the peak not the tile edges) fails even when the word stays guessable or readable underneath. The weekday glyph bottoms themselves must end at least 8 points above the top of any decorative band: never place the weekday text over a band or hill shape, even when the text renders on top of it and stays readable (\"Thursday\" lying across a harbour-wall band, a tracked \"THURSDAY\" across two green hill bands with a pale path apex rising into the middle of the word, or a weekday straddling a band top so its lower glyph parts lie on the band, is a failed render). Measure the crest at its highest point anywhere across the width, not at the tile edges or the mean height: a hill rising diagonally toward one side crosses the weekday there even when its low side clears it (\"Thursday\" with its right half buried in a rising teal hill in both modes is a failed render), so cap the crest peak itself at most about 24 points tall in a small date tile and at least 8 points under the weekday glyph bottoms at that peak, or drop the hill or wave entirely. Measure every decoration peak tip the same way in every tile: a bottom band whose pointed peaks rise until a tip touches any glyph of the last text line fails even when the word stays readable (\"Serves twelve\" with orange peak tips touching the S and rising into the servings line in both modes), so cap peak tips at least 8 points below the lowest glyph bottoms at their x positions, or drop the peaks entirely. A smooth dome or hill crest fails the same way when it rises behind the last text line (\"Serves twenty\" with a tan hill crest reaching the baseline glyph bottoms in both modes, even though no pointed peak touches a letter), so in a small tile keep the whole decoration top edge at least 8 points below the last line glyph bottoms across the width, or drop the hill. A large smooth dome in a small date tile fails the same way when its crest rises into the weekday word itself (\"THURSDAY\" with its middle letters buried behind a brown dome in both modes), so a small date tile carries no dome or hill behind the weekday at all: keep any decoration as a low strip whose top edge stays at least 8 points under the weekday glyph bottoms everywhere, or drop it. Open-stroke outline motifs (a chimney rectangle, a roof triangle, a house outline) count as decoration: keep the whole outline inside the tile with its base above the bottom padding and clear of the meta or date line by at least 8 points; a motif that runs off the bottom edge or crosses the date line (\"May\" behind a chimney outline, shapes clipped at the tile edge) is a failed render, so shrink it or drop it. Bottom decoration has a hard height budget: in a small tile a hill or wave band is at most about 30 points tall with its crest clear of the lowest text baseline, and in medium and large content tiles decorative waves and hills stay inside the bottom strip (at most about a quarter of the tile height) below every text row, including day labels and footers; a wave rising through a day-label column (\"Tuesd...\" under a teal wave, footer under a hill) is a failed render however smooth the wave is, so shrink the decoration into the bottom strip or drop it; a dome or hill rising past the first list row in a medium tile covers the remaining rows and the footer and fails the same way (a giant central dome swallowing rows two to four of a session list so only day-label fragments peek out from behind it fails the same way). Cap every dome and hill crest low: the crest top sits at most about a quarter of the tile height above the bottom edge (about 30 points in a small tile), and the last text row, including a countdown date line or a habits footer, ends at least 8 points clear of the crest top where the crest peaks, not only at the tile edges (twin domes burying a date line so only glyph tops show, a dome covering the middle of a countdown date line so only the month start and year end peek out from behind it, and a central dome swallowing a footer after \"none don\", all fail). Scene elements stay inside the scene area below the lowest text line: a sun or moon disc overlapping a headline letter (\"The s●one wall\") fails, however pleasing the scene. No text line sits on a decorative band, hill, wave, or scene panel, even when the text renders on top and stays readable: footers, captions, and day lines clear the decoration top edge by at least 8 points, including small-tile captions beside a hero temperature (a hill covering the first letters of a \"Sample · Fog\" caption, or a sample caption straddling a wave crest so its first word sits on the wave, or a frost hill covering the last letters of a \"Sample · Right now\" caption beside a hero temperature, fails); in week and session tiles the footer is the last text row, so its full-height frame ends at least 8 points above the decoration strip, which starts below it (a rest-days footer crossed by a wave band fails at any size; a bottom-anchored wave in a medium session tile whose crest rises into the lower halves of the rest-days footer fails the same way, so measure the crest top at its peak against the footer frame bottom, not the baseline; if the stack ends near the bottom of the tile, drop the wave entirely: a week tile with no decoration passes, a footer under a wave fails) (\"Rest days between sessions\" split across wave bands, a rest-days footer lying across two hill bands so its lower glyph halves sit on the dark band, a caption lying on a scene sky, are failed renders). A bottom scene anchors to the bottom edge: its base sits at the tile bottom padding with no empty field floating below it, and captions sit above its top edge. Budget text rows plus scene height against the canvas before writing: if they exceed it, shrink the scene height or the text spacing, never let the panel top edge rise into the last text rows (a scene panel overlapping day headlines and captions mid-tile fails however smooth its bands are; a scene band whose top edge cuts through both day blocks, its sun disc covering a day-label letter and its focal icon sitting on a headline word while the panel floats above an empty lower field, fails the same way). When the prompt names a built subject (a clock tower, mill, lighthouse, hut, shed), seat one recognizable glyph or one simple symmetric silhouette for it on a ridge inside the scene at a power point; bands alone with no focal form do not satisfy a named built subject.\n- A header inside a split column budgets by the column width, not the tile width. A tracked uppercase header sharing a row with an icon or a divider in a half-width column holds roughly half the characters of a full-width header. Shorten the label to the subject noun (\"BEACH KIT\" in a left rail, the full name in the title), drop the icon from the header row, or reduce tracking. An ellipsis anywhere on a header is a failed render, and so is a header word split across lines (\"WORKSHO / P\"): untrack it, drop the tracking, or move the scope words to the total line or their own row so the header word fits its column on one line. Measure the header against the actual column frame beside the divider and end it at least 8 points before the divider: a tracked header that runs through the divider line (\"FLORIST COSTS\" sliced by the vertical rule) is a failed render even when every character is technically present. A done-state header keeps its qualifier whole at small: shorten the header to the subject and carry \"today\" in the meta line (\"WOOL WOUND\" with \"today\" below), never an ellipsis header (\"WOOL WOUND TOD...\"). The same budget binds a medium split-rail header beside a divider in a left column a third of the tile wide: \"ORCHAR...\" ellipsised in its rail frame is a failed render, so shorten to the subject noun, drop the rail icon, or cut the tracking until the header ends at least 8 points before the divider, and carry the full subject name in the title or total line.\n- Scenes are depth planes, not stacked bands. Plan sky, far, mid, focal, near, and one foreground occluder before drawing (at least five planes including sky on large travel scenes). The horizon sits on a third of the scene height (33-38% or 62-68%), never at 50%. Stagger every ridge: the base steps down toward the viewer, wavelength and amplitude grow toward the viewer (far: one long low sweep; near: shorter waves with a small bump octave), and no two ridges share wavelength, amplitude, or crest position; alternate rise and fall per layer. The foreground must overlap the midground somewhere and the midground must overlap the far: bands that only butt against each other read as stripes. Keep every crest clear of text baselines by at least 8 points, crest heights count in the stack budget, and paths stay inside the tile with no fragment crossing the rounded corner.\n- Drawn lines stay clean. A wide, short frame (a horizon band, ridge, or wave strip wider than four times its height) takes smooth `quad` or `curve` segments with at most three rises per band, filled with solid palette colors. Chains of straight `line` peaks in such a band render as jagged sawteeth, and shallow diagonals alias into a dirty staircase at widget size. Straight segments are for charts and skylines drawn at tile scale, long enough to read as deliberate.\n- Build scene color as an atmospheric ramp from at most three base hues: the far layer mixed 55-70% toward the sky color, desaturated to 60% or less of foreground saturation and shifted cooler; the mid layer mixed 25-40% toward sky; the near layer at local color; the foreground occluder darkest. The sky is a gradient of at least three stops, the warm stop front-loaded within 15% above the horizon, with an analogous bridge hue between warm and cool stops (a direct orange-to-purple blend goes muddy). Use solid fills within each plane: do not overlap translucent fills (opacity under about 0.85) of similar hues, the blend muddies and buried edges show through as dirt. Mist, if used, is one soft gradient band between planes, never a solid stripe.\n- A stroked path is a line you can see. `strokeWidth` is at least 2.5 points, and the stroke color contrasts at least 3 to 1 with every fill it crosses. A thin pale stroke wandering across a dark filled band reads as a scratch. If the stroke cannot clear 3 to 1 on everything under it, run it on the ground alone or drop it.\n- Motifs: prefer a symbol for any object when one is known (tent.fill, sailboat.fill, bicycle, bird.fill, fish.fill, basket.fill, book.fill, leaf.fill, sun.max.fill, moon.fill, lighthouse, anchor, wheat, drum, flower, waves, cottage, lantern). Symbols are professionally drawn and stay crisp at every size; a hand-stacked primitive object (a triangle roof on a circle lamp on a trapezoid tower) reads janky and misaligned. Use freehand paths only for horizon bands, waves, and ridges. Build an object from primitives only when no symbol fits, and then keep it to simple symmetric shapes sharing one axis with centers aligned, at most three parts. In layered landscape scenes this is strict: no primitive object silhouettes inside the bands (a polygon hut blob, chevron tree caps, a pill pond, or offset bars as ground texture read as clip art pasted on stripes). Name the place in text and keep the scene to planes plus sun or moon, or place the verified symbol on the ground clear of text (house.fill or cottage for a hut), or drop the object. Symbol see-also rules: charging is bolt.fill beside the level (never a state word alone when the pattern allows one glyph); a locked door or device is lock.fill (key.fill means access, the opposite state); rain is cloud.rain.fill, cold is thermometer.snowflake (snowflake alone reads as snow, not cold), watering is drop.fill, a boat on water is sailboat.fill filled (never an outline triangle), ripening tomatoes are tomato.fill glyphs seated on the vine line (never loose red dots), a setting sun is sunset.fill (a full sun.max.fill reads as noon). Prefer filled forms at readable sizes; outline forms need larger sizes to read. The full known-symbol list closes this prompt: search it by the subject word before drawing anything from primitives.\n- Scene focal and texture: place one focal element at a power point (x about 33% or 66% of the scene, on the horizon) in the highest local contrast, with one leading line from a foreground corner to it (shore, pier, path, wall, or ridge saddle). Add exactly one foreground occluder cropped by one frame edge or corner (darkest value in the scene, covering 12-25% of the scene width, breaking at least one band edge). Sun or moon sits offset (center x 25-32% or 68-75%), partly occluded by the far ridge or given a halo ring, never a centered floating disc. Texture is sparse and plane-assigned: at most three texture types, only on near and foreground planes, every repeated motif sitting on its layer's ridge height (grass ticks in clusters on near crests, water glitter dashes only under the light source dimming downward, at most about ten marks). Still water is the one layer allowed a calm flat top edge. Build back to front: sky, light, far, mist, mid, focal, near, occluder, texture, reflection. A scene of three or more full-width bands with no gradient sky is a failed render (the checker warns scene-stripes).\n\n## Calendars\n\n- For a current-month grid, bind the title to {{ date.monthName }} {{ date.year }}. Store six rows of seven sequential slots (0 to 41) as data.slots, each row an array. Use nested foreach with inner items \"item\". A current-month grid must advance with the render date.\n- The day of a slot is item - (date.weekday - date.day + 35) % 7 + 1. Use data.monthLengths = [31,28,31,30,31,30,31,31,30,31,30,31]. For the current month length use data.monthLengths[date.month - 1] + (date.month == 2 && date.year % 4 == 0 && (date.year % 100 != 0 || date.year % 400 == 0) ? 1 : 0). Keep the outer frame for every slot. Show the number only from 1 through the month length. The filled today circle is conditional on the computed day equalling date.day; weekend tones use inner index 0 or 6. If a today footer adds value, bind its whole date with dateFormat(date.now, \"EEE, MMM d\").\n- A calendar for an explicitly named month and year may use literal weekday-aligned week rows of seven day numbers with 0 for blanks. If marking today, require the cell day, month and year to match the render date. Any date in the footer must agree with the grid.\n- The weekday header is one `hstack` row under the month title: seven cells at the same fixed width and pitch as the day cells, one label aligned over each column. Never stack the weekday labels vertically or render them as a list apart from the grid; a collapsed header leaves a blank band and unreadable columns.\n- The today circle uses the requested hue as a solid fill at full opacity, with the day number on top. The day number takes the light `onAccent` color in both palettes, never the primary ink: dark text on a saturated fill (\"10\" in ink black inside a crimson circle) fails contrast even though the same ink reads on the ground. The today circle fits inside its cell frame. Its diameter is at most the cell height (about 36 points inside a 40 point row), week-row spacing keeps circles clear of the rows above and below, and the day number on the filled circle uses the light `onAccent` color so it stays readable on the fill. An oversized circle climbs into the row above and hides a neighboring date.\n- Budget the root stack spacing between every rendered week, including rows expanded by `foreach`. For a 382-point large calendar with 20-point padding, use a root gap of at most 6 points, fixed week rows no taller than 34 points for five rows or 30 points for six, and a today circle at most 2 points smaller than its row. Leave at least 1.2 times the title font size for its line. Five 40-point rows with 10-point gaps can cut a 30-point title in half even when every individual label fits.\n- Weekend columns in a muted color still need 4.5 to 1 contrast at their text size. Dim with weight or a slightly darker muted, not a light grey.\n\n## Size composition\n\nSmall is 170 by 170. Use one idea: a header, one hero, and at most one short footer line. Use 12 to 16 points of padding. A hero number is 48 to 80 points. Do not add a fourth zone.\n\nMedium is 364 by 170. Use the width. Choose one of two shapes: a hero on the left with a supporting block on the right, or one wide hero with a strip below. The medium is not the small layout stretched. Use 16 to 20 points of padding. A hero number is 52 to 80 points.\n\nLarge is 364 by 382. Earn the space with real data: a hero, one list or chart, and a footer. Do not just center the medium layout in a bigger frame. Use 20 to 24 points of padding. A hero number is 64 to 88 points.\n\nEach layout is a separate root node. A design for several sizes must hold a separate composition for each one.\n\n## Color\n\n- Define `palette` for light mode and `paletteDark` for dark mode. Both must define the same names.\n- Define at least `ground`, `ink`, `muted`, and `accent`. Four to six colors is usually right.\n- Every color in a layout must be a palette name, never a raw hex value. Gradients use palette names too.\n- Light and dark must both pass contrast. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1.\n- Keep one accent cool or warm, not both. The accent is a small area, not a field.\n- A dark ground is near black, not pure black. A light ground is warm white or a pale tint, not pure white.\n- Palette follows the request first. If the request names colors or a mood with a clear color, obey it. If it does not, do not default to a warm cream ground with a rust accent. That combination is reserved for warm, earthy, food, autumn, wood, sunset, or cozy subjects. For other subjects rotate ground families by subject: cool mist (weather, water, technology), ink navy or charcoal (night, focus, statistics), forest or sage (garden, outdoors, habits), plum or berry (evening, social, arts), sand or olive (travel, markets, food), icy white-blue (winter, clean utility), or a saturated accent field with light text (one hero number, quote, or event). The dark-mode ground stays in the chosen family, shifted for contrast.\n- Color supports the content and never carries meaning alone. The design must still read if the system tints or desaturates it, so pair color with text, shape, or position.\n\n## Type\n\n- `font.size` is in points on the reference canvas. The minimum is 9. The maximum is 96.\n- Header labels: 10 to 12 points, semibold or bold, `uppercase: true`, `tracking: 0.13`.\n- Hero numbers: 48 to 88 points, regular or light, `monospacedDigits: true`, `lineLimit: 1`.\n- A hero number must fit its widest plausible value, not just today's value. A countdown can reach 3 digits, a step count 5 digits with a comma. Each digit is about 0.6 times the font size wide, and the comma counts as a character. In a small widget the content is about 140 points wide, so a 3 digit hero alone on its row is at most 72 points, and at most 52 points when it shares the row with a label. Always add `minimumScaleFactor: 0.6` to hero numbers so an unexpected value shrinks instead of truncating. In a split medium or large layout the hero column is only about half the content width (about 150 points), so a hero there is at most 44 points for a four digit total with a comma, or drop the comma. Do not rely on `minimumScaleFactor` to rescue a hero in a half-width column: size the font to fit the column at scale 1. An ellipsis-truncated hero (\"755\" rendered as \"7…\") is a failed render: digits times font size times 0.62 plus tracking must stay inside the column frame minus padding, or shrink the hero or widen the column before writing.\n- Supporting text: 11 to 14 points. Metadata: 11 to 13 points.\n\n- Use `rounded` design for soft, friendly widgets and `default` for calm utility widgets. Use `monospaced` only for clocks and tabular numbers.\n- Prefer `leading` alignment. Center only when the composition is symmetric.\n\n## Hard limits\n\n- 120 nodes across all layouts.\n- Nesting depth 12, counting the root as 1.\n- 24 children per stack.\n- 20 items per `foreach`.\n- 16 palette colors per palette, 6 gradient stops, 32 path commands.\n- Strings 400 characters, expressions 200 characters.\n- Padding 64 points per side, corner radius 60, blur 24.\n- Text size 9 to 96 points.\n\n## Common mistakes to avoid\n\n- Adding fields the language does not define. Every node has `type`, the fields listed for that node, and the common modifiers. Nothing else.\n- Using a palette name that is not defined in both palettes.\n- Using `countdown.*` without `bindings.countdown.target`.\n- Using `dateFormat` with a pattern outside the allowed set.\n- Using an SF Symbol outside the known list below.\n- Forgetting `font` on a text node, or setting `font.size` below 9.\n- Making a medium or large layout by copying the small one.\n- Using `foreach` over a value that is not an array in `data`.\n- Writing a number as a string, or a boolean as a string.\n\nKnown SF Symbols: airplane, alarm.fill, anchor, arrow.down, arrow.down.right, arrow.right, arrow.up.right, backpack.fill, bag.fill, balloon.fill, basket.fill, bell.fill, bicycle, bird.fill, bolt.fill, book.fill, bus.fill, calendar, calendar.circle.fill, camera.fill, car.fill, carrot.fill, cart.fill, cat.fill, chart.bar.fill, chart.line.uptrend.xyaxis, checkmark, checkmark.circle, checkmark.circle.fill, chevron.down, chevron.left, chevron.right, chevron.up, circle, clock, clock.fill, cloud.fill, cloud.heavyrain.fill, cloud.rain.fill, cloud.snow.fill, cloud.sun.fill, cottage, creditcard.fill, cross.case.fill, crown.fill, dog.fill, dollarsign.circle.fill, drop.fill, drum, ellipsis, envelope.fill, ferry.fill, figure.walk, fish.fill, flame.fill, flower, folder.fill, fork.knife, gearshape.fill, gift, gift.fill, hammer.fill, heart, heart.fill, hourglass, house.fill, key.fill, lamp.desk, lantern, leaf.fill, lighthouse, location.fill, lock.fill, lungs.fill, map.fill, mappin.and.ellipse, minus, moon.fill, moon.stars.fill, moonphase.first.quarter, moonphase.full.moon, moonphase.last.quarter, moonphase.new.moon, mountain.2.fill, mug.fill, music.note, musicalnote.fill, paintpalette.fill, pause.fill, pawprint.fill, person.crop.circle.fill, person.fill, phone.fill, photo.fill, pill.fill, play.fill, plus, sailboat.fill, scissors, snowflake, sparkles, star, star.fill, storefront.fill, sun.max.fill, sunset.fill, tent.fill, text.quote, thermometer.snowflake, thermometer.sun.fill, ticket.fill, timer, tomato.fill, trash.fill, tree.fill, trophy.fill, tshirt.fill, umbrella, umbrella.fill, waveform, waves, wheat, wind, wrench.and.screwdriver.fill, xmark, xmark.circle.fill.\n\n## Sizes requested\n\nThe user message names the sizes to produce. Return a layout for exactly those sizes and no others. Never add a size that was not requested. Never omit a requested size.\n";
 
-export const LANGUAGE_MD = "# Sill widget language reference\n\nA design is one JSON object. Unknown fields are rejected at every level. This reference lists every valid field.\n\n## Document\n\n```json\n{\n  \"version\": 1,\n  \"name\": \"Kyoto countdown\",\n  \"data\": { \"trip\": \"Kyoto\" },\n  \"bindings\": { \"countdown\": { \"target\": \"2027-03-14T09:00:00\" } },\n  \"palette\": { \"ground\": \"#0A0A0B\", \"ink\": \"#FFFFFF\", \"muted\": \"#A2A6AF\", \"accent\": \"#C9653E\" },\n  \"paletteDark\": { \"ground\": \"#0A0A0B\", \"ink\": \"#FFFFFF\", \"muted\": \"#A2A6AF\", \"accent\": \"#E07A52\" },\n  \"layouts\": { \"small\": { \"...\": \"root node\" } }\n}\n```\n\n| Field | Required | Notes |\n|---|---|---|\n| `version` | Yes | Must be `1`. |\n| `name` | Yes | Human name, 1 to 400 characters. |\n| `data` | No | Constants for the design. Read as `data.*`. Objects have at most 32 keys, arrays at most 50 items. |\n| `bindings` | No | The only key is `countdown`. |\n| `palette` | No | Light mode colors. At most 16 entries. |\n| `paletteDark` | No | Dark mode colors. At most 16 entries. |\n| `layouts` | Yes | Keys are `small`, `medium`, `large`. At least one. Each value is a root node. |\n\nEach layout root fills the widget. The root may set `background`, which becomes the widget background.\n\nReference canvases: small 170 by 170, medium 364 by 170, large 364 by 382. Units are points. Renderers scale the whole design uniformly.\n\nColors accept `#RRGGBB`, `#RRGGBBAA`, or a palette name. A palette name must exist in `palette` or `paletteDark`. Palette names match `[A-Za-z][A-Za-z0-9_-]*`.\n\n## Countdown binding\n\n```json\n\"bindings\": { \"countdown\": { \"target\": \"2027-06-06T09:00:00\" } }\n```\n\n`target` is an ISO date or date time string. `countdown.*` used without this binding is a checker error.\n\n## Nodes\n\nEvery node has a `type` and the fields listed for it, plus the common modifiers. No other fields are allowed.\n\n### Containers\n\n| Type | Fields |\n|---|---|\n| `vstack` | `children` (required), `spacing`, `alignment`: `leading`, `center`, `trailing` |\n| `hstack` | `children` (required), `spacing`, `alignment`: `top`, `center`, `bottom` |\n| `zstack` | `children` (required), `alignment`: any alignment value |\n| `foreach` | `items` (array expression), `child` (one node) |\n\n`foreach` repeats `child` once per item, at most 20 times. Inside the child, `item` and `index` are bound. Example:\n\n```json\n{ \"type\": \"foreach\", \"items\": \"data.habits\", \"child\": {\n  \"type\": \"text\", \"value\": \"{{ index + 1 }}. {{ item.name }}\",\n  \"font\": { \"size\": 13, \"weight\": \"regular\" }, \"color\": \"ink\"\n} }\n```\n\n### Leaves\n\n| Type | Fields |\n|---|---|\n| `text` | `value`, `font`, `color`, `tracking`, `lineLimit`, `align`, `uppercase`, `minimumScaleFactor`, `monospacedDigits` |\n| `symbol` | `name`, `color`, `fontSize` |\n| `shape` | `shape`, `fill`, `stroke`, `strokeWidth`, `radius` |\n| `path` | `commands`, `fill`, `stroke`, `strokeWidth` |\n| `gradient` | `gradient` |\n| `spacer` | `minLength` |\n| `ring` | `progress`, `lineWidth`, `color`, `track` |\n| `bars` | `values`, `color`, `highlightIndex`, `gap`, `radius` |\n| `divider` | `color` |\n| `image` | `asset` or `ref`, `contentMode` |\n\nDo not use `image`. The bundled asset catalog is empty, so `asset` fails the checker.\n\n#### text\n\n`value` is a string. `{{ expression }}` interpolation is allowed. Text outside braces is literal.\n\n`font` is required: `{ \"size\": 14, \"weight\": \"regular\", \"design\": \"default\" }`.\n- `size`: 9 to 96 points.\n- `weight`: `ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black`.\n- `design`: `default`, `rounded`, `serif`, `monospaced`.\n\nOther fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leading`, `center`, `trailing`, `uppercase` boolean, `minimumScaleFactor` 0 to 1, `monospacedDigits` boolean.\n\n```json\n{ \"type\": \"text\", \"value\": \"{{ countdown.days }}\",\n  \"font\": { \"size\": 64, \"weight\": \"regular\" }, \"color\": \"ink\",\n  \"monospacedDigits\": true, \"lineLimit\": 1 }\n```\n\n#### symbol\n\n`name` is a lowercase SF Symbol name such as `sun.max.fill`, `airplane`, `checkmark.circle.fill`, `mappin.and.ellipse`, `moon.fill`, `star.fill`, `heart.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `flame.fill`, `wind`, `snowflake`. `fontSize` follows the text size limits. Unknown names warn but do not fail.\n\n#### shape\n\n`shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `fill` is a color or gradient. `stroke` is a color. `strokeWidth` is in points. `radius` applies to `roundedRect`, 0 to 60. A shape with no fill and no stroke is a warning.\n\n#### path\n\n`commands` is 1 to 32 commands in unit coordinates from 0 to 1 on both axes, relative to the node frame.\n\n```json\n{ \"type\": \"path\", \"commands\": [\n  { \"move\": [0.05, 0.7] }, { \"line\": [0.35, 0.3] },\n  { \"quad\": [0.65, 0.1, 0.95, 0.45] }, { \"close\": true }\n], \"fill\": \"accent\", \"opacity\": 0.25 }\n```\n\nAllowed commands: `move` two numbers, `line` two numbers, `quad` four numbers, `curve` six numbers, `close` true. Each command object has exactly one key.\n\n#### gradient\n\n```json\n{ \"kind\": \"linear\", \"angle\": 160,\n  \"stops\": [{ \"color\": \"ground\", \"at\": 0 }, { \"color\": \"accent\", \"at\": 1 }] }\n```\n\n`kind` is `linear` or `radial`. A linear gradient may set `angle` in degrees. A radial gradient may set `center: { \"x\": 0.5, \"y\": 0.4 }` and `radius` from 0 to 1. Each stop has `color` and optional `at` from 0 to 1. At most 6 stops.\n\nA gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, or a path `fill`.\n\n#### spacer\n\n`minLength` is a number of points.\n\n#### ring\n\n`progress` is an expression from 0 to 1. `lineWidth` is in points. `color` is the arc. `track` is the background arc. Example: `{ \"type\": \"ring\", \"progress\": \"0.68\", \"lineWidth\": 8, \"color\": \"accent\", \"track\": \"hairline\" }`.\n\n#### bars\n\n`values` is an array expression such as `data.temps`. `color` is the bar color. `highlightIndex` is a number or an expression string. `gap` is the space between bars. `radius` rounds the bar tops.\n\n#### divider\n\n`color` only. A hairline rule aligned to the stack axis.\n\n## Common modifiers\n\nModifiers are flat optional fields on every node. Renderers apply them in this order: `if`, `padding`, `frame`, `offset`, `rotation`, `opacity`, `blur`, `background`, `overlay`, `cornerRadius`, `clip`.\n\n| Modifier | Type |\n|---|---|\n| `padding` | number, or `{ top, leading, bottom, trailing, horizontal, vertical }`, each 0 to 64 |\n| `frame` | `{ width, height, minWidth, maxWidth, minHeight, maxHeight, alignment }`. `maxWidth` and `maxHeight` may be `\"infinity\"`. |\n| `offset` | `{ x, y }` in points |\n| `rotation` | degrees, clockwise |\n| `opacity` | 0 to 1 |\n| `blur` | 0 to 24 points |\n| `cornerRadius` | 0 to 60 |\n| `clip` | boolean |\n| `background` | color or gradient |\n| `overlay` | one node |\n| `if` | expression string; the node renders only when truthy |\n\nFrame alignments: `leading`, `center`, `trailing`, `top`, `bottom`, `topLeading`, `topTrailing`, `bottomLeading`, `bottomTrailing`.\n\nA full-bleed root usually looks like:\n\n```json\n{ \"type\": \"vstack\", \"spacing\": 8, \"alignment\": \"leading\", \"background\": \"ground\",\n  \"padding\": 16, \"frame\": { \"maxWidth\": \"infinity\", \"maxHeight\": \"infinity\", \"alignment\": \"leading\" },\n  \"children\": [] }\n```\n\n## Expressions\n\nExpressions appear inside `{{ }}` in text, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is at most 200 characters.\n\nGrammar: number, double quoted string, `true`, `false`, `null`, member access (`date.hour`, `item.name`), numeric indexing (`data.habits[0]`), `+ - * / %`, `== != < <= > >=`, `&& || !`, ternary `a ? b : c`, and parentheses. There is no assignment, no loop, no function definition, no network, and no regex.\n\n### Functions\n\n| Function | Meaning |\n|---|---|\n| `format(n, pattern)` | Patterns: `0`, `0.0`, `0.00`, `#,##0`, `#,##0.0`. |\n| `pad(n, width)` | Left pads the integer with zeros. `pad(7, 2)` is `07`. |\n| `round(n)`, `floor(n)`, `ceil(n)` | Round to an integer. |\n| `min(a, b)`, `max(a, b)`, `abs(n)` | Numeric helpers. |\n| `upper(s)`, `lower(s)` | Case conversion. |\n| `len(v)` | Length of a string or array. |\n| `count(array, field)` | Counts items whose `field` is truthy. |\n| `dateFormat(date, pattern)` | Formats a date. |\n| `daysUntil(isoDate)` | Whole days from today to an ISO date. Negative in the past. |\n| `plural(n, singular, plural)` | Picks the word for the number. |\n\nAllowed `dateFormat` patterns are built from `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, and `a`, joined by spaces, commas, colons, slashes, or dashes. Examples: `\"EEE\"`, `\"MMM d\"`, `\"MMMM d\"`, `\"HH:mm\"`, `\"h:mm a\"`, `\"EEE, MMM d\"`, `\"EEE HH:mm\"`. Any other pattern is a checker error.\n\nExamples:\n\n```text\n{{ countdown.days }} {{ plural(countdown.days, \"day\", \"days\") }}\n{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}\n{{ count(data.habits, \"done\") }} of {{ len(data.habits) }}\n{{ weather.high > weather.temp ? \"Warm\" : \"Cool\" }}\n```\n\nFailure rule: unknown identifiers, member access on null, out of range indexes, and type errors evaluate to null. In text, null renders as empty. In `if`, null is falsy. The checker still reports these as errors, so avoid them.\n\n## Bindings\n\n### date\n\n`date.now` (date), `date.year`, `date.month` (1 to 12), `date.day`, `date.weekday` (1 is Sunday), `date.hour` (0 to 23), `date.minute`, `date.monthName`, `date.weekdayName`, `date.dayOfYear`, `date.isWeekend`.\n\n### countdown\n\nRequires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 23), `countdown.minutes` (0 to 59), `countdown.totalHours`, `countdown.isPast`, `countdown.targetLabel` (for example `Jun 6, 2027`).\n\n### weather\n\n`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (items with `hour`, `temp`, `symbol`). Weather is fixed sample data in development: Lisbon, 21, clear. Do not rely on it for a different city.\n\n### data\n\nRead design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside a `foreach`, use `item.field` and `index`.\n\n## Hard limits\n\n| Limit | Value |\n|---|---|\n| Nodes across all layouts | 120 |\n| Nesting depth | 12 |\n| Children per stack | 24 |\n| `foreach` items | 20 |\n| Palette colors | 16 |\n| Gradient stops | 6 |\n| Path commands | 32 |\n| String length | 400 |\n| Expression length | 200 |\n| Text size | 9 to 96 |\n| Padding per side | 64 |\n| Corner radius | 60 |\n| Blur | 24 |\n\n## Checker behavior\n\nErrors block a design. Warnings do not.\n\nErrors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 points or over 96, too many nodes or children, expressions with unknown identifiers or bad patterns, `countdown.*` without a binding, a `foreach` over a non-array, and node depth over 12.\n\nWarnings include low text contrast, estimated text overflow, a shape with no fill or stroke, an unknown SF Symbol, and a gradient whose stops differ widely. Aim to avoid warnings too.\n\n## Design data example\n\n```json\n\"data\": {\n  \"trip\": \"Kyoto\",\n  \"habits\": [\n    { \"name\": \"Read\", \"done\": true },\n    { \"name\": \"Walk\", \"done\": true },\n    { \"name\": \"Stretch\", \"done\": false }\n  ],\n  \"temps\": [18, 19, 21, 20, 22]\n}\n```\n\nA `foreach` over `data.habits` may read `item.name` and `item.done`. A `foreach` over `data.temps` may read `item` as a number.\n";
+export const LANGUAGE_MD = "# Sill widget language reference\n\nA design is one JSON object. Unknown fields are rejected at every level. This reference lists every valid field.\n\n## Document\n\n```json\n{\n  \"version\": 1,\n  \"name\": \"Kyoto countdown\",\n  \"data\": { \"trip\": \"Kyoto\" },\n  \"bindings\": { \"countdown\": { \"target\": \"2027-03-14T09:00:00\" } },\n  \"palette\": { \"ground\": \"#0A0A0B\", \"ink\": \"#FFFFFF\", \"muted\": \"#A2A6AF\", \"accent\": \"#C9653E\" },\n  \"paletteDark\": { \"ground\": \"#0A0A0B\", \"ink\": \"#FFFFFF\", \"muted\": \"#A2A6AF\", \"accent\": \"#E07A52\" },\n  \"layouts\": { \"small\": { \"...\": \"root node\" } }\n}\n```\n\n| Field | Required | Notes |\n|---|---|---|\n| `version` | Yes | Must be `1`. |\n| `name` | Yes | Human name, 1 to 400 characters. |\n| `data` | No | Constants for the design. Read as `data.*`. Objects have at most 32 keys, arrays at most 50 items. |\n| `bindings` | No | The only key is `countdown`. |\n| `palette` | No | Light mode colors. At most 16 entries. |\n| `paletteDark` | No | Dark mode colors. At most 16 entries. |\n| `layouts` | Yes | Keys are `small`, `medium`, `large`. At least one. Each value is a root node. |\n\nEach layout root fills the widget. The root may set `background`, which becomes the widget background.\n\nReference canvases: small 170 by 170, medium 364 by 170, large 364 by 382. Units are points. Renderers scale the whole design uniformly.\n\nColors accept `#RRGGBB`, `#RRGGBBAA`, or a palette name. A palette name must exist in `palette` or `paletteDark`. Palette names match `[A-Za-z][A-Za-z0-9_-]*`.\n\n## Countdown binding\n\n```json\n\"bindings\": { \"countdown\": { \"target\": \"2027-06-06T09:00:00\" } }\n```\n\n`target` is an ISO date or date time string. `countdown.*` used without this binding is a checker error.\n\n## Nodes\n\nEvery node has a `type` and the fields listed for it, plus the common modifiers. No other fields are allowed.\n\n### Containers\n\n| Type | Fields |\n|---|---|\n| `vstack` | `children` (required), `spacing`, `alignment`: `leading`, `center`, `trailing` |\n| `hstack` | `children` (required), `spacing`, `alignment`: `top`, `center`, `bottom` |\n| `zstack` | `children` (required), `alignment`: any alignment value |\n| `foreach` | `items` (array expression), `child` (one node) |\n\n`foreach` repeats `child` once per item, at most 20 times. Inside the child, `item` and `index` are bound. Example:\n\n```json\n{ \"type\": \"foreach\", \"items\": \"data.habits\", \"child\": {\n  \"type\": \"text\", \"value\": \"{{ index + 1 }}. {{ item.name }}\",\n  \"font\": { \"size\": 13, \"weight\": \"regular\" }, \"color\": \"ink\"\n} }\n```\n\n### Leaves\n\n| Type | Fields |\n|---|---|\n| `text` | `value`, `font`, `color`, `tracking`, `lineLimit`, `align`, `uppercase`, `minimumScaleFactor`, `monospacedDigits` |\n| `symbol` | `name`, `color`, `fontSize` |\n| `shape` | `shape`, `fill`, `stroke`, `strokeWidth`, `radius` |\n| `path` | `commands`, `fill`, `stroke`, `strokeWidth` |\n| `gradient` | `gradient` |\n| `spacer` | `minLength` |\n| `ring` | `progress`, `lineWidth`, `color`, `track` |\n| `bars` | `values`, `color`, `highlightIndex`, `gap`, `radius` |\n| `divider` | `color` |\n| `image` | `asset` or `ref`, `contentMode` |\n\nDo not use `image`. The bundled asset catalog is empty, so `asset` fails the checker.\n\n#### text\n\n`value` is a string. `{{ expression }}` interpolation is allowed. Text outside braces is literal.\n\n`font` is required: `{ \"size\": 14, \"weight\": \"regular\", \"design\": \"default\" }`.\n- `size`: 9 to 96 points.\n- `weight`: `ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black`.\n- `design`: `default`, `rounded`, `serif`, `monospaced`.\n\nOther fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leading`, `center`, `trailing`, `uppercase` boolean, `minimumScaleFactor` 0 to 1, `monospacedDigits` boolean.\n\n```json\n{ \"type\": \"text\", \"value\": \"{{ countdown.days }}\",\n  \"font\": { \"size\": 64, \"weight\": \"regular\" }, \"color\": \"ink\",\n  \"monospacedDigits\": true, \"lineLimit\": 1 }\n```\n\n#### symbol\n\n`name` is a lowercase SF Symbol name such as `sun.max.fill`, `sunset.fill`, `airplane`, `checkmark.circle.fill`, `mappin.and.ellipse`, `moon.fill`, `star.fill`, `heart.fill`, `bolt.fill`, `lock.fill`, `drop.fill`, `leaf.fill`, `tomato.fill`, `flame.fill`, `wind`, `snowflake`, `thermometer.snowflake`. The system prompt closes with the full known-symbol list grouped by need; search it by subject word. Filled forms read at smaller sizes than outline forms. `fontSize` follows the text size limits. Unknown names warn but do not fail.\n\n#### shape\n\n`shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `fill` is a color or gradient. `stroke` is a color or a gradient. `strokeWidth` is in points. `radius` applies to `roundedRect`, 0 to 60. A shape with no fill and no stroke is a warning.\n\n#### path\n\n`commands` is 1 to 32 commands in unit coordinates from 0 to 1 on both axes, relative to the node frame.\n\n```json\n{ \"type\": \"path\", \"commands\": [\n  { \"move\": [0.05, 0.7] }, { \"line\": [0.35, 0.3] },\n  { \"quad\": [0.65, 0.1, 0.95, 0.45] }, { \"close\": true }\n], \"fill\": \"accent\", \"opacity\": 0.25 }\n```\n\nAllowed commands: `move` two numbers, `line` two numbers, `quad` four numbers, `curve` six numbers, `close` true. Each command object has exactly one key.\n\n#### gradient\n\n```json\n{ \"kind\": \"linear\", \"angle\": 160,\n  \"stops\": [{ \"color\": \"ground\", \"at\": 0 }, { \"color\": \"accent\", \"at\": 1 }] }\n```\n\n`kind` is `linear` or `radial`. A linear gradient may set `angle` in degrees. A radial gradient may set `center: { \"x\": 0.5, \"y\": 0.4 }` and `radius` from 0 to 1. Each stop has `color` and optional `at` from 0 to 1. At most 6 stops.\n\nA gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, a path `fill`, a shape `stroke`, or a path `stroke`. A path `stroke` also takes `strokeWidth` in points.\n\n#### spacer\n\n`minLength` is a number of points.\n\n#### ring\n\n`progress` is an expression from 0 to 1. `lineWidth` is in points. `color` is the arc. `track` is the background arc. Example: `{ \"type\": \"ring\", \"progress\": \"0.68\", \"lineWidth\": 8, \"color\": \"accent\", \"track\": \"hairline\" }`.\n\n#### bars\n\n`values` is an array expression such as `data.temps`. `color` is the bar color. `highlightIndex` is a number or an expression string. `gap` is the space between bars. `radius` rounds the bar tops.\n\n#### divider\n\n`color` only. A hairline rule aligned to the stack axis.\n\n## Common modifiers\n\nModifiers are flat optional fields on every node. Renderers apply them in this order: `if`, `padding`, `frame`, `offset`, `rotation`, `opacity`, `blur`, `background`, `overlay`, `cornerRadius`, `clip`.\n\n| Modifier | Type |\n|---|---|\n| `padding` | number, or `{ top, leading, bottom, trailing, horizontal, vertical }`, each 0 to 64 |\n| `frame` | `{ width, height, minWidth, maxWidth, minHeight, maxHeight, alignment }`. `maxWidth` and `maxHeight` may be `\"infinity\"`. |\n| `offset` | `{ x, y }` in points |\n| `rotation` | degrees, clockwise |\n| `opacity` | 0 to 1 |\n| `blur` | 0 to 24 points |\n| `cornerRadius` | 0 to 60 |\n| `clip` | boolean |\n| `background` | color or gradient |\n| `overlay` | one node |\n| `if` | expression string; the node renders only when truthy |\n\nFrame alignments: `leading`, `center`, `trailing`, `top`, `bottom`, `topLeading`, `topTrailing`, `bottomLeading`, `bottomTrailing`.\n\nA full-bleed root usually looks like:\n\n```json\n{ \"type\": \"vstack\", \"spacing\": 8, \"alignment\": \"leading\", \"background\": \"ground\",\n  \"padding\": 16, \"frame\": { \"maxWidth\": \"infinity\", \"maxHeight\": \"infinity\", \"alignment\": \"leading\" },\n  \"children\": [] }\n```\n\n## Expressions\n\nExpressions appear inside `{{ }}` in text, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is at most 200 characters.\n\nGrammar: number, double quoted string, `true`, `false`, `null`, member access (`date.hour`, `item.name`), numeric indexing (`data.habits[0]`), `+ - * / %`, `== != < <= > >=`, `&& || !`, ternary `a ? b : c`, and parentheses. There is no assignment, no loop, no function definition, no network, and no regex.\n\n### Functions\n\n| Function | Meaning |\n|---|---|\n| `format(n, pattern)` | Patterns: `0`, `0.0`, `0.00`, `#,##0`, `#,##0.0`. |\n| `pad(n, width)` | Left pads the integer with zeros. `pad(7, 2)` is `07`. |\n| `round(n)`, `floor(n)`, `ceil(n)` | Round to an integer. |\n| `min(a, b)`, `max(a, b)`, `abs(n)` | Numeric helpers. |\n| `upper(s)`, `lower(s)` | Case conversion. |\n| `len(v)` | Length of a string or array. |\n| `count(array, field)` | Counts items whose `field` is truthy. |\n| `dateFormat(date, pattern)` | Formats a date. |\n| `daysUntil(isoDate)` | Whole days from today to an ISO date. Negative in the past. |\n| `plural(n, singular, plural)` | Picks the word for the number. |\n\nAllowed `dateFormat` patterns are built from `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, and `a`, joined by spaces, commas, colons, slashes, or dashes. Examples: `\"EEE\"`, `\"MMM d\"`, `\"MMMM d\"`, `\"HH:mm\"`, `\"h:mm a\"`, `\"EEE, MMM d\"`, `\"EEE HH:mm\"`. Any other pattern is a checker error.\n\nExamples:\n\n```text\n{{ countdown.days }} {{ plural(countdown.days, \"day\", \"days\") }}\n{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}\n{{ count(data.habits, \"done\") }} of {{ len(data.habits) }}\n{{ weather.high > weather.temp ? \"Warm\" : \"Cool\" }}\n```\n\nFailure rule: unknown identifiers, member access on null, out of range indexes, and type errors evaluate to null. In text, null renders as empty. In `if`, null is falsy. The checker still reports these as errors, so avoid them.\n\n## Bindings\n\n### date\n\n`date.now` (date), `date.year`, `date.month` (1 to 12), `date.day`, `date.weekday` (1 is Sunday), `date.hour` (0 to 23), `date.minute`, `date.monthName`, `date.weekdayName`, `date.dayOfYear`, `date.isWeekend`.\n\n### countdown\n\nRequires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 23), `countdown.minutes` (0 to 59), `countdown.totalHours`, `countdown.isPast`, `countdown.targetLabel` (for example `Jun 6, 2027`).\n\n### weather\n\n`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (items with `hour`, `temp`, `symbol`). Weather is fixed sample data in development: Lisbon, 21, clear. Do not rely on it for a different city.\n\n### data\n\nRead design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside a `foreach`, use `item.field` and `index`.\n\n## Hard limits\n\n| Limit | Value |\n|---|---|\n| Nodes across all layouts | 120 |\n| Nesting depth | 12 |\n| Children per stack | 24 |\n| `foreach` items | 20 |\n| Palette colors | 16 |\n| Gradient stops | 6 |\n| Path commands | 32 |\n| String length | 400 |\n| Expression length | 200 |\n| Text size | 9 to 96 |\n| Padding per side | 64 |\n| Corner radius | 60 |\n| Blur | 24 |\n\n## Checker behavior\n\nErrors block a design. Warnings do not.\n\nErrors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 points or over 96, too many nodes or children, expressions with unknown identifiers or bad patterns, `countdown.*` without a binding, a `foreach` over a non-array, and node depth over 12.\n\nWarnings include low text contrast, estimated text overflow, a shape with no fill or stroke, an unknown SF Symbol, and a gradient whose stops differ widely. Aim to avoid warnings too.\n\n## Design data example\n\n```json\n\"data\": {\n  \"trip\": \"Kyoto\",\n  \"habits\": [\n    { \"name\": \"Read\", \"done\": true },\n    { \"name\": \"Walk\", \"done\": true },\n    { \"name\": \"Stretch\", \"done\": false }\n  ],\n  \"temps\": [18, 19, 21, 20, 22]\n}\n```\n\nA `foreach` over `data.habits` may read `item.name` and `item.done`. A `foreach` over `data.temps` may read `item` as a number.\n";
 
 export const EDIT_MD = "# Editing a Sill widget\n\nYou receive the current design and a change request. Return the complete new design.\n\nRules:\n\n1. Return exactly one JSON object. No prose, no fences, no diff, no patch.\n2. Change only what the request asks for. Keep every untouched field identical: `name`, `data`, `bindings`, `palette`, `paletteDark`, and every layout the request does not touch.\n3. Keep the same set of sizes. Do not add a size, remove a size, or return a design with different layout keys.\n4. If the request names a color mood (warmer, cooler, darker, lighter), change the palette. Keep the layout structure and geometry.\n5. If the request names type size, change the font sizes that matter. Do not restyle the whole widget.\n6. If the request names corners, change `cornerRadius` where the surface has corners.\n7. If the request names content (a word, a date, a name), change the matching `data` value or the matching text.\n8. If the request names a size, produce a new layout for that size and keep the other layouts as they were.\n9. Keep the design valid against the language reference and the hard limits.\n10. Keep the sample data plausible. Do not replace specific data with placeholders.\n\nThe new design must pass the checker. Return only the JSON object.\n";
 
@@ -1898,124 +1898,118 @@ export const EXAMPLES: PromptExample[] = [
     }
   },
   {
-    "prompt": "sunset in Alentejo, no numbers",
-    "size": "large",
+    "prompt": "quiet harbour at sunset",
+    "size": "small",
     "design": {
       "version": 1,
-      "name": "Alentejo sunset",
+      "name": "Harbour sunset full bleed",
       "data": {
-        "place": "Alentejo",
+        "place": "Harbour",
         "time": "8:17 PM",
-        "temp": 23,
-        "note": "Sunset at 8:31 PM",
-        "wind": "Light breeze"
+        "note": "Calm water"
       },
       "palette": {
-        "ground": "#232047",
-        "horizon": "#C65A4A",
-        "glow": "#F2A65A",
-        "ink": "#FFF4E0",
-        "accent": "#F7C873",
-        "muted": "#EFC39A",
-        "hill": "#141126",
-        "line": "#4A3A5E",
-        "track": "#4A3A5E"
+        "skyTop": "#33244A",
+        "skyRose": "#8E4458",
+        "horizon": "#E07A4A",
+        "glow": "#F7B267",
+        "ink": "#FFF3DE",
+        "accent": "#FFCF87",
+        "muted": "#F3C9A8",
+        "sun": "#FFC46B",
+        "sail": "#FFF1D6",
+        "ridgeFar": "#96606E",
+        "ridgeMid": "#56334C",
+        "water": "#2C1E38",
+        "deep": "#1B1226"
       },
       "paletteDark": {
-        "ground": "#0D0B26",
-        "horizon": "#7A2E3A",
-        "glow": "#D97E4A",
-        "ink": "#FFF4E0",
-        "accent": "#F7B873",
-        "muted": "#C9A184",
-        "hill": "#07061A",
-        "line": "#2A2348",
-        "track": "#2A2348"
+        "skyTop": "#17102E",
+        "skyRose": "#4E2A45",
+        "horizon": "#B3553E",
+        "glow": "#E08A4E",
+        "ink": "#FFF3DE",
+        "accent": "#FFCF87",
+        "muted": "#D9B096",
+        "sun": "#FFB85C",
+        "sail": "#F7E8CC",
+        "ridgeFar": "#4A2C46",
+        "ridgeMid": "#2C1B33",
+        "water": "#170F24",
+        "deep": "#0D0817"
       },
       "layouts": {
         "small": {
-          "type": "vstack",
-          "spacing": 5,
-          "alignment": "leading",
+          "type": "zstack",
+          "alignment": "center",
           "background": {
             "kind": "linear",
-            "angle": 180,
+            "angle": 90,
             "stops": [
               {
-                "color": "ground",
+                "color": "skyTop",
                 "at": 0
               },
               {
+                "color": "skyRose",
+                "at": 0.42
+              },
+              {
                 "color": "horizon",
-                "at": 0.5
+                "at": 0.66
               },
               {
                 "color": "glow",
-                "at": 1
+                "at": 0.84
               }
             ]
           },
-          "padding": 16,
           "frame": {
-            "maxWidth": "infinity",
-            "maxHeight": "infinity",
-            "alignment": "leading"
+            "width": 170,
+            "height": 170
           },
           "children": [
             {
-              "type": "hstack",
-              "spacing": 8,
-              "alignment": "center",
-              "children": [
-                {
-                  "type": "text",
-                  "value": "{{ upper(data.place) }}",
-                  "font": {
-                    "size": 11,
-                    "weight": "semibold"
+              "type": "gradient",
+              "gradient": {
+                "kind": "linear",
+                "angle": 90,
+                "stops": [
+                  {
+                    "color": "skyTop",
+                    "at": 0
                   },
-                  "color": "accent",
-                  "tracking": 0.13,
-                  "uppercase": true
-                },
-                {
-                  "type": "spacer",
-                  "minLength": 8
-                },
-                {
-                  "type": "shape",
-                  "shape": "circle",
-                  "frame": {
-                    "width": 24,
-                    "height": 24
+                  {
+                    "color": "skyRose",
+                    "at": 0.42
                   },
-                  "fill": "accent"
-                }
-              ]
-            },
-            {
-              "type": "spacer",
-              "minLength": 6
-            },
-            {
-              "type": "text",
-              "value": "{{ data.time }}",
-              "font": {
-                "size": 38,
-                "weight": "regular"
+                  {
+                    "color": "horizon",
+                    "at": 0.66
+                  },
+                  {
+                    "color": "glow",
+                    "at": 0.84
+                  }
+                ]
               },
-              "color": "ink",
-              "lineLimit": 1,
-              "monospacedDigits": true
+              "frame": {
+                "width": 170,
+                "height": 170
+              }
             },
             {
-              "type": "text",
-              "value": "{{ data.note }}",
-              "font": {
-                "size": 12,
-                "weight": "regular"
+              "type": "shape",
+              "shape": "circle",
+              "fill": "sun",
+              "frame": {
+                "width": 42,
+                "height": 42
               },
-              "color": "muted"
+              "offset": {
+                "x": 40,
+                "y": 14
+              }
             },
             {
               "type": "path",
@@ -2023,23 +2017,29 @@ export const EXAMPLES: PromptExample[] = [
                 {
                   "move": [
                     0,
-                    0.85
+                    0.54
                   ]
                 },
                 {
                   "quad": [
-                    0.3,
-                    0.15,
+                    0.2,
+                    0.46,
+                    0.42,
+                    0.54
+                  ]
+                },
+                {
+                  "quad": [
+                    0.64,
                     0.62,
+                    0.86,
                     0.55
                   ]
                 },
                 {
-                  "quad": [
-                    0.82,
-                    0.8,
+                  "line": [
                     1,
-                    0.45
+                    0.56
                   ]
                 },
                 {
@@ -2058,299 +2058,473 @@ export const EXAMPLES: PromptExample[] = [
                   "close": true
                 }
               ],
-              "fill": "hill",
+              "fill": "ridgeFar",
               "frame": {
-                "height": 24,
-                "maxWidth": "infinity"
+                "width": 170,
+                "height": 170
               }
-            }
-          ]
-        },
-        "medium": {
-          "type": "hstack",
-          "spacing": 20,
-          "alignment": "center",
-          "background": {
-            "kind": "linear",
-            "angle": 180,
-            "stops": [
-              {
-                "color": "ground",
-                "at": 0
-              },
-              {
-                "color": "horizon",
-                "at": 0.5
-              },
-              {
-                "color": "glow",
-                "at": 1
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.62,
+                    0.55,
+                    0.69
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.76,
+                    1,
+                    0.68
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "ridgeMid",
+              "frame": {
+                "width": 170,
+                "height": 170
               }
-            ]
-          },
-          "padding": {
-            "horizontal": 20,
-            "vertical": 16
-          },
-          "frame": {
-            "maxWidth": "infinity",
-            "maxHeight": "infinity"
-          },
-          "children": [
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.78
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.73,
+                    0.6,
+                    0.78
+                  ]
+                },
+                {
+                  "quad": [
+                    0.85,
+                    0.83,
+                    1,
+                    0.76
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "water",
+              "frame": {
+                "width": 170,
+                "height": 170
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "glow",
+              "opacity": 0.9,
+              "frame": {
+                "width": 20,
+                "height": 3
+              },
+              "offset": {
+                "x": 40,
+                "y": 37
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "glow",
+              "opacity": 0.65,
+              "frame": {
+                "width": 14,
+                "height": 3
+              },
+              "offset": {
+                "x": 40,
+                "y": 49
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "capsule",
+              "fill": "glow",
+              "opacity": 0.45,
+              "frame": {
+                "width": 9,
+                "height": 3
+              },
+              "offset": {
+                "x": 40,
+                "y": 62
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.42,
+                    0.04
+                  ]
+                },
+                {
+                  "line": [
+                    0.42,
+                    0.96
+                  ]
+                },
+                {
+                  "line": [
+                    0.92,
+                    0.96
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sail",
+              "frame": {
+                "width": 28,
+                "height": 34
+              },
+              "offset": {
+                "x": -39,
+                "y": 34
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.58,
+                    0.08
+                  ]
+                },
+                {
+                  "line": [
+                    0.58,
+                    0.92
+                  ]
+                },
+                {
+                  "line": [
+                    0.05,
+                    0.92
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sail",
+              "opacity": 0.85,
+              "frame": {
+                "width": 16,
+                "height": 22
+              },
+              "offset": {
+                "x": -51,
+                "y": 40
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "rect",
+              "fill": "deep",
+              "frame": {
+                "width": 2,
+                "height": 38
+              },
+              "offset": {
+                "x": -41,
+                "y": 37
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.02,
+                    0.15
+                  ]
+                },
+                {
+                  "line": [
+                    0.98,
+                    0.15
+                  ]
+                },
+                {
+                  "line": [
+                    0.84,
+                    0.95
+                  ]
+                },
+                {
+                  "line": [
+                    0.16,
+                    0.95
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "deep",
+              "frame": {
+                "width": 40,
+                "height": 11
+              },
+              "offset": {
+                "x": -37,
+                "y": 53
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.45,
+                    0.05
+                  ]
+                },
+                {
+                  "line": [
+                    0.45,
+                    0.95
+                  ]
+                },
+                {
+                  "line": [
+                    0.95,
+                    0.95
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sail",
+              "frame": {
+                "width": 12,
+                "height": 16
+              },
+              "offset": {
+                "x": 60,
+                "y": 27
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.02,
+                    0.15
+                  ]
+                },
+                {
+                  "line": [
+                    0.98,
+                    0.15
+                  ]
+                },
+                {
+                  "line": [
+                    0.84,
+                    0.95
+                  ]
+                },
+                {
+                  "line": [
+                    0.16,
+                    0.95
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "deep",
+              "frame": {
+                "width": 20,
+                "height": 6
+              },
+              "offset": {
+                "x": 62,
+                "y": 39
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.02,
+                    0.75
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.15,
+                    0.5,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.72,
+                    0.15,
+                    0.98,
+                    0.75
+                  ]
+                }
+              ],
+              "stroke": "ink",
+              "strokeWidth": 1.5,
+              "frame": {
+                "width": 16,
+                "height": 7
+              },
+              "offset": {
+                "x": 51,
+                "y": -49
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.02,
+                    0.75
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.15,
+                    0.5,
+                    0.55
+                  ]
+                },
+                {
+                  "quad": [
+                    0.72,
+                    0.15,
+                    0.98,
+                    0.75
+                  ]
+                }
+              ],
+              "stroke": "ink",
+              "strokeWidth": 1.5,
+              "frame": {
+                "width": 11,
+                "height": 5
+              },
+              "offset": {
+                "x": 67,
+                "y": -35
+              }
+            },
             {
               "type": "vstack",
-              "spacing": 5,
+              "spacing": 3,
               "alignment": "leading",
+              "padding": {
+                "top": 16,
+                "leading": 16,
+                "trailing": 16
+              },
+              "frame": {
+                "width": 170,
+                "height": 170,
+                "alignment": "topLeading"
+              },
               "children": [
                 {
                   "type": "text",
-                  "value": "{{ upper(data.place) }}",
+                  "value": "{{ upper(data.place) }} · sunset",
                   "font": {
                     "size": 11,
                     "weight": "semibold"
                   },
                   "color": "accent",
                   "tracking": 0.13,
-                  "uppercase": true
+                  "uppercase": true,
+                  "lineLimit": 1
                 },
                 {
                   "type": "text",
                   "value": "{{ data.time }}",
                   "font": {
-                    "size": 42,
+                    "size": 30,
                     "weight": "regular"
                   },
                   "color": "ink",
                   "lineLimit": 1,
+                  "minimumScaleFactor": 0.75,
                   "monospacedDigits": true
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.note }} · {{ data.wind }}",
+                  "value": "{{ data.note }}",
                   "font": {
                     "size": 12,
                     "weight": "regular"
                   },
-                  "color": "muted"
+                  "color": "muted",
+                  "lineLimit": 1
                 }
               ]
-            },
-            {
-              "type": "spacer",
-              "minLength": 8
-            },
-            {
-              "type": "vstack",
-              "spacing": 4,
-              "alignment": "center",
-              "frame": {
-                "width": 130
-              },
-              "children": [
-                {
-                  "type": "shape",
-                  "shape": "circle",
-                  "frame": {
-                    "width": 76,
-                    "height": 76
-                  },
-                  "fill": "accent"
-                },
-                {
-                  "type": "path",
-                  "commands": [
-                    {
-                      "move": [
-                        0,
-                        0.85
-                      ]
-                    },
-                    {
-                      "quad": [
-                        0.3,
-                        0.15,
-                        0.62,
-                        0.55
-                      ]
-                    },
-                    {
-                      "quad": [
-                        0.82,
-                        0.8,
-                        1,
-                        0.45
-                      ]
-                    },
-                    {
-                      "line": [
-                        1,
-                        1
-                      ]
-                    },
-                    {
-                      "line": [
-                        0,
-                        1
-                      ]
-                    },
-                    {
-                      "close": true
-                    }
-                  ],
-                  "fill": "hill",
-                  "frame": {
-                    "height": 30,
-                    "maxWidth": "infinity"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        "large": {
-          "type": "vstack",
-          "spacing": 8,
-          "alignment": "leading",
-          "background": {
-            "kind": "linear",
-            "angle": 180,
-            "stops": [
-              {
-                "color": "ground",
-                "at": 0
-              },
-              {
-                "color": "horizon",
-                "at": 0.5
-              },
-              {
-                "color": "glow",
-                "at": 1
-              }
-            ]
-          },
-          "padding": 20,
-          "frame": {
-            "maxWidth": "infinity",
-            "maxHeight": "infinity",
-            "alignment": "leading"
-          },
-          "children": [
-            {
-              "type": "hstack",
-              "spacing": 8,
-              "alignment": "center",
-              "children": [
-                {
-                  "type": "text",
-                  "value": "{{ upper(data.place) }}",
-                  "font": {
-                    "size": 12,
-                    "weight": "semibold"
-                  },
-                  "color": "accent",
-                  "tracking": 0.13,
-                  "uppercase": true
-                },
-                {
-                  "type": "spacer",
-                  "minLength": 8
-                },
-                {
-                  "type": "text",
-                  "value": "{{ data.wind }}",
-                  "font": {
-                    "size": 12,
-                    "weight": "regular"
-                  },
-                  "color": "muted"
-                }
-              ]
-            },
-            {
-              "type": "zstack",
-              "alignment": "center",
-              "frame": {
-                "maxWidth": "infinity",
-                "height": 104
-              },
-              "children": [
-                {
-                  "type": "shape",
-                  "shape": "circle",
-                  "frame": {
-                    "width": 92,
-                    "height": 92
-                  },
-                  "fill": "accent"
-                }
-              ]
-            },
-            {
-              "type": "path",
-              "commands": [
-                {
-                  "move": [
-                    0,
-                    0.85
-                  ]
-                },
-                {
-                  "quad": [
-                    0.3,
-                    0.15,
-                    0.62,
-                    0.55
-                  ]
-                },
-                {
-                  "quad": [
-                    0.82,
-                    0.8,
-                    1,
-                    0.45
-                  ]
-                },
-                {
-                  "line": [
-                    1,
-                    1
-                  ]
-                },
-                {
-                  "line": [
-                    0,
-                    1
-                  ]
-                },
-                {
-                  "close": true
-                }
-              ],
-              "fill": "hill",
-              "frame": {
-                "height": 64,
-                "maxWidth": "infinity"
-              }
-            },
-            {
-              "type": "text",
-              "value": "{{ data.time }}",
-              "font": {
-                "size": 34,
-                "weight": "regular"
-              },
-              "color": "ink",
-              "monospacedDigits": true
-            },
-            {
-              "type": "text",
-              "value": "{{ data.note }} · {{ data.temp }}° and falling",
-              "font": {
-                "size": 13,
-                "weight": "regular"
-              },
-              "color": "muted"
             }
           ]
         }
@@ -3184,34 +3358,52 @@ export const EXAMPLES: PromptExample[] = [
     }
   },
   {
-    "prompt": "just the date, like Apple",
+    "prompt": "weather in Bergen right now",
     "size": "small",
     "design": {
       "version": 1,
-      "name": "Today",
+      "name": "Weather coat (small)",
+      "data": {
+        "note": "Light jacket by evening."
+      },
       "palette": {
-        "ground": "#FFFFFF",
-        "ink": "#0A0A0B",
-        "accent": "#C4322E",
-        "muted": "#6C7079",
-        "line": "#E7E7EA",
-        "track": "#E7E7EA"
+        "ground": "#1E40AF",
+        "ink": "#FFFFFF",
+        "accent": "#FDE68A",
+        "muted": "#DBEAFE",
+        "card": "#2563EB",
+        "glow": "#3B82F6",
+        "line": "#FFFFFF"
       },
       "paletteDark": {
-        "ground": "#17171A",
+        "ground": "#0A1633",
         "ink": "#FFFFFF",
-        "accent": "#FF8A80",
-        "muted": "#A2A6AF",
-        "line": "#2A2A2F",
-        "track": "#2A2A2F"
+        "accent": "#93C5FD",
+        "muted": "#BFDBFE",
+        "card": "#1E3A8A",
+        "glow": "#1D4ED8",
+        "line": "#2B3A67"
       },
       "layouts": {
         "small": {
           "type": "vstack",
-          "spacing": 6,
+          "spacing": 3,
           "alignment": "leading",
-          "background": "ground",
-          "padding": 16,
+          "background": {
+            "kind": "linear",
+            "angle": 125,
+            "stops": [
+              {
+                "color": "ground",
+                "at": 0
+              },
+              {
+                "color": "card",
+                "at": 1
+              }
+            ]
+          },
+          "padding": 11,
           "frame": {
             "maxWidth": "infinity",
             "maxHeight": "infinity",
@@ -3220,196 +3412,41 @@ export const EXAMPLES: PromptExample[] = [
           "children": [
             {
               "type": "text",
-              "value": "{{ date.weekdayName }}",
+              "value": "{{ upper(weather.place) }} · {{ weather.condition }}",
               "font": {
-                "size": 12,
+                "size": 10,
                 "weight": "semibold"
               },
-              "color": "accent",
-              "tracking": 0.13,
-              "uppercase": true
+              "color": "muted",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "symbol",
+              "name": "cloud.sun.fill",
+              "color": "ink",
+              "fontSize": 36
             },
             {
               "type": "text",
-              "value": "{{ date.day }}",
+              "value": "{{ weather.temp }}°",
               "font": {
-                "size": 72,
-                "weight": "light"
+                "size": 50,
+                "weight": "medium"
               },
               "color": "ink",
-              "lineLimit": 1,
-              "monospacedDigits": true
+              "monospacedDigits": true,
+              "lineLimit": 1
             },
             {
               "type": "text",
-              "value": "{{ date.monthName }} {{ date.year }}",
+              "value": "{{ data.note }}",
               "font": {
                 "size": 13,
                 "weight": "regular"
               },
-              "color": "muted"
-            }
-          ]
-        },
-        "medium": {
-          "type": "hstack",
-          "spacing": 20,
-          "alignment": "center",
-          "background": "ground",
-          "padding": {
-            "horizontal": 20,
-            "vertical": 16
-          },
-          "frame": {
-            "maxWidth": "infinity",
-            "maxHeight": "infinity"
-          },
-          "children": [
-            {
-              "type": "text",
-              "value": "{{ date.day }}",
-              "font": {
-                "size": 68,
-                "weight": "light"
-              },
-              "color": "ink",
-              "lineLimit": 1,
-              "monospacedDigits": true
-            },
-            {
-              "type": "spacer",
-              "minLength": 8
-            },
-            {
-              "type": "vstack",
-              "spacing": 4,
-              "alignment": "leading",
-              "children": [
-                {
-                  "type": "text",
-                  "value": "{{ date.weekdayName }}",
-                  "font": {
-                    "size": 22,
-                    "weight": "semibold"
-                  },
-                  "color": "accent"
-                },
-                {
-                  "type": "text",
-                  "value": "{{ date.monthName }} {{ date.year }}",
-                  "font": {
-                    "size": 15,
-                    "weight": "regular"
-                  },
-                  "color": "ink"
-                },
-                {
-                  "type": "text",
-                  "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
-                  "font": {
-                    "size": 12,
-                    "weight": "regular"
-                  },
-                  "color": "muted"
-                }
-              ]
-            }
-          ]
-        },
-        "large": {
-          "type": "vstack",
-          "spacing": 10,
-          "alignment": "leading",
-          "background": "ground",
-          "padding": 20,
-          "frame": {
-            "maxWidth": "infinity",
-            "maxHeight": "infinity",
-            "alignment": "leading"
-          },
-          "children": [
-            {
-              "type": "vstack",
-              "spacing": 6,
-              "alignment": "center",
-              "frame": {
-                "maxWidth": "infinity"
-              },
-              "children": [
-                {
-                  "type": "text",
-                  "value": "{{ date.weekdayName }}",
-                  "font": {
-                    "size": 14,
-                    "weight": "semibold"
-                  },
-                  "color": "accent",
-                  "tracking": 0.13,
-                  "uppercase": true
-                },
-                {
-                  "type": "text",
-                  "value": "{{ date.day }}",
-                  "font": {
-                    "size": 92,
-                    "weight": "ultraLight"
-                  },
-                  "color": "ink",
-                  "lineLimit": 1,
-                  "align": "center",
-                  "monospacedDigits": true,
-                  "frame": {
-                    "maxWidth": "infinity"
-                  }
-                },
-                {
-                  "type": "text",
-                  "value": "{{ date.monthName }} {{ date.year }}",
-                  "font": {
-                    "size": 18,
-                    "weight": "regular"
-                  },
-                  "color": "ink",
-                  "align": "center",
-                  "frame": {
-                    "maxWidth": "infinity"
-                  }
-                }
-              ]
-            },
-            {
-              "type": "divider",
-              "color": "line"
-            },
-            {
-              "type": "hstack",
-              "spacing": 8,
-              "alignment": "center",
-              "children": [
-                {
-                  "type": "text",
-                  "value": "Day {{ date.dayOfYear }} of the year",
-                  "font": {
-                    "size": 13,
-                    "weight": "regular"
-                  },
-                  "color": "muted"
-                },
-                {
-                  "type": "spacer",
-                  "minLength": 8
-                },
-                {
-                  "type": "text",
-                  "value": "Weekend",
-                  "font": {
-                    "size": 13,
-                    "weight": "semibold"
-                  },
-                  "color": "accent",
-                  "if": "date.isWeekend"
-                }
-              ]
+              "color": "ink"
             }
           ]
         }
@@ -4178,406 +4215,986 @@ export const EXAMPLES: PromptExample[] = [
     }
   },
   {
-    "prompt": "the moon, without the app",
-    "size": "small",
+    "prompt": "my garden in June, tomatoes ripening",
+    "size": "medium",
     "design": {
       "version": 1,
-      "name": "Moon tonight",
+      "name": "Garden tomatoes full bleed",
       "data": {
-        "phase": "Waxing crescent",
-        "illum": 34,
-        "rise": "8:42 PM",
-        "set": "11:18 PM",
-        "fullIn": 11
+        "season": "My garden in June",
+        "crop": "Tomatoes ripening",
+        "note": "Turning red in the sun"
       },
       "palette": {
-        "ground": "#0B1120",
-        "ink": "#E9F0FF",
-        "accent": "#8FB6FF",
-        "muted": "#93A7C7",
-        "moon": "#EDE6D3",
-        "crater": "#C9C4B2",
-        "line": "#2C405F",
-        "track": "#2C405F"
+        "skyTop": "#93B9E2",
+        "skyMid": "#CDE0C0",
+        "skyWarm": "#F7E3AE",
+        "sun": "#F2A83B",
+        "far": "#ADC8A4",
+        "mid": "#729B6A",
+        "near": "#406E3E",
+        "fore": "#21402A",
+        "trail": "#DECFA6",
+        "ink": "#17291C",
+        "muted": "#3F5947",
+        "accent": "#B03A1E",
+        "fruit": "#C93A22",
+        "leaf": "#2F6136",
+        "stake": "#7A5230",
+        "cream": "#FFF6E0"
       },
       "paletteDark": {
-        "ground": "#070B16",
-        "ink": "#E9F0FF",
-        "accent": "#8FB6FF",
-        "muted": "#8DA3C4",
-        "moon": "#EDE6D3",
-        "crater": "#C9C4B2",
-        "line": "#22334E",
-        "track": "#22334E"
+        "skyTop": "#27425F",
+        "skyMid": "#43685C",
+        "skyWarm": "#C9A86A",
+        "sun": "#FFCB6B",
+        "far": "#3D5C4B",
+        "mid": "#2E5138",
+        "near": "#1E3D29",
+        "fore": "#0F2417",
+        "trail": "#8A7A52",
+        "ink": "#EFF6E9",
+        "muted": "#B7CDB4",
+        "accent": "#FF9A7A",
+        "fruit": "#E85A3C",
+        "leaf": "#2E6B3E",
+        "stake": "#8A6238",
+        "cream": "#FFF3D9"
       },
       "layouts": {
-        "small": {
-          "type": "vstack",
-          "spacing": 5,
-          "alignment": "leading",
-          "background": "ground",
-          "padding": 16,
+        "medium": {
+          "type": "zstack",
+          "alignment": "center",
+          "background": {
+            "kind": "linear",
+            "angle": 90,
+            "stops": [
+              {
+                "color": "skyTop",
+                "at": 0
+              },
+              {
+                "color": "skyMid",
+                "at": 0.38
+              },
+              {
+                "color": "skyWarm",
+                "at": 0.62
+              }
+            ]
+          },
           "frame": {
-            "maxWidth": "infinity",
-            "maxHeight": "infinity",
-            "alignment": "leading"
+            "width": 364,
+            "height": 170
           },
           "children": [
             {
-              "type": "text",
-              "value": "Moon tonight",
-              "font": {
-                "size": 11,
-                "weight": "semibold"
+              "type": "gradient",
+              "gradient": {
+                "kind": "linear",
+                "angle": 90,
+                "stops": [
+                  {
+                    "color": "skyTop",
+                    "at": 0
+                  },
+                  {
+                    "color": "skyMid",
+                    "at": 0.38
+                  },
+                  {
+                    "color": "skyWarm",
+                    "at": 0.62
+                  }
+                ]
               },
-              "color": "accent",
-              "tracking": 0.13,
-              "uppercase": true
+              "frame": {
+                "width": 364,
+                "height": 170
+              }
+            },
+            {
+              "type": "shape",
+              "shape": "circle",
+              "fill": "sun",
+              "frame": {
+                "width": 30,
+                "height": 30
+              },
+              "offset": {
+                "x": 136,
+                "y": -47
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.54
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.42,
+                    0.52,
+                    0.5
+                  ]
+                },
+                {
+                  "quad": [
+                    0.78,
+                    0.58,
+                    1,
+                    0.47
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "far",
+              "frame": {
+                "width": 364,
+                "height": 170
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.68
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.56,
+                    0.58,
+                    0.65
+                  ]
+                },
+                {
+                  "quad": [
+                    0.82,
+                    0.74,
+                    1,
+                    0.63
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "mid",
+              "frame": {
+                "width": 364,
+                "height": 170
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.78
+                  ]
+                },
+                {
+                  "quad": [
+                    0.35,
+                    0.68,
+                    0.64,
+                    0.76
+                  ]
+                },
+                {
+                  "quad": [
+                    0.86,
+                    0.84,
+                    1,
+                    0.76
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "near",
+              "frame": {
+                "width": 364,
+                "height": 170
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.9
+                  ]
+                },
+                {
+                  "quad": [
+                    0.4,
+                    0.84,
+                    0.7,
+                    0.9
+                  ]
+                },
+                {
+                  "quad": [
+                    0.9,
+                    0.94,
+                    1,
+                    0.92
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "fore",
+              "frame": {
+                "width": 364,
+                "height": 170
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.38,
+                    1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.44,
+                    0.88,
+                    0.52,
+                    0.8
+                  ]
+                },
+                {
+                  "line": [
+                    0.58,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.5,
+                    0.86,
+                    0.62,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "trail",
+              "frame": {
+                "width": 364,
+                "height": 170
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.06,
+                    0.78,
+                    0.1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "fore",
+              "frame": {
+                "width": 364,
+                "height": 170
+              }
             },
             {
               "type": "zstack",
               "alignment": "center",
               "frame": {
-                "width": 80,
-                "height": 66
+                "width": 72,
+                "height": 76
+              },
+              "offset": {
+                "x": 158,
+                "y": 7
               },
               "children": [
                 {
                   "type": "shape",
-                  "shape": "circle",
+                  "shape": "rect",
+                  "fill": "stake",
                   "frame": {
-                    "width": 62,
-                    "height": 62
+                    "width": 5,
+                    "height": 28
                   },
-                  "fill": "moon"
+                  "offset": {
+                    "x": 0,
+                    "y": 14
+                  }
                 },
                 {
                   "type": "shape",
                   "shape": "circle",
+                  "fill": "fore",
                   "frame": {
-                    "width": 54,
-                    "height": 54
+                    "width": 40,
+                    "height": 40
                   },
-                  "fill": "ground",
                   "offset": {
-                    "x": 20,
-                    "y": -6
+                    "x": 0,
+                    "y": -16
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fore",
+                  "frame": {
+                    "width": 28,
+                    "height": 28
+                  },
+                  "offset": {
+                    "x": -18,
+                    "y": -4
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fore",
+                  "frame": {
+                    "width": 28,
+                    "height": 28
+                  },
+                  "offset": {
+                    "x": 18,
+                    "y": -4
                   }
                 }
               ]
             },
             {
-              "type": "text",
-              "value": "{{ data.phase }}",
-              "font": {
-                "size": 16,
-                "weight": "semibold"
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 96,
+                "height": 88
               },
-              "color": "ink"
+              "offset": {
+                "x": 86,
+                "y": 38
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "stake",
+                  "frame": {
+                    "width": 4,
+                    "height": 66
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": 1
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "leaf",
+                  "rotation": 18,
+                  "frame": {
+                    "width": 3,
+                    "height": 40
+                  },
+                  "offset": {
+                    "x": 14,
+                    "y": -5
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "leaf",
+                  "frame": {
+                    "width": 44,
+                    "height": 44
+                  },
+                  "offset": {
+                    "x": -10,
+                    "y": -15
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "leaf",
+                  "frame": {
+                    "width": 38,
+                    "height": 38
+                  },
+                  "offset": {
+                    "x": 16,
+                    "y": -19
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "leaf",
+                  "frame": {
+                    "width": 34,
+                    "height": 34
+                  },
+                  "offset": {
+                    "x": 2,
+                    "y": -33
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fruit",
+                  "frame": {
+                    "width": 16,
+                    "height": 16
+                  },
+                  "offset": {
+                    "x": -22,
+                    "y": -7
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fruit",
+                  "frame": {
+                    "width": 13,
+                    "height": 13
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": -15
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fruit",
+                  "frame": {
+                    "width": 18,
+                    "height": 18
+                  },
+                  "offset": {
+                    "x": 12,
+                    "y": 5
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fruit",
+                  "frame": {
+                    "width": 12,
+                    "height": 12
+                  },
+                  "offset": {
+                    "x": -10,
+                    "y": 15
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fruit",
+                  "frame": {
+                    "width": 14,
+                    "height": 14
+                  },
+                  "offset": {
+                    "x": 26,
+                    "y": 23
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fruit",
+                  "frame": {
+                    "width": 11,
+                    "height": 11
+                  },
+                  "offset": {
+                    "x": -30,
+                    "y": 11
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "leaf",
+                  "frame": {
+                    "width": 6,
+                    "height": 6
+                  },
+                  "offset": {
+                    "x": -22,
+                    "y": -15
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "leaf",
+                  "frame": {
+                    "width": 6,
+                    "height": 6
+                  },
+                  "offset": {
+                    "x": 12,
+                    "y": -3
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "leaf",
+                  "frame": {
+                    "width": 6,
+                    "height": 6
+                  },
+                  "offset": {
+                    "x": 26,
+                    "y": 15
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "cream",
+                  "opacity": 0.55,
+                  "frame": {
+                    "width": 5,
+                    "height": 5
+                  },
+                  "offset": {
+                    "x": -25,
+                    "y": -11
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "cream",
+                  "opacity": 0.55,
+                  "frame": {
+                    "width": 5,
+                    "height": 5
+                  },
+                  "offset": {
+                    "x": 9,
+                    "y": 1
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "cream",
+                  "opacity": 0.55,
+                  "frame": {
+                    "width": 4,
+                    "height": 4
+                  },
+                  "offset": {
+                    "x": 23,
+                    "y": 19
+                  }
+                }
+              ]
             },
-            {
-              "type": "text",
-              "value": "{{ data.illum }}% lit · rises {{ data.rise }}",
-              "font": {
-                "size": 11,
-                "weight": "regular"
-              },
-              "color": "muted"
-            }
-          ]
-        },
-        "medium": {
-          "type": "hstack",
-          "spacing": 20,
-          "alignment": "center",
-          "background": "ground",
-          "padding": {
-            "horizontal": 20,
-            "vertical": 16
-          },
-          "frame": {
-            "maxWidth": "infinity",
-            "maxHeight": "infinity"
-          },
-          "children": [
             {
               "type": "zstack",
               "alignment": "center",
               "frame": {
-                "width": 92,
-                "height": 92
+                "width": 64,
+                "height": 56
+              },
+              "offset": {
+                "x": -92,
+                "y": 42
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "rect",
+                  "fill": "stake",
+                  "frame": {
+                    "width": 3,
+                    "height": 44
+                  },
+                  "offset": {
+                    "x": 0,
+                    "y": 1
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "leaf",
+                  "frame": {
+                    "width": 28,
+                    "height": 28
+                  },
+                  "offset": {
+                    "x": -4,
+                    "y": -9
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "leaf",
+                  "frame": {
+                    "width": 22,
+                    "height": 22
+                  },
+                  "offset": {
+                    "x": 12,
+                    "y": -13
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fruit",
+                  "frame": {
+                    "width": 11,
+                    "height": 11
+                  },
+                  "offset": {
+                    "x": -10,
+                    "y": 3
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fruit",
+                  "frame": {
+                    "width": 9,
+                    "height": 9
+                  },
+                  "offset": {
+                    "x": 8,
+                    "y": -3
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "fruit",
+                  "frame": {
+                    "width": 12,
+                    "height": 12
+                  },
+                  "offset": {
+                    "x": 2,
+                    "y": 15
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "cream",
+                  "opacity": 0.55,
+                  "frame": {
+                    "width": 3,
+                    "height": 3
+                  },
+                  "offset": {
+                    "x": -13,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 24,
+                "height": 16
+              },
+              "offset": {
+                "x": 104,
+                "y": -24
               },
               "children": [
                 {
                   "type": "shape",
                   "shape": "circle",
+                  "fill": "sun",
+                  "rotation": -35,
                   "frame": {
-                    "width": 92,
-                    "height": 92
+                    "width": 10,
+                    "height": 7
                   },
-                  "fill": "moon"
+                  "offset": {
+                    "x": -5,
+                    "y": -3
+                  }
                 },
                 {
                   "type": "shape",
                   "shape": "circle",
+                  "fill": "sun",
+                  "rotation": 35,
                   "frame": {
-                    "width": 14.72,
-                    "height": 14.72
+                    "width": 10,
+                    "height": 7
                   },
-                  "fill": "crater",
                   "offset": {
-                    "x": -14.72,
-                    "y": -9.200000000000001
+                    "x": 5,
+                    "y": -3
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "capsule",
+                  "fill": "fore",
+                  "frame": {
+                    "width": 3,
+                    "height": 10
                   },
-                  "opacity": 0.55
+                  "offset": {
+                    "x": 0,
+                    "y": 1
+                  }
+                }
+              ]
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "width": 340,
+                "height": 26
+              },
+              "offset": {
+                "x": 0,
+                "y": 64
+              },
+              "children": [
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "cream",
+                  "frame": {
+                    "width": 5,
+                    "height": 5
+                  },
+                  "offset": {
+                    "x": -150,
+                    "y": 6
+                  }
                 },
                 {
                   "type": "shape",
                   "shape": "circle",
+                  "fill": "sun",
                   "frame": {
-                    "width": 10.12,
-                    "height": 10.12
+                    "width": 5,
+                    "height": 5
                   },
-                  "fill": "crater",
                   "offset": {
-                    "x": 16.56,
-                    "y": 11.04
-                  },
-                  "opacity": 0.5
+                    "x": -118,
+                    "y": -4
+                  }
                 },
                 {
                   "type": "shape",
                   "shape": "circle",
+                  "fill": "cream",
                   "frame": {
-                    "width": 8.28,
-                    "height": 8.28
+                    "width": 5,
+                    "height": 5
                   },
-                  "fill": "crater",
                   "offset": {
-                    "x": 4.6000000000000005,
-                    "y": -22.08
+                    "x": -40,
+                    "y": 8
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "sun",
+                  "frame": {
+                    "width": 5,
+                    "height": 5
                   },
-                  "opacity": 0.45
+                  "offset": {
+                    "x": 52,
+                    "y": -2
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "cream",
+                  "frame": {
+                    "width": 5,
+                    "height": 5
+                  },
+                  "offset": {
+                    "x": 120,
+                    "y": 10
+                  }
+                },
+                {
+                  "type": "shape",
+                  "shape": "circle",
+                  "fill": "accent",
+                  "frame": {
+                    "width": 5,
+                    "height": 5
+                  },
+                  "offset": {
+                    "x": 155,
+                    "y": -5
+                  }
                 }
               ]
             },
             {
               "type": "vstack",
-              "spacing": 5,
+              "spacing": 4,
               "alignment": "leading",
+              "padding": {
+                "top": 16,
+                "leading": 20,
+                "trailing": 20
+              },
+              "frame": {
+                "width": 364,
+                "height": 170,
+                "alignment": "topLeading"
+              },
               "children": [
                 {
                   "type": "text",
-                  "value": "Moon tonight",
+                  "value": "{{ data.season }}",
                   "font": {
                     "size": 11,
                     "weight": "semibold"
                   },
                   "color": "accent",
                   "tracking": 0.13,
-                  "uppercase": true
+                  "uppercase": true,
+                  "lineLimit": 1
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.phase }}",
+                  "value": "{{ data.crop }}",
                   "font": {
-                    "size": 24,
-                    "weight": "semibold"
+                    "size": 25,
+                    "weight": "semibold",
+                    "design": "serif"
                   },
                   "color": "ink",
                   "lineLimit": 1
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.illum }}% lit · Rises {{ data.rise }}",
+                  "value": "{{ data.note }}",
                   "font": {
-                    "size": 12,
-                    "weight": "regular"
-                  },
-                  "color": "muted"
-                },
-                {
-                  "type": "text",
-                  "value": "Sets {{ data.set }}",
-                  "font": {
-                    "size": 12,
-                    "weight": "regular"
-                  },
-                  "color": "muted"
-                }
-              ]
-            }
-          ]
-        },
-        "large": {
-          "type": "vstack",
-          "spacing": 10,
-          "alignment": "leading",
-          "background": "ground",
-          "padding": 20,
-          "frame": {
-            "maxWidth": "infinity",
-            "maxHeight": "infinity",
-            "alignment": "leading"
-          },
-          "children": [
-            {
-              "type": "hstack",
-              "spacing": 8,
-              "alignment": "center",
-              "children": [
-                {
-                  "type": "text",
-                  "value": "Moon tonight",
-                  "font": {
-                    "size": 12,
-                    "weight": "semibold"
-                  },
-                  "color": "accent",
-                  "tracking": 0.13,
-                  "uppercase": true
-                },
-                {
-                  "type": "spacer",
-                  "minLength": 8
-                },
-                {
-                  "type": "text",
-                  "value": "{{ data.illum }}% lit",
-                  "font": {
-                    "size": 12,
+                    "size": 13,
                     "weight": "regular"
                   },
                   "color": "muted",
-                  "monospacedDigits": true
+                  "lineLimit": 1
                 }
               ]
-            },
-            {
-              "type": "zstack",
-              "alignment": "center",
-              "frame": {
-                "maxWidth": "infinity",
-                "height": 146
-              },
-              "children": [
-                {
-                  "type": "zstack",
-                  "alignment": "center",
-                  "frame": {
-                    "width": 132,
-                    "height": 132
-                  },
-                  "children": [
-                    {
-                      "type": "shape",
-                      "shape": "circle",
-                      "frame": {
-                        "width": 132,
-                        "height": 132
-                      },
-                      "fill": "moon"
-                    },
-                    {
-                      "type": "shape",
-                      "shape": "circle",
-                      "frame": {
-                        "width": 21.12,
-                        "height": 21.12
-                      },
-                      "fill": "crater",
-                      "offset": {
-                        "x": -21.12,
-                        "y": -13.200000000000001
-                      },
-                      "opacity": 0.55
-                    },
-                    {
-                      "type": "shape",
-                      "shape": "circle",
-                      "frame": {
-                        "width": 14.52,
-                        "height": 14.52
-                      },
-                      "fill": "crater",
-                      "offset": {
-                        "x": 23.759999999999998,
-                        "y": 15.84
-                      },
-                      "opacity": 0.5
-                    },
-                    {
-                      "type": "shape",
-                      "shape": "circle",
-                      "frame": {
-                        "width": 11.879999999999999,
-                        "height": 11.879999999999999
-                      },
-                      "fill": "crater",
-                      "offset": {
-                        "x": 6.6000000000000005,
-                        "y": -31.68
-                      },
-                      "opacity": 0.45
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "text",
-              "value": "{{ data.phase }}",
-              "font": {
-                "size": 26,
-                "weight": "semibold"
-              },
-              "color": "ink",
-              "align": "center",
-              "frame": {
-                "maxWidth": "infinity"
-              }
-            },
-            {
-              "type": "divider",
-              "color": "line"
-            },
-            {
-              "type": "hstack",
-              "spacing": 10,
-              "alignment": "center",
-              "children": [
-                {
-                  "type": "text",
-                  "value": "Rises {{ data.rise }}",
-                  "font": {
-                    "size": 13,
-                    "weight": "regular"
-                  },
-                  "color": "muted"
-                },
-                {
-                  "type": "spacer",
-                  "minLength": 8
-                },
-                {
-                  "type": "text",
-                  "value": "Sets {{ data.set }}",
-                  "font": {
-                    "size": 13,
-                    "weight": "regular"
-                  },
-                  "color": "muted"
-                }
-              ]
-            },
-            {
-              "type": "text",
-              "value": "Full moon in {{ data.fullIn }} {{ plural(data.fullIn, \"day\", \"days\") }}",
-              "font": {
-                "size": 12,
-                "weight": "regular"
-              },
-              "color": "muted"
             }
           ]
         }
@@ -4672,7 +5289,19 @@ export const EXAMPLES: PromptExample[] = [
                       ]
                     }
                   ],
-                  "stroke": "accent",
+                  "stroke": {
+                    "kind": "linear",
+                    "stops": [
+                      {
+                        "color": "#6FA8D8",
+                        "at": 0
+                      },
+                      {
+                        "color": "#F59A3C",
+                        "at": 1
+                      }
+                    ]
+                  },
                   "strokeWidth": 5,
                   "frame": {
                     "height": 48,
@@ -4711,22 +5340,29 @@ export const EXAMPLES: PromptExample[] = [
     "size": "small",
     "design": {
       "version": 1,
-      "name": "Battery ring",
+      "name": "Phone battery (small)",
       "data": {
-        "pct": 72
+        "pct": 78,
+        "charging": true
       },
       "palette": {
         "ground": "#EDF6EF",
         "ink": "#14261A",
         "accent": "#14713B",
         "muted": "#5F7268",
-        "line": "#CFE3D4",
         "track": "#CFE3D4"
+      },
+      "paletteDark": {
+        "ground": "#0E1E14",
+        "ink": "#F0F6EE",
+        "accent": "#6BD598",
+        "muted": "#A7C3B0",
+        "track": "#3A5C4A"
       },
       "layouts": {
         "small": {
           "type": "vstack",
-          "spacing": 6,
+          "spacing": 5,
           "alignment": "center",
           "background": "ground",
           "padding": 14,
@@ -4738,7 +5374,7 @@ export const EXAMPLES: PromptExample[] = [
           "children": [
             {
               "type": "text",
-              "value": "BATTERY",
+              "value": "Battery",
               "font": {
                 "size": 10,
                 "weight": "semibold"
@@ -4750,28 +5386,44 @@ export const EXAMPLES: PromptExample[] = [
             },
             {
               "type": "ring",
-              "progress": "data.pct / 100",
-              "lineWidth": 10,
+              "progress": "min(1, max(0, data.pct / 100))",
+              "lineWidth": 11,
               "color": "accent",
               "track": "track",
               "frame": {
-                "width": 84,
-                "height": 84
+                "width": 92,
+                "height": 92
               },
               "overlay": {
-                "type": "text",
-                "value": "{{ data.pct }}%",
-                "font": {
-                  "size": 24,
-                  "weight": "bold"
-                },
-                "color": "ink",
-                "align": "center"
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "bolt.fill",
+                    "color": "accent",
+                    "fontSize": 24,
+                    "if": "data.charging"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ data.pct }}%",
+                    "font": {
+                      "size": 24,
+                      "weight": "bold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  }
+                ]
               }
             },
             {
               "type": "text",
-              "value": "Charging",
+              "value": "{{ data.charging ? \"Charging\" : \"Not charging\" }}",
               "font": {
                 "size": 13,
                 "weight": "semibold"

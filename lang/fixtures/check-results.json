@@ -570,5 +570,25 @@
       }
     ],
     "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/37-gradient-stroke-bad-stop.json",
+    "errors": [
+      {
+        "code": "palette-unknown-color",
+        "path": "layouts.small.children[0].stroke.stops[1].color"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/38-limit-gradient-stroke-stops.json",
+    "errors": [
+      {
+        "code": "limit-gradient-stops",
+        "path": "layouts.small.children[0].stroke.stops"
+      }
+    ],
+    "warnings": []
   }
 ]

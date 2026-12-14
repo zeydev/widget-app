@@ -120,7 +120,7 @@ Example of `foreach` over design data:
 
 #### Shape
 
-`shape` picks the outline. `fill` is a color or a gradient fill. `stroke` is a color and `strokeWidth` is in points. A shape with neither fill nor stroke draws nothing and the checker warns.
+`shape` picks the outline. `fill` is a color or a gradient fill. `stroke` is a color or a gradient fill, and `strokeWidth` is in points. A shape with neither fill nor stroke draws nothing and the checker warns.
 
 #### Path
 
@@ -142,7 +142,7 @@ Example of `foreach` over design data:
 
 #### Gradient
 
-A gradient value has `kind` (`linear` or `radial`) and `stops`. Each stop has `color` and an optional `at` from 0 to 1. A linear gradient may set `angle` in degrees. A radial gradient may set `center` (unit x and y) and `radius` (unit). At most `MAX_GRADIENT_STOPS` stops are allowed. A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, or a path `fill`.
+A gradient value has `kind` (`linear` or `radial`) and `stops`. Each stop has `color` and an optional `at` from 0 to 1. A linear gradient may set `angle` in degrees. A radial gradient may set `center` (unit x and y) and `radius` (unit). At most `MAX_GRADIENT_STOPS` stops are allowed. A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, a path `fill`, a shape `stroke`, or a path `stroke`.
 
 ## Common modifiers
 

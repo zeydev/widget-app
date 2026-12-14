@@ -167,7 +167,7 @@ export type ShapeNode = CommonModifiers & {
   type: "shape";
   shape: "rect" | "roundedRect" | "capsule" | "circle";
   fill?: Fill;
-  stroke?: ColorValue;
+  stroke?: Fill;
   strokeWidth?: number;
   radius?: number;
 };
@@ -183,7 +183,7 @@ export type PathNode = CommonModifiers & {
   type: "path";
   commands: PathCommand[];
   fill?: Fill;
-  stroke?: ColorValue;
+  stroke?: Fill;
   strokeWidth?: number;
 };
 

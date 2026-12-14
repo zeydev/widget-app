@@ -485,6 +485,61 @@ test("shape with no fill or stroke warns", () => {
   assert.ok(result.warnings.some((w) => w.code === "shape-empty"), JSON.stringify(result.warnings));
 });
 
+function gradientStrokeDesign(overrides: any = {}): any {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "path",
+    commands: [{ move: [0.05, 0.7] }, { quad: [0.4, 0.1, 0.95, 0.5] }],
+    stroke: { kind: "linear", stops: [{ color: "accent" }, { color: "#FFFFFF" }] },
+    strokeWidth: 4,
+    ...overrides,
+  };
+  return d;
+}
+
+test("path with a linear gradient stroke passes", () => {
+  const result = check(gradientStrokeDesign());
+  assert.ok(result.ok, JSON.stringify(result.errors));
+});
+
+test("path with a radial gradient stroke passes", () => {
+  const d = gradientStrokeDesign({
+    stroke: { kind: "radial", stops: [{ color: "accent" }, { color: "#FFFFFF" }] },
+  });
+  assert.ok(check(d).ok, JSON.stringify(check(d).errors));
+});
+
+test("shape with a gradient stroke passes and is not shape-empty", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "shape", shape: "circle",
+    stroke: { kind: "linear", stops: [{ color: "accent" }, { color: "#FFFFFF" }] },
+    strokeWidth: 3,
+  };
+  const result = check(d);
+  assert.ok(result.ok, JSON.stringify(result.errors));
+  assert.ok(!result.warnings.some((w) => w.code === "shape-empty"), JSON.stringify(result.warnings));
+});
+
+test("gradient stroke over the stop limit errors", () => {
+  const stops = Array.from({ length: 7 }, () => ({ color: "accent" }));
+  const result = check(gradientStrokeDesign({ stroke: { kind: "linear", stops } }));
+  assert.ok(result.errors.some((e) => e.code === "limit-gradient-stops" && e.path === "layouts.small.children[0].stroke.stops"), JSON.stringify(result.errors));
+});
+
+test("gradient stroke with an unknown stop color errors", () => {
+  const d = gradientStrokeDesign({
+    stroke: { kind: "linear", stops: [{ color: "accent" }, { color: "nope-not-palette" }] },
+  });
+  const result = check(d);
+  assert.ok(result.errors.some((e) => e.path === "layouts.small.children[0].stroke.stops[1].color"), JSON.stringify(result.errors));
+});
+
+test("thin gradient path stroke still warns hairline", () => {
+  const result = check(gradientStrokeDesign({ strokeWidth: 1 }));
+  assert.ok(result.warnings.some((w) => w.code === "path-hairline"), JSON.stringify(result.warnings));
+});
+
 test("filled path of straight peaks warns as jagged", () => {
   const d = validDesign();
   d.layouts.small.children[0] = {

@@ -652,7 +652,7 @@ class Checker {
       case "shape": {
         this.enumField(node, "shape", path, ["rect", "roundedRect", "capsule", "circle"]);
         if (node["fill"] !== undefined) this.checkFill(node["fill"], `${path}.fill`);
-        if (node["stroke"] !== undefined) this.checkColorValue(node["stroke"], `${path}.stroke`);
+        if (node["stroke"] !== undefined) this.checkFill(node["stroke"], `${path}.stroke`);
         this.numField(node, "strokeWidth", path, 0);
         this.numField(node, "radius", path, 0, MAX_CORNER_RADIUS);
         if (node["fill"] === undefined && node["stroke"] === undefined) {
@@ -674,7 +674,7 @@ class Checker {
           }
         }
         if (node["fill"] !== undefined) this.checkFill(node["fill"], `${path}.fill`);
-        if (node["stroke"] !== undefined) this.checkColorValue(node["stroke"], `${path}.stroke`);
+        if (node["stroke"] !== undefined) this.checkFill(node["stroke"], `${path}.stroke`);
         this.numField(node, "strokeWidth", path, 0);
         if (node["stroke"] !== undefined) {
           const sw = node["strokeWidth"];

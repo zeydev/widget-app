@@ -508,14 +508,14 @@ struct NodeView: View {
         case let (fill?, stroke?):
             return AnyView(
                 shape.fill(resolver.shapeStyle(fill))
-                    .overlay { shape.stroke(resolver.color(stroke), lineWidth: width) }
+                    .overlay { shape.stroke(resolver.shapeStyle(stroke), lineWidth: width) }
             )
         case let (fill?, nil):
             return AnyView(shape.fill(resolver.shapeStyle(fill)))
         case let (nil, stroke?):
             return AnyView(
                 shape.fill(Color.clear)
-                    .overlay { shape.stroke(resolver.color(stroke), lineWidth: width) }
+                    .overlay { shape.stroke(resolver.shapeStyle(stroke), lineWidth: width) }
             )
         case (nil, nil):
             return AnyView(shape.fill(Color.clear))
@@ -534,14 +534,14 @@ struct NodeView: View {
         case let (fill?, stroke?):
             return AnyView(
                 path.fill(resolver.shapeStyle(fill))
-                    .overlay { path.stroke(resolver.color(stroke), lineWidth: width) }
+                    .overlay { path.stroke(resolver.shapeStyle(stroke), lineWidth: width) }
             )
         case let (fill?, nil):
             return AnyView(path.fill(resolver.shapeStyle(fill)))
         case let (nil, stroke?):
             return AnyView(
                 path.fill(Color.clear)
-                    .overlay { path.stroke(resolver.color(stroke), lineWidth: width) }
+                    .overlay { path.stroke(resolver.shapeStyle(stroke), lineWidth: width) }
             )
         case (nil, nil):
             return AnyView(path.fill(Color.clear))

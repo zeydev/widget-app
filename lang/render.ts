@@ -498,6 +498,21 @@ function baseShape(node: Node, state: RenderState): Box {
   const fill = node["fill"];
   if (typeof fill === "string") style["backgroundColor"] = resolveColor(state, fill);
   else if (isObj(fill)) Object.assign(style, fillStyle(state, fill));
+  if (isObj(node["stroke"])) {
+    const w = Math.max(0, numOr(node["strokeWidth"], 1));
+    Object.assign(style, fillStyle(state, node["stroke"]));
+    style["padding"] = `${w}px`;
+    if (shape === "circle") style["borderRadius"] = "50%";
+    else if (shape === "capsule") style["borderRadius"] = "9999px";
+    else if (shape === "roundedRect") style["borderRadius"] = `${radius}px`;
+    const inner: Style = { width: "100%", height: "100%" };
+    if (typeof fill === "string") inner["backgroundColor"] = resolveColor(state, fill);
+    else if (isObj(fill)) Object.assign(inner, fillStyle(state, fill));
+    if (shape === "circle") inner["borderRadius"] = "50%";
+    else if (shape === "capsule") inner["borderRadius"] = "9999px";
+    else if (shape === "roundedRect") inner["borderRadius"] = `${Math.max(0, radius - w)}px`;
+    return { style, html: div({ style: inner, html: "" }) };
+  }
   if (node["stroke"] !== undefined) {
     style["border"] = `${Math.max(0, numOr(node["strokeWidth"], 1))}px solid ${resolveColor(state, node["stroke"])}`;
   }
@@ -570,22 +585,23 @@ function basePath(node: Node, state: RenderState): Box {
   const d = pathData(node["commands"]);
   let defs = "";
   let fill = "none";
-  if (node["fill"] !== undefined) {
+  let strokePaint: string | null = null;
+  const paint = (value: unknown): string => {
     const id = `sill-paint-${state.uid++}`;
-    const value = svgFill(state, node["fill"], id);
-    if (value.startsWith("<defs>")) {
-      const end = value.indexOf("</defs>") + 7;
-      defs = value.slice(0, end);
-      fill = value.slice(end);
-    } else {
-      fill = value;
+    const rendered = svgFill(state, value, id);
+    if (rendered.startsWith("<defs>")) {
+      const end = rendered.indexOf("</defs>") + 7;
+      defs += rendered.slice(0, end);
+      return rendered.slice(end);
     }
-  }
-  const stroke = node["stroke"] !== undefined ? resolveColor(state, node["stroke"]) : null;
+    return rendered;
+  };
+  if (node["fill"] !== undefined) fill = paint(node["fill"]);
+  if (node["stroke"] !== undefined) strokePaint = paint(node["stroke"]);
   const strokeWidth = Math.max(0, numOr(node["strokeWidth"], 1));
-  const strokeAttr = stroke === null
+  const strokeAttr = strokePaint === null
     ? ""
-    : ` stroke="${stroke}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"`;
+    : ` stroke="${strokePaint}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"`;
   const svg = `<svg viewBox="0 0 1 1" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${defs}<path d="${d}" fill="${fill}"${strokeAttr}/></svg>`;
   return { style: { width: "100%", height: "100%" }, html: svg };
 }

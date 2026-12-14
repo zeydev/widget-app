@@ -249,6 +249,60 @@ test("text line-height leaves room for descenders under overflow hidden", () => 
   assert.ok(html.includes("line-height:1.35"), html);
 });
 
+test("path gradient stroke paints a linear gradient", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "path", commands: [{ move: [0.05, 0.7] }, { quad: [0.4, 0.1, 0.95, 0.5] }],
+      stroke: { kind: "linear", stops: [{ color: "accent" }, { color: "#FFFFFF" }] }, strokeWidth: 4 },
+  ]});
+  const html = render(design, "small");
+  assert.ok(html.includes("<linearGradient"), html);
+  assert.ok(html.includes('stroke="url(#sill-paint-'), html);
+  assert.ok(!html.includes("[object Object]") && !html.includes("undefined") && !html.includes("NaN"), html);
+});
+
+test("path gradient fill and gradient stroke get distinct paints", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "path", commands: [{ move: [0.05, 0.7] }, { quad: [0.4, 0.1, 0.95, 0.5] }, { line: [0.95, 1] }, { line: [0.05, 1] }, { close: true }],
+      fill: { kind: "linear", stops: [{ color: "accent" }, { color: "#FFFFFF" }] },
+      stroke: { kind: "linear", stops: [{ color: "#000000" }, { color: "accent" }] }, strokeWidth: 3,
+      frame: { height: 60, maxWidth: "infinity" } },
+  ]});
+  const html = render(design, "small");
+  const ids = [...html.matchAll(/linearGradient id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, 2, html);
+});
+
+test("string path stroke output is unchanged", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "path", commands: [{ move: [0.05, 0.7] }, { quad: [0.4, 0.1, 0.95, 0.5] }],
+      stroke: "accent", strokeWidth: 4 },
+  ]});
+  const html = render(design, "small");
+  assert.ok(html.includes('stroke="#2447F9"'), html);
+  assert.ok(!html.includes("<linearGradient"), html);
+});
+
+test("shape gradient stroke paints a gradient ring, not a black border", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "shape", shape: "circle", fill: "#FFFFFF",
+      stroke: { kind: "linear", stops: [{ color: "accent" }, { color: "#000000" }] }, strokeWidth: 3,
+      frame: { width: 40, height: 40 } },
+  ]});
+  const html = render(design, "small");
+  assert.ok(html.includes("linear-gradient("), html);
+  assert.ok(!html.includes("solid #000000"), html);
+});
+
+test("gradient stroke stop colors resolve from the dark palette", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "path", commands: [{ move: [0.05, 0.7] }, { quad: [0.4, 0.1, 0.95, 0.5] }],
+      stroke: { kind: "linear", stops: [{ color: "accent" }, { color: "ink" }] }, strokeWidth: 4 },
+  ]}, { paletteDark: { ground: "#000000", ink: "#EEEEEE", accent: "#FF0000" } });
+  const dark = render(design, "small", true);
+  assert.ok(dark.includes('stop-color="#FF0000"'), dark);
+  assert.ok(dark.includes('stop-color="#EEEEEE"'), dark);
+});
+
 test("widgetCss returns shared scoped styles", () => {
   const css = widgetCss();
   assert.ok(css.includes(".sill-widget"));

@@ -27,8 +27,8 @@ test("the language reference stays under about 2500 words", () => {
   assert.ok(words < 2500, `The language reference is ${words} words. Keep it under 2500.`);
 });
 
-test("the few-shot set has twelve diverse examples, at least one per reference pattern family", () => {
-  assert.equal(EXAMPLES.length, 12);
+test("the few-shot set has fourteen diverse examples, at least one per reference pattern family", () => {
+  assert.equal(EXAMPLES.length, 14);
   const sizes = new Set(EXAMPLES.map((example) => example.size));
   assert.deepEqual([...sizes].sort(), ["large", "medium", "small"]);
   for (const example of EXAMPLES) {

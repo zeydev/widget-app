@@ -4583,6 +4583,206 @@ export const EXAMPLES: PromptExample[] = [
         }
       }
     }
+  },
+  {
+    "prompt": "sunset countdown, just the arc",
+    "size": "small",
+    "design": {
+      "version": 1,
+      "name": "Sunset arc",
+      "data": {
+        "left": "2h 14m",
+        "sets": "7:58 PM"
+      },
+      "palette": {
+        "ground": "#101E38",
+        "ink": "#F3EFE6",
+        "accent": "#F08A3C",
+        "muted": "#A9B4CC",
+        "line": "#26365A",
+        "track": "#26365A"
+      },
+      "layouts": {
+        "small": {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "background": "ground",
+          "padding": 14,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "SUNSET TODAY",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.left }}",
+              "font": {
+                "size": 32,
+                "weight": "light"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "height": 48,
+                "maxWidth": "infinity"
+              },
+              "children": [
+                {
+                  "type": "path",
+                  "commands": [
+                    {
+                      "move": [
+                        0.02,
+                        0.82
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.3,
+                        0.04,
+                        0.56,
+                        0.38
+                      ]
+                    },
+                    {
+                      "quad": [
+                        0.82,
+                        0.66,
+                        0.98,
+                        0.5
+                      ]
+                    }
+                  ],
+                  "stroke": "accent",
+                  "strokeWidth": 5,
+                  "frame": {
+                    "height": 48,
+                    "maxWidth": "infinity"
+                  }
+                },
+                {
+                  "type": "symbol",
+                  "name": "sun.max.fill",
+                  "color": "accent",
+                  "fontSize": 24,
+                  "offset": {
+                    "x": 30,
+                    "y": -10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.sets }} · Sample",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "prompt": "phone battery level",
+    "size": "small",
+    "design": {
+      "version": 1,
+      "name": "Battery ring",
+      "data": {
+        "pct": 72
+      },
+      "palette": {
+        "ground": "#EDF6EF",
+        "ink": "#14261A",
+        "accent": "#14713B",
+        "muted": "#5F7268",
+        "line": "#CFE3D4",
+        "track": "#CFE3D4"
+      },
+      "layouts": {
+        "small": {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "center",
+          "background": "ground",
+          "padding": 14,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "BATTERY",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "ring",
+              "progress": "data.pct / 100",
+              "lineWidth": 10,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 84,
+                "height": 84
+              },
+              "overlay": {
+                "type": "text",
+                "value": "{{ data.pct }}%",
+                "font": {
+                  "size": 24,
+                  "weight": "bold"
+                },
+                "color": "ink",
+                "align": "center"
+              }
+            },
+            {
+              "type": "text",
+              "value": "Charging",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "lineLimit": 1
+            }
+          ]
+        }
+      }
+    }
   }
 ];
 

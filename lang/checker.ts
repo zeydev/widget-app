@@ -111,6 +111,24 @@ function contrastRatio(fg: Rgb, bg: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+function hueDegrees(c: Rgb): number {
+  const r = c.r / 255, g = c.g / 255, b = c.b / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const d = max - min;
+  if (d === 0) return 0;
+  let h = 0;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h *= 60;
+  return h < 0 ? h + 360 : h;
+}
+
+function hueDiff(a: Rgb, b: Rgb): number {
+  const d = Math.abs(hueDegrees(a) - hueDegrees(b));
+  return Math.min(d, 360 - d);
+}
+
 function blendOver(fg: Rgb, bg: Rgb): Rgb {
   const a = fg.a;
   return {
@@ -133,6 +151,7 @@ class Checker {
   paletteNames: Set<string> = new Set();
   now: Date;
   sampleCtx: ReturnType<typeof buildContext>;
+  contrastSeen: Set<string> = new Set();
 
   constructor(design: { [k: string]: unknown }, now: Date) {
     this.design = design;
@@ -156,16 +175,23 @@ class Checker {
     this.errors.push({ path, code, message });
   }
   warn(path: string, code: string, message: string): void {
+    if (code === "contrast-low" || code === "symbol-contrast-low" || code === "contrast-gradient") {
+      const key = `${code}|${path}|${message}`;
+      if (this.contrastSeen.has(key)) return;
+      this.contrastSeen.add(key);
+    }
     this.warnings.push({ path, code, message });
   }
 
-  resolveColor(value: string, depth = 0): Rgb | null {
+  resolveColor(value: string, appearance: "light" | "dark" = "light", depth = 0): Rgb | null {
     if (depth > 6) return null;
     const hex = parseHex(value);
     if (hex) return hex;
-    const next = this.paletteLight[value] ?? this.paletteDark[value];
+    const next = appearance === "dark"
+      ? (this.paletteDark[value] ?? this.paletteLight[value])
+      : (this.paletteLight[value] ?? this.paletteDark[value]);
     if (typeof next !== "string") return null;
-    return this.resolveColor(next, depth + 1);
+    return this.resolveColor(next, appearance, depth + 1);
   }
 
   knownPaletteList(): string {
@@ -857,13 +883,40 @@ class Checker {
 
   // ---------- contrast (rule 6) ----------
 
-  bgColor(fill: unknown): Rgb | null {
-    if (typeof fill === "string") return this.resolveColor(fill);
-    if (isObj(fill) && Array.isArray(fill["stops"]) && fill["stops"].length > 0) {
-      const first = fill["stops"][0];
-      if (isObj(first) && typeof first["color"] === "string") return this.resolveColor(first["color"]);
+  bgColors(fill: unknown, appearance: "light" | "dark"): Rgb[] {
+    if (typeof fill === "string") {
+      const c = this.resolveColor(fill, appearance);
+      return c ? [c] : [];
     }
-    return null;
+    if (isObj(fill) && Array.isArray(fill["stops"])) {
+      const out: Rgb[] = [];
+      for (const s of fill["stops"]) {
+        if (isObj(s) && typeof s["color"] === "string") {
+          const c = this.resolveColor(s["color"], appearance);
+          if (c) out.push(c);
+        }
+      }
+      return out;
+    }
+    return [];
+  }
+
+  bgColor(fill: unknown, appearance: "light" | "dark" = "light"): Rgb | null {
+    const all = this.bgColors(fill, appearance);
+    return all.length > 0 ? all[0] : null;
+  }
+
+  worstBg(fill: unknown, appearance: "light" | "dark", fg: Rgb): Rgb {
+    const stops = this.bgColors(fill, appearance);
+    const norm = stops.map((c) => (c.a < 1 ? blendOver(c, { r: 255, g: 255, b: 255, a: 1 }) : c));
+    if (norm.length === 0) return { r: 255, g: 255, b: 255, a: 1 };
+    let worst = norm[0];
+    let worstRatio = contrastRatio(fg.a < 1 ? blendOver(fg, worst) : fg, worst);
+    for (const c of norm.slice(1)) {
+      const ratio = contrastRatio(fg.a < 1 ? blendOver(fg, c) : fg, c);
+      if (ratio < worstRatio) { worst = c; worstRatio = ratio; }
+    }
+    return worst;
   }
 
   checkGradientStopsDiffer(fill: unknown, path: string): void {
@@ -882,7 +935,7 @@ class Checker {
     }
   }
 
-  walkContrast(node: unknown, path: string, inheritedBg: unknown): void {
+  walkContrast(node: unknown, path: string, inheritedBg: unknown, appearance: "light" | "dark" = "light"): void {
     if (!isObj(node)) return;
     const effBg: unknown = node["background"] !== undefined ? node["background"] : inheritedBg;
     if (node["background"] !== undefined) this.checkGradientStopsDiffer(node["background"], `${path}.background`);
@@ -891,17 +944,28 @@ class Checker {
       const size = isObj(font) && isNum(font["size"]) ? (font["size"] as number) : null;
       if (size !== null) {
         const fgRaw = typeof node["color"] === "string" ? (node["color"] as string) : "#000000";
-        const fg = this.resolveColor(fgRaw);
-        let bg = this.bgColor(effBg);
-        if (bg === null) bg = { r: 255, g: 255, b: 255, a: 1 };
-        else if (bg.a < 1) bg = blendOver(bg, { r: 255, g: 255, b: 255, a: 1 });
+        const fg = this.resolveColor(fgRaw, appearance);
         if (fg) {
+          const bg = this.worstBg(effBg, appearance, fg);
           const blended = fg.a < 1 ? blendOver(fg, bg) : fg;
           const ratio = contrastRatio(blended, bg);
           const threshold = size >= 18 ? 3 : 4.5;
           if (ratio < threshold) {
             this.warn(path, "contrast-low", `Text contrast ${ratio.toFixed(2)}:1 is below ${threshold}:1 for ${size}pt text.`);
           }
+        }
+      }
+    }
+    if (node["type"] === "symbol") {
+      const fgRaw = typeof node["color"] === "string" ? (node["color"] as string) : "#000000";
+      const fg = this.resolveColor(fgRaw, appearance);
+      if (fg) {
+        const bg = this.worstBg(effBg, appearance, fg);
+        const blended = fg.a < 1 ? blendOver(fg, bg) : fg;
+        const ratio = contrastRatio(blended, bg);
+        // Complementary intentional pairs (sun on sky) are exempt: hue gate.
+        if (ratio < 3 && hueDiff(blended, bg) <= 120) {
+          this.warn(path, "symbol-contrast-low", `Symbol contrast ${ratio.toFixed(2)}:1 is below 3:1 against its background.`);
         }
       }
     }
@@ -926,10 +990,10 @@ class Checker {
               hasPending = false;
             }
           }
-          this.walkContrast(c, `${path}.children[${i}]`, useBg);
+          this.walkContrast(c, `${path}.children[${i}]`, useBg, appearance);
           if (isObj(c)) {
             const cand = c["fill"] !== undefined ? c["fill"] : c["background"];
-            if (cand !== undefined && this.bgColor(cand) !== null) {
+            if (cand !== undefined && this.bgColor(cand, appearance) !== null) {
               pendingBg = cand;
               pendingIf = c["if"];
               hasPending = true;
@@ -937,11 +1001,11 @@ class Checker {
           }
         });
       } else {
-        node["children"].forEach((c, i) => this.walkContrast(c, `${path}.children[${i}]`, effBg));
+        node["children"].forEach((c, i) => this.walkContrast(c, `${path}.children[${i}]`, effBg, appearance));
       }
     }
-    if (node["child"] !== undefined) this.walkContrast(node["child"], `${path}.child`, effBg);
-    if (node["overlay"] !== undefined) this.walkContrast(node["overlay"], `${path}.overlay`, effBg);
+    if (node["child"] !== undefined) this.walkContrast(node["child"], `${path}.child`, effBg, appearance);
+    if (node["overlay"] !== undefined) this.walkContrast(node["overlay"], `${path}.overlay`, effBg, appearance);
   }
 
   // ---------- overflow (rule 7, estimate only) ----------
@@ -1142,6 +1206,55 @@ class Checker {
     }
   }
 
+  collectUsedColors(node: unknown, out: Set<string>): void {
+    if (!isObj(node)) return;
+    for (const f of ["color", "fill", "background", "stroke", "track"]) {
+      const v = node[f];
+      if (typeof v === "string") out.add(v);
+      else if (isObj(v) && Array.isArray(v["stops"])) {
+        for (const s of v["stops"]) if (isObj(s) && typeof s["color"] === "string") out.add(s["color"]);
+      }
+    }
+    if (isObj(node["gradient"]) && Array.isArray(node["gradient"]["stops"])) {
+      for (const s of node["gradient"]["stops"]) if (isObj(s) && typeof s["color"] === "string") out.add(s["color"]);
+    }
+    for (const key of ["children", "child", "overlay"]) {
+      const v = node[key];
+      if (Array.isArray(v)) v.forEach((c) => this.collectUsedColors(c, out));
+      else if (v !== undefined) this.collectUsedColors(v, out);
+    }
+  }
+
+  checkAppearanceSame(layouts: { [k: string]: unknown }): void {
+    const used = new Set<string>();
+    for (const size of SIZES) {
+      if (layouts[size] !== undefined) this.collectUsedColors(layouts[size], used);
+    }
+    if (used.size === 0) return;
+    const first = SIZES.find((s) => layouts[s] !== undefined) ?? "small";
+    let allIdentical = true;
+    for (const value of used) {
+      const light = this.resolveColor(value, "light");
+      const dark = this.resolveColor(value, "dark");
+      if (!light || !dark) { allIdentical = false; break; }
+      if (light.r !== dark.r || light.g !== dark.g || light.b !== dark.b || light.a !== dark.a) { allIdentical = false; break; }
+    }
+    if (allIdentical) {
+      this.warn(`layouts.${first}`, "appearance-same-both-modes", "Every color resolves identically in light and dark mode, so the two sheets will look the same. Ship a paletteDark with a visibly different ground, or differing accents on an intentional dark tile.");
+      return;
+    }
+    // Ground near-tier: a dark ground in the light palette whose dark-mode
+    // counterpart is barely darker ships two near-identical dark sheets.
+    const lightGround = this.resolveColor("ground", "light");
+    const darkGround = this.resolveColor("ground", "dark");
+    if (lightGround && darkGround) {
+      const lg = luminance(lightGround);
+      if (lg < 0.12 && contrastRatio(lightGround, darkGround) < 1.5) {
+        this.warn(`layouts.${first}`, "appearance-same-both-modes", "The light-mode ground is dark and barely differs from the dark-mode ground, so the light sheet will read as a dark tile. Give the light palette a visibly light ground, unless a dark tile in both modes is intentional.");
+      }
+    }
+  }
+
   run(): CheckResult {
     this.checkStringLengths(this.design, "");
     this.checkTop();
@@ -1157,10 +1270,12 @@ class Checker {
       const node = layouts[size];
       if (node === undefined) continue;
       this.walkExpressions(node, `layouts.${size}`, baseScope);
-      this.walkContrast(node, `layouts.${size}`, undefined);
+      this.walkContrast(node, `layouts.${size}`, undefined, "light");
+      this.walkContrast(node, `layouts.${size}`, undefined, "dark");
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
       this.checkSceneStripes(node, `layouts.${size}`);
     }
+    this.checkAppearanceSame(layouts);
     // Image byte and dimension caps cannot be proved from a design
     // alone (rule 10). They are enforced when a ref asset is stored.
     return { ok: this.errors.length === 0, errors: this.errors, warnings: this.warnings };

@@ -5212,6 +5212,14 @@ export const EXAMPLES: PromptExample[] = [
         "sets": "7:58 PM"
       },
       "palette": {
+        "ground": "#F6E9D8",
+        "ink": "#2A1E17",
+        "accent": "#C75B21",
+        "muted": "#7A6A5C",
+        "line": "#E3D3B8",
+        "track": "#E3D3B8"
+      },
+      "paletteDark": {
         "ground": "#101E38",
         "ink": "#F3EFE6",
         "accent": "#F08A3C",

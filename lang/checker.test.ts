@@ -540,6 +540,61 @@ test("thin gradient path stroke still warns hairline", () => {
   assert.ok(result.warnings.some((w) => w.code === "path-hairline"), JSON.stringify(result.warnings));
 });
 
+test("contrast is checked in dark appearance too", () => {
+  const d = validDesign();
+  d.paletteDark = { ground: "#101010", ink: "#1A1A1A", accent: "#C9653E", muted: "#A2A6AF" };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "contrast-low"), JSON.stringify(result.warnings));
+});
+
+test("symbol on a matching dark band warns symbol-contrast-low", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "zstack", alignment: "center",
+    children: [
+      { type: "shape", shape: "rect", fill: "#14301F", frame: { width: 80, height: 40 } },
+      { type: "symbol", name: "leaf.fill", color: "#1C4630", fontSize: 24 },
+    ],
+  };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "symbol-contrast-low"), JSON.stringify(result.warnings));
+});
+
+test("complementary symbol on sky is exempt from symbol contrast", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = {
+    type: "zstack", alignment: "center",
+    children: [
+      { type: "shape", shape: "rect", fill: "#2E5F8A", frame: { width: 80, height: 40 } },
+      { type: "symbol", name: "sun.max.fill", color: "#5A3A1E", fontSize: 24 },
+    ],
+  };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "symbol-contrast-low"), JSON.stringify(result.warnings));
+});
+
+test("single-palette dark design warns appearance-same-both-modes", () => {
+  const d = validDesign();
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "appearance-same-both-modes"), JSON.stringify(result.warnings));
+});
+
+test("dark ground in both modes warns even with a differing accent", () => {
+  const d = validDesign();
+  d.paletteDark = { ground: "#0A0A0B", ink: "#FFFFFF", accent: "#E07A52", muted: "#A2A6AF" };
+  d.layouts.small.children[0] = { ...d.layouts.small.children[0], color: "accent" };
+  const result = check(d);
+  assert.ok(result.warnings.some((w) => w.code === "appearance-same-both-modes"), JSON.stringify(result.warnings));
+});
+
+test("visibly different grounds clear appearance-same-both-modes", () => {
+  const d = validDesign();
+  d.palette = { ground: "#FFF7ED", ink: "#2A1810", accent: "#A83E16", muted: "#7C5A4A" };
+  d.paletteDark = { ground: "#211410", ink: "#FFF3E8", accent: "#F28C4C", muted: "#D3B09C" };
+  const result = check(d);
+  assert.ok(!result.warnings.some((w) => w.code === "appearance-same-both-modes"), JSON.stringify(result.warnings));
+});
+
 test("filled path of straight peaks warns as jagged", () => {
   const d = validDesign();
   d.layouts.small.children[0] = {

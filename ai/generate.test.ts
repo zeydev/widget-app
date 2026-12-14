@@ -164,7 +164,7 @@ test("generateWidget spends the repair turn on fit warnings in a valid design", 
   if (repair?.type === "repair") {
     assert.ok(repair.errors.some((issue) => issue.code === "text-overflow"));
   }
-  assert.equal(result.check?.warnings.length ?? 0, 0);
+  assert.equal(result.check?.warnings.filter((w) => w.code !== "appearance-same-both-modes").length ?? 0, 0);
 });
 
 test("generateWidget spends the fit repair on attempt two after an error repair", async () => {
@@ -189,7 +189,7 @@ test("generateWidget spends the fit repair on attempt two after an error repair"
   assert.equal(result.ok, true);
   assert.equal(result.attempts, 3);
   assert.equal(events.filter((event) => event.type === "repair").length, 2);
-  assert.equal(result.check?.warnings.length ?? 0, 0);
+  assert.equal(result.check?.warnings.filter((w) => w.code !== "appearance-same-both-modes").length ?? 0, 0);
 });
 
 test("generateWidget verifies the requested sizes and repairs an extra layout", async () => {

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "held01-chess-puzzle",
+    "prompt": "a chess puzzle to solve today",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One puzzle position or prompt as the hero, with a quiet board-linked cue; nothing else competes.",
+    "family": "1-hero-numeral",
+    "category": "gaming/ref2"
+  },
+  {
+    "id": "held02-sourdough",
+    "prompt": "when my sourdough starter needs feeding",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Time until feeding is the hero with a sample clock time; one kitchen cue at an edge.",
+    "family": "1-hero-numeral",
+    "category": "food-recipes/ref2"
+  },
+  {
+    "id": "held03-podcast-left",
+    "prompt": "how long my podcast episode has left",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "Remaining time hero plus a thin progress encoding whose fill matches the printed remaining and total.",
+    "family": "5-progress-fill",
+    "category": "music-podcasts/ref2"
+  },
+  {
+    "id": "held04-aurora",
+    "prompt": "tonight's aurora strength where I live",
+    "sizes": ["small"],
+    "mode": "create",
+    "intent": "One verdict word or number with a night-sky cue at an edge, clear of the text.",
+    "family": "2-hero-plus-voice",
+    "category": "astronomy-sun-moon/ref2"
+  },
+  {
+    "id": "held05-ferry",
+    "prompt": "ferry times to the island this afternoon",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Fixed time and destination columns for the next sailings, with a plain language next-ferry line.",
+    "family": "3-state-rows-overflow",
+    "category": "transit-commute/ref3"
+  },
+  {
+    "id": "held06-houseplants",
+    "prompt": "watering days for my three houseplants",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "One row per plant with its next watering day in words; state shown in text, not colour alone.",
+    "family": "3-state-rows-overflow",
+    "category": "pets-plants-garden/ref3"
+  },
+  {
+    "id": "held07-library-books",
+    "prompt": "books I have borrowed and when they are due back",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Titles whole with due dates right aligned per row; nearest due date named in the footer.",
+    "family": "3-state-rows-overflow",
+    "category": "lists-shopping/ref2, reading-books-news/ref1"
+  },
+  {
+    "id": "held08-car-charge",
+    "prompt": "my car charge for the road trip, percent and miles left",
+    "sizes": ["medium"],
+    "mode": "create",
+    "intent": "Charge percent hero plus miles remaining as the paired absolute amount; at most three metrics.",
+    "family": "7-dashboard-columns",
+    "category": "car-ev/ref2, battery-device-status/ref2"
+  },
+  {
+    "id": "held09-marathon-miles",
+    "prompt": "my marathon training miles, last seven days",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Hero weekly total with seven day bars at a fixed pitch, each labelled, amounts reconciling to the total.",
+    "family": "7-dashboard-columns",
+    "category": "fitness-activity/ref1, style-data-dashboards/ref1"
+  },
+  {
+    "id": "held10-newborn-feeds",
+    "prompt": "feedings for the newborn today, times logged",
+    "sizes": ["large"],
+    "mode": "create",
+    "intent": "Timed feed rows with a counted log total; last feed and next due named in words.",
+    "family": "3-state-rows-overflow",
+    "category": "kids-family/ref2, health-sleep-mindfulness/ref3"
+  },
+  {
+    "id": "held11-tidal-pool",
+    "prompt": "a tidal pool walk plan for Saturday",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Size ladder: low tide time hero at small, walk order added at medium, fuller plan with a low edge scene at large.",
+    "family": "4-size-ladder",
+    "category": "travel-trips-maps/ref3, astronomy-sun-moon/ref1"
+  },
+  {
+    "id": "held12-allotment-jobs",
+    "prompt": "my allotment jobs for the season",
+    "sizes": ["small", "medium", "large"],
+    "mode": "create",
+    "intent": "Size ladder for one job list: next job only at small, first jobs plus counted overflow at medium, fuller season list at large.",
+    "family": "4-size-ladder",
+    "category": "pets-plants-garden/ref2, lists-shopping/ref2"
+  }
+]

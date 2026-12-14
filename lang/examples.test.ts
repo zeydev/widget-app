@@ -144,11 +144,11 @@ function assertNoBadDashes(value: any, where: string) {
   }
 }
 
-test("index lists all 18 examples with prompt, title, sizes, tags", () => {
+test("index lists all 20 examples with prompt, title, sizes, tags", () => {
   assert.ok(Array.isArray(index), "index.json must be an array");
-  assert.equal(index.length, 18, "index.json must list 18 examples");
+  assert.equal(index.length, 20, "index.json must list 20 examples");
   const files = index.map((e: any) => e.file);
-  assert.equal(new Set(files).size, 18, "index files must be unique");
+  assert.equal(new Set(files).size, 20, "index files must be unique");
   for (const e of index) {
     assert.ok(e.file && e.title && e.prompt, `${e.file}: file, title, prompt required`);
     assert.deepEqual([...e.sizes].sort(), ["large", "medium", "small"], `${e.file}: sizes must be all three`);

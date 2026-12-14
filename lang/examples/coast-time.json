@@ -1,0 +1,1189 @@
+{
+  "version": 1,
+  "name": "Coastal path, bright morning",
+  "palette": {
+    "ground": "#F3F7EE",
+    "ink": "#173A36",
+    "muted": "#4E6B66",
+    "accent": "#D9822B",
+    "sky": "#6FA8CF",
+    "bridge": "#A9D3D8",
+    "sand": "#EBD9A7",
+    "far": "#87B5AD",
+    "mid": "#55897B",
+    "near": "#356854",
+    "fore": "#1C3A34"
+  },
+  "paletteDark": {
+    "ground": "#12211D",
+    "ink": "#EAF2E8",
+    "muted": "#9DB4AA",
+    "accent": "#E89A45",
+    "sky": "#5E96BE",
+    "bridge": "#A9D3D8",
+    "sand": "#EBD9A7",
+    "far": "#87B5AD",
+    "mid": "#55897B",
+    "near": "#356854",
+    "fore": "#1C3A34",
+    "line": "#2A443C",
+    "track": "#2A443C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "COASTAL PATH",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "frame": {
+            "width": 142,
+            "height": 15,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
+          "font": {
+            "size": 48,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "frame": {
+            "width": 142,
+            "height": 63,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "text",
+          "value": "Bright morning",
+          "font": {
+            "size": 11,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "muted",
+          "lineLimit": 1,
+          "frame": {
+            "width": 142,
+            "height": 22,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 142,
+            "height": 30
+          },
+          "children": [
+            {
+              "type": "gradient",
+              "gradient": {
+                "kind": "linear",
+                "angle": 90,
+                "stops": [
+                  {
+                    "color": "sky",
+                    "at": 0
+                  },
+                  {
+                    "color": "bridge",
+                    "at": 0.18
+                  },
+                  {
+                    "color": "sand",
+                    "at": 0.34
+                  },
+                  {
+                    "color": "far",
+                    "at": 1
+                  }
+                ]
+              },
+              "frame": {
+                "width": 142,
+                "height": 30
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 13,
+              "offset": {
+                "x": -31,
+                "y": -9
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.44
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.31,
+                    0.52,
+                    0.39
+                  ]
+                },
+                {
+                  "quad": [
+                    0.76,
+                    0.45,
+                    1,
+                    0.38
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "far",
+              "frame": {
+                "width": 142,
+                "height": 30
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.6
+                  ]
+                },
+                {
+                  "quad": [
+                    0.34,
+                    0.5,
+                    0.66,
+                    0.62
+                  ]
+                },
+                {
+                  "quad": [
+                    0.84,
+                    0.68,
+                    1,
+                    0.54
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "mid",
+              "frame": {
+                "width": 142,
+                "height": 30
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "sailboat.fill",
+              "color": "ink",
+              "fontSize": 10,
+              "offset": {
+                "x": 23,
+                "y": -1
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.8
+                  ]
+                },
+                {
+                  "quad": [
+                    0.24,
+                    0.68,
+                    0.48,
+                    0.78
+                  ]
+                },
+                {
+                  "quad": [
+                    0.68,
+                    0.86,
+                    0.86,
+                    0.76
+                  ]
+                },
+                {
+                  "quad": [
+                    0.95,
+                    0.7,
+                    1,
+                    0.74
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "near",
+              "frame": {
+                "width": 142,
+                "height": 30
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.16,
+                    1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.84,
+                    0.38,
+                    0.71
+                  ]
+                },
+                {
+                  "quad": [
+                    0.5,
+                    0.6,
+                    0.6,
+                    0.55
+                  ]
+                },
+                {
+                  "line": [
+                    0.65,
+                    0.56
+                  ]
+                },
+                {
+                  "quad": [
+                    0.53,
+                    0.62,
+                    0.43,
+                    0.73
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.87,
+                    0.34,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sand",
+              "frame": {
+                "width": 142,
+                "height": 30
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.76,
+                    1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.88,
+                    0.82,
+                    1,
+                    0.7
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "fore",
+              "frame": {
+                "width": 142,
+                "height": 30
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 5,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "COASTAL PATH",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "frame": {
+            "width": 332,
+            "height": 15,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 16,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
+              "font": {
+                "size": 52,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "frame": {
+                "width": 180,
+                "height": 68,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "vstack",
+              "spacing": 4,
+              "alignment": "leading",
+              "frame": {
+                "width": 136,
+                "height": 68,
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Bright morning",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold",
+                    "design": "default"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 136,
+                    "height": 26,
+                    "alignment": "leading"
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular",
+                    "design": "default"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1,
+                  "frame": {
+                    "width": 136,
+                    "height": 16,
+                    "alignment": "leading"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 2
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 332,
+            "height": 38
+          },
+          "children": [
+            {
+              "type": "gradient",
+              "gradient": {
+                "kind": "linear",
+                "angle": 90,
+                "stops": [
+                  {
+                    "color": "sky",
+                    "at": 0
+                  },
+                  {
+                    "color": "bridge",
+                    "at": 0.18
+                  },
+                  {
+                    "color": "sand",
+                    "at": 0.34
+                  },
+                  {
+                    "color": "far",
+                    "at": 1
+                  }
+                ]
+              },
+              "frame": {
+                "width": 332,
+                "height": 38
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 18,
+              "offset": {
+                "x": -73,
+                "y": -11
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.43
+                  ]
+                },
+                {
+                  "quad": [
+                    0.3,
+                    0.3,
+                    0.56,
+                    0.38
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.46,
+                    1,
+                    0.37
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "far",
+              "frame": {
+                "width": 332,
+                "height": 38
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.61
+                  ]
+                },
+                {
+                  "quad": [
+                    0.25,
+                    0.5,
+                    0.52,
+                    0.63
+                  ]
+                },
+                {
+                  "quad": [
+                    0.76,
+                    0.7,
+                    1,
+                    0.55
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "mid",
+              "frame": {
+                "width": 332,
+                "height": 38
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "sailboat.fill",
+              "color": "ink",
+              "fontSize": 16,
+              "offset": {
+                "x": 53,
+                "y": -1
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.82
+                  ]
+                },
+                {
+                  "quad": [
+                    0.32,
+                    0.7,
+                    0.6,
+                    0.83
+                  ]
+                },
+                {
+                  "quad": [
+                    0.8,
+                    0.9,
+                    1,
+                    0.76
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "near",
+              "frame": {
+                "width": 332,
+                "height": 38
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.2,
+                    1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.85,
+                    0.4,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.52,
+                    0.61,
+                    0.61,
+                    0.56
+                  ]
+                },
+                {
+                  "line": [
+                    0.65,
+                    0.57
+                  ]
+                },
+                {
+                  "quad": [
+                    0.54,
+                    0.63,
+                    0.44,
+                    0.74
+                  ]
+                },
+                {
+                  "quad": [
+                    0.34,
+                    0.88,
+                    0.36,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sand",
+              "frame": {
+                "width": 332,
+                "height": 38
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.78,
+                    1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.89,
+                    0.84,
+                    1,
+                    0.71
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "fore",
+              "frame": {
+                "width": 332,
+                "height": 38
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "text",
+          "value": "COASTAL PATH",
+          "font": {
+            "size": 11,
+            "weight": "semibold",
+            "design": "default"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true,
+          "lineLimit": 1,
+          "frame": {
+            "width": 324,
+            "height": 16,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "text",
+          "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
+          "font": {
+            "size": 84,
+            "weight": "regular",
+            "design": "default"
+          },
+          "color": "ink",
+          "monospacedDigits": true,
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.6,
+          "frame": {
+            "width": 324,
+            "height": 110,
+            "alignment": "leading"
+          }
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 324,
+            "height": 60,
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Bright morning",
+              "font": {
+                "size": 14,
+                "weight": "semibold",
+                "design": "default"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "frame": {
+                "width": 324,
+                "height": 28,
+                "alignment": "leading"
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ date.weekdayName }} · {{ dateFormat(date.now, \"MMMM d\") }}",
+              "font": {
+                "size": 14,
+                "weight": "regular",
+                "design": "default"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "frame": {
+                "width": 324,
+                "height": 28,
+                "alignment": "leading"
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 6
+        },
+        {
+          "type": "zstack",
+          "alignment": "center",
+          "frame": {
+            "width": 324,
+            "height": 92
+          },
+          "children": [
+            {
+              "type": "gradient",
+              "gradient": {
+                "kind": "linear",
+                "angle": 90,
+                "stops": [
+                  {
+                    "color": "sky",
+                    "at": 0
+                  },
+                  {
+                    "color": "bridge",
+                    "at": 0.18
+                  },
+                  {
+                    "color": "sand",
+                    "at": 0.34
+                  },
+                  {
+                    "color": "far",
+                    "at": 1
+                  }
+                ]
+              },
+              "frame": {
+                "width": 324,
+                "height": 92
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "sun.max.fill",
+              "color": "accent",
+              "fontSize": 30,
+              "offset": {
+                "x": -71,
+                "y": -28
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.45
+                  ]
+                },
+                {
+                  "quad": [
+                    0.34,
+                    0.31,
+                    0.6,
+                    0.39
+                  ]
+                },
+                {
+                  "quad": [
+                    0.82,
+                    0.47,
+                    1,
+                    0.35
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "far",
+              "frame": {
+                "width": 324,
+                "height": 92
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.6
+                  ]
+                },
+                {
+                  "quad": [
+                    0.22,
+                    0.49,
+                    0.46,
+                    0.61
+                  ]
+                },
+                {
+                  "quad": [
+                    0.7,
+                    0.69,
+                    1,
+                    0.53
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "mid",
+              "frame": {
+                "width": 324,
+                "height": 92
+              }
+            },
+            {
+              "type": "symbol",
+              "name": "sailboat.fill",
+              "color": "ink",
+              "fontSize": 24,
+              "offset": {
+                "x": 52,
+                "y": 3
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0,
+                    0.81
+                  ]
+                },
+                {
+                  "quad": [
+                    0.28,
+                    0.69,
+                    0.54,
+                    0.82
+                  ]
+                },
+                {
+                  "quad": [
+                    0.72,
+                    0.9,
+                    0.88,
+                    0.78
+                  ]
+                },
+                {
+                  "quad": [
+                    0.96,
+                    0.71,
+                    1,
+                    0.76
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "line": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "near",
+              "frame": {
+                "width": 324,
+                "height": 92
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.18,
+                    1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.26,
+                    0.84,
+                    0.39,
+                    0.7
+                  ]
+                },
+                {
+                  "quad": [
+                    0.51,
+                    0.59,
+                    0.6,
+                    0.55
+                  ]
+                },
+                {
+                  "line": [
+                    0.64,
+                    0.56
+                  ]
+                },
+                {
+                  "quad": [
+                    0.53,
+                    0.62,
+                    0.43,
+                    0.72
+                  ]
+                },
+                {
+                  "quad": [
+                    0.33,
+                    0.87,
+                    0.35,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "sand",
+              "frame": {
+                "width": 324,
+                "height": 92
+              }
+            },
+            {
+              "type": "path",
+              "commands": [
+                {
+                  "move": [
+                    0.75,
+                    1
+                  ]
+                },
+                {
+                  "quad": [
+                    0.88,
+                    0.83,
+                    1,
+                    0.69
+                  ]
+                },
+                {
+                  "line": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "close": true
+                }
+              ],
+              "fill": "fore",
+              "frame": {
+                "width": 324,
+                "height": 92
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

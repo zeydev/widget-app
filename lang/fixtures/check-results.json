@@ -10,6 +10,11 @@
     ]
   },
   {
+    "file": "examples/coast-time.json",
+    "errors": [],
+    "warnings": []
+  },
+  {
     "file": "examples/countdown.json",
     "errors": [],
     "warnings": []
@@ -28,6 +33,11 @@
         "path": "layouts.medium.children[2].children[1]"
       }
     ]
+  },
+  {
+    "file": "examples/flashcard.json",
+    "errors": [],
+    "warnings": []
   },
   {
     "file": "examples/focus.json",

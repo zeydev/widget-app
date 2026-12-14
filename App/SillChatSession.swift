@@ -146,6 +146,12 @@ struct SillUITestOptions {
     let keepLibrary: Bool
     let failOnce: Bool
     let slowGeneration: Bool
+    /// Force Reduce Transparency on for UI tests. `simctl ui` has no
+    /// reduce-transparency option on current runtimes, so the override
+    /// is applied at the app level via the environment (TemplateApp).
+    let reduceTransparency: Bool
+    /// Force Reduce Motion on for UI tests, same mechanism as above.
+    let reduceMotion: Bool
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         #if DEBUG
@@ -156,5 +162,31 @@ struct SillUITestOptions {
         keepLibrary = enabled && arguments.contains("-sill-ui-keep-library")
         failOnce = enabled && arguments.contains("-sill-ui-fail-once")
         slowGeneration = enabled && arguments.contains("-sill-ui-slow-generation")
+        reduceTransparency = enabled && arguments.contains("-sill-ui-reduce-transparency")
+        reduceMotion = enabled && arguments.contains("-sill-ui-reduce-motion")
+    }
+}
+
+/// Test-only environment overrides for accessibility variants. Only ever
+/// sets a key to true when the matching `-sill-ui-reduce-*` launch
+/// argument is present; otherwise the view is passed through untouched.
+private struct AccessibilityOverrides: ViewModifier {
+    let reduceTransparency: Bool
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        if reduceTransparency && reduceMotion {
+            content
+                .environment(\.accessibilityReduceTransparency, true)
+                .environment(\.accessibilityReduceMotion, true)
+        } else if reduceTransparency {
+            content
+                .environment(\.accessibilityReduceTransparency, true)
+        } else if reduceMotion {
+            content
+                .environment(\.accessibilityReduceMotion, true)
+        } else {
+            content
+        }
     }
 }

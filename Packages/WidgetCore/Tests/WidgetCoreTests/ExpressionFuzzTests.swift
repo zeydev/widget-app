@@ -17,6 +17,10 @@ private struct SeededGenerator {
         }
     }
 
+    init(seed: Int) {
+        self.init(seed: UInt64(bitPattern: Int64(seed)))
+    }
+
     mutating func nextUInt64() -> UInt64 {
         state &+= 0x9E3779B97F4A7C15
         var z = state

@@ -291,17 +291,12 @@ jobs:
           xcrun simctl bootstatus "$SIM_ID" -b
           xcrun simctl ui "$SIM_ID" appearance ${{ matrix.appearance }}
           xcrun simctl ui "$SIM_ID" content_size ${{ matrix.content_size }}
-          # Snake-case keys are the simctl spelling; the readback line
-          # (no value argument) prints the current state and fails
-          # visibly if the key spelling is wrong.
-          if [ "${{ matrix.variant }}" = "reduce-transparency" ]; then
-            xcrun simctl ui "$SIM_ID" reduce_transparency on
-            xcrun simctl ui "$SIM_ID" reduce_transparency
-          fi
-          if [ "${{ matrix.variant }}" = "reduce-motion" ]; then
-            xcrun simctl ui "$SIM_ID" reduce_motion on
-            xcrun simctl ui "$SIM_ID" reduce_motion
-          fi
+          # No reduce-transparency / reduce-motion setup here: `simctl ui`
+          # on this runtime only supports appearance, increase_contrast
+          # and content_size (verified from its Usage output, run
+          # 49057612181, exit 117). Those variants instead launch the app
+          # with -sill-ui-reduce-transparency / -sill-ui-reduce-motion,
+          # which TemplateApp applies as environment overrides.
           mkdir -p build
           rm -rf ${{ matrix.result_bundle }}
           ONLY=()
@@ -481,7 +476,7 @@ jobs:
         # (software emulation; slower boot, no nested-virtualization
         # requirement) and capture its logs on failure below.
         run: |
-          brew install colima docker docker-compose
+          brew install colima docker docker-compose qemu
           mkdir -p ~/.docker/cli-plugins
           ln -sf "$(brew --prefix)/bin/docker-compose" ~/.docker/cli-plugins/docker-compose
           colima start --vm-type=qemu --runtime docker --cpu 4 --memory 8 --disk 20

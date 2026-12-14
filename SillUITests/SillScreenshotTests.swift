@@ -58,7 +58,7 @@ final class SillScreenshotTests: XCTestCase {
     func testPreviewScreenshotReduceTransparency() throws {
         try XCTSkipUnless(
             sillScreenshotVariant == "reduce-transparency",
-            "Run with TEST_RUNNER_SILL_SCREENSHOT_VARIANT=reduce-transparency and simulator Reduce Transparency enabled (simctl ui reduce_transparency)"
+            "Run with TEST_RUNNER_SILL_SCREENSHOT_VARIANT=reduce-transparency (the test launches with -sill-ui-reduce-transparency; simctl ui has no such option)"
         )
         captureReduceTransparencyPreview()
     }
@@ -71,10 +71,10 @@ final class SillScreenshotTests: XCTestCase {
     func testReduceMotionLibraryScreenshot() throws {
         try XCTSkipUnless(
             sillScreenshotVariant == "reduce-motion",
-            "Run with TEST_RUNNER_SILL_SCREENSHOT_VARIANT=reduce-motion and simulator Reduce Motion enabled (simctl ui reduce_motion)"
+            "Run with TEST_RUNNER_SILL_SCREENSHOT_VARIANT=reduce-motion (the test launches with -sill-ui-reduce-motion; simctl ui has no such option)"
         )
 
-        let app = sillLaunchApp()
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-reduce-motion"])
 
         sillWaitFor(app, SillID.createWidget)
         // Poll: the intro overlay blocks hittability while it is up, so
@@ -119,7 +119,7 @@ final class SillScreenshotTests: XCTestCase {
     /// dock glass rendered as the solid theme surface instead of
     /// clear glass over wallpaper.
     private func captureReduceTransparencyPreview() {
-        let app = sillLaunchApp()
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-reduce-transparency"])
 
         sillDriveToPrompt(app, sizeID: "size-all")
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")

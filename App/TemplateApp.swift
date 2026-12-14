@@ -69,6 +69,10 @@ struct TemplateApp: App {
                 libraryRoot(library)
                     .environment(\.theme, SillTheme())
                     .tint(SillTheme().accent)
+                    .modifier(AccessibilityOverrides(
+                        reduceTransparency: testOptions.reduceTransparency,
+                        reduceMotion: testOptions.reduceMotion
+                    ))
             } else {
                 ContentUnavailableView(
                     "Library unavailable",

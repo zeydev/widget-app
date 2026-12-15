@@ -437,7 +437,7 @@ final class ExpressionFuzzTests: XCTestCase {
         // and the }} inside the string must not close it early.
         let escapedTemplate = "{{ " + quote + "a" + backslash + quote + "}}b" + quote + " }}"
         XCTAssertEqual(
-            engine.interpolate(escapedTemplate, context: context), "a}}b",
+            engine.interpolate(escapedTemplate, context: context), "a\"}}b",
             "template=\(String(reflecting: escapedTemplate))"
         )
 

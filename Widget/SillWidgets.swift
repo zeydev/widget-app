@@ -23,6 +23,8 @@ struct DesignEntry: TimelineEntry {
     let placeholderPreviewID: String?
     /// Latest weather snapshot values for the design, when one exists.
     let weather: WeatherSnapshotValues?
+    /// Latest button interaction state for the design, when one exists.
+    let state: WidgetInteractionState?
 
     var drawsDesign: Bool {
         if case .design = content { return true }
@@ -51,7 +53,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             content: .noSelection,
             designID: nil,
             placeholderPreviewID: first?.id,
-            weather: nil
+            weather: nil,
+            state: nil
         )
     }
 
@@ -75,13 +78,15 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
 
         let dates = DesignTimeline.entries(designJSON: designJSON, now: now)
         let weather = weatherValues(designID: configuration.design?.id)
+        let state = stateValues(designID: configuration.design?.id)
         let entries = dates.map { item in
             DesignEntry(
                 date: item.date,
                 content: .design(design),
                 designID: configuration.design?.id,
                 placeholderPreviewID: nil,
-                weather: weather
+                weather: weather,
+                state: state
             )
         }
         return Timeline(entries: entries, policy: .atEnd)
@@ -98,12 +103,14 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
 
     private func entry(for configuration: Intent, at date: Date) -> DesignEntry {
         let weather = weatherValues(designID: configuration.design?.id)
+        let state = stateValues(designID: configuration.design?.id)
         let noSelectionEntry = DesignEntry(
             date: date,
             content: .noSelection,
             designID: configuration.design?.id,
             placeholderPreviewID: nil,
-            weather: nil
+            weather: nil,
+            state: nil
         )
         guard let store, let entity = configuration.design else { return noSelectionEntry }
         guard let index = store.readIndex(), index.summary(id: entity.id) != nil else {
@@ -112,7 +119,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 content: .removed,
                 designID: entity.id,
                 placeholderPreviewID: nil,
-                weather: nil
+                weather: nil,
+                state: nil
             )
         }
         guard let data = store.readDesign(id: entity.id),
@@ -124,13 +132,19 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             content: .design(design),
             designID: entity.id,
             placeholderPreviewID: nil,
-            weather: weather
+            weather: weather,
+            state: state
         )
     }
 
     private func weatherValues(designID: String?) -> WeatherSnapshotValues? {
         guard let designID else { return nil }
         return WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)?.values
+    }
+
+    private func stateValues(designID: String?) -> WidgetInteractionState? {
+        guard let designID else { return nil }
+        return WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
 }
@@ -224,7 +238,9 @@ struct SillWidgetView: View {
                     now: entry.date,
                     timeZone: .current,
                     weather: entry.weather?.weatherData,
-                    colorScheme: colorScheme
+                    colorScheme: colorScheme,
+                    designID: entry.designID,
+                    state: entry.state
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .noSelection:

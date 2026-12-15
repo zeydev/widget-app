@@ -75,6 +75,7 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 | `ring` | `progress`, `lineWidth`, `color`, `track` |
 | `bars` | `values`, `color`, `highlightIndex`, `gap`, `radius` |
 | `divider` | `color` |
+| `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` |
 | `image` | `asset` or `ref`, `contentMode` |
 
 Do not use `image`. The bundled asset catalog is empty, so `asset` fails the checker.
@@ -144,6 +145,15 @@ A gradient may stand alone as a `gradient` node, or fill a `background`, a shape
 
 `color` only. A hairline rule aligned to the stack axis.
 
+#### button
+
+Tapping writes `state.<stateKey>` (see Bindings). `action` is `increment`, `decrement`, `toggle`, or `set`. `stateKey` is required and matches `[A-Za-z][A-Za-z0-9_]*`. At least one of `label` (display text, `{{ }}` interpolation as in text) or `symbol` (SF Symbol name) is required. `amount` is a number, default 1, only for `increment` and `decrement`. `value` is a number, boolean, or string, required for `set` and only for `set`. `toggle` takes neither.
+
+```json
+{ "type": "button", "label": "+1", "symbol": "plus",
+  "action": "increment", "stateKey": "glasses", "amount": 1 }
+```
+
 ## Common modifiers
 
 Modifiers are flat optional fields on every node. Renderers apply them in this order: `if`, `padding`, `frame`, `offset`, `rotation`, `opacity`, `blur`, `background`, `overlay`, `cornerRadius`, `clip`.
@@ -174,7 +184,7 @@ A full-bleed root usually looks like:
 
 ## Expressions
 
-Expressions appear inside `{{ }}` in text, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is at most 200 characters.
+Expressions appear inside `{{ }}` in text and button labels, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is at most 200 characters.
 
 Grammar: number, double quoted string, `true`, `false`, `null`, member access (`date.hour`, `item.name`), numeric indexing (`data.habits[0]`), `+ - * / %`, `== != < <= > >=`, `&& || !`, ternary `a ? b : c`, and parentheses. There is no assignment, no loop, no function definition, no network, and no regex.
 
@@ -223,6 +233,10 @@ Requires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 
 ### data
 
 Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside a `foreach`, use `item.field` and `index`.
+
+### state
+
+`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget of it. Keys are design-defined; there is no declaration step. `state.<key>ChangedAt` is the date of the last write to that key. A key nobody tapped yet is `null` and renders empty. Guard it with the ternary: `{{ state.glasses == null ? 0 : state.glasses }}`. Arithmetic or `format` on `null` gives `null`, so wrap state in that ternary first. Writes serialize under a lock when it is taken; if the lock times out a write proceeds unlocked and may lose a tap, reset and tap resolve in lock order, and changedAt has whole-second precision.
 
 ## Hard limits
 

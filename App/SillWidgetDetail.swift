@@ -14,6 +14,7 @@ struct SillWidgetDetail: View {
     let onGuide: (WidgetSize) -> Void
     let onDelete: () -> Void
     let onSaveWeather: (WeatherBinding) -> Void
+    let onResetState: () -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -23,6 +24,7 @@ struct SillWidgetDetail: View {
     @State private var placeText = ""
     @State private var unitsIsImperial = false
     @State private var weatherSnapshot: WidgetWeatherSnapshot?
+    @State private var widgetState: WidgetInteractionState?
     @State private var isSavingWeather = false
     @State private var weatherSaveError: String?
     @State private var seededWidgetID: String?
@@ -114,7 +116,7 @@ struct SillWidgetDetail: View {
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
-            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData)
+            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, state: widgetState)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
@@ -182,6 +184,17 @@ struct SillWidgetDetail: View {
                 title: "Add to Home Screen",
                 identifier: "add-to-home-screen"
             ) { onGuide(size) }
+            if design?.containsButton == true {
+                divider
+                actionRow(
+                    symbol: "arrow.counterclockwise",
+                    title: "Reset widget state",
+                    identifier: "reset-widget-state"
+                ) {
+                    onResetState()
+                    widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+                }
+            }
         }
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
@@ -432,6 +445,7 @@ struct SillWidgetDetail: View {
             WidgetDesign.self, from: Data(widget.designJSON.utf8)
         )
         weatherSnapshot = WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         if seededWidgetID != widget.id {
             seededWidgetID = widget.id
             if let binding = weatherBinding {

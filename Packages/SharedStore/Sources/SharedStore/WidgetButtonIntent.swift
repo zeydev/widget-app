@@ -1,0 +1,112 @@
+import AppIntents
+import Foundation
+
+/// The tap behind an interactive widget button.
+///
+/// It only rewrites the widget's state file. It never opens the app, never
+/// touches the network, and never throws to the user: a tap that fails to
+/// land is silent, and the next tap still works.
+///
+/// Parameters are primitive and non-optional with defaults, so a design can
+/// only ever send values the store understands. `kind` is an
+/// `InteractionActionKind` raw value; `valueKind` picks which of
+/// `numberValue`, `boolValue`, or `textValue` a `set` writes.
+public struct WidgetButtonIntent: AppIntent, Sendable {
+    public static var title: LocalizedStringResource { "Widget button" }
+
+    // VERIFY: openAppWhenRun is the standard AppIntents switch for keeping a
+    // widget tap from opening the app; confirm on device.
+    public static var openAppWhenRun: Bool { false }
+
+    @Parameter(title: "Design ID")
+    var designID: String = ""
+
+    @Parameter(title: "State key")
+    var stateKey: String = ""
+
+    @Parameter(title: "Kind")
+    var kind: String = ""
+
+    @Parameter(title: "Amount")
+    var amount: Double = 1
+
+    @Parameter(title: "Number value")
+    var numberValue: Double = 0
+
+    @Parameter(title: "Bool value")
+    var boolValue: Bool = false
+
+    @Parameter(title: "Text value")
+    var textValue: String = ""
+
+    @Parameter(title: "Value kind")
+    var valueKind: String = "none"
+
+    public init(
+        designID: String,
+        stateKey: String,
+        kind: String,
+        amount: Double = 1,
+        numberValue: Double = 0,
+        boolValue: Bool = false,
+        textValue: String = "",
+        valueKind: String = "none"
+    ) {
+        self.designID = designID
+        self.stateKey = stateKey
+        self.kind = kind
+        self.amount = amount
+        self.numberValue = numberValue
+        self.boolValue = boolValue
+        self.textValue = textValue
+        self.valueKind = valueKind
+    }
+
+    public init() {
+        self.init(designID: "", stateKey: "", kind: "")
+    }
+
+    // VERIFY: WidgetKit reloads the timeline when perform returns; confirm
+    // on device that the redrawn widget shows the new state.
+    public func perform() async throws -> some IntentResult {
+        guard let store = WidgetStateStore(appGroup: Bundle.main.appGroupID) else {
+            return .result()
+        }
+        perform(store: store, now: .now)
+        return .result()
+    }
+
+    /// Test seam: validates the intent parameters at the boundary, then
+    /// applies the action to `store`. Any invalid parameter returns without
+    /// touching the store, so a malformed design cannot create state.
+    func perform(store: WidgetStateStore, now: Date) {
+        guard !designID.isEmpty else { return }
+        guard InteractionAction.isValidStateKey(stateKey) else { return }
+        guard let actionKind = InteractionActionKind(rawValue: kind) else { return }
+        guard amount.isFinite, numberValue.isFinite else { return }
+        guard textValue.count <= 400 else { return }
+
+        let value: InteractionValue?
+        switch valueKind {
+        case "number":
+            value = .number(numberValue)
+        case "bool":
+            value = .bool(boolValue)
+        case "string":
+            value = .string(textValue)
+        default:
+            value = nil
+        }
+        if actionKind == .set, value == nil { return }
+
+        // Amount is passed through always; applying it already ignores it
+        // for toggle and set.
+        let action = InteractionAction(
+            kind: actionKind,
+            stateKey: stateKey,
+            amount: amount,
+            value: value
+        )
+        _ = try? store.update(id: designID, action: action, at: now)
+    }
+}

@@ -759,7 +759,7 @@ export const COUNTDOWN_FIELDS = ["days", "hours", "minutes", "totalHours", "isPa
 export const WEATHER_FIELDS = ["temp", "high", "low", "condition", "symbol", "place", "hourly"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "weather", "data"];
+  const roots = ["date", "countdown", "weather", "data", "state"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -816,6 +816,10 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "index" && first?.type === "field") {
     issues.push({ code: "expr-unknown-field", message: `index is a number and has no field "${first.field}".` });
+    return;
+  }
+  if (name === "state") {
+    // Design-defined keys: any field is allowed, with no unknown-key errors.
     return;
   }
   if (name === "data" && scope.data !== undefined) {

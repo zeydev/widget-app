@@ -977,6 +977,161 @@ public struct DividerFields: Codable, Sendable, Equatable {
     }
 }
 
+public enum ButtonActionKind: String, Codable, Sendable, Equatable, CaseIterable {
+    case increment, decrement, toggle, set
+}
+
+/// A button `value`: a bare JSON number, boolean, or string.
+public enum ButtonValue: Codable, Sendable, Equatable {
+    case number(Double)
+    case bool(Bool)
+    case string(String)
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        // Bool before number, mirroring JSONValue above.
+        if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Double.self) {
+            guard value.isFinite else {
+                throw DecodingError.dataCorruptedError(
+                    in: container, debugDescription: "Button value number must be finite."
+                )
+            }
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .string(value)
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Button value must be a number, boolean, or string."
+            )
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case let .number(value): try container.encode(value)
+        case let .bool(value): try container.encode(value)
+        case let .string(value): try container.encode(value)
+        }
+    }
+}
+
+public struct ButtonFields: Codable, Sendable, Equatable {
+    public var label: String?
+    public var symbol: String?
+    public var action: ButtonActionKind
+    public var stateKey: String
+    public var amount: Double?
+    public var value: ButtonValue?
+
+    public init(
+        label: String? = nil, symbol: String? = nil, action: ButtonActionKind,
+        stateKey: String, amount: Double? = nil, value: ButtonValue? = nil
+    ) {
+        self.label = label
+        self.symbol = symbol
+        self.action = action
+        self.stateKey = stateKey
+        self.amount = amount
+        self.value = value
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case label, symbol, action, stateKey, amount, value
+    }
+
+    static func isValidStateKey(_ key: String) -> Bool {
+        guard let first = key.first, first.isASCII, first.isLetter else { return false }
+        return key.allSatisfy {
+            $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_")
+        }
+    }
+
+    /// Mirrors `SYMBOL_RE` in lang/checker.ts: ^[a-z0-9][a-z0-9.]*$
+    static func isValidSymbol(_ symbol: String) -> Bool {
+        func isLowerOrDigit(_ character: Character) -> Bool {
+            guard character.isASCII, let value = character.asciiValue else { return false }
+            return (value >= 97 && value <= 122) || (value >= 48 && value <= 57)
+        }
+        guard let first = symbol.first, isLowerOrDigit(first) else { return false }
+        return symbol.allSatisfy { isLowerOrDigit($0) || $0 == "." }
+    }
+
+    /// Shared by the standalone decoder and the flattened node decoder.
+    /// Returns the rejection message, or nil when the fields are valid.
+    static func validationMessage(
+        label: String?, symbol: String?, action: ButtonActionKind,
+        stateKey: String, amount: Double?, value: ButtonValue?
+    ) -> String? {
+        let hasLabel = label?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        let hasSymbol = symbol?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        guard hasLabel || hasSymbol else {
+            return "Button needs at least one of 'label' and 'symbol'."
+        }
+        if let label, label.count > 400 {
+            return "Button label must be at most 400 characters."
+        }
+        if let symbol, symbol.count > 400 {
+            return "Button symbol must be at most 400 characters."
+        }
+        if let symbol, !isValidSymbol(symbol) {
+            return "Button symbol '\(symbol)' must match [a-z0-9][a-z0-9.]*."
+        }
+        guard stateKey.count <= 400 else {
+            return "Button stateKey must be at most 400 characters."
+        }
+        guard isValidStateKey(stateKey) else {
+            return "Button stateKey '\(stateKey)' must match [A-Za-z][A-Za-z0-9_]*."
+        }
+        if let amount {
+            guard amount.isFinite else { return "Button amount must be finite." }
+            guard action == .increment || action == .decrement else {
+                return "Button amount is only allowed with increment and decrement."
+            }
+        }
+        if let value, case let .string(text) = value, text.count > 400 {
+            return "Button value must be at most 400 characters."
+        }
+        switch action {
+        case .set:
+            guard value != nil else { return "Button set action requires 'value'." }
+        case .increment, .decrement, .toggle:
+            guard value == nil else { return "Button value is only allowed with set." }
+        }
+        return nil
+    }
+}
+
+extension ButtonFields {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder,
+            allowed: ["label", "symbol", "action", "stateKey", "amount", "value"],
+            context: "button"
+        )
+        for key in [CodingKeys.label, .symbol, .amount, .value] {
+            if container.contains(key), try container.decodeNil(forKey: key) {
+                throw corruptedError(container, "Button field '\(key.stringValue)' must not be null; omit it instead.")
+            }
+        }
+        label = try container.decodeIfPresent(String.self, forKey: .label)
+        symbol = try container.decodeIfPresent(String.self, forKey: .symbol)
+        action = try container.decode(ButtonActionKind.self, forKey: .action)
+        stateKey = try container.decode(String.self, forKey: .stateKey)
+        amount = try container.decodeIfPresent(Double.self, forKey: .amount)
+        value = try container.decodeIfPresent(ButtonValue.self, forKey: .value)
+        if let message = Self.validationMessage(
+            label: label, symbol: symbol, action: action,
+            stateKey: stateKey, amount: amount, value: value
+        ) {
+            throw corruptedError(container, message)
+        }
+    }
+}
+
 // MARK: - Node
 
 enum NodeKeys: String, CodingKey {
@@ -993,6 +1148,7 @@ enum NodeKeys: String, CodingKey {
     case minLength
     case progress, lineWidth, track
     case values, highlightIndex, gap
+    case label, symbol, action, stateKey, amount
     case padding, frame, offset, rotation, opacity, blur, cornerRadius, clip
     case background, overlay
     case ifExpr = "if"
@@ -1013,13 +1169,14 @@ public indirect enum Node: Sendable, Equatable {
     case ring(RingFields, Modifiers)
     case bars(BarsFields, Modifiers)
     case divider(DividerFields, Modifiers)
+    case button(ButtonFields, Modifiers)
 
     public var modifiers: Modifiers {
         switch self {
         case let .vstack(_, m), let .hstack(_, m), let .zstack(_, m), let .foreach(_, m),
              let .text(_, m), let .image(_, m), let .symbol(_, m), let .shape(_, m),
              let .path(_, m), let .gradient(_, m), let .spacer(_, m), let .ring(_, m),
-             let .bars(_, m), let .divider(_, m):
+             let .bars(_, m), let .divider(_, m), let .button(_, m):
             m
         }
     }
@@ -1040,6 +1197,7 @@ public indirect enum Node: Sendable, Equatable {
         case .ring: "ring"
         case .bars: "bars"
         case .divider: "divider"
+        case .button: "button"
         }
     }
 }
@@ -1188,6 +1346,31 @@ extension Node: Codable {
             self = .divider(DividerFields(
                 color: try container.decodeIfPresent(String.self, forKey: .color)
             ), try Modifiers.decode(from: container))
+        case "button":
+            try rejectUnknownKeys(decoder,
+                allowed: allowed(["label", "symbol", "action", "stateKey", "amount", "value"]),
+                context: "button node"
+            )
+            for key in [NodeKeys.label, .symbol, .amount, .value] {
+                if container.contains(key), try container.decodeNil(forKey: key) {
+                    throw corruptedError(container, "Button field '\(key.stringValue)' must not be null; omit it instead.")
+                }
+            }
+            let fields = ButtonFields(
+                label: try container.decodeIfPresent(String.self, forKey: .label),
+                symbol: try container.decodeIfPresent(String.self, forKey: .symbol),
+                action: try container.decode(ButtonActionKind.self, forKey: .action),
+                stateKey: try container.decode(String.self, forKey: .stateKey),
+                amount: try container.decodeIfPresent(Double.self, forKey: .amount),
+                value: try container.decodeIfPresent(ButtonValue.self, forKey: .value)
+            )
+            if let message = ButtonFields.validationMessage(
+                label: fields.label, symbol: fields.symbol, action: fields.action,
+                stateKey: fields.stateKey, amount: fields.amount, value: fields.value
+            ) {
+                throw corruptedError(container, message)
+            }
+            self = .button(fields, try Modifiers.decode(from: container))
         default:
             throw corruptedError(container, "Unknown node type '\(type)'.")
         }
@@ -1271,6 +1454,14 @@ extension Node: Codable {
         case let .divider(f, m):
             try container.encodeIfPresent(f.color, forKey: .color)
             try m.encode(into: &container)
+        case let .button(f, m):
+            try container.encodeIfPresent(f.label, forKey: .label)
+            try container.encodeIfPresent(f.symbol, forKey: .symbol)
+            try container.encode(f.action, forKey: .action)
+            try container.encode(f.stateKey, forKey: .stateKey)
+            try container.encodeIfPresent(f.amount, forKey: .amount)
+            try container.encodeIfPresent(f.value, forKey: .value)
+            try m.encode(into: &container)
         }
     }
 }
@@ -1306,6 +1497,32 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
 
     public func layout(for size: WidgetSize) -> Node? {
         layouts[size]
+    }
+
+    /// True when any layout holds a button, at any depth.
+    public var containsButton: Bool {
+        layouts.values.contains { Self.containsButton($0) }
+    }
+
+    private static func containsButton(_ node: Node) -> Bool {
+        if let overlay = node.modifiers.overlay, Self.containsButton(overlay) {
+            return true
+        }
+        switch node {
+        case .button:
+            return true
+        case let .vstack(fields, _):
+            return fields.children.contains { Self.containsButton($0) }
+        case let .hstack(fields, _):
+            return fields.children.contains { Self.containsButton($0) }
+        case let .zstack(fields, _):
+            return fields.children.contains { Self.containsButton($0) }
+        case let .foreach(fields, _):
+            return Self.containsButton(fields.child)
+        case .text, .image, .symbol, .shape, .path, .gradient,
+             .spacer, .ring, .bars, .divider:
+            return false
+        }
     }
 
     enum CodingKeys: String, CodingKey {

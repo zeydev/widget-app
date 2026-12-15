@@ -109,7 +109,8 @@ struct SillRootScreen: View {
                     onPreview: { path.append(.libraryPreview(id, $0)) },
                     onGuide: { openGuide(widget, size: $0) },
                     onDelete: { delete(widget) },
-                    onSaveWeather: { saveWeather($0, widget: widget) }
+                    onSaveWeather: { saveWeather($0, widget: widget) },
+                    onResetState: { library.resetState(id: widget.id) }
                 )
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")

@@ -1,4 +1,5 @@
 import DesignKit
+import SharedStore
 import SwiftUI
 import UIKit
 import WidgetCore
@@ -207,6 +208,9 @@ struct SillWidgetTile: View {
     var appearance: ColorScheme? = nil
     /// Live snapshot weather when available. Nil draws the sample weather.
     var weather: WeatherData? = nil
+    var designID: String? = nil
+    /// Live button interaction state when available. Nil draws the defaults.
+    var state: WidgetInteractionState? = nil
     /// Library tiles sit on the grouped background, where a white widget in
     /// light mode (or any widget in dark mode) can blend into it. The
     /// hairline does the separation in dark mode, where shadow vanishes;
@@ -220,7 +224,7 @@ struct SillWidgetTile: View {
     var body: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
-            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, colorScheme: appearance ?? colorScheme)
+            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, colorScheme: appearance ?? colorScheme, designID: designID, state: state)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {
                     if showsChrome {

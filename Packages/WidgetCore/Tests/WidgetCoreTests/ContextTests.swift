@@ -1,4 +1,5 @@
 import Foundation
+import SharedStore
 import XCTest
 @testable import WidgetCore
 
@@ -113,5 +114,54 @@ final class ContextTests: XCTestCase {
     func testDataFields() throws {
         let context = WidgetContext.make(design: try sampleDesign(), now: now, timeZone: utc)
         XCTAssertEqual(objectField(try XCTUnwrap(context.values["data"]), "trip"), .string("Kyoto"))
+    }
+
+    // SharedStore is an explicit dependency of the WidgetCoreTests target
+    // in Package.swift, so WidgetInteractionState is available here.
+
+    func testStateFieldsFromStoredValues() throws {
+        let changed = now.addingTimeInterval(-3600)
+        let state = WidgetInteractionState(
+            values: [
+                "glasses": .number(2),
+                "goalMet": .bool(true),
+                "note": .string("hi"),
+            ],
+            changedAt: ["glasses": changed]
+        )
+        let context = WidgetContext.make(
+            design: try sampleDesign(), now: now, timeZone: utc, state: state
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("state.glasses", context: context), .number(2))
+        XCTAssertEqual(
+            engine.evaluate("state.glassesChangedAt", context: context), .date(changed)
+        )
+        XCTAssertEqual(engine.evaluate("state.goalMet", context: context), .bool(true))
+        XCTAssertEqual(engine.evaluate("state.note", context: context), .string("hi"))
+        XCTAssertEqual(engine.evaluate("state.missing", context: context), .null)
+        XCTAssertEqual(engine.evaluate("state.missing == null", context: context), .bool(true))
+    }
+
+    func testStateChangedAtWinsOnCollision() throws {
+        let changed = now.addingTimeInterval(-60)
+        let state = WidgetInteractionState(
+            values: ["glassesChangedAt": .string("stored")],
+            changedAt: ["glasses": changed]
+        )
+        let context = WidgetContext.make(
+            design: try sampleDesign(), now: now, timeZone: utc, state: state
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(
+            engine.evaluate("state.glassesChangedAt", context: context), .date(changed)
+        )
+    }
+
+    func testNilStateIsEmptyObject() throws {
+        let context = WidgetContext.make(design: try sampleDesign(), now: now, timeZone: utc)
+        XCTAssertEqual(try XCTUnwrap(context.values["state"]), .object([:]))
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("state.glasses", context: context), .null)
     }
 }

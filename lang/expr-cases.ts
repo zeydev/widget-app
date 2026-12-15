@@ -175,4 +175,11 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: "1 + 2 == 3 && 4 > 3 ? \"yes\" : \"no\"", expected: "yes" },
   { expr: "!countdown.isPast", expected: true },
   { expr: "weather.temp - weather.low", expected: 6 },
+  { expr: "state.glasses + 1", ctx: { state: { glasses: 2 } }, expected: 3 },
+  { expr: "state.missing == null", ctx: { state: { glasses: 2 } }, expected: true },
+  { expr: "state.missing == null", expected: true },
+  { expr: "state.goalMet ? \"done\" : \"tap\"", ctx: { state: { goalMet: true } }, expected: "done" },
+  { expr: 'state.note + "!"', ctx: { state: { note: "hi" } }, expected: "hi!" },
+  { expr: 'dateFormat(state.glassesChangedAt, "HH:mm")', ctx: { state: { glasses: 2, glassesChangedAt: new Date("2026-12-10T09:30:00Z") } }, expected: "09:30" },
+  { expr: 'state.glassesChangedAt == null ? "none" : "tapped"', ctx: { state: { glassesChangedAt: new Date("2026-12-10T09:30:00Z") } }, expected: "tapped" },
 ];

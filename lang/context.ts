@@ -3,6 +3,7 @@
 // in Node and Deno. The default time zone is UTC for deterministic tests.
 
 import type { Ctx, Value } from "./expr.ts";
+import type { WidgetStateInput } from "./types.ts";
 
 export type WeatherHourly = { hour: string; temp: number; symbol: string };
 
@@ -88,7 +89,7 @@ function defaultHourly(nowParts: Parts, temp: number, symbol: string): WeatherHo
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; state?: WidgetStateInput },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -161,6 +162,17 @@ export function buildContext(
   };
 
   ctx["data"] = dataObj;
+
+  const stateObj: { [k: string]: Value } = {};
+  if (opts.state) {
+    for (const [k, v] of Object.entries(opts.state.values)) stateObj[k] = v;
+    // System entries win on collision: a changedAt date overwrites a value
+    // stored under the same derived "<key>ChangedAt" name.
+    for (const [k, v] of Object.entries(opts.state.changedAt ?? {})) {
+      stateObj[`${k}ChangedAt`] = v;
+    }
+  }
+  ctx["state"] = stateObj;
   ctx["__timeZone"] = tz;
   return ctx;
 }

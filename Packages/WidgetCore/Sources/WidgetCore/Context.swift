@@ -1,6 +1,27 @@
 import Foundation
+import SharedStore
 
 // Builds the expression context for one widget timeline entry.
+
+extension WidgetInteractionState {
+    /// The `state` root: stored values plus a `<key>ChangedAt` date per
+    /// changed key. Changed-at entries are written last, so they win on
+    /// collision with a stored value of the same derived name.
+    public var evalObject: EvalValue {
+        var fields: [String: EvalValue] = [:]
+        for (key, value) in values {
+            switch value {
+            case let .number(number): fields[key] = .number(number)
+            case let .bool(flag): fields[key] = .bool(flag)
+            case let .string(text): fields[key] = .string(text)
+            }
+        }
+        for (key, date) in changedAt {
+            fields["\(key)ChangedAt"] = .date(date)
+        }
+        return .object(fields)
+    }
+}
 
 public struct HourlyWeather: Sendable, Equatable {
     public var hour: String
@@ -112,7 +133,8 @@ public struct WidgetContext: Sendable {
         design: WidgetDesign,
         now: Date,
         timeZone: TimeZone,
-        weather: WeatherData? = nil
+        weather: WeatherData? = nil,
+        state: WidgetInteractionState? = nil
     ) -> WidgetContext {
         let resolvedWeather = weather ?? WeatherData.sample(now: now, timeZone: timeZone)
         var values: [String: EvalValue] = [:]
@@ -123,6 +145,7 @@ public struct WidgetContext: Sendable {
         } else {
             values["data"] = .object([:])
         }
+        values["state"] = state?.evalObject ?? .object([:])
         if let targetText = design.bindings?.countdown?.target,
            let target = parseISODate(targetText, timeZone: timeZone) {
             values["countdown"] = countdownFields(

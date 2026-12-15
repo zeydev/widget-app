@@ -139,7 +139,15 @@ final class WidgetLibrary {
             try? designStore.writeRemoved(Array(removed.prefix(100)))
         }
         WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        WidgetStateStore(appGroup: appGroup)?.reset(id: id)
         publish()
+    }
+
+    func resetState(id: String) {
+        WidgetStateStore(appGroup: appGroup)?.reset(id: id)
+        // Re-render previews with the cleared state. refreshPublishedPreviews
+        // suppresses the weather hook, which would fetch again and loop.
+        refreshPublishedPreviews()
     }
 
     // MARK: App Group publish
@@ -179,7 +187,8 @@ final class WidgetLibrary {
                 updatedAt: widget.updatedAt
             ))
             let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData
-            renderPreviews(design: design, id: widget.id, weather: weatherData, into: designStore)
+            let state = WidgetStateStore(appGroup: appGroup)?.read(id: widget.id)
+            renderPreviews(design: design, id: widget.id, weather: weatherData, state: state, into: designStore)
         }
 
         let index = PublishedDesignIndex(
@@ -188,13 +197,14 @@ final class WidgetLibrary {
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)
         WeatherSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        WidgetStateStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetBridge.reload()
         if fireHook { onPublish?() }
     }
 
     /// Renders the gallery and placeholder image for each size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
-    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, into designStore: DesignStore) {
+    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, state: WidgetInteractionState?, into designStore: DesignStore) {
         for size in WidgetSize.allCases where design.layout(for: size) != nil {
             let view = WidgetView(
                 design: design,
@@ -202,7 +212,8 @@ final class WidgetLibrary {
                 now: .now,
                 timeZone: .current,
                 weather: weather,
-                colorScheme: .light
+                colorScheme: .light,
+                state: state
             )
             .frame(width: size.referenceWidth, height: size.referenceHeight)
             let renderer = ImageRenderer(content: view)

@@ -94,6 +94,7 @@ Example of `foreach` over design data:
 | `ring` | `progress` (expression 0 to 1), `lineWidth`, `color`, `track` | A circular progress ring. `track` is the background arc color. |
 | `bars` | `values` (array expression), `color`, `highlightIndex`, `gap`, `radius` | A row of vertical bars, one per value. `highlightIndex` is a number or an expression string. |
 | `divider` | `color` | A hairline rule aligned to the stack axis. |
+| `scene` | `sky`, `sun`, `ridges`, `water`, `subjects` | Declarative landscape in frame fractions (0 to 1), needs a numeric frame. `sky` is a Fill. `sun` is `{x, y, r, color}` with r a fraction of frame height. `ridges` holds up to 6 `{color, points}` smoothed landmasses reaching the frame bottom. `water` is `{y, color, reflectSun}`. `subjects` holds up to 8 seated figures drawn last: `boat` (hull bottom at baseY, mast from hull centre), `plant` (staked vine with attached leaves and hanging fruit), `tree` (grounded trunk, canopy cluster, fruit seated on the canopy). Seating is by construction, so nothing floats. |
 
 #### Text
 
@@ -485,6 +486,7 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `ring` | A stroked `Circle` trimmed by `progress`, with a track circle behind it |
 | `bars` | An `HStack` of rounded rectangles, heights scaled to the largest value |
 | `divider` | `Divider` |
+| `scene` | `ZStack` of `LinearGradient` sky, `Circle` sun with a radial halo, filled `Path` ridges smoothed through the points, a water `Rectangle` with a sun reflection path, and subject `Path`/`Circle` groups (boat hull and sails, plant stem with leaf ellipses and fruit circles, tree trunk and canopy circles) positioned from the normalized coordinates |
 | `padding` | `.padding` |
 | `frame` | `.frame(width:height:)` and the min and max variants, with `alignment` |
 | `offset` | `.offset(x:y:)` |

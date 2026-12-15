@@ -928,6 +928,97 @@ public struct DividerFields: Codable, Sendable, Equatable {
     }
 }
 
+public struct SceneSunFields: Codable, Sendable, Equatable {
+    public var x: Double
+    public var y: Double
+    public var r: Double
+    public var color: String
+
+    public init(x: Double, y: Double, r: Double, color: String) {
+        self.x = x
+        self.y = y
+        self.r = r
+        self.color = color
+    }
+}
+
+public struct SceneRidgeFields: Codable, Sendable, Equatable {
+    public var color: Fill
+    public var points: [[Double]]
+
+    public init(color: Fill, points: [[Double]]) {
+        self.color = color
+        self.points = points
+    }
+}
+
+public struct SceneWaterFields: Codable, Sendable, Equatable {
+    public var y: Double
+    public var color: Fill
+    public var reflectSun: Bool?
+
+    public init(y: Double, color: Fill, reflectSun: Bool? = nil) {
+        self.y = y
+        self.color = color
+        self.reflectSun = reflectSun
+    }
+}
+
+public struct SceneSubjectFields: Codable, Sendable, Equatable {
+    public var kind: String
+    public var x: Double
+    public var baseY: Double
+    public var height: Double
+    public var hull: String?
+    public var sail: String?
+    public var canopy: String?
+    public var trunk: String?
+    public var fruit: Double?
+    public var fruitColor: String?
+    public var leafColor: String?
+    public var stemColor: String?
+
+    public init(
+        kind: String, x: Double, baseY: Double, height: Double,
+        hull: String? = nil, sail: String? = nil, canopy: String? = nil,
+        trunk: String? = nil, fruit: Double? = nil, fruitColor: String? = nil,
+        leafColor: String? = nil, stemColor: String? = nil
+    ) {
+        self.kind = kind
+        self.x = x
+        self.baseY = baseY
+        self.height = height
+        self.hull = hull
+        self.sail = sail
+        self.canopy = canopy
+        self.trunk = trunk
+        self.fruit = fruit
+        self.fruitColor = fruitColor
+        self.leafColor = leafColor
+        self.stemColor = stemColor
+    }
+}
+
+public struct SceneFields: Codable, Sendable, Equatable {
+    public var sky: Fill?
+    public var sun: SceneSunFields?
+    public var ridges: [SceneRidgeFields]?
+    public var water: SceneWaterFields?
+    public var subjects: [SceneSubjectFields]?
+
+    public init(
+        sky: Fill? = nil, sun: SceneSunFields? = nil,
+        ridges: [SceneRidgeFields]? = nil, water: SceneWaterFields? = nil,
+        subjects: [SceneSubjectFields]? = nil
+    ) {
+        self.sky = sky
+        self.sun = sun
+        self.ridges = ridges
+        self.water = water
+        self.subjects = subjects
+    }
+}
+
 // MARK: - Node
 
 enum NodeKeys: String, CodingKey {
@@ -944,6 +1035,7 @@ enum NodeKeys: String, CodingKey {
     case minLength
     case progress, lineWidth, track
     case values, highlightIndex, gap
+    case sky, sun, ridges, water, subjects
     case padding, frame, offset, rotation, opacity, blur, cornerRadius, clip
     case background, overlay
     case ifExpr = "if"
@@ -964,13 +1056,14 @@ public indirect enum Node: Sendable, Equatable {
     case ring(RingFields, Modifiers)
     case bars(BarsFields, Modifiers)
     case divider(DividerFields, Modifiers)
+    case scene(SceneFields, Modifiers)
 
     public var modifiers: Modifiers {
         switch self {
         case let .vstack(_, m), let .hstack(_, m), let .zstack(_, m), let .foreach(_, m),
              let .text(_, m), let .image(_, m), let .symbol(_, m), let .shape(_, m),
              let .path(_, m), let .gradient(_, m), let .spacer(_, m), let .ring(_, m),
-             let .bars(_, m), let .divider(_, m):
+             let .bars(_, m), let .divider(_, m), let .scene(_, m):
             m
         }
     }
@@ -991,6 +1084,7 @@ public indirect enum Node: Sendable, Equatable {
         case .ring: "ring"
         case .bars: "bars"
         case .divider: "divider"
+        case .scene: "scene"
         }
     }
 }
@@ -1139,6 +1233,18 @@ extension Node: Codable {
             self = .divider(DividerFields(
                 color: try container.decodeIfPresent(String.self, forKey: .color)
             ), try Modifiers.decode(from: container))
+        case "scene":
+            try rejectUnknownKeys(decoder,
+                allowed: allowed(["sky", "sun", "ridges", "water", "subjects"]),
+                context: "scene node"
+            )
+            self = .scene(SceneFields(
+                sky: try container.decodeIfPresent(Fill.self, forKey: .sky),
+                sun: try container.decodeIfPresent(SceneSunFields.self, forKey: .sun),
+                ridges: try container.decodeIfPresent([SceneRidgeFields].self, forKey: .ridges),
+                water: try container.decodeIfPresent(SceneWaterFields.self, forKey: .water),
+                subjects: try container.decodeIfPresent([SceneSubjectFields].self, forKey: .subjects)
+            ), try Modifiers.decode(from: container))
         default:
             throw corruptedError(container, "Unknown node type '\(type)'.")
         }
@@ -1221,6 +1327,13 @@ extension Node: Codable {
             try m.encode(into: &container)
         case let .divider(f, m):
             try container.encodeIfPresent(f.color, forKey: .color)
+            try m.encode(into: &container)
+        case let .scene(f, m):
+            try container.encodeIfPresent(f.sky, forKey: .sky)
+            try container.encodeIfPresent(f.sun, forKey: .sun)
+            try container.encodeIfPresent(f.ridges, forKey: .ridges)
+            try container.encodeIfPresent(f.water, forKey: .water)
+            try container.encodeIfPresent(f.subjects, forKey: .subjects)
             try m.encode(into: &container)
         }
     }

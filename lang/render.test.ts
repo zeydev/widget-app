@@ -303,6 +303,40 @@ test("gradient stroke stop colors resolve from the dark palette", () => {
   assert.ok(dark.includes('stop-color="#EEEEEE"'), dark);
 });
 
+test("scene node renders sky, sun, seated boat and plant", () => {
+  const design = {
+    version: 1,
+    name: "scene test",
+    data: {},
+    palette: { ground: "#FFFFFF", ink: "#111111" },
+    layouts: {
+      small: {
+        type: "zstack",
+        alignment: "center",
+        children: [
+          {
+            type: "scene",
+            frame: { width: 140, height: 120 },
+            sky: { kind: "linear", angle: 180, stops: [{ color: "#F7B267", at: 0 }, { color: "#5B4B8A", at: 1 }] },
+            sun: { x: 0.7, y: 0.35, r: 0.12, color: "#FFD9A0" },
+            ridges: [{ color: "#3E3A63", points: [[0, 0.7], [0.5, 0.62], [1, 0.72]] }],
+            water: { y: 0.78, color: "#2E2A4F", reflectSun: true },
+            subjects: [
+              { kind: "boat", x: 0.4, baseY: 0.82, height: 0.3, hull: "#17122B", sail: "#EDE7DA" },
+              { kind: "plant", x: 0.8, baseY: 0.95, height: 0.4, fruit: 3, fruitColor: "#D64541", leafColor: "#3E7C4F", stemColor: "#2F5D3A" },
+            ],
+          },
+        ],
+      },
+    },
+  };
+  const html = renderWidget(design, "small", { scale: 1 });
+  assert.ok(html.includes("<svg"), html.slice(0, 400));
+  assert.ok(html.includes('viewBox="0 0 140 120"'), html.slice(0, 400));
+  assert.ok(html.includes('fill="#17122B"'), "boat hull painted");
+  assert.ok(html.includes('fill="#D64541"'), "plant fruit painted");
+});
+
 test("widgetCss returns shared scoped styles", () => {
   const css = widgetCss();
   assert.ok(css.includes(".sill-widget"));

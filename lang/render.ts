@@ -613,6 +613,158 @@ function baseGradient(node: Node, state: RenderState): Box {
   return { style, html: "" };
 }
 
+function quadPoint(p0: number, p1: number, p2: number, t: number): number {
+  const u = 1 - t;
+  return u * u * p0 + 2 * u * t * p1 + t * t * p2;
+}
+
+function baseScene(node: Node, state: RenderState): Box {
+  const f = frameOf(node);
+  const W = Math.max(1, numOr(f?.["width"], 100));
+  const H = Math.max(1, numOr(f?.["height"], 100));
+  let defs = "";
+  const paint = (value: unknown): string => {
+    const id = `sill-paint-${state.uid++}`;
+    const rendered = svgFill(state, value, id);
+    if (rendered.startsWith("<defs>")) {
+      const end = rendered.indexOf("</defs>") + 7;
+      defs += rendered.slice(0, end);
+      return rendered.slice(end);
+    }
+    return rendered;
+  };
+  const col = (v: unknown, fallback = "#000000"): string =>
+    typeof v === "string" ? resolveColor(state, v) : fallback;
+  const X = (v: unknown): number => clamp(numOr(v, 0), -0.2, 1.2) * W;
+  const Y = (v: unknown): number => clamp(numOr(v, 0), -0.2, 1.2) * H;
+  const parts: string[] = [];
+
+  if (node["sky"] !== undefined) {
+    parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${paint(node["sky"])}"/>`);
+  }
+
+  const sun = isObj(node["sun"]) ? node["sun"] : null;
+  const sunX = sun ? X(sun["x"]) : 0;
+  const sunY = sun ? Y(sun["y"]) : 0;
+  const sunR = sun ? Math.max(0.5, clamp(numOr(sun["r"], 0.1), 0.01, 0.6) * H) : 0;
+  const sunColor = sun ? col(sun["color"], "#F5A83C") : "#F5A83C";
+  if (sun) {
+    parts.push(`<circle cx="${sunX}" cy="${sunY}" r="${sunR * 1.9}" fill="${sunColor}" opacity="0.22"/>`);
+    parts.push(`<circle cx="${sunX}" cy="${sunY}" r="${sunR}" fill="${sunColor}"/>`);
+  }
+
+  const ridges = Array.isArray(node["ridges"]) ? node["ridges"] : [];
+  for (const ridge of ridges) {
+    if (!isObj(ridge)) continue;
+    const pts = (Array.isArray(ridge["points"]) ? ridge["points"] : [])
+      .filter((p): p is unknown[] => Array.isArray(p) && p.length >= 2)
+      .map((p) => [X(p[0]), Y(p[1])] as [number, number]);
+    if (pts.length === 0) continue;
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [px, py] = pts[i - 1];
+      const [cx, cy] = pts[i];
+      const mx = (px + cx) / 2;
+      const my = (py + cy) / 2;
+      d += ` Q${px} ${py} ${mx} ${my}`;
+    }
+    const last = pts[pts.length - 1];
+    d += ` L${last[0]} ${last[1]} L${W} ${H} L0 ${H} Z`;
+    parts.push(`<path d="${d}" fill="${paint(ridge["color"])}"/>`);
+  }
+
+  const water = isObj(node["water"]) ? node["water"] : null;
+  if (water) {
+    const wy = Y(water["y"]);
+    parts.push(`<rect x="0" y="${wy}" width="${W}" height="${H - wy}" fill="${paint(water["color"])}"/>`);
+    if (water["reflectSun"] === true && sun) {
+      const len = (H - wy) * 0.45;
+      const rw = sunR * 0.5;
+      parts.push(
+        `<path d="M${sunX - rw} ${wy} L${sunX + rw} ${wy} L${sunX + rw * 0.6} ${wy + len} L${sunX - rw * 0.6} ${wy + len} Z" fill="${sunColor}" opacity="0.45"/>`,
+      );
+    }
+  }
+
+  const subjects = Array.isArray(node["subjects"]) ? node["subjects"] : [];
+  for (const subject of subjects) {
+    if (!isObj(subject)) continue;
+    const bx = X(subject["x"]);
+    const baseY = Y(subject["baseY"]);
+    const hh = Math.max(2, clamp(numOr(subject["height"], 0.3), 0.02, 1) * H);
+    if (subject["kind"] === "boat") {
+      const hullW = hh * 1.6;
+      const hullColor = col(subject["hull"], "#2A1E17");
+      const sailColor = col(subject["sail"], hullColor);
+      const deck = baseY - hh * 0.18;
+      const top = baseY - hh;
+      parts.push(
+        `<path d="M${bx - hullW / 2} ${deck} L${bx + hullW / 2} ${deck} L${bx + hullW * 0.32} ${baseY} L${bx - hullW * 0.32} ${baseY} Z" fill="${hullColor}"/>`,
+      );
+      parts.push(`<line x1="${bx}" y1="${deck}" x2="${bx}" y2="${top}" stroke="${hullColor}" stroke-width="${Math.max(1, hh * 0.045)}"/>`);
+      const sailBase = baseY - hh * 0.3;
+      parts.push(`<path d="M${bx} ${top + hh * 0.06} L${bx} ${sailBase} L${bx + hh * 0.55} ${sailBase} Z" fill="${sailColor}"/>`);
+      parts.push(`<path d="M${bx} ${top + hh * 0.22} L${bx} ${sailBase} L${bx - hh * 0.42} ${sailBase} Z" fill="${sailColor}" opacity="0.85"/>`);
+    } else if (subject["kind"] === "plant") {
+      const fruitCount = Math.max(0, Math.min(8, Math.round(numOr(subject["fruit"], 3))));
+      const fruitColor = col(subject["fruitColor"], "#D64541");
+      const leafColor = col(subject["leafColor"], "#3E7C4F");
+      const stemColor = col(subject["stemColor"], "#2F5D3A");
+      const lean = hh * 0.12;
+      const topX = bx + lean * 1.7;
+      const topY = baseY - hh;
+      const cxp = bx + lean;
+      const cyp = baseY - hh * 0.55;
+      parts.push(`<path d="M${bx} ${baseY} Q${cxp} ${cyp} ${topX} ${topY}" fill="none" stroke="${stemColor}" stroke-width="${Math.max(1, hh * 0.035)}"/>`);
+      const leafRx = hh * 0.17;
+      const leafRy = leafRx * 0.45;
+      for (const t of [0.3, 0.5, 0.7, 0.88]) {
+        const px = quadPoint(bx, cxp, topX, t);
+        const py = quadPoint(baseY, cyp, topY, t);
+        const side = t < 0.6 ? -1 : 1;
+        const lx = px + side * leafRx * 0.9;
+        const ly = py - leafRy * 0.4;
+        parts.push(`<ellipse cx="${lx}" cy="${ly}" rx="${leafRx}" ry="${leafRy}" fill="${leafColor}" transform="rotate(${side * -32} ${lx} ${ly})"/>`);
+      }
+      const fr = hh * 0.075;
+      for (let i = 0; i < fruitCount; i++) {
+        const t = 0.32 + (0.6 * i) / Math.max(1, fruitCount);
+        const px = quadPoint(bx, cxp, topX, t);
+        const py = quadPoint(baseY, cyp, topY, t);
+        const side = i % 2 === 0 ? -1 : 1;
+        const fx = px + side * fr * 1.5;
+        const fy = py + fr * 1.4;
+        parts.push(`<line x1="${px}" y1="${py}" x2="${fx}" y2="${fy - fr * 0.4}" stroke="${stemColor}" stroke-width="${Math.max(1, hh * 0.02)}"/>`);
+        parts.push(`<circle cx="${fx}" cy="${fy}" r="${fr}" fill="${fruitColor}"/>`);
+      }
+    } else if (subject["kind"] === "tree") {
+      const canopyColor = col(subject["canopy"], "#3E7C4F");
+      const trunkColor = col(subject["trunk"], "#4A3628");
+      const fruitColor = col(subject["fruitColor"], "#D64541");
+      const fruitCount = Math.max(0, Math.min(10, Math.round(numOr(subject["fruit"], 0))));
+      const trunkTop = baseY - hh * 0.42;
+      const tw = hh * 0.07;
+      parts.push(`<path d="M${bx - tw} ${baseY} L${bx - tw * 0.5} ${trunkTop} L${bx + tw * 0.5} ${trunkTop} L${bx + tw} ${baseY} Z" fill="${trunkColor}"/>`);
+      const cyC = baseY - hh * 0.72;
+      const cr = hh * 0.3;
+      parts.push(`<circle cx="${bx - cr * 0.55}" cy="${cyC + cr * 0.25}" r="${cr * 0.72}" fill="${canopyColor}"/>`);
+      parts.push(`<circle cx="${bx + cr * 0.55}" cy="${cyC + cr * 0.25}" r="${cr * 0.72}" fill="${canopyColor}"/>`);
+      parts.push(`<circle cx="${bx}" cy="${cyC}" r="${cr}" fill="${canopyColor}"/>`);
+      for (let i = 0; i < fruitCount; i++) {
+        const a = Math.PI * (0.35 + (1.3 * i) / Math.max(1, fruitCount)) ;
+        const fx = bx + Math.cos(a) * cr * 0.95;
+        const fy = cyC + Math.sin(a) * cr * 0.95;
+        parts.push(`<circle cx="${fx}" cy="${fy}" r="${Math.max(1.2, hh * 0.045)}" fill="${fruitColor}"/>`);
+      }
+    }
+  }
+
+  return {
+    style: { width: "100%", height: "100%" },
+    html: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${defs}${parts.join("")}</svg>`,
+  };
+}
+
 function baseRing(node: Node, ctx: Ctx, state: RenderState): Box {
   const f = frameOf(node);
   const w = Math.max(1, numOr(f?.["width"], 100));
@@ -722,6 +874,7 @@ function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | n
     case "ring": return baseRing(node, ctx, state);
     case "bars": return baseBars(node, ctx, state);
     case "divider": return baseDivider(node, state, axis);
+    case "scene": return baseScene(node, state);
     case "image": return baseImage(node, state);
     case "spacer": return baseSpacer(node, axis);
     default: return null;

@@ -342,6 +342,9 @@
         },
         {
           "$ref": "#/$defs/divider"
+        },
+        {
+          "$ref": "#/$defs/scene"
         }
       ]
     },
@@ -1424,6 +1427,209 @@
         },
         "color": {
           "$ref": "#/$defs/color"
+        }
+      }
+    },
+    "scene": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "padding": {
+          "$ref": "#/$defs/padding"
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        },
+        "offset": {
+          "$ref": "#/$defs/offset"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "cornerRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "clip": {
+          "type": "boolean"
+        },
+        "background": {
+          "$ref": "#/$defs/fill"
+        },
+        "overlay": {
+          "$ref": "#/$defs/node"
+        },
+        "if": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "type": {
+          "const": "scene"
+        },
+        "sky": {
+          "$ref": "#/$defs/fill"
+        },
+        "sun": {
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "r",
+            "color"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "r": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 0.6
+            },
+            "color": {
+              "$ref": "#/$defs/color"
+            }
+          }
+        },
+        "ridges": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "color",
+              "points"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "color": {
+                "$ref": "#/$defs/fill"
+              },
+              "points": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 12,
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              }
+            }
+          }
+        },
+        "water": {
+          "type": "object",
+          "required": [
+            "y",
+            "color"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "color": {
+              "$ref": "#/$defs/fill"
+            },
+            "reflectSun": {
+              "type": "boolean"
+            }
+          }
+        },
+        "subjects": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "x",
+              "baseY",
+              "height"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "boat",
+                  "plant",
+                  "tree"
+                ]
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "baseY": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "hull": {
+                "$ref": "#/$defs/color"
+              },
+              "sail": {
+                "$ref": "#/$defs/color"
+              },
+              "canopy": {
+                "$ref": "#/$defs/color"
+              },
+              "trunk": {
+                "$ref": "#/$defs/color"
+              },
+              "fruit": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "fruitColor": {
+                "$ref": "#/$defs/color"
+              },
+              "leafColor": {
+                "$ref": "#/$defs/color"
+              },
+              "stemColor": {
+                "$ref": "#/$defs/color"
+              }
+            }
+          }
         }
       }
     },

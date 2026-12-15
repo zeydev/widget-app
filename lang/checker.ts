@@ -57,13 +57,14 @@ const NODE_FIELDS: { [k: string]: string[] } = {
   ring: ["progress", "lineWidth", "color", "track"],
   bars: ["values", "color", "highlightIndex", "gap", "radius"],
   divider: ["color"],
+  scene: ["sky", "sun", "ridges", "water", "subjects"],
 };
 const NODE_REQUIRED: { [k: string]: string[] } = {
   vstack: ["children"], hstack: ["children"], zstack: ["children"],
   foreach: ["items", "child"], text: ["value", "font"], image: [],
   symbol: ["name"], shape: ["shape"], path: ["commands"],
   gradient: ["gradient"], spacer: [], ring: ["progress"],
-  bars: ["values"], divider: [],
+  bars: ["values"], divider: [], scene: [],
 };
 
 const FRAME_ALIGNMENTS = ["leading", "center", "trailing", "top", "bottom", "topLeading", "topTrailing", "bottomLeading", "bottomTrailing"];
@@ -762,6 +763,10 @@ class Checker {
         if (node["color"] !== undefined) this.checkColorValue(node["color"], `${path}.color`);
         break;
       }
+      case "scene": {
+        this.checkScene(node, path);
+        break;
+      }
     }
 
     if (node["overlay"] !== undefined) {
@@ -1251,6 +1256,114 @@ class Checker {
       const lg = luminance(lightGround);
       if (lg < 0.12 && contrastRatio(lightGround, darkGround) < 1.5) {
         this.warn(`layouts.${first}`, "appearance-same-both-modes", "The light-mode ground is dark and barely differs from the dark-mode ground, so the light sheet will read as a dark tile. Give the light palette a visibly light ground, unless a dark tile in both modes is intentional.");
+      }
+    }
+  }
+
+  sceneCoord(v: unknown, path: string): void {
+    if (!isNum(v)) {
+      this.error(path, "schema-wrong-type", "Scene coordinates must be numbers between 0 and 1.");
+      return;
+    }
+    if (v < -0.2 || v > 1.2) this.error(path, "schema-bad-value", "Scene coordinates must stay within the scene frame (0 to 1).");
+  }
+
+  checkScene(node: { [k: string]: unknown }, path: string): void {
+    if (node["sky"] !== undefined) this.checkFill(node["sky"], `${path}.sky`);
+    const sun = node["sun"];
+    if (sun !== undefined) {
+      if (!isObj(sun)) {
+        this.error(`${path}.sun`, "schema-wrong-type", "sun must be an object with x, y, r, color.");
+      } else {
+        this.sceneCoord(sun["x"], `${path}.sun.x`);
+        this.sceneCoord(sun["y"], `${path}.sun.y`);
+        this.numField(sun, "r", `${path}.sun`, 0.01, 0.6);
+        if (sun["color"] !== undefined) this.checkColorValue(sun["color"], `${path}.sun.color`);
+        else this.error(`${path}.sun.color`, "schema-missing-field", "sun.color is required.");
+      }
+    }
+    const ridges = node["ridges"];
+    if (ridges !== undefined) {
+      if (!Array.isArray(ridges)) {
+        this.error(`${path}.ridges`, "schema-wrong-type", "ridges must be an array.");
+      } else {
+        if (ridges.length > 6) this.error(`${path}.ridges`, "limit-ridges", "A scene holds at most 6 ridges.");
+        ridges.forEach((ridge, i) => {
+          const rp = `${path}.ridges[${i}]`;
+          if (!isObj(ridge)) {
+            this.error(rp, "schema-wrong-type", "Each ridge must be an object with color and points.");
+            return;
+          }
+          if (ridge["color"] === undefined) this.error(`${rp}.color`, "schema-missing-field", "ridge.color is required.");
+          else this.checkFill(ridge["color"], `${rp}.color`);
+          const pts = ridge["points"];
+          if (!Array.isArray(pts) || pts.length < 2) {
+            this.error(`${rp}.points`, "schema-bad-value", "Each ridge needs at least 2 points.");
+          } else {
+            if (pts.length > 12) this.error(`${rp}.points`, "limit-ridge-points", "A ridge holds at most 12 points.");
+            pts.forEach((p, j) => {
+              if (!Array.isArray(p) || p.length < 2) {
+                this.error(`${rp}.points[${j}]`, "schema-bad-value", "Ridge points are [x, y] pairs.");
+              } else {
+                this.sceneCoord(p[0], `${rp}.points[${j}][0]`);
+                this.sceneCoord(p[1], `${rp}.points[${j}][1]`);
+              }
+            });
+          }
+        });
+      }
+    }
+    const water = node["water"];
+    if (water !== undefined) {
+      if (!isObj(water)) {
+        this.error(`${path}.water`, "schema-wrong-type", "water must be an object with y and color.");
+      } else {
+        this.sceneCoord(water["y"], `${path}.water.y`);
+        if (water["color"] === undefined) this.error(`${path}.water.color`, "schema-missing-field", "water.color is required.");
+        else this.checkFill(water["color"], `${path}.water.color`);
+        if (water["reflectSun"] !== undefined && typeof water["reflectSun"] !== "boolean") {
+          this.error(`${path}.water.reflectSun`, "schema-wrong-type", "reflectSun must be a boolean.");
+        }
+      }
+    }
+    const subjects = node["subjects"];
+    if (subjects !== undefined) {
+      if (!Array.isArray(subjects)) {
+        this.error(`${path}.subjects`, "schema-wrong-type", "subjects must be an array.");
+      } else {
+        if (subjects.length > 8) this.error(`${path}.subjects`, "limit-subjects", "A scene holds at most 8 subjects.");
+        subjects.forEach((subject, i) => {
+          const sp = `${path}.subjects[${i}]`;
+          if (!isObj(subject)) {
+            this.error(sp, "schema-wrong-type", "Each subject must be an object with a kind.");
+            return;
+          }
+          const kind = subject["kind"];
+          if (kind !== "boat" && kind !== "plant" && kind !== "tree") {
+            this.error(`${sp}.kind`, "schema-bad-value", `Unknown scene subject kind "${String(kind)}". Known: boat, plant, tree.`);
+            return;
+          }
+          this.sceneCoord(subject["x"], `${sp}.x`);
+          this.sceneCoord(subject["baseY"], `${sp}.baseY`);
+          const h = subject["height"];
+          if (!isNum(h) || h <= 0 || h > 1) this.error(`${sp}.height`, "schema-bad-value", "Subject height must be a number between 0 and 1.");
+          if (kind === "boat") {
+            if (subject["hull"] === undefined) this.error(`${sp}.hull`, "schema-missing-field", "boat.hull is required.");
+            else this.checkColorValue(subject["hull"], `${sp}.hull`);
+            if (subject["sail"] !== undefined) this.checkColorValue(subject["sail"], `${sp}.sail`);
+          } else if (kind === "plant") {
+            for (const key of ["fruitColor", "leafColor", "stemColor"]) {
+              if (subject[key] !== undefined) this.checkColorValue(subject[key], `${sp}.${key}`);
+            }
+            if (subject["fruit"] !== undefined) this.numField(subject, "fruit", sp, 0, 8);
+          } else {
+            if (subject["canopy"] === undefined) this.error(`${sp}.canopy`, "schema-missing-field", "tree.canopy is required.");
+            else this.checkColorValue(subject["canopy"], `${sp}.canopy`);
+            if (subject["trunk"] !== undefined) this.checkColorValue(subject["trunk"], `${sp}.trunk`);
+            if (subject["fruitColor"] !== undefined) this.checkColorValue(subject["fruitColor"], `${sp}.fruitColor`);
+            if (subject["fruit"] !== undefined) this.numField(subject, "fruit", sp, 0, 10);
+          }
+        });
       }
     }
   }

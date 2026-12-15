@@ -790,6 +790,44 @@ test("nested foreach grid in a vstack stays quiet", () => {
   assert.ok(!result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
 });
 
+function sceneDesign(scene: { [key: string]: unknown }): ReturnType<typeof validDesign> {
+  const d = validDesign();
+  d.layouts.small.children[0] = { type: "scene", frame: { width: 140, height: 120 }, ...scene };
+  return d;
+}
+
+test("valid scene node passes", () => {
+  const d = sceneDesign({
+    sky: { kind: "linear", angle: 180, stops: [{ color: "#F7B267", at: 0 }, { color: "#5B4B8A", at: 1 }] },
+    sun: { x: 0.7, y: 0.35, r: 0.12, color: "#FFD9A0" },
+    ridges: [{ color: "#3E3A63", points: [[0, 0.7], [0.5, 0.62], [1, 0.72]] }],
+    water: { y: 0.78, color: "#2E2A4F", reflectSun: true },
+    subjects: [{ kind: "boat", x: 0.4, baseY: 0.82, height: 0.3, hull: "#17122B", sail: "#EDE7DA" }],
+  });
+  const result = check(d);
+  assert.ok(result.ok, JSON.stringify(result.errors));
+});
+
+test("scene rejects unknown subject kind and wild coordinates", () => {
+  const d = sceneDesign({
+    subjects: [{ kind: "castle", x: 1.7, baseY: 0.8, height: 0.4 }],
+  });
+  const result = check(d);
+  assert.ok(!result.ok);
+  assert.ok(result.errors.some((e) => e.code === "schema-bad-value"), JSON.stringify(result.errors));
+});
+
+test("scene requires boat hull and tree canopy colors", () => {
+  const d = sceneDesign({
+    subjects: [
+      { kind: "boat", x: 0.3, baseY: 0.8, height: 0.3 },
+      { kind: "tree", x: 0.7, baseY: 0.9, height: 0.5 },
+    ],
+  });
+  const result = check(d);
+  assert.ok(!result.ok, JSON.stringify(result.errors));
+});
+
 test("formatIssues numbers the errors", () => {
   const result = check({ version: 2 });
   const text = formatIssues(result);

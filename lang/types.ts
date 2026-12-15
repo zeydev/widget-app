@@ -93,7 +93,67 @@ export type Node =
   | SpacerNode
   | RingNode
   | BarsNode
-  | DividerNode;
+  | DividerNode
+  | SceneNode;
+
+export type ScenePoint = [number, number];
+
+export type SceneRidge = {
+  color: Fill;
+  points: ScenePoint[];
+};
+
+export type SceneSun = {
+  x: number;
+  y: number;
+  r: number;
+  color: ColorValue;
+};
+
+export type SceneWater = {
+  y: number;
+  color: Fill;
+  reflectSun?: boolean;
+};
+
+export type SceneSubject =
+  | {
+      kind: "boat";
+      x: number;
+      baseY: number;
+      height: number;
+      hull: ColorValue;
+      sail?: ColorValue;
+    }
+  | {
+      kind: "plant";
+      x: number;
+      baseY: number;
+      height: number;
+      fruit?: number;
+      fruitColor?: ColorValue;
+      leafColor?: ColorValue;
+      stemColor?: ColorValue;
+    }
+  | {
+      kind: "tree";
+      x: number;
+      baseY: number;
+      height: number;
+      canopy: ColorValue;
+      trunk?: ColorValue;
+      fruit?: number;
+      fruitColor?: ColorValue;
+    };
+
+export type SceneNode = CommonModifiers & {
+  type: "scene";
+  sky?: Fill;
+  sun?: SceneSun;
+  ridges?: SceneRidge[];
+  water?: SceneWater;
+  subjects?: SceneSubject[];
+};
 
 export type VStackNode = CommonModifiers & {
   type: "vstack";

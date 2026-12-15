@@ -364,6 +364,8 @@ struct NodeView: View {
                 return AnyView(Divider().background(resolver.color(spec)))
             }
             return AnyView(Divider())
+        case let .scene(fields, _):
+            return sceneView(fields)
         }
     }
 
@@ -624,6 +626,219 @@ struct NodeView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: CGFloat(height))
                 }
+            }
+        })
+    }
+
+    func sceneView(_ fields: SceneFields) -> AnyView {
+        AnyView(GeometryReader { proxy in
+            let w = proxy.size.width
+            let h = proxy.size.height
+            let xOf = { (v: Double) in CGFloat(min(1.2, max(-0.2, v))) * w }
+            let yOf = { (v: Double) in CGFloat(min(1.2, max(-0.2, v))) * h }
+            ZStack(alignment: .topLeading) {
+                if let sky = fields.sky {
+                    Rectangle().fill(resolver.shapeStyle(sky))
+                }
+                if let sun = fields.sun {
+                    let sunColor = resolver.color(sun.color)
+                    let sunR = max(1.0, CGFloat(min(0.6, max(0.01, sun.r))) * h)
+                    Circle()
+                        .fill(sunColor.opacity(0.22))
+                        .frame(width: sunR * 3.8, height: sunR * 3.8)
+                        .position(x: xOf(sun.x), y: yOf(sun.y))
+                    Circle()
+                        .fill(sunColor)
+                        .frame(width: sunR * 2, height: sunR * 2)
+                        .position(x: xOf(sun.x), y: yOf(sun.y))
+                }
+                ForEach(Array((fields.ridges ?? []).enumerated()), id: \.offset) { _, ridge in
+                    let pts = ridge.points.filter { $0.count >= 2 }
+                    Path { path in
+                        guard let first = pts.first else { return }
+                        path.move(to: CGPoint(x: xOf(first[0]), y: yOf(first[1])))
+                        for i in 1..<pts.count {
+                            let prev = pts[i - 1]
+                            let cur = pts[i]
+                            let midX = (xOf(prev[0]) + xOf(cur[0])) / 2
+                            let midY = (yOf(prev[1]) + yOf(cur[1])) / 2
+                            path.addQuadCurve(
+                                to: CGPoint(x: midX, y: midY),
+                                control: CGPoint(x: xOf(prev[0]), y: yOf(prev[1]))
+                            )
+                        }
+                        if let last = pts.last {
+                            path.addLine(to: CGPoint(x: xOf(last[0]), y: yOf(last[1])))
+                        }
+                        path.addLine(to: CGPoint(x: w, y: h))
+                        path.addLine(to: CGPoint(x: 0, y: h))
+                        path.closeSubpath()
+                    }
+                    .fill(resolver.shapeStyle(ridge.color))
+                }
+                if let water = fields.water {
+                    let wy = yOf(water.y)
+                    Rectangle()
+                        .fill(resolver.shapeStyle(water.color))
+                        .frame(width: w, height: max(0, h - wy))
+                        .position(x: w / 2, y: wy + max(0, h - wy) / 2)
+                    if water.reflectSun == true, let sun = fields.sun {
+                        let sunColor = resolver.color(sun.color)
+                        let sunR = max(1.0, CGFloat(min(0.6, max(0.01, sun.r))) * h)
+                        let sx = xOf(sun.x)
+                        let rw = sunR * 0.5
+                        let len = (h - wy) * 0.45
+                        Path { path in
+                            path.move(to: CGPoint(x: sx - rw, y: wy))
+                            path.addLine(to: CGPoint(x: sx + rw, y: wy))
+                            path.addLine(to: CGPoint(x: sx + rw * 0.6, y: wy + len))
+                            path.addLine(to: CGPoint(x: sx - rw * 0.6, y: wy + len))
+                            path.closeSubpath()
+                        }
+                        .fill(sunColor.opacity(0.45))
+                    }
+                }
+                ForEach(Array((fields.subjects ?? []).enumerated()), id: \.offset) { _, subject in
+                    subjectView(subject, width: w, height: h)
+                }
+            }
+        })
+    }
+
+    func subjectView(_ subject: SceneSubjectFields, width w: CGFloat, height h: CGFloat) -> AnyView {
+        let bx = CGFloat(min(1.2, max(-0.2, subject.x))) * w
+        let baseY = CGFloat(min(1.2, max(-0.2, subject.baseY))) * h
+        let hh = max(2.0, CGFloat(min(1.0, max(0.02, subject.height))) * h)
+        if subject.kind == "boat" {
+            let hullW = hh * 1.6
+            let deck = baseY - hh * 0.18
+            let top = baseY - hh
+            let sailBase = baseY - hh * 0.3
+            let hullColor = resolver.color(subject.hull ?? "#2A1E17")
+            let sailColor = resolver.color(subject.sail ?? subject.hull ?? "#2A1E17")
+            return AnyView(ZStack(alignment: .topLeading) {
+                Path { path in
+                    path.move(to: CGPoint(x: bx - hullW / 2, y: deck))
+                    path.addLine(to: CGPoint(x: bx + hullW / 2, y: deck))
+                    path.addLine(to: CGPoint(x: bx + hullW * 0.32, y: baseY))
+                    path.addLine(to: CGPoint(x: bx - hullW * 0.32, y: baseY))
+                    path.closeSubpath()
+                }
+                .fill(hullColor)
+                Path { path in
+                    path.move(to: CGPoint(x: bx, y: deck))
+                    path.addLine(to: CGPoint(x: bx, y: top))
+                }
+                .stroke(hullColor, lineWidth: max(1, hh * 0.045))
+                Path { path in
+                    path.move(to: CGPoint(x: bx, y: top + hh * 0.06))
+                    path.addLine(to: CGPoint(x: bx, y: sailBase))
+                    path.addLine(to: CGPoint(x: bx + hh * 0.55, y: sailBase))
+                    path.closeSubpath()
+                }
+                .fill(sailColor)
+                Path { path in
+                    path.move(to: CGPoint(x: bx, y: top + hh * 0.22))
+                    path.addLine(to: CGPoint(x: bx, y: sailBase))
+                    path.addLine(to: CGPoint(x: bx - hh * 0.42, y: sailBase))
+                    path.closeSubpath()
+                }
+                .fill(sailColor.opacity(0.85))
+            })
+        }
+        if subject.kind == "plant" {
+            let fruitColor = resolver.color(subject.fruitColor ?? "#D64541")
+            let leafColor = resolver.color(subject.leafColor ?? "#3E7C4F")
+            let stemColor = resolver.color(subject.stemColor ?? "#2F5D3A")
+            let lean = hh * 0.12
+            let topX = bx + lean * 1.7
+            let topY = baseY - hh
+            let cxp = bx + lean
+            let cyp = baseY - hh * 0.55
+            func q(_ p0: CGFloat, _ p1: CGFloat, _ p2: CGFloat, _ t: CGFloat) -> CGFloat {
+                let u = 1 - t
+                return u * u * p0 + 2 * u * t * p1 + t * t * p2
+            }
+            let fruitCount = max(0, min(8, Int((subject.fruit ?? 3).rounded())))
+            let fr = hh * 0.075
+            return AnyView(ZStack(alignment: .topLeading) {
+                Path { path in
+                    path.move(to: CGPoint(x: bx, y: baseY))
+                    path.addQuadCurve(
+                        to: CGPoint(x: topX, y: topY),
+                        control: CGPoint(x: cxp, y: cyp)
+                    )
+                }
+                .stroke(stemColor, lineWidth: max(1, hh * 0.035))
+                ForEach([CGFloat(0.3), 0.5, 0.7, 0.88], id: \.self) { t in
+                    let px = q(bx, cxp, topX, t)
+                    let py = q(baseY, cyp, topY, t)
+                    let side: CGFloat = t < 0.6 ? -1 : 1
+                    let leafRx = hh * 0.17
+                    Ellipse()
+                        .fill(leafColor)
+                        .frame(width: leafRx * 2, height: leafRx * 0.9)
+                        .rotationEffect(.degrees(Double(side * -32)))
+                        .position(x: px + side * leafRx * 0.9, y: py - leafRx * 0.18)
+                }
+                ForEach(0..<fruitCount, id: \.self) { i in
+                    let t = 0.32 + CGFloat(0.6 * Double(i)) / CGFloat(max(1, fruitCount))
+                    let px = q(bx, cxp, topX, t)
+                    let py = q(baseY, cyp, topY, t)
+                    let side: CGFloat = i % 2 == 0 ? -1 : 1
+                    let fx = px + side * fr * 1.5
+                    let fy = py + fr * 1.4
+                    Path { path in
+                        path.move(to: CGPoint(x: px, y: py))
+                        path.addLine(to: CGPoint(x: fx, y: fy - fr * 0.4))
+                    }
+                    .stroke(stemColor, lineWidth: max(1, hh * 0.02))
+                    Circle()
+                        .fill(fruitColor)
+                        .frame(width: fr * 2, height: fr * 2)
+                        .position(x: fx, y: fy)
+                }
+            })
+        }
+        // tree (default)
+        let canopyColor = resolver.color(subject.canopy ?? "#3E7C4F")
+        let trunkColor = resolver.color(subject.trunk ?? "#4A3628")
+        let fruitColor = resolver.color(subject.fruitColor ?? "#D64541")
+        let fruitCount = max(0, min(10, Int((subject.fruit ?? 0).rounded())))
+        let trunkTop = baseY - hh * 0.42
+        let tw = hh * 0.07
+        let cyC = baseY - hh * 0.72
+        let cr = hh * 0.3
+        return AnyView(ZStack(alignment: .topLeading) {
+            Path { path in
+                path.move(to: CGPoint(x: bx - tw, y: baseY))
+                path.addLine(to: CGPoint(x: bx - tw * 0.5, y: trunkTop))
+                path.addLine(to: CGPoint(x: bx + tw * 0.5, y: trunkTop))
+                path.addLine(to: CGPoint(x: bx + tw, y: baseY))
+                path.closeSubpath()
+            }
+            .fill(trunkColor)
+            Circle()
+                .fill(canopyColor)
+                .frame(width: cr * 1.44, height: cr * 1.44)
+                .position(x: bx - cr * 0.55, y: cyC + cr * 0.25)
+            Circle()
+                .fill(canopyColor)
+                .frame(width: cr * 1.44, height: cr * 1.44)
+                .position(x: bx + cr * 0.55, y: cyC + cr * 0.25)
+            Circle()
+                .fill(canopyColor)
+                .frame(width: cr * 2, height: cr * 2)
+                .position(x: bx, y: cyC)
+            ForEach(0..<fruitCount, id: \.self) { i in
+                let a = Double.pi * (0.35 + 1.3 * Double(i) / Double(max(1, fruitCount)))
+                let fx = bx + CGFloat(cos(a)) * cr * 0.95
+                let fy = cyC + CGFloat(sin(a)) * cr * 0.95
+                let fr = max(1.2, hh * 0.045)
+                Circle()
+                    .fill(fruitColor)
+                    .frame(width: fr * 2, height: fr * 2)
+                    .position(x: fx, y: fy)
             }
         })
     }

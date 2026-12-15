@@ -144,6 +144,10 @@ A gradient may stand alone as a `gradient` node, or fill a `background`, a shape
 
 `color` only. A hairline rule aligned to the stack axis.
 
+#### scene
+
+A declarative landscape with guaranteed seating. All coordinates are fractions of the scene frame (0 to 1); the node needs an explicit `frame` with numeric width and height. `sky` is a Fill painted first. `sun` is `{x, y, r, color}` (r is a fraction of frame height) drawn over the sky. `ridges` is up to 6 `{color, points}` layers drawn back to front; points are `[x, y]` pairs (2 to 12) smoothed into a filled landmass reaching the frame bottom. `water` is `{y, color, reflectSun}`: a filled plane from y to the bottom, with a reflection smear under the sun when `reflectSun` is true. `subjects` is up to 8 seated figures drawn last: `boat` `{x, baseY, height, hull, sail}` (hull bottom exactly at baseY, mast rising from hull centre; put baseY at the waterline), `plant` `{x, baseY, height, fruit, fruitColor, leafColor, stemColor}` (a staked vine from the ground: stem, attached leaves, fruit hanging from the stem), `tree` `{x, baseY, height, canopy, trunk, fruit, fruitColor}` (trunk grounded at baseY, canopy cluster with fruit seated on it). Subjects sit on their baseY plane by construction, so nothing floats. Prefer one scene node over hand-stacked shapes and paths for harbour, garden, coast, and sunset subjects.
+
 ## Common modifiers
 
 Modifiers are flat optional fields on every node. Renderers apply them in this order: `if`, `padding`, `frame`, `offset`, `rotation`, `opacity`, `blur`, `background`, `overlay`, `cornerRadius`, `clip`.

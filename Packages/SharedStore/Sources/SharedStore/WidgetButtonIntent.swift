@@ -7,11 +7,12 @@ import Foundation
 /// touches the network, and never throws to the user: a tap that fails to
 /// land is silent, and the next tap still works.
 ///
-/// Parameters are primitive and non-optional with defaults, so a design can
-/// only ever send values the store understands. `kind` is an
+/// Parameters are primitive, so a design can only ever send values the
+/// store understands; absent optional values fall back to the defaults in
+/// `perform(store:now:)`. `kind` is an
 /// `InteractionActionKind` raw value; `valueKind` picks which of
 /// `numberValue`, `boolValue`, or `textValue` a `set` writes.
-public struct WidgetButtonIntent: AppIntent, Sendable {
+public struct WidgetButtonIntent: AppIntent {
     public static var title: LocalizedStringResource { "Widget button" }
 
     // VERIFY: openAppWhenRun is the standard AppIntents switch for keeping a
@@ -19,28 +20,28 @@ public struct WidgetButtonIntent: AppIntent, Sendable {
     public static var openAppWhenRun: Bool { false }
 
     @Parameter(title: "Design ID")
-    var designID: String = ""
+    var designID: String
 
     @Parameter(title: "State key")
-    var stateKey: String = ""
+    var stateKey: String
 
     @Parameter(title: "Kind")
-    var kind: String = ""
+    var kind: String
 
     @Parameter(title: "Amount")
-    var amount: Double = 1
+    var amount: Double?
 
     @Parameter(title: "Number value")
-    var numberValue: Double = 0
+    var numberValue: Double?
 
     @Parameter(title: "Bool value")
-    var boolValue: Bool = false
+    var boolValue: Bool?
 
     @Parameter(title: "Text value")
-    var textValue: String = ""
+    var textValue: String?
 
     @Parameter(title: "Value kind")
-    var valueKind: String = "none"
+    var valueKind: String?
 
     public init(
         designID: String,
@@ -83,17 +84,19 @@ public struct WidgetButtonIntent: AppIntent, Sendable {
         guard !designID.isEmpty else { return }
         guard InteractionAction.isValidStateKey(stateKey) else { return }
         guard let actionKind = InteractionActionKind(rawValue: kind) else { return }
-        guard amount.isFinite, numberValue.isFinite else { return }
-        guard textValue.count <= 400 else { return }
+        if let amount, !amount.isFinite { return }
+        if let numberValue, !numberValue.isFinite { return }
+        guard (textValue?.count ?? 0) <= 400 else { return }
 
         let value: InteractionValue?
-        switch valueKind {
+        switch valueKind ?? "none" {
         case "number":
+            guard let numberValue else { return }
             value = .number(numberValue)
         case "bool":
-            value = .bool(boolValue)
+            value = .bool(boolValue ?? false)
         case "string":
-            value = .string(textValue)
+            value = .string(textValue ?? "")
         default:
             value = nil
         }

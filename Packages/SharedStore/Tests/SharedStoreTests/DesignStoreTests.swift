@@ -175,6 +175,19 @@ final class DesignTimelineTests: XCTestCase {
         )
     }
 
+    func testWeatherDesignUsesSlowTimelineAndReloadsAfterTheLastEntry() {
+        let data = json(#"{"version":1,"name":"Weather","bindings":{"weather":{"place":"Paris","latitude":48.85,"longitude":2.35,"units":"metric"}},"layouts":{"small":{"type":"text","value":"{{ weather.temp }}"}}}"#)
+
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .hourly)
+        let entries = DesignTimeline.entries(designJSON: data, now: now)
+        XCTAssertEqual(entries.count, DesignTimeline.slowEntryCount)
+        XCTAssertEqual(entries[2].date.timeIntervalSince(now), 2 * DesignTimeline.slowStep)
+        XCTAssertEqual(
+            DesignTimeline.reloadDate(designJSON: data, now: now).timeIntervalSince(now),
+            48 * 900
+        )
+    }
+
     func testMinuteTimelineReloadsOneHourIn() {
         let data = json(#"{"version":1,"name":"Clock","layouts":{"small":{"type":"text","value":"{{ date.minute }}"}}}"#)
 

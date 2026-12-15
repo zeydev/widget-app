@@ -29,7 +29,7 @@ A design is one JSON object.
 | `version` | Yes | `1` | The only valid value in this version. Unknown values are rejected. |
 | `name` | Yes | string | Human name. At most `MAX_STRING` characters. |
 | `data` | No | object | The design's own constants. Read as `data.*`. Keys and arrays are capped. See limits. |
-| `bindings` | No | object | Inputs the app fills per widget. The only key now is `countdown.target`. |
+| `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target` and `weather`. |
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
 | `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
@@ -309,7 +309,7 @@ Bindings are filled each time the widget refreshes. The expression context is bu
 
 ### Weather
 
-Weather ships after the Doop gate. The language reserves the namespace now so designs can refer to it and the checker can type it. Dev renderers fill fixed sample data: Lisbon, 21 degrees, clear.
+Live weather is a snapshot the app fetches from Open-Meteo (no API key) and writes to the App Group. The widget extension never fetches. Weather is place based: the user picks a place in the app. Live GPS is not used.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -320,6 +320,17 @@ Weather ships after the Doop gate. The language reserves the namespace now so de
 | `weather.symbol` | string | SF Symbol name for the condition. |
 | `weather.place` | string | Place name. |
 | `weather.hourly` | array | Items with `hour` (label), `temp`, and `symbol`. |
+
+`bindings.weather` is the per widget config. The strict decoder and the TypeScript checker accept exactly this shape, and the app owns it (designs do not write it):
+
+| Field | Type | Notes |
+|---|---|---|
+| `bindings.weather.place` | string | Display name. Non-empty. |
+| `bindings.weather.latitude` | number | -90 to 90. Resolved from the place at save. |
+| `bindings.weather.longitude` | number | -180 to 180. Resolved at save. |
+| `bindings.weather.units` | string | `"metric"` or `"imperial"`. The locale default is applied when the place is first set in widget detail, editable per widget. |
+
+Snapshot values replace the sample when present. With no snapshot (fresh install, offline, corrupt snapshot) the renderer falls back to the sample above and the widget still draws. A failed fetch keeps the last snapshot values and records the failed attempt; widget detail shows the freshness and a stale state. Fetches coalesce by coordinates and units: widgets sharing both share one request per cycle. Refresh runs when the app comes to the foreground, after a save or edit, and from a background refresh task targeting every 30 minutes (best effort). After a fetch the app reloads timelines once, and only when at least one fetch succeeded.
 
 ### Design data
 
@@ -332,10 +343,11 @@ WidgetKit asks for a timeline of entries at chosen times. The app picks those ti
 1. If the design uses `countdown` and the target is under one hour away, entries are one per minute for one hour.
 2. If the design uses date fields that change by the minute (such as `date.minute`), entries are one per minute for one hour.
 3. Otherwise, including a countdown one hour or more away, entries are one every fifteen minutes for twelve hours.
+4. Weather bindings do not change entry spacing. The app fetches on a 30 minute target and reloads timelines after a fetch in which at least one widget succeeded.
 
 The next timeline is requested one step past the last entry.
 
-The timeline plans at most `TIMELINE_DAYS` days ahead. Each entry evaluates the full expression context again. The preview in the app evaluates one entry at the current time with sample weather.
+The timeline plans at most `TIMELINE_DAYS` days ahead. Each entry evaluates the full expression context again. The preview in the app evaluates one entry at the current time with the latest weather snapshot when one exists, otherwise sample weather.
 
 ## Limits
 

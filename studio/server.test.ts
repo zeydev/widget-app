@@ -13,7 +13,7 @@ import type { GenerateEvent, Provider } from "../ai/generate.ts";
 import { createStudioServer } from "./server.ts";
 import type { StudioServer } from "./server.ts";
 
-const HERE = import.meta.dirname;
+const HERE = import.meta.dirname!;
 const EXAMPLES = join(HERE, "..", "lang", "examples");
 const NOW = new Date("2026-12-10T09:30:00Z");
 

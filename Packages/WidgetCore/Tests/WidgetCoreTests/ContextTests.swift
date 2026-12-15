@@ -80,6 +80,36 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(objectField(hourly[5], "hour"), .string("15:00"))
     }
 
+    func testWeatherOverrideReplacesSample() throws {
+        let injected = WeatherData(
+            place: "Kyoto",
+            temp: 9,
+            high: 12,
+            low: 4,
+            condition: "Rain",
+            symbol: "cloud.rain.fill",
+            hourly: [HourlyWeather(hour: "13:00", temp: 10, symbol: "cloud.rain.fill")]
+        )
+        let context = WidgetContext.make(
+            design: try sampleDesign(), now: now, timeZone: utc, weather: injected
+        )
+        let weather = try XCTUnwrap(context.values["weather"])
+        XCTAssertEqual(objectField(weather, "place"), .string("Kyoto"))
+        XCTAssertEqual(objectField(weather, "temp"), .number(9))
+        XCTAssertEqual(objectField(weather, "high"), .number(12))
+        XCTAssertEqual(objectField(weather, "low"), .number(4))
+        XCTAssertEqual(objectField(weather, "condition"), .string("Rain"))
+        XCTAssertEqual(objectField(weather, "symbol"), .string("cloud.rain.fill"))
+        guard case let .array(hourly)? = objectField(weather, "hourly") else {
+            XCTFail("hourly missing")
+            return
+        }
+        XCTAssertEqual(hourly.count, 1)
+        XCTAssertEqual(objectField(hourly[0], "temp"), .number(10))
+        XCTAssertEqual(objectField(hourly[0], "hour"), .string("13:00"))
+        XCTAssertEqual(objectField(hourly[0], "symbol"), .string("cloud.rain.fill"))
+    }
+
     func testDataFields() throws {
         let context = WidgetContext.make(design: try sampleDesign(), now: now, timeZone: utc)
         XCTAssertEqual(objectField(try XCTUnwrap(context.values["data"]), "trip"), .string("Kyoto"))

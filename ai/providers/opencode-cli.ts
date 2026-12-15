@@ -213,7 +213,7 @@ class Server {
   model: string;
   bin: string | undefined;
   timeoutMs: number;
-  password: string;
+  password!: string;
   root: string;
   port = 0;
   child: ChildProcess | undefined;
@@ -552,7 +552,6 @@ export function createOpencodeCliProvider(options: OpencodeOptions = {}): Openco
 
 async function runFallback(server: Server, request: StreamRequest): Promise<string> {
   const workspace = await createWorkspace(server.root, request.system);
-  server.lastUsage = undefined;
   const { providerID, id, variant } = splitModel(server.model);
   server.observed = undefined;
   const prompt = serializeMessages(request.messages);

@@ -42,9 +42,9 @@ final class ParityTests: XCTestCase {
     /// values the TypeScript context builder produced.
     func evalContext(_ context: JSONValue, timeZone: TimeZone) -> [String: EvalValue] {
         guard case let .object(fields) = context else { return [:] }
-        var values = fields.mapValues { key, value in
-            liftedDateValue(value, fieldName: key, timeZone: timeZone)
-        }
+        var values = Dictionary(uniqueKeysWithValues: fields.map { key, value in
+            (key, liftedDateValue(value, fieldName: key, timeZone: timeZone))
+        })
         if case let .object(dateFields)? = fields["date"],
            case let .object(dateValues) = values["date"] {
             var lifted = dateValues
@@ -72,9 +72,9 @@ final class ParityTests: XCTestCase {
                 liftedDateValue($0, fieldName: nil, timeZone: timeZone)
             })
         case let .object(fields):
-            return .object(fields.mapValues { key, item in
-                liftedDateValue(item, fieldName: key, timeZone: timeZone)
-            })
+            return .object(Dictionary(uniqueKeysWithValues: fields.map { key, item in
+                (key, liftedDateValue(item, fieldName: key, timeZone: timeZone))
+            }))
         case .null, .bool, .number:
             return value.evalValue
         }

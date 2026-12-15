@@ -168,26 +168,30 @@ struct SillUITestOptions {
     }
 }
 
-/// Test-only environment overrides for accessibility variants. Only ever
-/// sets a key to true when the matching `-sill-ui-reduce-*` launch
-/// argument is present; otherwise the view is passed through untouched.
+/// Test-only overrides: set true only under `-sill-ui-reduce-*` flags, else passthrough.
+/// VERIFY: uses private writable `\._accessibilityReduce*` keypaths (public ones are read-only).
+/// DEBUG-only in body so no private symbols ship in release.
 struct AccessibilityOverrides: ViewModifier {
     let reduceTransparency: Bool
     let reduceMotion: Bool
 
     func body(content: Content) -> some View {
+#if DEBUG
         if reduceTransparency && reduceMotion {
             content
-                .environment(\.accessibilityReduceTransparency, true)
-                .environment(\.accessibilityReduceMotion, true)
+                .environment(\._accessibilityReduceTransparency, true)
+                .environment(\._accessibilityReduceMotion, true)
         } else if reduceTransparency {
             content
-                .environment(\.accessibilityReduceTransparency, true)
+                .environment(\._accessibilityReduceTransparency, true)
         } else if reduceMotion {
             content
-                .environment(\.accessibilityReduceMotion, true)
+                .environment(\._accessibilityReduceMotion, true)
         } else {
             content
         }
+#else
+        content
+#endif
     }
 }

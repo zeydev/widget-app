@@ -206,11 +206,11 @@ final class ImageRenderingTests: XCTestCase {
         // image would leave the blue occluder showing through somewhere.
         let image = twoToneImage()
         let left = try renderedColor(
-            imageResolver: { _ in image }, xFraction: 0.25, yFraction: 0.5
+            imageResolver: { _ in image }, designJSON: designJSON, xFraction: 0.25, yFraction: 0.5
         )
         assertColor(left, red: 255, green: 0, blue: 0)
         let right = try renderedColor(
-            imageResolver: { _ in image }, xFraction: 0.75, yFraction: 0.5
+            imageResolver: { _ in image }, designJSON: designJSON, xFraction: 0.75, yFraction: 0.5
         )
         assertColor(right, red: 0, green: 0, blue: 255)
     }

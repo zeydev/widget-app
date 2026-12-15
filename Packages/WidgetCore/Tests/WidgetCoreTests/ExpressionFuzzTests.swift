@@ -82,7 +82,7 @@ final class ExpressionFuzzTests: XCTestCase {
     }
 
     func assertFiniteNumber(
-        _ value: EvalValue, seed: UInt64, iteration: Int, source: String
+        _ value: EvalValue, seed: Int, iteration: Int, source: String
     ) {
         if case let .number(number) = value {
             XCTAssertTrue(

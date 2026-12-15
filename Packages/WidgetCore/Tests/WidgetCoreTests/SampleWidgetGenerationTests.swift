@@ -37,6 +37,21 @@ final class SampleWidgetGenerationTests: XCTestCase {
         XCTAssertNotNil(data["habits"])
     }
 
+    func testCountdownBuildKeepsExistingWeatherBinding() throws {
+        var seed = try fixture("countdown")
+        seed.bindings = Bindings(weather: WeatherBinding(
+            place: "Paris", latitude: 48.85, longitude: 2.35, units: .metric
+        ))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let calendar = Calendar(identifier: .gregorian)
+        let design = try XCTUnwrap(SampleWidgetGeneration.build(
+            prompt: "a countdown to the weekend", sample: seed,
+            sizes: [.large], now: now, calendar: calendar
+        )?.design)
+        XCTAssertNotNil(design.bindings?.countdown)
+        XCTAssertEqual(design.bindings?.weather, seed.bindings?.weather)
+    }
+
     func testRefinementKeepsLayoutAndCanRenameOrChangePalette() throws {
         let sample = try fixture("note")
         let dark = SampleWidgetGeneration.refine(sample, prompt: "make it darker").design

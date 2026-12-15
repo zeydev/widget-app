@@ -213,9 +213,14 @@ final class WidgetLibrary {
         }
 
         // fetchAll hides quarantined rows; their photo refs are unknown,
-        // so the asset sweep stays off while any exist.
-        if (try? store.hasQuarantinedRows(kind: SavedWidget.kind)) == true
-            || (try? store.hasQuarantinedRows(kind: WidgetVersion.kind)) == true {
+        // so the asset sweep stays off while any exist. A failed query is
+        // also "unknown", so it blocks the sweep too.
+        do {
+            if try store.hasQuarantinedRows(kind: SavedWidget.kind)
+                || store.hasQuarantinedRows(kind: WidgetVersion.kind) {
+                decodeFailed = true
+            }
+        } catch {
             decodeFailed = true
         }
 

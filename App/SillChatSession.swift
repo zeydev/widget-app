@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import WidgetCore
 
 /// Observable wrapper around `WidgetChatState`. This class owns the prompt
@@ -170,7 +171,7 @@ struct SillUITestOptions {
 /// Test-only environment overrides for accessibility variants. Only ever
 /// sets a key to true when the matching `-sill-ui-reduce-*` launch
 /// argument is present; otherwise the view is passed through untouched.
-private struct AccessibilityOverrides: ViewModifier {
+struct AccessibilityOverrides: ViewModifier {
     let reduceTransparency: Bool
     let reduceMotion: Bool
 

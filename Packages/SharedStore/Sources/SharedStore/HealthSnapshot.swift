@@ -11,6 +11,11 @@ public enum HealthMetric: String, Codable, Sendable, Equatable, CaseIterable {
     case sleep
 }
 
+/// Alias for App-target call sites: `SharedStore.HealthMetric` does not
+/// resolve there because the `SharedStore` struct in this module shadows
+/// the module name.
+public typealias HealthQueryMetric = HealthMetric
+
 /// The display-ready health values for one widget.
 ///
 /// Units: `steps` is a count for today, `distance` is meters for today, and

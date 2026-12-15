@@ -31,7 +31,7 @@ enum HealthFetchError: Error {
 // but nothing came back it throws HealthFetchError.noData. The coordinator
 // records either as a failed attempt and keeps the prior snapshot.
 struct HealthKitHealthClient: HealthClient {
-    func fetchHealth(metrics: [SharedStore.HealthMetric]) async throws -> HealthSnapshotValues {
+    func fetchHealth(metrics: [HealthQueryMetric]) async throws -> HealthSnapshotValues {
         guard HKHealthStore.isHealthDataAvailable() else {
             throw HealthFetchError.unavailable
         }
@@ -57,7 +57,7 @@ struct HealthKitHealthClient: HealthClient {
         var sleepMinutes: Double?
         var sleepAverageMinutes: Double?
         var sleepLabel: String?
-        var authorizedMetrics: Set<SharedStore.HealthMetric> = []
+        var authorizedMetrics: Set<HealthQueryMetric> = []
 
         // VERIFY: HKHealthStore.authorizationStatus(for:) and the
         // .sharingAuthorized case on iOS 17. Only an authorized metric is
@@ -207,7 +207,7 @@ final class HealthFetcher {
             ), let binding = design.bindings?.health
             else { return nil }
             let metrics = binding.metrics.compactMap {
-                SharedStore.HealthMetric(rawValue: $0.rawValue)
+                HealthQueryMetric(rawValue: $0.rawValue)
             }
             guard !metrics.isEmpty else { return nil }
             return HealthFetchRequest(widgetID: widget.id, metrics: metrics)

@@ -151,7 +151,10 @@ final class ImageRenderingTests: XCTestCase {
         """
     }
 
-    // No root background at all, and no occluder: only the missing image.
+    // No root background at all: the missing image draws nothing, so the
+    // opaque blue rect behind it shows at the center. (A fully transparent
+    // render is not assertable: on CI simulators ImageRenderer can return
+    // stale IOSurface contents for views that paint nothing.)
     private var noBackgroundDesignJSON: String {
         """
         {
@@ -161,6 +164,12 @@ final class ImageRenderingTests: XCTestCase {
                 "small": {
                     "type": "zstack",
                     "children": [
+                        {
+                            "type": "shape",
+                            "shape": "rect",
+                            "fill": "#0000FF",
+                            "frame": {"width": 170, "height": 170}
+                        },
                         {
                             "type": "image",
                             "ref": "asset-1",
@@ -243,15 +252,15 @@ final class ImageRenderingTests: XCTestCase {
     }
 
     @MainActor
-    func testMissingAssetWithNoBackgroundRendersTransparentCenter() throws {
-        // No root background and no occluder: the missing-image branch
-        // draws EmptyView, so nothing paints. Sampled premultiplied, a
-        // transparent pixel reads as black.
+    func testMissingAssetWithNoBackgroundShowsContentBehind() throws {
+        // No root background: the missing-image branch draws EmptyView
+        // (no ground fill is invented), so the blue rect behind the image
+        // shows through at the center.
         let color = try renderedColor(
             imageResolver: { _ in nil },
             designJSON: noBackgroundDesignJSON
         )
-        assertColor(color, red: 0, green: 0, blue: 0)
+        assertColor(color, red: 0, green: 0, blue: 255)
     }
 
     @MainActor

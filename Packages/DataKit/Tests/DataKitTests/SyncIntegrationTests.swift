@@ -57,17 +57,21 @@ final class SyncIntegrationTests: XCTestCase {
     let email = "sync-test-\(UUID().uuidString.prefix(12))@example.com".lowercased()
     // A random throwaway string for the test account. Not a credential.
     let login = "Test-\(UUID().uuidString)-1"
-    let signedUp = try await client.auth.signUp(email: email, password: login)
-    if signedUp.session == nil {
-      // This stack requires email confirmation, so sign-up issues no session.
-      guard let serviceKey, !serviceKey.isEmpty else {
-        throw XCTSkip("Email confirmation is on. Pass SYNC_TEST_SUPABASE_SERVICE_KEY to create a confirmed test user.")
-      }
+    if let serviceKey, !serviceKey.isEmpty {
+      // This stack requires email confirmation, so sign-up alone issues no
+      // session, and the pending sign-up user makes admin createUser for the
+      // same email fail with email_exists. Create the confirmed user via
+      // the service key first, then sign in with it.
       let admin = SupabaseClient(supabaseURL: url, supabaseKey: serviceKey)
       _ = try await admin.auth.admin.createUser(
         attributes: AdminUserAttributes(email: email, emailConfirm: true, password: login)
       )
       _ = try await client.auth.signIn(email: email, password: login)
+    } else {
+      let signedUp = try await client.auth.signUp(email: email, password: login)
+      if signedUp.session == nil {
+        throw XCTSkip("Email confirmation is on. Pass SYNC_TEST_SUPABASE_SERVICE_KEY to create a confirmed test user.")
+      }
     }
     guard let session = client.auth.currentSession else {
       throw XCTSkip("No session after sign-up and sign-in.")

@@ -227,8 +227,18 @@ export type CountdownBinding = {
   target: string;
 };
 
+export type WeatherUnits = "metric" | "imperial";
+
+export type WeatherBinding = {
+  place: string;
+  latitude: number;
+  longitude: number;
+  units: WeatherUnits;
+};
+
 export type Bindings = {
   countdown?: CountdownBinding;
+  weather?: WeatherBinding;
 };
 
 export type Layouts = {

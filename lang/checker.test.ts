@@ -66,6 +66,46 @@ test("the minimal valid design passes", () => {
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
 
+test("a valid weather binding passes", () => {
+  const d = validDesign();
+  d.bindings.weather = { place: "Lisbon", latitude: 38.7223, longitude: -9.1393, units: "metric" };
+  firstText(d).value = "{{ weather.temp }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("a valid imperial weather binding passes", () => {
+  const d = validDesign();
+  d.bindings.weather = { place: "Lisbon", latitude: 38.7223, longitude: -9.1393, units: "imperial" };
+  firstText(d).value = "{{ weather.temp }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("a weather binding at the coordinate boundaries passes", () => {
+  const d = validDesign();
+  d.bindings.weather = { place: "Lisbon", latitude: 90, longitude: 180, units: "metric" };
+  firstText(d).value = "{{ weather.temp }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("a weather binding at the negative coordinate boundaries passes", () => {
+  const d = validDesign();
+  d.bindings.weather = { place: "Lisbon", latitude: -90, longitude: -180, units: "metric" };
+  firstText(d).value = "{{ weather.temp }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("a weather binding with an exactly 400 character place passes", () => {
+  const d = validDesign();
+  d.bindings.weather = { place: "x".repeat(400), latitude: 38.7223, longitude: -9.1393, units: "metric" };
+  firstText(d).value = "{{ weather.temp }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
 test("image ref with a per-user photo asset id passes", () => {
   const d = validDesign();
   d.layouts.small.children[0] = { type: "image", ref: "photo-abc-123" };
@@ -290,6 +330,78 @@ const VARIANTS: Variant[] = [
   {
     name: "expression too long", code: "expr-too-long", path: "layouts.small.children[0].value",
     mutate: (d) => { firstText(d).value = `{{ ${"1+".repeat(120)}1 }}`; },
+  },
+  {
+    name: "unknown weather binding field", code: "schema-unknown-field", path: "bindings.weather.bogus",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: 38.7223, longitude: -9.1393, units: "metric", bogus: 1 }; },
+  },
+  {
+    name: "missing weather place", code: "schema-missing-field", path: "bindings.weather.place",
+    mutate: (d) => { d.bindings.weather = { latitude: 38.7223, longitude: -9.1393, units: "metric" }; },
+  },
+  {
+    name: "empty weather place", code: "schema-bad-value", path: "bindings.weather.place",
+    mutate: (d) => { d.bindings.weather = { place: "   ", latitude: 38.7223, longitude: -9.1393, units: "metric" }; },
+  },
+  {
+    name: "bad weather latitude", code: "schema-bad-value", path: "bindings.weather.latitude",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: 91, longitude: -9.1393, units: "metric" }; },
+  },
+  {
+    name: "bad weather latitude below range", code: "schema-bad-value", path: "bindings.weather.latitude",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: -91, longitude: -9.1393, units: "metric" }; },
+  },
+  {
+    name: "wrong type weather longitude", code: "schema-wrong-type", path: "bindings.weather.longitude",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: 38.7223, longitude: "10", units: "metric" }; },
+  },
+  {
+    name: "bad weather longitude", code: "schema-bad-value", path: "bindings.weather.longitude",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: 38.7223, longitude: 181, units: "metric" }; },
+  },
+  {
+    name: "bad weather units", code: "schema-bad-value", path: "bindings.weather.units",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: 38.7223, longitude: -9.1393, units: "kelvin" }; },
+  },
+  {
+    name: "missing weather units", code: "schema-missing-field", path: "bindings.weather.units",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: 38.7223, longitude: -9.1393 }; },
+  },
+  {
+    name: "weather binding wrong type", code: "schema-wrong-type", path: "bindings.weather",
+    mutate: (d) => { d.bindings.weather = "Lisbon"; },
+  },
+  {
+    name: "missing weather latitude", code: "schema-missing-field", path: "bindings.weather.latitude",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", longitude: -9.1393, units: "metric" }; },
+  },
+  {
+    name: "missing weather longitude", code: "schema-missing-field", path: "bindings.weather.longitude",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: 38.7223, units: "metric" }; },
+  },
+  {
+    name: "wrong type weather place", code: "schema-wrong-type", path: "bindings.weather.place",
+    mutate: (d) => { d.bindings.weather = { place: 42, latitude: 38.7223, longitude: -9.1393, units: "metric" }; },
+  },
+  {
+    name: "wrong type weather latitude", code: "schema-wrong-type", path: "bindings.weather.latitude",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: "38.7223", longitude: -9.1393, units: "metric" }; },
+  },
+  {
+    name: "wrong type weather units", code: "schema-wrong-type", path: "bindings.weather.units",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: 38.7223, longitude: -9.1393, units: 1 }; },
+  },
+  {
+    name: "non-finite weather latitude", code: "schema-wrong-type", path: "bindings.weather.latitude",
+    mutate: (d) => { d.bindings.weather = { place: "Lisbon", latitude: NaN, longitude: -9.1393, units: "metric" }; },
+  },
+  {
+    name: "too long weather place", code: "schema-bad-value", path: "bindings.weather.place",
+    mutate: (d) => { d.bindings.weather = { place: "x".repeat(401), latitude: 38.7223, longitude: -9.1393, units: "metric" }; },
+  },
+  {
+    name: "unknown bindings field", code: "schema-unknown-field", path: "bindings.bogus",
+    mutate: (d) => { d.bindings.bogus = 1; },
   },
 ];
 

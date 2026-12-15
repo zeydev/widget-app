@@ -154,6 +154,7 @@ struct SettingsScreen: View {
                                         designStore.removeOrphans(keeping: [])
                                     }
                                     AssetStore(appGroup: Bundle.main.appGroupID)?.removeOrphans(keeping: [])
+                                    WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeOrphans(keeping: [])
                                     WidgetBridge.reload()
                                 }
                                 message = "Account deleted."

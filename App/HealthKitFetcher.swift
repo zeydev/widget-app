@@ -160,12 +160,13 @@ struct HealthKitHealthClient: HealthClient {
                 predicate: predicate,
                 limit: HKObjectQueryNoLimit,
                 sortDescriptors: sort
-            ) { _, samples, error in
+            ) { (_: HKSampleQuery, samples: [HKSample]?, error: Error?) in
                 if let error {
                     continuation.resume(throwing: error)
                     return
                 }
-                let mapped = (samples ?? []).compactMap { $0 as? HKCategorySample }.map { sample in
+                let mapped: [HealthSleepSample] = (samples ?? []).compactMap { element in
+                    guard let sample = element as? HKCategorySample else { return nil }
                     // VERIFY: HKCategorySample.categoryValue and its raw
                     // values on iOS 17 (HealthSleep.classify also flags its
                     // 0 inBed / 5 awake raw values as VERIFY there).

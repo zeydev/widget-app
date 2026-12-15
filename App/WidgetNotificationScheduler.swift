@@ -132,7 +132,7 @@ final class WidgetNotificationScheduler {
                 return true
             }
             if !stale.isEmpty {
-                _ = await Notify.cancel(ids: stale)
+                _ = await Notify.cancel(ids: Array(stale))
             }
         }
     }

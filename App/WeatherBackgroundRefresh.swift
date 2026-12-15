@@ -26,12 +26,10 @@ enum WeatherBackgroundRefresh {
         }
     }
 
+    // Submitting with the same identifier replaces any pending request, so no pending-check needed.
     static func schedule() {
-        BGTaskScheduler.shared.getPendingTaskRequestsWithHandler { requests in
-            guard !requests.contains(where: { $0.identifier == taskIdentifier }) else { return }
-            let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
-            request.earliestBeginDate = Date.now.addingTimeInterval(targetInterval)
-            try? BGTaskScheduler.shared.submit(request)
-        }
+        let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
+        request.earliestBeginDate = Date.now.addingTimeInterval(targetInterval)
+        try? BGTaskScheduler.shared.submit(request)
     }
 }

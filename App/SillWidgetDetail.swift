@@ -11,10 +11,16 @@ import WidgetCore
 struct SillWidgetDetail: View {
     let widget: SavedWidget
     let createdAt: Date?
+    /// Newest first, as `WidgetLibrary.versions(id:)` returns them.
+    let versions: [WidgetVersion]
     let onEdit: (WidgetSize) -> Void
     let onPreview: (WidgetSize) -> Void
     let onGuide: (WidgetSize) -> Void
     let onDelete: () -> Void
+    let onDuplicate: () -> Void
+    let onRename: (String) -> Void
+    let onRevert: (String) -> Void
+    let onCountdownChange: (Date) -> Void
     let onSaveWeather: (WeatherBinding) -> Void
 
     @Environment(\.theme) private var theme
@@ -23,6 +29,13 @@ struct SillWidgetDetail: View {
     @State private var design: WidgetDesign?
     @State private var selectedSize: WidgetSize?
     @State private var showDeleteConfirmation = false
+    @State private var showRenameAlert = false
+    @State private var renameDraft = ""
+    @State private var showCountdownEditor = false
+    @State private var countdownDraft = Date.now
+    @State private var revertTargetID: String?
+    @State private var showRevertConfirmation = false
+    @State private var shareItem: ShareFile?
     @State private var placeText = ""
     @State private var unitsIsImperial = false
     @State private var weatherSnapshot: WidgetWeatherSnapshot?
@@ -105,6 +118,10 @@ struct SillWidgetDetail: View {
                     .font(theme.body(size: 13))
                     .foregroundStyle(theme.textMuted)
                     .padding(.top, 10)
+                if countdownTarget != nil {
+                    countdownCard
+                        .padding(.top, 16)
+                }
                 metaCard
                     .padding(.top, 16)
                 if needsHealthConnection {
@@ -113,6 +130,10 @@ struct SillWidgetDetail: View {
                 }
                 if showsWeatherSettings {
                     weatherCard
+                        .padding(.top, 16)
+                }
+                if versions.count > 1 {
+                    historyCard
                         .padding(.top, 16)
                 }
                 deleteRow
@@ -160,6 +181,16 @@ struct SillWidgetDetail: View {
                     + "that spot will say the widget was removed."
             )
         }
+    }
+
+    private var revertVersion: WidgetVersion? {
+        guard let revertTargetID else { return nil }
+        return versions.first(where: { $0.id == revertTargetID })
+    }
+
+    private var countdownTarget: Date? {
+        guard let design, let text = design.bindings?.countdown?.target else { return nil }
+        return parseISODate(text, timeZone: .current)
     }
 
     // MARK: Preview
@@ -235,11 +266,47 @@ struct SillWidgetDetail: View {
                 title: "Add to Home Screen",
                 identifier: "add-to-home-screen"
             ) { onGuide(size) }
+            divider
+            actionRow(
+                symbol: "pencil.line",
+                title: "Rename",
+                identifier: "rename-widget"
+            ) {
+                renameDraft = widget.name
+                showRenameAlert = true
+            }
+            divider
+            actionRow(
+                symbol: "doc.on.doc",
+                title: "Duplicate",
+                identifier: "duplicate-widget"
+            ) { onDuplicate() }
+            divider
+            actionRow(
+                symbol: "square.and.arrow.up",
+                title: "Share widget file",
+                identifier: "share-widget"
+            ) { prepareShare() }
         }
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        // One alert and one sheet per view: SwiftUI can drop competing
+        // presentations stacked on the same view.
+        .alert("Rename widget", isPresented: $showRenameAlert) {
+            TextField("Name", text: $renameDraft)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") {
+                let name = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !name.isEmpty { onRename(String(name.prefix(60))) }
+            }
+            .disabled(renameDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .sheet(item: $shareItem) { item in
+            ShareSheetView(url: item.url)
+                .presentationDetents([.medium, .large])
         }
     }
 
@@ -270,6 +337,172 @@ struct SillWidgetDetail: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
+    }
+
+    // MARK: Countdown editor
+
+    private var countdownCard: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Text("Countdown target")
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.text)
+                Spacer(minLength: 8)
+                if let countdownTarget {
+                    Text("\(monthDay(countdownTarget)), \(time(countdownTarget))")
+                        .font(theme.body(size: 16))
+                        .foregroundStyle(theme.textMuted)
+                        .multilineTextAlignment(.trailing)
+                }
+                Button("Edit") {
+                    if let countdownTarget { countdownDraft = countdownTarget }
+                    showCountdownEditor = true
+                }
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.accent)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("edit-countdown")
+            }
+            .padding(.horizontal, 16)
+        }
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .sheet(isPresented: $showCountdownEditor) {
+            countdownEditor
+        }
+    }
+
+    private var countdownEditor: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Countdown target")
+                .font(theme.display(size: 22))
+                .foregroundStyle(theme.text)
+                .accessibilityAddTraits(.isHeader)
+            DatePicker(
+                "Countdown target",
+                selection: $countdownDraft,
+                displayedComponents: [.date, .hourAndMinute]
+            )
+            .labelsHidden()
+            .frame(maxWidth: .infinity, alignment: .center)
+            HStack(spacing: 12) {
+                Button("Cancel") { showCountdownEditor = false }
+                    .font(theme.body(size: 16).weight(.semibold))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(theme.surface, in: Capsule())
+                    .accessibilityIdentifier("cancel-countdown")
+                Button("Save") {
+                    showCountdownEditor = false
+                    onCountdownChange(countdownDraft)
+                }
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(theme.accent, in: Capsule())
+                .accessibilityIdentifier("save-countdown")
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity)
+        .background(theme.background)
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+    }
+
+    // MARK: History
+
+    private var historyCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("History")
+                .font(theme.body(size: 15).weight(.semibold))
+                .foregroundStyle(theme.textMuted)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 6)
+                .accessibilityIdentifier("widget-history")
+            ForEach(Array(versions.prefix(20)), id: \.id) { version in
+                if version.id != versions.first?.id { divider }
+                historyRow(version)
+            }
+            if versions.count > 20 {
+                Text("Showing the 20 most recent versions.")
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+            } else {
+                Color.clear.frame(height: 8)
+            }
+        }
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .alert("Revert to this version?", isPresented: $showRevertConfirmation) {
+            Button("Cancel", role: .cancel) { revertTargetID = nil }
+            Button("Revert") {
+                if let revertTargetID { onRevert(revertTargetID) }
+                revertTargetID = nil
+            }
+            .accessibilityIdentifier("confirm-revert-version")
+        } message: {
+            if let version = revertVersion {
+                Text(
+                    "The design will go back to \"\(version.note)\" from \(dayTime(version.createdAt)). "
+                        + "The current version stays in history, so this can be undone."
+                )
+            }
+        }
+    }
+
+    private func historyRow(_ version: WidgetVersion) -> some View {
+        // Only the newest matching version is "Current"; older identical
+        // designs (after a revert) keep their Revert button.
+        let isCurrent = version.id
+            == versions.first(where: { $0.designJSON == widget.designJSON })?.id
+        return HStack(spacing: 12) {
+            if let past = try? JSONDecoder().decode(
+                WidgetDesign.self, from: Data(version.designJSON.utf8)
+            ) {
+                SillWidgetTile(design: past, size: SillWidgetSizes.preferred(in: past))
+                    .frame(width: 54)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(version.note)
+                    .font(theme.body(size: 16).weight(.semibold))
+                    .foregroundStyle(theme.text)
+                    .lineLimit(1)
+                Text(dayTime(version.createdAt))
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+            Spacer(minLength: 8)
+            if isCurrent {
+                Text("Current")
+                    .font(theme.body(size: 15))
+                    .foregroundStyle(theme.textMuted)
+                    .accessibilityIdentifier("current-version")
+            } else {
+                Button("Revert") {
+                    revertTargetID = version.id
+                    showRevertConfirmation = true
+                }
+                .font(theme.body(size: 15).weight(.semibold))
+                .foregroundStyle(theme.accent)
+                .frame(minHeight: 44)
+                .accessibilityLabel("Revert to \(version.note)")
+                .accessibilityIdentifier("revert-\(version.id)")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Meta and delete
@@ -453,6 +686,23 @@ struct SillWidgetDetail: View {
         return "\(monthDay(date)), \(time(date))"
     }
 
+    private func prepareShare() {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
+        var base = widget.name
+            .components(separatedBy: allowed.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+        if base.isEmpty { base = "widget" }
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "\(base).json")
+        do {
+            try Data(widget.designJSON.utf8).write(to: url, options: .atomic)
+        } catch {
+            return
+        }
+        shareItem = ShareFile(url: url)
+    }
+
     private var weatherFreshnessText: String {
         guard let snap = weatherSnapshot else { return "Not fetched yet" }
         switch snap.freshness(at: .now) {
@@ -561,4 +811,22 @@ struct SillWidgetDetail: View {
             self.selectedSize = nil
         }
     }
+}
+
+// MARK: - Share sheet
+
+private struct ShareFile: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+/// Presents the system share sheet for one exported design file.
+private struct ShareSheetView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

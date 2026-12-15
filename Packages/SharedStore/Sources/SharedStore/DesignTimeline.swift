@@ -13,8 +13,11 @@ public enum DesignTimeline {
     /// One hour of minute entries. Enough that a stale timeline is at most an
     /// hour behind even if the reload request is missed.
     public static let minuteEntryCount = 60
-    /// Six hour entries, the "few hours" the plan allows.
-    public static let hourEntryCount = 6
+    /// Twelve hours of quarter-hour entries. WidgetKit spacing guidance puts
+    /// entries at least about five minutes apart, and a timeline this long
+    /// keeps a stale widget rare when the reload budget runs out.
+    public static let slowEntryCount = 48
+    public static let slowStep: TimeInterval = 900
 
     /// Reads the facts the model depends on from the design JSON rather than the
     /// typed model, because the widget target links WidgetCore for rendering and
@@ -47,15 +50,29 @@ public enum DesignTimeline {
     ) -> [DesignEntryDate] {
         switch refresh(designJSON: designJSON, now: now, timeZone: timeZone) {
         case .perMinute:
-            let step: TimeInterval = 60
             return (0...minuteEntryCount).map {
-                DesignEntryDate(date: now.addingTimeInterval(Double($0) * step))
+                DesignEntryDate(date: now.addingTimeInterval(Double($0) * 60))
             }
         case .hourly:
-            let step: TimeInterval = 3_600
-            return (0..<hourEntryCount).map {
-                DesignEntryDate(date: now.addingTimeInterval(Double($0) * step))
+            return (0..<slowEntryCount).map {
+                DesignEntryDate(date: now.addingTimeInterval(Double($0) * slowStep))
             }
+        }
+    }
+
+    /// When WidgetKit should ask for the next timeline: one step past the
+    /// last entry, so a reload lands as the final entry expires instead of
+    /// waiting for the system to pick a time.
+    public static func reloadDate(
+        designJSON: Data,
+        now: Date,
+        timeZone: TimeZone = .current
+    ) -> Date {
+        switch refresh(designJSON: designJSON, now: now, timeZone: timeZone) {
+        case .perMinute:
+            return now.addingTimeInterval(Double(minuteEntryCount + 1) * 60)
+        case .hourly:
+            return now.addingTimeInterval(Double(slowEntryCount) * slowStep)
         }
     }
 

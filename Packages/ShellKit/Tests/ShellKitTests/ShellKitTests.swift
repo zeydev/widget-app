@@ -111,6 +111,25 @@ final class RouterTests: XCTestCase {
         XCTAssertNil(Router.route(for: URL(string: "other://paywall")!, scheme: "sill"))
     }
 
+    func testWidgetLinkCarriesTheWidgetID() {
+        let id = "3f6d2c1e-0000-4000-8000-000000000001"
+        let url = URL(string: "sill://widget/\(id)")!
+        XCTAssertEqual(Router.route(for: url, scheme: "sill"), .widget(id))
+    }
+
+    func testWidgetLinkNeedsExactlyOneIDComponent() {
+        XCTAssertNil(Router.route(for: URL(string: "sill://widget")!, scheme: "sill"))
+        XCTAssertNil(Router.route(for: URL(string: "sill://widget/")!, scheme: "sill"))
+        XCTAssertNil(Router.route(for: URL(string: "sill://widget/a/b")!, scheme: "sill"))
+        XCTAssertNil(Router.route(for: URL(string: "sill://widget/a_b")!, scheme: "sill"))
+    }
+
+    func testWidgetHandleStoresTheID() {
+        let router = Router()
+        XCTAssertTrue(router.handle(URL(string: "sill://widget/abc-123")!, scheme: "sill"))
+        XCTAssertEqual(router.widgetID, "abc-123")
+    }
+
     func testHandleUpdatesStateAndReportsOwnership() {
         let router = Router()
         XCTAssertTrue(router.handle(URL(string: "sill://paywall")!, scheme: "sill"))

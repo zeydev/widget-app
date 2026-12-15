@@ -58,7 +58,9 @@ public enum SampleWidgetGeneration {
                 ?? calendar.date(byAdding: .day, value: 7, to: now) ?? now
             let formatter = ISO8601DateFormatter()
             design.name = title
-            design.bindings = Bindings(countdown: CountdownBinding(target: formatter.string(from: date)))
+            var bindings = design.bindings ?? Bindings()
+            bindings.countdown = CountdownBinding(target: formatter.string(from: date))
+            design.bindings = bindings
             if case let .object(data) = design.data {
                 var values = data
                 values["trip"] = .string(weekend ? "Weekend" : "My countdown")

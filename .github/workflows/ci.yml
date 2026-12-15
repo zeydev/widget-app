@@ -486,7 +486,7 @@ jobs:
       - name: Start local Supabase
         # The web.yml backend recipe verbatim: full local stack minus the
         # services sync does not touch (DataKit uses no Realtime channels).
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,mailpit,postgres-meta
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta
       - name: Derive local Supabase env
         run: |
           supabase status -o json > "$RUNNER_TEMP/supabase-status.json"

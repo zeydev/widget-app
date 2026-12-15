@@ -104,6 +104,7 @@ final class WidgetLibrary {
         id: String, design: String, note: String, name: String? = nil, chat: [WidgetChatTurn]? = nil
     ) throws {
         guard var widget = try self.widget(id: id) else { throw LibraryError.widgetMissing }
+        let oldDesignJSON = widget.designJSON
         let now = Date.now
         widget.designJSON = design
         widget.updatedAt = now
@@ -116,6 +117,19 @@ final class WidgetLibrary {
             createdAt: now,
             note: note
         ))
+        // Binding-change clearing lives here, after a successful save and
+        // before publish, so every edit path (chat save, settings save,
+        // revert) clears a stale calendar snapshot the same way, and a
+        // failed update never loses the last-good data.
+        func bindings(of json: String) -> Bindings? {
+            (try? JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8)))?.bindings
+        }
+        let oldBindings = bindings(of: oldDesignJSON)
+        let newBindings = bindings(of: design)
+        if oldBindings?.calendar != newBindings?.calendar
+            || oldBindings?.reminders != newBindings?.reminders {
+            CalendarSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        }
         publish()
     }
 
@@ -139,6 +153,7 @@ final class WidgetLibrary {
             try? designStore.writeRemoved(Array(removed.prefix(100)))
         }
         WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        CalendarSnapshotStore(appGroup: appGroup)?.remove(id: id)
         publish()
     }
 
@@ -188,12 +203,15 @@ final class WidgetLibrary {
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)
         WeatherSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        CalendarSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetBridge.reload()
         if fireHook { onPublish?() }
     }
 
     /// Renders the gallery and placeholder image for each size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
+    /// Calendar data is deliberately not passed: published PNGs must never
+    /// bake event titles. The in-app previews keep the real snapshot.
     private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, into designStore: DesignStore) {
         for size in WidgetSize.allCases where design.layout(for: size) != nil {
             let view = WidgetView(

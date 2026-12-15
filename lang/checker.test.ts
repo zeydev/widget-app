@@ -106,6 +106,57 @@ test("a weather binding with an exactly 400 character place passes", () => {
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
 
+test("a valid calendar binding passes", () => {
+  const d = validDesign();
+  d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 7 };
+  firstText(d).value = "{{ calendar.todayCount }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("a valid reminders binding passes", () => {
+  const d = validDesign();
+  d.bindings.reminders = {};
+  firstText(d).value = "{{ reminders.openCount }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("valid calendar and reminders bindings together pass", () => {
+  const d = validDesign();
+  d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 7 };
+  d.bindings.reminders = {};
+  firstText(d).value = "{{ calendar.todayCount }} {{ reminders.openCount }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("a calendar binding at the lookahead boundaries passes", () => {
+  for (const lookaheadDays of [1, 30]) {
+    const d = validDesign();
+    d.bindings.calendar = { calendarID: "x".repeat(400), lookaheadDays };
+    firstText(d).value = "{{ calendar.next.title }}";
+    const result = check(d);
+    assert.deepEqual(result.errors, [], formatIssues(result));
+  }
+});
+
+test("a malformed countdown binding does not mask calendar binding errors", () => {
+  const d = validDesign();
+  d.bindings.countdown = "oops";
+  d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 31 };
+  firstText(d).value = "{{ calendar.todayCount }}";
+  const result = check(d);
+  assert.ok(
+    result.errors.some((e) => e.code === "schema-wrong-type" && e.path === "bindings.countdown"),
+    formatIssues(result),
+  );
+  assert.ok(
+    result.errors.some((e) => e.code === "schema-bad-value" && e.path === "bindings.calendar.lookaheadDays"),
+    formatIssues(result),
+  );
+});
+
 type Variant = { name: string; code: string; path: string; mutate: (d: any) => void };
 
 const VARIANTS: Variant[] = [
@@ -354,6 +405,84 @@ const VARIANTS: Variant[] = [
   {
     name: "unknown bindings field", code: "schema-unknown-field", path: "bindings.bogus",
     mutate: (d) => { d.bindings.bogus = 1; },
+  },
+  {
+    name: "unknown calendar binding field", code: "schema-unknown-field", path: "bindings.calendar.bogus",
+    mutate: (d) => { d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 7, bogus: 1 }; },
+  },
+  {
+    name: "missing calendarID", code: "schema-missing-field", path: "bindings.calendar.calendarID",
+    mutate: (d) => { d.bindings.calendar = { lookaheadDays: 7 }; },
+  },
+  {
+    name: "empty calendarID", code: "schema-bad-value", path: "bindings.calendar.calendarID",
+    mutate: (d) => { d.bindings.calendar = { calendarID: "", lookaheadDays: 7 }; },
+  },
+  {
+    name: "too long calendarID", code: "schema-bad-value", path: "bindings.calendar.calendarID",
+    mutate: (d) => { d.bindings.calendar = { calendarID: "x".repeat(401), lookaheadDays: 7 }; },
+  },
+  {
+    name: "wrong type calendarID", code: "schema-wrong-type", path: "bindings.calendar.calendarID",
+    mutate: (d) => { d.bindings.calendar = { calendarID: 42, lookaheadDays: 7 }; },
+  },
+  {
+    name: "missing lookaheadDays", code: "schema-missing-field", path: "bindings.calendar.lookaheadDays",
+    mutate: (d) => { d.bindings.calendar = { calendarID: "ABC-123" }; },
+  },
+  {
+    name: "lookaheadDays below range", code: "schema-bad-value", path: "bindings.calendar.lookaheadDays",
+    mutate: (d) => { d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 0 }; },
+  },
+  {
+    name: "lookaheadDays above range", code: "schema-bad-value", path: "bindings.calendar.lookaheadDays",
+    mutate: (d) => { d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 31 }; },
+  },
+  {
+    name: "non-integer lookaheadDays", code: "schema-bad-value", path: "bindings.calendar.lookaheadDays",
+    mutate: (d) => { d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 1.5 }; },
+  },
+  {
+    name: "wrong type lookaheadDays", code: "schema-wrong-type", path: "bindings.calendar.lookaheadDays",
+    mutate: (d) => { d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: "7" }; },
+  },
+  {
+    name: "calendar binding wrong type", code: "schema-wrong-type", path: "bindings.calendar",
+    mutate: (d) => { d.bindings.calendar = "ABC-123"; },
+  },
+  {
+    name: "reminders binding with a field", code: "schema-unknown-field", path: "bindings.reminders.bogus",
+    mutate: (d) => { d.bindings.reminders = { bogus: 1 }; },
+  },
+  {
+    name: "reminders binding wrong type", code: "schema-wrong-type", path: "bindings.reminders",
+    mutate: (d) => { d.bindings.reminders = "yes"; },
+  },
+  {
+    name: "calendar without binding", code: "calendar-missing-binding", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ calendar.todayCount }}"; },
+  },
+  {
+    name: "reminders without binding", code: "reminders-missing-binding", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ reminders.openCount }}"; },
+  },
+  {
+    name: "bare calendar without binding", code: "calendar-missing-binding", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ calendar }}"; },
+  },
+  {
+    name: "unknown calendar field", code: "expr-unknown-field", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 7 };
+      firstText(d).value = "{{ calendar.bogus }}";
+    },
+  },
+  {
+    name: "unknown reminders field", code: "expr-unknown-field", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.bindings.reminders = {};
+      firstText(d).value = "{{ reminders.bogus }}";
+    },
   },
 ];
 
@@ -663,6 +792,77 @@ test("nested foreach grid in a vstack stays quiet", () => {
   };
   const result = check(d);
   assert.ok(!result.warnings.some((w) => w.code === "foreach-axis"), JSON.stringify(result.warnings));
+});
+
+test("foreach over calendar.events knows the calendar item fields", () => {
+  const d = validDesign();
+  d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 7 };
+  d.layouts.small.children[0] = {
+    type: "foreach",
+    items: "calendar.events",
+    child: {
+      type: "text",
+      value: "{{ item.title }} {{ item.isAllDay }}",
+      font: { size: 12 },
+      color: "ink",
+    },
+  };
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("foreach over calendar.events rejects an unknown item field", () => {
+  const d = validDesign();
+  d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 7 };
+  d.layouts.small.children[0] = {
+    type: "foreach",
+    items: "calendar.events",
+    child: {
+      type: "text",
+      value: "{{ item.bogus }}",
+      font: { size: 12 },
+      color: "ink",
+    },
+  };
+  const result = check(d);
+  assert.ok(
+    result.errors.some((e) => e.code === "expr-unknown-field" && e.path === "layouts.small.children[0].child.value"),
+    formatIssues(result),
+  );
+});
+
+test("foreach over reminders.dueToday knows the reminder item fields", () => {
+  const ok = validDesign();
+  ok.bindings.reminders = {};
+  ok.layouts.small.children[0] = {
+    type: "foreach",
+    items: "reminders.dueToday",
+    child: {
+      type: "text",
+      value: "{{ item.title }}",
+      font: { size: 12 },
+      color: "ink",
+    },
+  };
+  assert.deepEqual(check(ok).errors, [], formatIssues(check(ok)));
+
+  const bad = validDesign();
+  bad.bindings.reminders = {};
+  bad.layouts.small.children[0] = {
+    type: "foreach",
+    items: "reminders.dueToday",
+    child: {
+      type: "text",
+      value: "{{ item.bogus }}",
+      font: { size: 12 },
+      color: "ink",
+    },
+  };
+  const result = check(bad);
+  assert.ok(
+    result.errors.some((e) => e.code === "expr-unknown-field" && e.path === "layouts.small.children[0].child.value"),
+    formatIssues(result),
+  );
 });
 
 test("formatIssues numbers the errors", () => {

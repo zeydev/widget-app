@@ -7,17 +7,19 @@ struct SillInstallSheet: View {
     let size: WidgetSize
     let isNew: Bool
     var weather: WeatherData? = nil
+    var calendar: CalendarContextData? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var showingGuide: Bool
 
-    init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil) {
+    init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, calendar: CalendarContextData? = nil) {
         self.design = design
         self.size = size
         self.isNew = isNew
         self.weather = weather
+        self.calendar = calendar
         _showingGuide = State(initialValue: !showsSaved)
     }
 
@@ -88,7 +90,7 @@ struct SillInstallSheet: View {
                 .foregroundStyle(theme.textMuted)
                 .multilineTextAlignment(.center)
                 .padding(.bottom, 6)
-            SillWidgetTile(design: design, size: size, weather: weather)
+            SillWidgetTile(design: design, size: size, weather: weather, calendar: calendar)
                 .frame(maxWidth: size == .small ? 170 : .infinity)
         }
         .frame(maxWidth: .infinity)

@@ -560,5 +560,25 @@
       }
     ],
     "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/37-calendar-without-binding.json",
+    "errors": [
+      {
+        "code": "calendar-missing-binding",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/38-reminders-without-binding.json",
+    "errors": [
+      {
+        "code": "reminders-missing-binding",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
   }
 ]

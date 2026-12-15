@@ -76,6 +76,8 @@ targets:
         NSPhotoLibraryUsageDescription: Choose a photo to use in the app.
         NSPhotoLibraryAddUsageDescription: Save an image from the app to your photo library.
         NSFaceIDUsageDescription: Unlock the app with Face ID.
+        NSCalendarsFullAccessUsageDescription: Show events from a calendar you pick in your widgets.
+        NSRemindersFullAccessUsageDescription: Show open tasks from your Reminders list in your widgets.
         CFBundleURLTypes:
           - CFBundleURLSchemes: [$(APP_URL_SCHEME)]
         BGTaskSchedulerPermittedIdentifiers:

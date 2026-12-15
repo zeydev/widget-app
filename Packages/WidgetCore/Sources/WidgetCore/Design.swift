@@ -644,24 +644,83 @@ extension WeatherBinding {
     }
 }
 
+public struct CalendarBinding: Codable, Sendable, Equatable {
+    public var calendarID: String
+    public var lookaheadDays: Int
+
+    public init(calendarID: String, lookaheadDays: Int) {
+        self.calendarID = calendarID
+        self.lookaheadDays = lookaheadDays
+    }
+
+    enum CodingKeys: String, CodingKey { case calendarID, lookaheadDays }
+}
+
+extension CalendarBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder,
+            allowed: ["calendarID", "lookaheadDays"],
+            context: "calendar binding"
+        )
+        calendarID = try container.decode(String.self, forKey: .calendarID)
+        lookaheadDays = try container.decode(Int.self, forKey: .lookaheadDays)
+        guard !calendarID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw corruptedError(container, "Calendar ID must not be empty.")
+        }
+        guard calendarID.count <= 400 else {
+            throw corruptedError(container, "Calendar ID must be at most 400 characters.")
+        }
+        guard (1...30).contains(lookaheadDays) else {
+            throw corruptedError(container, "Calendar lookaheadDays must be between 1 and 30.")
+        }
+    }
+}
+
+/// Presence only: the reminders binding carries no fields of its own. Any key
+/// inside it is unknown and rejected.
+public struct RemindersBinding: Codable, Sendable, Equatable {
+    public init() {}
+}
+
+extension RemindersBinding {
+    public init(from decoder: Decoder) throws {
+        try rejectUnknownKeys(decoder, allowed: [], context: "reminders binding")
+    }
+}
+
 public struct Bindings: Codable, Sendable, Equatable {
     public var countdown: CountdownBinding?
     public var weather: WeatherBinding?
+    public var calendar: CalendarBinding?
+    public var reminders: RemindersBinding?
 
-    public init(countdown: CountdownBinding? = nil, weather: WeatherBinding? = nil) {
+    public init(
+        countdown: CountdownBinding? = nil,
+        weather: WeatherBinding? = nil,
+        calendar: CalendarBinding? = nil,
+        reminders: RemindersBinding? = nil
+    ) {
         self.countdown = countdown
         self.weather = weather
+        self.calendar = calendar
+        self.reminders = reminders
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather }
+    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(decoder, allowed: ["countdown", "weather"], context: "bindings")
+        try rejectUnknownKeys(decoder,
+            allowed: ["countdown", "weather", "calendar", "reminders"],
+            context: "bindings"
+        )
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
         weather = try container.decodeIfPresent(WeatherBinding.self, forKey: .weather)
+        calendar = try container.decodeIfPresent(CalendarBinding.self, forKey: .calendar)
+        reminders = try container.decodeIfPresent(RemindersBinding.self, forKey: .reminders)
     }
 }
 

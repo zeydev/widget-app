@@ -1,4 +1,5 @@
 import AVFoundation
+import EventKit
 import Photos
 import SwiftUI
 import UserNotifications
@@ -9,12 +10,16 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case camera
     case photos
     case notifications
+    case calendar
+    case reminders
 
     public var title: String {
         switch self {
         case .camera: return "Use the camera"
         case .photos: return "Use your photos"
         case .notifications: return "Send notifications"
+        case .calendar: return "Use your calendar"
+        case .reminders: return "Use your reminders"
         }
     }
 
@@ -26,6 +31,10 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Choose photos from your library. You can share selected photos only."
         case .notifications:
             return "Get a reminder when it matters. You can change this later in Settings."
+        case .calendar:
+            return "Show events from a calendar you pick. Nothing is requested until you enable this."
+        case .reminders:
+            return "Show open tasks from your Reminders list, like what's due today."
         }
     }
 
@@ -35,12 +44,15 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .camera: return "camera"
         case .photos: return "photo.on.rectangle"
         case .notifications: return "bell"
+        case .calendar: return "calendar"
+        case .reminders: return "checklist"
         }
     }
 }
 
 /// The OS answer, collapsed to the four states a primer needs to act on.
-/// Photos can return `.limited`; nothing else does.
+/// Photos (selected photos) and EventKit (write-only access) can return
+/// `.limited`.
 public enum PermissionAuthorization: Sendable, Equatable {
     case notDetermined
     case authorized
@@ -59,6 +71,10 @@ public enum PermissionCenter {
             return map(PHPhotoLibrary.authorizationStatus(for: .readWrite))
         case .notifications:
             return await notificationStatus()
+        case .calendar:
+            return map(EKEventStore.authorizationStatus(for: .event))
+        case .reminders:
+            return map(EKEventStore.authorizationStatus(for: .reminder))
         }
     }
 
@@ -78,6 +94,12 @@ public enum PermissionCenter {
         case .notifications:
             _ = try? await UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .sound, .badge])
+        case .calendar:
+            // VERIFY: iOS 17 async full-access request on EKEventStore.
+            _ = try? await EKEventStore().requestFullAccessToEvents()
+        case .reminders:
+            // VERIFY: iOS 17 async full-access request on EKEventStore.
+            _ = try? await EKEventStore().requestFullAccessToReminders()
         }
         return await status(for: kind)
     }
@@ -99,6 +121,19 @@ public enum PermissionCenter {
         case .notDetermined: return .notDetermined
         case .authorized: return .authorized
         case .denied, .restricted: return .denied
+        @unknown default: return .denied
+        }
+    }
+
+    private static func map(_ status: EKAuthorizationStatus) -> PermissionAuthorization {
+        switch status {
+        case .notDetermined: return .notDetermined
+        // VERIFY: iOS 17 renamed the pre-17 `.authorized` case to `.fullAccess`.
+        case .fullAccess: return .authorized
+        case .writeOnly: return .limited
+        case .denied, .restricted: return .denied
+        // Denied is the fail-closed answer: do not let the app rely on a status
+        // this version does not understand.
         @unknown default: return .denied
         }
     }
@@ -184,6 +219,14 @@ public struct PermissionPrimer: View {
         guard !busy else { return }
         busy = true
         defer { busy = false }
+        // Already denied: the system prompt will not show again, so report
+        // the denial without calling `request` and let Settings copy show.
+        let current = await PermissionCenter.status(for: kind)
+        if current == .denied {
+            denied = true
+            onResult(.denied)
+            return
+        }
         let result = await PermissionCenter.request(kind)
         denied = result == .denied
         onResult(result)

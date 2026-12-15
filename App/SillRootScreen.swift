@@ -21,6 +21,7 @@ struct SillRootScreen: View {
         let isNew: Bool
         let showsSaved: Bool
         var weather: WeatherData? = nil
+        var calendar: CalendarContextData? = nil
     }
 
     // B1 is local-only with no account switching, so one device-wide flag
@@ -65,6 +66,7 @@ struct SillRootScreen: View {
             library.publish()
         }
         .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reload() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillCalendarDidRefresh)) { _ in reload() }
         .onChange(of: path) { _, newPath in
             if !newPath.contains(.chat) {
                 session?.stop()
@@ -84,7 +86,8 @@ struct SillRootScreen: View {
                 size: item.size,
                 isNew: item.isNew,
                 showsSaved: item.showsSaved,
-                weather: item.weather
+                weather: item.weather,
+                calendar: item.calendar
             )
         }
         .alert("Something went wrong", isPresented: Binding(
@@ -109,7 +112,9 @@ struct SillRootScreen: View {
                     onPreview: { path.append(.libraryPreview(id, $0)) },
                     onGuide: { openGuide(widget, size: $0) },
                     onDelete: { delete(widget) },
-                    onSaveWeather: { saveWeather($0, widget: widget) }
+                    onSaveWeather: { saveWeather($0, widget: widget) },
+                    onSaveCalendar: { saveCalendar($0, widget: widget) },
+                    onSaveReminders: { saveRemindersEnabled($0, widget: widget) }
                 )
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
@@ -129,14 +134,16 @@ struct SillRootScreen: View {
                     design: design, initialSize: session.size,
                     actionTitle: isDraft ? "Save widget" : "Add to Home Screen",
                     actionEnabled: isDraft ? session.canSave : !session.isGenerating,
-                    weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil
+                    weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
+                    calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil
                 ) { size in
                     if isDraft {
                         save(session, size: size)
                     } else {
                         install = Install(
                             design: design, size: size, isNew: false, showsSaved: false,
-                            weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil
+                            weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
+                            calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil
                         )
                     }
                 }
@@ -145,11 +152,13 @@ struct SillRootScreen: View {
             if let widget = widgets.first(where: { $0.id == id }), let design = decoded(widget) {
                 SillPreviewScreen(
                     design: design, initialSize: size, actionTitle: "Add to Home Screen",
-                    weather: snapshotWeather(id: widget.id)
+                    weather: snapshotWeather(id: widget.id),
+                    calendar: snapshotCalendar(id: widget.id)
                 ) {
                     install = Install(
                         design: design, size: $0, isNew: false, showsSaved: false,
-                        weather: snapshotWeather(id: widget.id)
+                        weather: snapshotWeather(id: widget.id),
+                        calendar: snapshotCalendar(id: widget.id)
                     )
                 }
             }
@@ -174,6 +183,10 @@ struct SillRootScreen: View {
         WeatherSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.values?.weatherData
     }
 
+    private func snapshotCalendar(id: String) -> CalendarContextData? {
+        CalendarSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.contextData
+    }
+
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
         guard let design = decoded(widget) else {
             failure = "This design couldn't be opened for editing."
@@ -190,7 +203,8 @@ struct SillRootScreen: View {
         }
         install = Install(
             design: design, size: size, isNew: false, showsSaved: false,
-            weather: snapshotWeather(id: widget.id)
+            weather: snapshotWeather(id: widget.id),
+            calendar: snapshotCalendar(id: widget.id)
         )
     }
 
@@ -210,7 +224,8 @@ struct SillRootScreen: View {
             returnToLibrary = true
             install = Install(
                 design: design, size: size, isNew: !session.isEditing, showsSaved: true,
-                weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil
+                weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
+                calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil
             )
         } catch {
             failure = "Your widget couldn't be saved. Your draft is still open."
@@ -245,6 +260,42 @@ struct SillRootScreen: View {
             reload()
         } catch {
             failure = "Your weather place couldn't be saved. Try again."
+        }
+    }
+
+    private func saveCalendar(_ binding: CalendarBinding?, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        var bindings = design.bindings ?? Bindings()
+        bindings.calendar = binding
+        design.bindings = bindings
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(
+                id: widget.id, design: json,
+                note: binding == nil ? "Calendar removed" : "Calendar")
+            reload()
+        } catch {
+            failure = "Your calendar choice couldn't be saved. Try again."
+        }
+    }
+
+    private func saveRemindersEnabled(_ enabled: Bool, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        var bindings = design.bindings ?? Bindings()
+        bindings.reminders = enabled ? RemindersBinding() : nil
+        design.bindings = bindings
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(id: widget.id, design: json, note: "Reminders list")
+            reload()
+        } catch {
+            failure = "Your reminders choice couldn't be saved. Try again."
         }
     }
 

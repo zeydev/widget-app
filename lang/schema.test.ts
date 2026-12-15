@@ -148,6 +148,29 @@ test("schema bindings.weather has the documented shape", () => {
   assert.equal(weather.properties.longitude.type, "number");
 });
 
+test("schema bindings.calendar and bindings.reminders have the documented shapes", () => {
+  const calendar = schema.properties.bindings.properties.calendar;
+  assert.ok(calendar, "schema must define bindings.calendar");
+  assert.deepEqual(
+    [...calendar.required].sort(),
+    ["calendarID", "lookaheadDays"],
+  );
+  assert.equal(calendar.additionalProperties, false);
+  assert.equal(calendar.properties.calendarID.type, "string");
+  assert.equal(calendar.properties.calendarID.minLength, 1);
+  assert.equal(calendar.properties.calendarID.maxLength, 400);
+  assert.equal(calendar.properties.calendarID.pattern, "\\S");
+  assert.equal(calendar.properties.lookaheadDays.type, "integer");
+  assert.equal(calendar.properties.lookaheadDays.minimum, 1);
+  assert.equal(calendar.properties.lookaheadDays.maximum, 30);
+
+  const reminders = schema.properties.bindings.properties.reminders;
+  assert.ok(reminders, "schema must define bindings.reminders");
+  assert.equal(reminders.type, "object");
+  assert.equal(reminders.additionalProperties, false);
+  assert.deepEqual(reminders.properties, {});
+});
+
 test("limits file exports the documented constants", async () => {
   const limits = await import("./limits.ts");
   assert.equal(limits.MAX_NODES, 120);

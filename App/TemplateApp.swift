@@ -12,6 +12,7 @@ import TelemetryKit
 struct TemplateApp: App {
     private let library: WidgetLibrary?
     private let weatherFetcher: WeatherFetcher?
+    private let calendarFetcher: CalendarFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -42,23 +43,34 @@ struct TemplateApp: App {
         if !testOptions.enabled {
             if let store {
                 let fetcher = WeatherFetcher(store: store, appGroup: appGroup)
+                let calFetcher = CalendarFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
+                calendarFetcher = calFetcher
                 let lib = library
                 library?.onPublish = { [weak lib] in
                     Task {
+                        var refreshed = false
                         if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if let report = await calFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if refreshed {
                             lib?.refreshPublishedPreviews()
                         }
                     }
                 }
-                WeatherBackgroundRefresh.register(fetcher: fetcher)
+                WeatherBackgroundRefresh.register(fetcher: fetcher, calendarFetcher: calFetcher)
             } else {
                 weatherFetcher = nil
-                WeatherBackgroundRefresh.register(fetcher: nil)
+                calendarFetcher = nil
+                WeatherBackgroundRefresh.register(fetcher: nil, calendarFetcher: nil)
             }
             WeatherBackgroundRefresh.schedule()
         } else {
             weatherFetcher = nil
+            calendarFetcher = nil
         }
 
         if !testOptions.enabled, let config = try? AppConfig.load() {
@@ -83,8 +95,11 @@ struct TemplateApp: App {
                     .environment(\.theme, SillTheme())
                     .tint(SillTheme().accent)
                     .onChange(of: scenePhase) { _, phase in
-                        if phase == .active, let weatherFetcher {
-                            Task { await weatherFetcher.refreshAll() }
+                        if phase == .active {
+                            Task {
+                                await weatherFetcher?.refreshAll()
+                                await calendarFetcher?.refreshAll()
+                            }
                         }
                     }
             } else {

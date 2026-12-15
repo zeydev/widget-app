@@ -6,7 +6,7 @@ final class PermissionCopyTests: XCTestCase {
     func testEveryKindHasCopy() {
         // allCases is the source for settings rows and the primer, so a new kind
         // without copy would ship a blank screen.
-        XCTAssertEqual(PermissionKind.allCases.count, 3)
+        XCTAssertEqual(PermissionKind.allCases.count, 5)
         for kind in PermissionKind.allCases {
             XCTAssertFalse(kind.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                            "\(kind) has no title")

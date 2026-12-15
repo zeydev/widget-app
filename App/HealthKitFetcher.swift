@@ -167,10 +167,10 @@ struct HealthKitHealthClient: HealthClient {
                 }
                 let mapped: [HealthSleepSample] = (samples ?? []).compactMap { (element: HKSample) -> HealthSleepSample? in
                     guard let sample = element as? HKCategorySample else { return nil }
-                    // VERIFY: HKCategorySample.categoryValue and its raw
-                    // values on iOS 17 (HealthSleep.classify also flags its
-                    // 0 inBed / 5 awake raw values as VERIFY there).
-                    let isSleep = HealthSleep.classify(categoryRawValue: sample.categoryValue.rawValue)
+                    // HKCategorySample.value is the
+                    // HKCategoryValueSleepAnalysis (0 inBed / 5 awake raw
+                    // values, see HealthSleep.classify VERIFY there).
+                    let isSleep = HealthSleep.classify(categoryRawValue: sample.value.rawValue)
                     return HealthSleepSample(
                         start: sample.startDate, end: sample.endDate, isSleep: isSleep
                     )

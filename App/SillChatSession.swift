@@ -83,6 +83,9 @@ final class SillChatSession {
     }
 
     func editFailedPrompt() {
+        // Edit-and-resend is text-only unless the photo is re-attached, so
+        // the retained photo id does not carry into the resent prompt.
+        featuredAssetID = nil
         if let sentence = state.editFailedPrompt() { prompt = sentence }
     }
 
@@ -128,12 +131,16 @@ final class SillChatSession {
             return
         }
 
-        if let featuredAssetID {
+        // Capture the pending photo now, but clear it only after the
+        // design lands. A failure, stop, or superseded turn before
+        // `complete` keeps the id for retry; a newer send may have
+        // replaced it meanwhile, and that newer id must survive.
+        let pendingAssetID = featuredAssetID
+        if let pendingAssetID {
             result = SampleWidgetGeneration.Result(
-                design: result.design.featuringPhoto(assetID: featuredAssetID),
+                design: result.design.featuringPhoto(assetID: pendingAssetID),
                 reply: result.reply
             )
-            self.featuredAssetID = nil
         }
 
         var streamed = ""
@@ -151,6 +158,9 @@ final class SillChatSession {
 
         guard state.inFlightTurnID == turn.id else { return }
         state.complete(turn.id, result: result)
+        if featuredAssetID == pendingAssetID {
+            featuredAssetID = nil
+        }
         generation = nil
     }
 }

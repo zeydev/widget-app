@@ -5,6 +5,11 @@ public enum SampleWidgetGeneration {
     public struct Result: Sendable, Equatable {
         public let design: WidgetDesign
         public let reply: String
+
+        public init(design: WidgetDesign, reply: String) {
+            self.design = design
+            self.reply = reply
+        }
     }
 
     /// The bundled sample a prompt maps to. The raw value is the sample

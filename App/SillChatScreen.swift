@@ -41,6 +41,7 @@ struct SillChatScreen: View {
     @State private var attachmentName: String?
     @State private var attachmentAssetID: String?
     @State private var attachmentJPEG: Data?
+    @State private var attachmentThumbnail: UIImage?
     @State private var showPhotoPicker = false
     @State private var photoItem: PhotosPickerItem?
     @State private var photoLoadTask: Task<Void, Never>?
@@ -130,10 +131,17 @@ struct SillChatScreen: View {
             photoLoadGeneration += 1
             let generation = photoLoadGeneration
             photoLoadTask?.cancel()
-            // @MainActor keeps the generation check and the state writes
+            // @MainActor keeps the generation checks and the state writes
             // below atomic against removeAttachment() on the main actor.
+            // The downsample itself runs detached: it is the expensive
+            // part and must not block the main actor.
             photoLoadTask = Task { @MainActor in
-                let data = try? await item.loadTransferable(type: Data.self)
+                let data: Data?
+                do {
+                    data = try await item.loadTransferable(type: Data.self)
+                } catch {
+                    data = nil
+                }
                 // A newer pick or removing the chip superseded this load.
                 // That path already cleared or replaced the selection, so
                 // a stale load must not set the chip back or clear the
@@ -143,31 +151,39 @@ struct SillChatScreen: View {
                 // the same asset again fires this handler again.
                 photoItem = nil
                 photoLoadTask = nil
-                if let data, !data.isEmpty {
-                    adoptPhotoData(data, name: "Photo")
+                guard let data, !data.isEmpty else { return }
+                let jpeg = await Task.detached(priority: .userInitiated) {
+                    PhotoEncoding.downsampledJPEG(from: data)
+                }.value
+                guard generation == photoLoadGeneration, !Task.isCancelled else { return }
+                if let jpeg {
+                    applyAdoption(jpeg: jpeg, id: UUID().uuidString.lowercased(), name: "Photo")
+                } else {
+                    applyUnadopted(name: "Photo")
                 }
             }
         }
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.data, .image]) { result in
             if case let .success(url) = result {
+                // The security scope starts here and stops in a defer
+                // inside the detached downsample, balanced around the
+                // work that reads the file. The file is never loaded
+                // whole into memory: ImageIO opens it by URL.
                 let accessing = url.startAccessingSecurityScopedResource()
-                defer {
-                    if accessing { url.stopAccessingSecurityScopedResource() }
-                }
-                do {
-                    let data = try Data(contentsOf: url)
-                    adoptPhotoData(data, name: url.lastPathComponent)
-                } catch {
-                    attachmentName = url.lastPathComponent
-                    attachmentAssetID = nil
-                    attachmentJPEG = nil
+                let name = url.lastPathComponent
+                adoptJPEG(name: name) {
+                    defer {
+                        if accessing { url.stopAccessingSecurityScopedResource() }
+                    }
+                    return PhotoEncoding.downsampledJPEG(fromURL: url)
                 }
             }
         }
         .sheet(isPresented: $showCameraPicker) {
             SillCameraPicker { image in
-                if let data = image.jpegData(compressionQuality: 0.85) {
-                    adoptPhotoData(data, name: "Photo")
+                guard let data = image.jpegData(compressionQuality: 0.85) else { return }
+                adoptJPEG(name: "Photo") {
+                    PhotoEncoding.downsampledJPEG(from: data)
                 }
             }
         }
@@ -656,24 +672,62 @@ struct SillChatScreen: View {
         )
     }
 
-    /// Adopts picked photo bytes as the chip: downsamples to a bounded JPEG,
-    /// writes it to the App Group asset store, and keeps the JPEG bytes for
-    /// the chip thumbnail. The photo is featured only when stored; the
-    /// thumbnail still shows immediately. Unwritten/unremoved asset files
-    /// are swept as orphans at next publish. When there is no App Group
-    /// (UI tests), this is a thumbnail-only fallback.
-    private func adoptPhotoData(_ data: Data, name: String) {
-        guard let jpeg = PhotoEncoding.downsampledJPEG(from: data) else {
-            attachmentName = name
-            attachmentAssetID = nil
-            attachmentJPEG = nil
-            return
+    /// Runs a downsample off the main actor, then applies the result on
+    /// the main actor unless a newer pick or chip removal superseded it.
+    /// Bumping the generation here also supersedes any photo load still
+    /// in flight, so the newest attach always wins.
+    private func adoptJPEG(name: String, downsample: @escaping () -> Data?) {
+        photoLoadGeneration += 1
+        let generation = photoLoadGeneration
+        photoLoadTask?.cancel()
+        photoLoadTask = Task { @MainActor in
+            let jpeg = await Task.detached(priority: .userInitiated) { downsample() }.value
+            guard generation == photoLoadGeneration, !Task.isCancelled else { return }
+            photoLoadTask = nil
+            if let jpeg {
+                applyAdoption(jpeg: jpeg, id: UUID().uuidString.lowercased(), name: name)
+            } else {
+                applyUnadopted(name: name)
+            }
         }
-        let id = UUID().uuidString.lowercased()
-        let stored = AssetStore(appGroup: Bundle.main.appGroupID).map { (try? $0.writeAsset(id: id, jpeg: jpeg)) != nil } ?? false
+    }
+
+    /// Stages a downsampled photo as the chip. No file is written here:
+    /// removing the chip or picking a different photo before send never
+    /// writes anything, so there is nothing to clean up. The file write
+    /// happens at send time (see `trailingButton`), and the JPEG bytes
+    /// plus id wait in state until then. The chip thumbnail is decoded
+    /// once here and stored, so rendering the chip never re-decodes.
+    private func applyAdoption(jpeg: Data, id: String, name: String) {
         attachmentName = name
+        attachmentAssetID = id
         attachmentJPEG = jpeg
-        attachmentAssetID = stored ? id : nil
+        attachmentThumbnail = thumbnailImage(fromJPEG: jpeg)
+    }
+
+    /// Fallback chip for bytes that could not be downsampled: the name
+    /// still shows and the send still prompts from it, but no photo is
+    /// featured. This is the text-only path, unchanged.
+    private func applyUnadopted(name: String) {
+        attachmentName = name
+        attachmentAssetID = nil
+        attachmentJPEG = nil
+        attachmentThumbnail = nil
+    }
+
+    /// One bounded decode for the chip thumbnail, shrunk to at most 112px
+    /// so the chip never holds a full-size decoded bitmap.
+    private func thumbnailImage(fromJPEG jpeg: Data) -> UIImage? {
+        guard let image = UIImage(data: jpeg) else { return nil }
+        let maxSide: CGFloat = 112
+        let longest = max(image.size.width, image.size.height)
+        guard longest > maxSide else { return image }
+        let scale = maxSide / longest
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
     }
 
     /// Removes the chip and cancels any photo load still in flight, so it
@@ -688,12 +742,13 @@ struct SillChatScreen: View {
         attachmentName = nil
         attachmentAssetID = nil
         attachmentJPEG = nil
+        attachmentThumbnail = nil
     }
 
     private func attachmentChip(_ name: String) -> some View {
         HStack(spacing: 8) {
-            if let attachmentJPEG, let image = UIImage(data: attachmentJPEG) {
-                Image(uiImage: image)
+            if let attachmentThumbnail {
+                Image(uiImage: attachmentThumbnail)
                     .resizable()
                     .scaledToFill()
                     .frame(width: 28, height: 28)
@@ -909,7 +964,23 @@ struct SillChatScreen: View {
                 if trimmedPrompt.isEmpty, let attachmentName {
                     session.prompt = "Make a widget from \(attachmentName)"
                 }
-                session.featuredAssetID = attachmentAssetID
+                // Write-at-send: adopting a photo only staged its bytes
+                // in memory, so removing the chip or re-picking before
+                // send never wrote a file. Write now, and feature the
+                // photo only when the write succeeds; on failure the
+                // retained featured id is left untouched and the send
+                // proceeds without featuring a photo that was never
+                // stored. A file written here whose generation is then
+                // stopped is swept as an orphan at next publish.
+                if let attachmentAssetID, let attachmentJPEG,
+                   let assetStore = AssetStore(appGroup: Bundle.main.appGroupID) {
+                    do {
+                        try assetStore.writeAsset(id: attachmentAssetID, jpeg: attachmentJPEG)
+                        session.featuredAssetID = attachmentAssetID
+                    } catch {
+                        // Text-only send: nothing was stored, nothing is featured.
+                    }
+                }
                 // Sending consumes the chip; cancel any load still in
                 // flight so it cannot bring the chip back afterwards.
                 removeAttachment()

@@ -7,7 +7,10 @@ import UniformTypeIdentifiers
 // never decoded: ImageIO makes a thumbnail capped at `maxSide` pixels, and
 // only that thumbnail is JPEG encoded. If the result is still over
 // `maxBytes`, quality steps down by 0.1 while it stays above 0.35, always
-// re-encoding from the same thumbnail instead of the original data.
+// re-encoding from the same thumbnail instead of the original data; if it
+// is still over, the pixel cap halves and the quality ladder restarts,
+// down to a 32px floor. Thumbnails are made with transform on, so EXIF
+// orientation is baked into the pixels and the stored JPEG needs no EXIF.
 
 public enum PhotoEncoding {
     public static let maxDimension = 1600
@@ -36,52 +39,120 @@ public enum PhotoEncoding {
     }
 
     /// Downsamples any decodable image data to a JPEG whose longest side is
-    /// at most `maxSide`, starting at `quality` and stepping quality down by
-    /// 0.1 while the result exceeds `maxBytes` and quality is still above
-    /// 0.35. Returns nil only when the input is not a decodable image, the
-    /// thumbnail cannot be made, or the first encode fails. When even the
-    /// lowest step is still over `maxBytes`, the smallest attempt is returned
-    /// anyway: an oversized JPEG already bounded by the pixel cap is still a
-    /// usable photo, while nil would silently drop the asset entirely.
+    /// at most `maxSide` and, whenever the ladder below can reach it, at
+    /// most `maxBytes`. The ladder: start at `quality`, step down by 0.1
+    /// while the result exceeds `maxBytes` and quality is still above
+    /// 0.35, re-encoding from the same thumbnail; if still over, halve the
+    /// pixel cap, re-thumbnail, and restart the quality ladder, down to a
+    /// 32px floor. The first result at or under `maxBytes` wins. Returns
+    /// nil only when the input is not a decodable image, the thumbnail
+    /// cannot be made, or the first encode fails. At the degenerate floor
+    /// (cap already 32px or below and still over `maxBytes`) the smallest
+    /// attempt is returned anyway: an oversized JPEG already bounded by
+    /// the pixel cap is still a usable photo, while nil would silently
+    /// drop the asset entirely.
     public static func downsampledJPEG(
         from data: Data,
         maxSide: Int = maxDimension,
         quality: Double = jpegQuality,
         maxBytes: Int = maxBytes
     ) -> Data? {
-        let maxSide = max(1, maxSide)
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
             return nil
         }
-        // VERIFY: kCGImageSourceThumbnailMaxPixelSize caps the thumbnail at
-        // maxSide on its longest side without decoding the full image, and
-        // kCGImageSourceCreateThumbnailFromImageAlways forces a thumbnail
-        // even when the source could be used directly.
-        let thumbnailOptions: [CFString: Any] = [
-            kCGImageSourceThumbnailMaxPixelSize: NSNumber(value: maxSide),
-            kCGImageSourceCreateThumbnailFromImageAlways: NSNumber(value: true),
-        ]
-        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(
-            source, 0, thumbnailOptions as CFDictionary
-        ) else {
+        return downsampledJPEG(from: source, maxSide: maxSide, quality: quality, maxBytes: maxBytes)
+    }
+
+    /// Same caps and options as `downsampledJPEG(from:)`, but the source is
+    /// opened by URL so callers with a file (the Files picker) never load
+    /// the whole file into memory just to downsample it.
+    public static func downsampledJPEG(
+        fromURL url: URL,
+        maxSide: Int = maxDimension,
+        quality: Double = jpegQuality,
+        maxBytes: Int = maxBytes
+    ) -> Data? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
             return nil
         }
+        return downsampledJPEG(from: source, maxSide: maxSide, quality: quality, maxBytes: maxBytes)
+    }
 
-        var currentQuality = min(max(quality, 0), 1)
+    private static func downsampledJPEG(
+        from source: CGImageSource,
+        maxSide: Int,
+        quality: Double,
+        maxBytes: Int
+    ) -> Data? {
+        let requestedQuality = min(max(quality, 0), 1)
+        // VERIFY: kCGImagePropertyPixelWidth and kCGImagePropertyPixelHeight
+        // are the stored pixel dimension keys in the properties dictionary.
+        let pixelSize: (width: Int, height: Int)? = {
+            guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as NSDictionary?,
+                  let width = properties[kCGImagePropertyPixelWidth] as? NSNumber,
+                  let height = properties[kCGImagePropertyPixelHeight] as? NSNumber
+            else { return nil }
+            return (width.intValue, height.intValue)
+        }()
+
+        var side = max(1, maxSide)
         var smallest: Data?
         while true {
-            guard let encoded = jpegData(for: thumbnail, quality: currentQuality) else {
+            // The thumbnail cap comes from targetSize so the pure size math
+            // is the production path, not a test-only helper. With
+            // transform on, orientation swaps width and height, but the
+            // longest side is invariant under that swap, so the cap from
+            // the stored dimensions still caps the displayed thumbnail.
+            let cap: Int
+            if let pixelSize {
+                let target = targetSize(width: pixelSize.width, height: pixelSize.height, maxSide: side)
+                cap = max(target.width, target.height)
+            } else {
+                cap = side
+            }
+            // VERIFY: kCGImageSourceThumbnailMaxPixelSize caps the thumbnail at
+            // the given longest side without decoding the full image,
+            // kCGImageSourceCreateThumbnailFromImageAlways forces a thumbnail
+            // even when the source could be used directly, and
+            // kCGImageSourceCreateThumbnailWithTransform applies the EXIF
+            // orientation to the thumbnail pixels. The stored JPEG carries
+            // no EXIF, so the transform must happen here.
+            let thumbnailOptions: [CFString: Any] = [
+                kCGImageSourceThumbnailMaxPixelSize: NSNumber(value: cap),
+                kCGImageSourceCreateThumbnailFromImageAlways: NSNumber(value: true),
+                kCGImageSourceCreateThumbnailWithTransform: NSNumber(value: true),
+            ]
+            guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(
+                source, 0, thumbnailOptions as CFDictionary
+            ) else {
                 return smallest
             }
-            // Track the smallest attempt seen rather than trusting that
-            // stepping quality down is strictly monotonic in size.
-            if smallest == nil || encoded.count < (smallest?.count ?? .max) {
-                smallest = encoded
+
+            var currentQuality = requestedQuality
+            while true {
+                guard let encoded = jpegData(for: thumbnail, quality: currentQuality) else {
+                    return smallest
+                }
+                // Track the smallest attempt seen rather than trusting that
+                // stepping quality down is strictly monotonic in size.
+                if smallest == nil || encoded.count < (smallest?.count ?? .max) {
+                    smallest = encoded
+                }
+                if encoded.count <= maxBytes {
+                    return encoded
+                }
+                if currentQuality <= 0.35 {
+                    break
+                }
+                currentQuality -= 0.1
             }
-            if encoded.count <= maxBytes || currentQuality <= 0.35 {
+            // Still over the byte cap at the quality floor. Halve the
+            // pixel cap and restart the ladder, unless already at the
+            // degenerate floor, where the smallest attempt wins.
+            if side <= 32 {
                 break
             }
-            currentQuality -= 0.1
+            side /= 2
         }
         return smallest
     }

@@ -33,6 +33,10 @@ final class PhotoEncodingTests: XCTestCase {
         assertTargetSize(width: 1600, height: 1600, expectedWidth: 1600, expectedHeight: 1600)
         // 1000 * 1600 / 1601 = 999.375, rounds to the nearest integer: 999.
         assertTargetSize(width: 1601, height: 1000, expectedWidth: 1600, expectedHeight: 999)
+        // Exact-half rows round away from zero: 1001 * 0.5 = 500.5 -> 501,
+        // 1999 * 0.5 = 999.5 -> 1000.
+        assertTargetSize(width: 3200, height: 1001, expectedWidth: 1600, expectedHeight: 501)
+        assertTargetSize(width: 3200, height: 1999, expectedWidth: 1600, expectedHeight: 1000)
         assertTargetSize(width: 1, height: 1, expectedWidth: 1, expectedHeight: 1)
         assertTargetSize(width: 3000, height: 4000, expectedWidth: 1200, expectedHeight: 1600)
     }
@@ -87,6 +91,8 @@ final class PhotoEncodingTests: XCTestCase {
 
         XCTAssertEqual([jpeg[0], jpeg[1]], [0xFF, 0xD8], "JPEG must start with the SOI marker")
         let size = try pixelSize(of: jpeg)
+        XCTAssertEqual(size.width, 1600)
+        XCTAssertEqual(size.height, 1200)
         XCTAssertLessThanOrEqual(max(size.width, size.height), PhotoEncoding.maxDimension)
         XCTAssertLessThanOrEqual(jpeg.count, PhotoEncoding.maxBytes)
     }
@@ -97,8 +103,73 @@ final class PhotoEncodingTests: XCTestCase {
         let jpeg = try XCTUnwrap(PhotoEncoding.downsampledJPEG(from: png))
 
         let size = try pixelSize(of: jpeg)
-        XCTAssertLessThanOrEqual(size.width, 100)
-        XCTAssertLessThanOrEqual(size.height, 100)
+        XCTAssertEqual(size.width, 100)
+        XCTAssertEqual(size.height, 100)
+    }
+
+    func testDownsampledJPEGBakesEXIFOrientationIntoPixels() throws {
+        // Stored pixels are landscape (400x200); orientation 6 says they
+        // display rotated 90 degrees, i.e. portrait. The downsampled JPEG
+        // carries no EXIF, so the transform must land in the pixels: the
+        // output must be portrait (height > width).
+        let image = try solidImage(width: 400, height: 200)
+        // VERIFY: kCGImagePropertyOrientation in the destination image
+        // properties writes the EXIF orientation tag (6 = rotate 90 CW)
+        // into the JPEG on the CI SDK.
+        let stored = NSMutableData()
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(
+            stored as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil
+        ))
+        let properties: [CFString: Any] = [kCGImagePropertyOrientation: NSNumber(value: 6)]
+        CGImageDestinationAddImage(destination, image, properties as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+
+        // Fixture sanity: the stored file really claims orientation 6.
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(stored as CFData, nil))
+        let storedProperties = try XCTUnwrap(
+            CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
+        ) as NSDictionary
+        XCTAssertEqual(
+            (storedProperties[kCGImagePropertyOrientation] as? NSNumber)?.intValue, 6
+        )
+
+        let jpeg = try XCTUnwrap(PhotoEncoding.downsampledJPEG(from: stored as Data))
+        let size = try pixelSize(of: jpeg)
+        XCTAssertGreaterThan(size.height, size.width, "display orientation must be baked into the pixels")
+    }
+
+    func testDownsampledJPEGQualityStepDownForcesSmallerOutput() throws {
+        let png = try noisyPNG(width: 3200, height: 2400, seed: 0xDEAD_BEEF)
+
+        let defaults = try XCTUnwrap(PhotoEncoding.downsampledJPEG(from: png, maxBytes: Int.max))
+        // One byte under the default output must force a smaller result:
+        // the ladder steps quality down, then halves pixels if needed.
+        let capped = try XCTUnwrap(
+            PhotoEncoding.downsampledJPEG(from: png, maxBytes: defaults.count - 1)
+        )
+        XCTAssertLessThan(capped.count, defaults.count)
+
+        // The quality floor alone (0.35) at an unbounded byte cap must
+        // also beat the default quality encode of the same thumbnail.
+        let floor = try XCTUnwrap(
+            PhotoEncoding.downsampledJPEG(from: png, quality: 0.35, maxBytes: Int.max)
+        )
+        XCTAssertLessThan(floor.count, defaults.count)
+    }
+
+    func testDownsampledJPEGFromURLSmoke() throws {
+        let png = try noisyPNG(width: 800, height: 600, seed: 7)
+        let jpeg = try XCTUnwrap(PhotoEncoding.downsampledJPEG(from: png))
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "photo-encoding-\(UUID().uuidString).jpg")
+        try jpeg.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let result = try XCTUnwrap(PhotoEncoding.downsampledJPEG(fromURL: url))
+
+        XCTAssertLessThanOrEqual(result.count, PhotoEncoding.maxBytes)
+        let size = try pixelSize(of: result)
+        XCTAssertLessThanOrEqual(max(size.width, size.height), PhotoEncoding.maxDimension)
     }
 
     func testDownsampledJPEGReturnsNilForGarbage() {
@@ -107,6 +178,27 @@ final class PhotoEncodingTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// A flat grey RGBA image of the given size, as a CGImage.
+    private func solidImage(width: Int, height: Int) throws -> CGImage {
+        var pixels = [UInt8](repeating: 128, count: width * height * 4)
+        for index in stride(from: 3, to: pixels.count, by: 4) {
+            pixels[index] = 0xFF
+        }
+        return try pixels.withUnsafeMutableBytes { raw -> CGImage in
+            let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+            let context = try XCTUnwrap(CGContext(
+                data: raw.baseAddress,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            return try XCTUnwrap(context.makeImage())
+        }
+    }
 
     /// A deterministic noisy RGBA image, encoded as PNG data.
     private func noisyPNG(width: Int, height: Int, seed: UInt32) throws -> Data {

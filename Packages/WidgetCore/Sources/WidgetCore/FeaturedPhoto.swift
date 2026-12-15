@@ -24,7 +24,16 @@ extension WidgetDesign {
     /// root copy has its background removed (other modifiers kept).
     public func featuringPhoto(assetID: String) -> WidgetDesign {
         var copy = self
-        copy.layouts = layouts.mapValues { $0.featuringPhoto(assetID: assetID) }
+        // Ground default: a root with no background of its own gets the
+        // palette's "ground" as the new root background, but only when a
+        // palette actually defines one. Without it the new root stays
+        // background-less and a missing photo shows through.
+        let groundBackground: Fill? =
+            (palette?["ground"] != nil || paletteDark?["ground"] != nil)
+            ? .color("ground") : nil
+        copy.layouts = layouts.mapValues {
+            $0.featuringPhoto(assetID: assetID, groundBackground: groundBackground)
+        }
         return copy
     }
 }
@@ -50,7 +59,7 @@ fileprivate extension Node {
         }
     }
 
-    func featuringPhoto(assetID: String) -> Node {
+    func featuringPhoto(assetID: String, groundBackground: Fill?) -> Node {
         if case let .zstack(fields, mods) = self {
             if let first = fields.children.first {
                 if case let .image(imageFields, imageModifiers) = first {
@@ -75,7 +84,7 @@ fileprivate extension Node {
         )
         return .zstack(
             ZStackFields(alignment: nil, children: [imageNode, withoutBackground]),
-            Modifiers(background: modifiers.background)
+            Modifiers(background: modifiers.background ?? groundBackground)
         )
     }
 
@@ -83,60 +92,60 @@ fileprivate extension Node {
     /// modifiers (and the overlay) are kept.
     var withoutBackground: Node {
         switch self {
-        case let .vstack(fields, mods):
-            var mods = mods
+        case let .vstack(fields, original):
+            var mods = original
             mods.background = nil
             return .vstack(fields, mods)
-        case let .hstack(fields, mods):
-            var mods = mods
+        case let .hstack(fields, original):
+            var mods = original
             mods.background = nil
             return .hstack(fields, mods)
-        case let .zstack(fields, mods):
-            var mods = mods
+        case let .zstack(fields, original):
+            var mods = original
             mods.background = nil
             return .zstack(fields, mods)
-        case let .foreach(fields, mods):
-            var mods = mods
+        case let .foreach(fields, original):
+            var mods = original
             mods.background = nil
             return .foreach(fields, mods)
-        case let .text(fields, mods):
-            var mods = mods
+        case let .text(fields, original):
+            var mods = original
             mods.background = nil
             return .text(fields, mods)
-        case let .image(fields, mods):
-            var mods = mods
+        case let .image(fields, original):
+            var mods = original
             mods.background = nil
             return .image(fields, mods)
-        case let .symbol(fields, mods):
-            var mods = mods
+        case let .symbol(fields, original):
+            var mods = original
             mods.background = nil
             return .symbol(fields, mods)
-        case let .shape(fields, mods):
-            var mods = mods
+        case let .shape(fields, original):
+            var mods = original
             mods.background = nil
             return .shape(fields, mods)
-        case let .path(fields, mods):
-            var mods = mods
+        case let .path(fields, original):
+            var mods = original
             mods.background = nil
             return .path(fields, mods)
-        case let .gradient(fields, mods):
-            var mods = mods
+        case let .gradient(fields, original):
+            var mods = original
             mods.background = nil
             return .gradient(fields, mods)
-        case let .spacer(fields, mods):
-            var mods = mods
+        case let .spacer(fields, original):
+            var mods = original
             mods.background = nil
             return .spacer(fields, mods)
-        case let .ring(fields, mods):
-            var mods = mods
+        case let .ring(fields, original):
+            var mods = original
             mods.background = nil
             return .ring(fields, mods)
-        case let .bars(fields, mods):
-            var mods = mods
+        case let .bars(fields, original):
+            var mods = original
             mods.background = nil
             return .bars(fields, mods)
-        case let .divider(fields, mods):
-            var mods = mods
+        case let .divider(fields, original):
+            var mods = original
             mods.background = nil
             return .divider(fields, mods)
         }

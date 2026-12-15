@@ -3,6 +3,7 @@ import BillingKit
 import DataKit
 import DesignKit
 import NotifyKit
+import SharedStore
 import SwiftUI
 import TelemetryKit
 import UIKit
@@ -140,6 +141,14 @@ struct SettingsScreen: View {
                             do {
                                 try await sync?.ownerChanged(nil)
                                 if let owner { try store.deleteAll(owner: owner) }
+                                // Local rows are gone; purge the published
+                                // App Group files too and reload timelines,
+                                // so a deleted account's designs and photos
+                                // do not outlive it. The .unknown branch
+                                // below keeps local data untouched.
+                                DesignStore(appGroup: Bundle.main.appGroupID)?.removeOrphans(keeping: [])
+                                AssetStore(appGroup: Bundle.main.appGroupID)?.removeOrphans(keeping: [])
+                                WidgetBridge.reload()
                                 message = "Account deleted."
                             } catch {
                                 message = "Account deleted, but local cleanup failed. Restart the app."

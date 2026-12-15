@@ -39,6 +39,12 @@ public struct AssetStore: Sendable {
     }
 
     public func writeAsset(id: String, jpeg: Data) throws {
+        // Assets are bounded JPEGs by definition (PhotoEncoding caps them
+        // at maxBytes with a hard byte ladder). Refuse anything larger
+        // rather than publish an unbounded file into the App Group.
+        guard jpeg.count <= PhotoEncoding.maxBytes else {
+            throw SharedStoreError.writeFailed
+        }
         try write(jpeg, to: assetURL(id: id))
     }
 
@@ -51,9 +57,13 @@ public struct AssetStore: Sendable {
     public func removeOrphans(keeping referencedIDs: Set<String>) {
         let keeping = Set(referencedIDs.map { DesignStore.component($0) })
         let files = (try? FileManager.default.contentsOfDirectory(
-            at: assetsDirectory, includingPropertiesForKeys: nil
+            at: assetsDirectory, includingPropertiesForKeys: [.isRegularFileKey]
         )) ?? []
-        for file in files where file.pathExtension == "jpg" {
+        for file in files {
+            // Only regular files with a .jpg suffix are assets. A directory
+            // or oddly named sibling is never swept on a guess.
+            let isRegular = (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile ?? false
+            guard isRegular, file.pathExtension.lowercased() == "jpg" else { continue }
             let stem = DesignStore.component(file.deletingPathExtension().lastPathComponent)
             if !keeping.contains(stem) {
                 try? FileManager.default.removeItem(at: file)

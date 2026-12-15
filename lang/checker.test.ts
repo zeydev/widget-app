@@ -73,6 +73,15 @@ test("image ref with a per-user photo asset id passes", () => {
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
 
+test("image ref boundary values pass", () => {
+  for (const ref of ["a", "a_b", "a".repeat(64)]) {
+    const d = validDesign();
+    d.layouts.small.children[0] = { type: "image", ref };
+    const result = check(d);
+    assert.deepEqual(result.errors, [], `ref ${JSON.stringify(ref)}: ${formatIssues(result)}`);
+  }
+});
+
 type Variant = { name: string; code: string; path: string; mutate: (d: any) => void };
 
 const VARIANTS: Variant[] = [
@@ -226,6 +235,22 @@ const VARIANTS: Variant[] = [
   {
     name: "empty image ref", code: "schema-bad-value", path: "layouts.small.children[0].ref",
     mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "" }; },
+  },
+  {
+    name: "image ref with a leading dash", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "-lead" }; },
+  },
+  {
+    name: "image ref with a leading underscore", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "_lead" }; },
+  },
+  {
+    name: "image with both asset and ref", code: "image-source", path: "layouts.small.children[0]",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", asset: "hero", ref: "photo-1" }; },
+  },
+  {
+    name: "non-string image ref", code: "schema-wrong-type", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: 42 }; },
   },
   {
     name: "too many palette colors", code: "limit-palette", path: "palette",

@@ -128,6 +128,26 @@ test("node objects in schema set additionalProperties false", () => {
   }
 });
 
+test("schema bindings.weather has the documented shape", () => {
+  const weather = schema.properties.bindings.properties.weather;
+  assert.ok(weather, "schema must define bindings.weather");
+  assert.deepEqual(
+    [...weather.required].sort(),
+    ["latitude", "longitude", "place", "units"],
+  );
+  assert.equal(weather.additionalProperties, false);
+  assert.deepEqual(weather.properties.units.enum, ["metric", "imperial"]);
+  assert.equal(weather.properties.latitude.minimum, -90);
+  assert.equal(weather.properties.latitude.maximum, 90);
+  assert.equal(weather.properties.longitude.minimum, -180);
+  assert.equal(weather.properties.longitude.maximum, 180);
+  assert.equal(weather.properties.place.type, "string");
+  assert.equal(weather.properties.place.minLength, 1);
+  assert.equal(weather.properties.place.maxLength, 400);
+  assert.equal(weather.properties.latitude.type, "number");
+  assert.equal(weather.properties.longitude.type, "number");
+});
+
 test("limits file exports the documented constants", async () => {
   const limits = await import("./limits.ts");
   assert.equal(limits.MAX_NODES, 120);

@@ -1,5 +1,6 @@
 import DesignKit
 import Foundation
+import SharedStore
 import SwiftUI
 import WidgetCore
 
@@ -12,12 +13,28 @@ struct SillWidgetDetail: View {
     let onPreview: (WidgetSize) -> Void
     let onGuide: (WidgetSize) -> Void
     let onDelete: () -> Void
+    let onSaveWeather: (WeatherBinding) -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var design: WidgetDesign?
     @State private var selectedSize: WidgetSize?
     @State private var showDeleteConfirmation = false
+    @State private var placeText = ""
+    @State private var unitsIsImperial = false
+    @State private var weatherSnapshot: WidgetWeatherSnapshot?
+    @State private var isSavingWeather = false
+    @State private var weatherSaveError: String?
+    @State private var seededWidgetID: String?
+
+    private var weatherBinding: WeatherBinding? {
+        design?.bindings?.weather
+    }
+
+    // ponytail: literal "weather." text in the design JSON is a false positive here; acceptable because it only shows the weather card for a widget that mentions weather.
+    private var showsWeatherSettings: Bool {
+        weatherBinding != nil || widget.designJSON.contains("weather.")
+    }
 
     private var availableSizes: [WidgetSize] {
         guard let design else { return [] }
@@ -52,6 +69,10 @@ struct SillWidgetDetail: View {
                     .padding(.top, 10)
                 metaCard
                     .padding(.top, 16)
+                if showsWeatherSettings {
+                    weatherCard
+                        .padding(.top, 16)
+                }
                 deleteRow
                     .padding(.top, 20)
             }
@@ -64,6 +85,7 @@ struct SillWidgetDetail: View {
         .navigationTitle(widget.name)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { reloadDesign() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
             selectedSize = nil
             reloadDesign()
@@ -92,7 +114,7 @@ struct SillWidgetDetail: View {
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
-            SillWidgetTile(design: design, size: size)
+            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
@@ -204,7 +226,61 @@ struct SillWidgetDetail: View {
             metaRow(title: "Created", value: createdText)
             divider
             metaRow(title: "Last edited", value: lastEditedText)
+            if showsWeatherSettings {
+                divider
+                metaRow(title: "Weather data", value: weatherFreshnessText)
+            }
         }
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+    }
+
+    private var weatherCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Weather")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Pick a place to show its weather. The place and its coordinates are sent to Open-Meteo to fetch conditions, and saved with this widget. Your location is never used.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            TextField("Place", text: $placeText)
+                .font(theme.body(size: 16))
+                .textFieldStyle(.roundedBorder)
+                .disabled(isSavingWeather)
+                .accessibilityIdentifier("weather-place")
+            Picker("Units", selection: $unitsIsImperial) {
+                Text("Metric").tag(false)
+                Text("Imperial").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .disabled(isSavingWeather)
+            .accessibilityIdentifier("weather-units")
+            if let weatherSaveError {
+                Text(weatherSaveError)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.danger)
+            }
+            HStack {
+                Spacer()
+                Button("Save place") { saveWeather() }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .disabled(
+                        placeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            || isSavingWeather
+                    )
+                    .accessibilityIdentifier("save-weather-place")
+                if isSavingWeather {
+                    ProgressView()
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -270,7 +346,10 @@ struct SillWidgetDetail: View {
     }
 
     private var lastEditedText: String {
-        let date = widget.updatedAt
+        dayTime(widget.updatedAt)
+    }
+
+    private func dayTime(_ date: Date) -> String {
         if Calendar.current.isDateInToday(date) {
             return "Today, \(time(date))"
         }
@@ -278,6 +357,32 @@ struct SillWidgetDetail: View {
             return "Yesterday, \(time(date))"
         }
         return "\(monthDay(date)), \(time(date))"
+    }
+
+    private var weatherFreshnessText: String {
+        guard let snap = weatherSnapshot else { return "Not fetched yet" }
+        switch snap.freshness(at: .now) {
+        case .fresh:
+            guard let fetched = snap.fetchedAt else { return "Updated" }
+            return "Updated \(dayTime(fetched)) · \(sourceName(for: snap))"
+        case .stale:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Stale · last try failed \(time(last))"
+            }
+            if let fetched = snap.fetchedAt {
+                return "Stale · updated \(dayTime(fetched))"
+            }
+            return "Stale"
+        case .none:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Not fetched · failed \(time(last))"
+            }
+            return "Not fetched yet"
+        }
+    }
+
+    private func sourceName(for snap: WidgetWeatherSnapshot) -> String {
+        snap.source == "open-meteo" ? "Open-Meteo" : snap.source
     }
 
     private func monthDay(_ date: Date) -> String {
@@ -295,10 +400,47 @@ struct SillWidgetDetail: View {
         return formatter.string(from: date)
     }
 
+    private func saveWeather() {
+        let trimmed = placeText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !isSavingWeather else { return }
+        if trimmed.count > 200 {
+            weatherSaveError = "That place name is too long."
+            return
+        }
+        let imperial = unitsIsImperial
+        isSavingWeather = true
+        weatherSaveError = nil
+        Task { @MainActor in
+            do {
+                let result = try await OpenMeteoWeatherClient().geocode(place: trimmed)
+                let display = result.country.map { "\(result.name), \($0)" } ?? result.name
+                onSaveWeather(WeatherBinding(
+                    place: display,
+                    latitude: result.latitude,
+                    longitude: result.longitude,
+                    units: imperial ? .imperial : .metric
+                ))
+            } catch {
+                weatherSaveError = "Couldn't find that place. Check the name and your connection."
+            }
+            isSavingWeather = false
+        }
+    }
+
     private func reloadDesign() {
         design = try? JSONDecoder().decode(
             WidgetDesign.self, from: Data(widget.designJSON.utf8)
         )
+        weatherSnapshot = WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        if seededWidgetID != widget.id {
+            seededWidgetID = widget.id
+            if let binding = weatherBinding {
+                placeText = binding.place
+                unitsIsImperial = binding.units == .imperial
+            } else {
+                unitsIsImperial = WeatherUnitSystem.localeDefault == .imperial
+            }
+        }
         if let selectedSize, !availableSizes.contains(selectedSize) {
             self.selectedSize = nil
         }

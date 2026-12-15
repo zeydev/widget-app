@@ -1,5 +1,6 @@
 import DesignKit
 import Foundation
+import SharedStore
 import SwiftUI
 import WidgetCore
 
@@ -231,7 +232,7 @@ struct SillLibraryScreen: View {
         Button { onOpen(widget.id) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 if let design = designsByID[widget.id], let size = displaySize(for: widget) {
-                    SillWidgetTile(design: design, size: size, showsChrome: true)
+                    SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, showsChrome: true)
                 } else {
                     // The design did not decode. Keep the row tappable so the
                     // detail screen can say what is wrong.
@@ -436,7 +437,8 @@ private struct FlowLayout: Layout {
             onEdit: { _ in },
             onPreview: { _ in },
             onGuide: { _ in },
-            onDelete: {}
+            onDelete: {},
+            onSaveWeather: { _ in }
         )
     }
 }

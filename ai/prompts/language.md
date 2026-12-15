@@ -21,7 +21,7 @@ A design is one JSON object. Unknown fields are rejected at every level. This re
 | `version` | Yes | Must be `1`. |
 | `name` | Yes | Human name, 1 to 400 characters. |
 | `data` | No | Constants for the design. Read as `data.*`. Objects have at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | The only key is `countdown`. |
+| `bindings` | No | Keys are `countdown` and `weather`. Both are app-owned: designs do not write them. |
 | `palette` | No | Light mode colors. At most 16 entries. |
 | `paletteDark` | No | Dark mode colors. At most 16 entries. |
 | `layouts` | Yes | Keys are `small`, `medium`, `large`. At least one. Each value is a root node. |
@@ -218,7 +218,7 @@ Requires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 
 
 ### weather
 
-`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (items with `hour`, `temp`, `symbol`). Weather is fixed sample data in development: Lisbon, 21, clear. Do not rely on it for a different city.
+`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (items with `hour`, `temp`, `symbol`). Weather is live: the app fetches a snapshot for the widget's `bindings.weather` place and the widget shows it. When no snapshot exists yet, the renderer falls back to sample weather (Lisbon, 21, clear), so design for the fields above, not for that sample city.
 
 ### data
 

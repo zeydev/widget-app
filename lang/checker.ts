@@ -208,7 +208,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown exists.`);
+      if (key !== "countdown" && key !== "weather") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown and weather exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -225,6 +225,48 @@ class Checker {
         this.error("bindings.countdown.target", "schema-wrong-type", "countdown target must be a string.");
       } else if ((c["target"] as string).length === 0) {
         this.error("bindings.countdown.target", "schema-bad-value", "countdown target must not be empty.");
+      }
+    }
+    if ("weather" in v && v["weather"] !== undefined) {
+      const w = v["weather"];
+      if (!isObj(w)) {
+        this.error("bindings.weather", "schema-wrong-type", "bindings.weather must be an object.");
+        return;
+      }
+      for (const key of Object.keys(w)) {
+        if (key !== "place" && key !== "latitude" && key !== "longitude" && key !== "units") {
+          this.error(`bindings.weather.${key}`, "schema-unknown-field", `Unknown weather binding field "${key}".`);
+        }
+      }
+      if (!("place" in w)) {
+        this.error("bindings.weather.place", "schema-missing-field", "bindings.weather.place is required.");
+      } else if (typeof w["place"] !== "string") {
+        this.error("bindings.weather.place", "schema-wrong-type", "weather place must be a string.");
+      } else if ((w["place"] as string).trim().length === 0) {
+        this.error("bindings.weather.place", "schema-bad-value", "weather place must not be empty.");
+      } else if ((w["place"] as string).length > 400) {
+        this.error("bindings.weather.place", "schema-bad-value", "weather place must be at most 400 characters.");
+      }
+      if (!("latitude" in w)) {
+        this.error("bindings.weather.latitude", "schema-missing-field", "bindings.weather.latitude is required.");
+      } else if (typeof w["latitude"] !== "number" || !Number.isFinite(w["latitude"])) {
+        this.error("bindings.weather.latitude", "schema-wrong-type", "weather latitude must be a number.");
+      } else if ((w["latitude"] as number) < -90 || (w["latitude"] as number) > 90) {
+        this.error("bindings.weather.latitude", "schema-bad-value", "weather latitude must be between -90 and 90.");
+      }
+      if (!("longitude" in w)) {
+        this.error("bindings.weather.longitude", "schema-missing-field", "bindings.weather.longitude is required.");
+      } else if (typeof w["longitude"] !== "number" || !Number.isFinite(w["longitude"])) {
+        this.error("bindings.weather.longitude", "schema-wrong-type", "weather longitude must be a number.");
+      } else if ((w["longitude"] as number) < -180 || (w["longitude"] as number) > 180) {
+        this.error("bindings.weather.longitude", "schema-bad-value", "weather longitude must be between -180 and 180.");
+      }
+      if (!("units" in w)) {
+        this.error("bindings.weather.units", "schema-missing-field", "bindings.weather.units is required.");
+      } else if (typeof w["units"] !== "string") {
+        this.error("bindings.weather.units", "schema-wrong-type", "weather units must be a string.");
+      } else if (w["units"] !== "metric" && w["units"] !== "imperial") {
+        this.error("bindings.weather.units", "schema-bad-value", `weather units must be "metric" or "imperial".`);
       }
     }
   }

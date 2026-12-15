@@ -4,6 +4,7 @@ import BillingKit
 import DataKit
 import DesignKit
 import SharedStore
+import ShellKit
 import SwiftUI
 import TelemetryKit
 
@@ -20,6 +21,9 @@ struct TemplateApp: App {
 
     @State private var account: AccountService?
     @State private var billing: BillingService?
+    /// Set by a placed-widget tap (`sill://widget/<id>`), consumed by the
+    /// root screen once the library has loaded.
+    @State private var pendingWidgetID: String?
 
     init() {
         let testOptions = SillUITestOptions()
@@ -94,6 +98,7 @@ struct TemplateApp: App {
                 libraryRoot(library)
                     .environment(\.theme, SillTheme())
                     .tint(SillTheme().accent)
+                    .onOpenURL { url in handleOpenURL(url) }
                     .onChange(of: scenePhase) { _, phase in
                         if phase == .active {
                             Task {
@@ -118,11 +123,27 @@ struct TemplateApp: App {
         if !testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-debug") {
             DebugScreen(library: library)
         } else {
-            SillRootScreen(library: library, testOptions: testOptions)
+            SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID)
         }
         #else
-        SillRootScreen(library: library, testOptions: testOptions)
+        SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID)
         #endif
+    }
+
+    /// Placed widgets deep-link to their detail screen. Everything else
+    /// (auth callbacks included) keeps its existing handling.
+    private func handleOpenURL(_ url: URL) {
+        let configured = Bundle.main.object(forInfoDictionaryKey: "APP_URL_SCHEME") as? String
+        // An unset xcconfig value reaches the bundle literally as
+        // "$(APP_URL_SCHEME)"; the widget extension always builds "sill".
+        let scheme = configured.flatMap { $0.isEmpty || $0.contains("$") ? nil : $0 } ?? "sill"
+        guard let route = Router.route(for: url, scheme: scheme) else { return }
+        switch route {
+        case let .widget(id):
+            pendingWidgetID = id
+        default:
+            break
+        }
     }
 
     /// Opens the local database, moving a corrupt file aside once instead of

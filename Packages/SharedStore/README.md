@@ -29,8 +29,8 @@ WidgetBridge.reload()
 `DesignTimeline` turns the design JSON into entry dates:
 
 - A design that uses `date.minute` gets one entry per minute.
-- A countdown target under one hour away gets one entry per minute. A target an hour or more away, or no countdown, gets hourly entries.
-- Minute timelines cover one hour. Hourly timelines cover six hours. WidgetKit asks for a new timeline when the last entry passes.
+- A countdown target under one hour away gets one entry per minute. A target an hour or more away, or no countdown, gets one entry every fifteen minutes.
+- Minute timelines cover one hour. Slower timelines cover twelve hours. `reloadDate` lands one step past the last entry so the provider schedules the next timeline with `.after(...)` instead of waiting for the system to pick.
 
 The string search for `date.minute` is a deliberate shortcut. It can ask for more entries than needed when the literal text appears, which is harmless.
 

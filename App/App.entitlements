@@ -23,6 +23,11 @@
   <array>
     <string>Default</string>
   </array>
+  <!-- HealthKit capability, app target only. The widget extension never
+       imports HealthKit; it reads snapshots the app fetched. Enable the
+       HealthKit capability on the App ID in the developer portal. -->
+  <key>com.apple.developer.healthkit</key>
+  <true/>
   <key>aps-environment</key>
   <string>development</string>
 </dict>

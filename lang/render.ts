@@ -758,6 +758,42 @@ function baseScene(node: Node, state: RenderState): Box {
       parts.push(`<circle cx="${bx}" cy="${headY}" r="${headR * 2.1}" fill="${glowColor}" opacity="0.3"/>`);
       parts.push(`<circle cx="${bx}" cy="${headY}" r="${headR}" fill="${glowColor}"/>`);
       parts.push(`<path d="M${bx - headR * 1.25} ${headY - headR * 0.55} L${bx + headR * 1.25} ${headY - headR * 0.55} L${bx} ${headY - headR * 1.45} Z" fill="${postColor}"/>`);
+    } else if (subject["kind"] === "bush") {
+      const canopyColor = col(subject["canopy"], "#2F6136");
+      const shadeColor = col(subject["shade"], canopyColor);
+      const fruitColor = col(subject["fruitColor"], "#D64541");
+      const fruitCount = Math.max(0, Math.min(10, Math.round(numOr(subject["fruit"], 0))));
+      // Golden-angle lobe spiral rotated by an x seed, so bushes vary
+      // instead of repeating one pictogram. Fruit sits on the canopy.
+      const seed = Math.round(numOr(subject["x"], 0.5) * 997);
+      const a0 = ((seed * 47) % 360) * (Math.PI / 180);
+      const cyB = baseY - hh * 0.52;
+      const trunkTop = baseY - hh * 0.3;
+      const tw = hh * 0.045;
+      parts.push(`<rect x="${bx - tw}" y="${trunkTop}" width="${tw * 2}" height="${baseY - trunkTop}" fill="${col(subject["stemColor"], "#4A3628")}"/>`);
+      for (let i = 1; i < 6; i += 2) {
+        const ang = a0 + i * 2.399963;
+        const dist = hh * (0.06 + 0.05 * i);
+        const lx = bx + Math.cos(ang) * dist;
+        const ly = cyB + Math.sin(ang) * dist * 0.72;
+        parts.push(`<circle cx="${lx}" cy="${ly}" r="${hh * (0.3 - 0.032 * i)}" fill="${shadeColor}"/>`);
+      }
+      parts.push(`<circle cx="${bx}" cy="${cyB}" r="${hh * 0.32}" fill="${canopyColor}"/>`);
+      for (let i = 0; i < 6; i += 2) {
+        const ang = a0 + i * 2.399963;
+        const dist = hh * (0.06 + 0.05 * i);
+        const lx = bx + Math.cos(ang) * dist;
+        const ly = cyB + Math.sin(ang) * dist * 0.72;
+        parts.push(`<circle cx="${lx}" cy="${ly}" r="${hh * (0.3 - 0.032 * i)}" fill="${canopyColor}"/>`);
+      }
+      const fr = Math.max(1.2, hh * 0.05);
+      for (let i = 0; i < fruitCount; i++) {
+        const ang = a0 + i * 2.2;
+        const dist = hh * (0.14 + 0.06 * (i % 3));
+        const fx = bx + Math.cos(ang) * dist * 1.2;
+        const fy = cyB + Math.sin(ang) * dist * 0.9;
+        parts.push(`<circle cx="${fx}" cy="${fy}" r="${fr}" fill="${fruitColor}"/>`);
+      }
     } else if (subject["kind"] === "tree") {
       const canopyColor = col(subject["canopy"], "#3E7C4F");
       const trunkColor = col(subject["trunk"], "#4A3628");

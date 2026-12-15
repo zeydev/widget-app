@@ -1339,8 +1339,8 @@ class Checker {
             return;
           }
           const kind = subject["kind"];
-          if (kind !== "boat" && kind !== "plant" && kind !== "tree" && kind !== "mound" && kind !== "lantern") {
-            this.error(`${sp}.kind`, "schema-bad-value", `Unknown scene subject kind "${String(kind)}". Known: boat, plant, tree, mound, lantern.`);
+          if (kind !== "boat" && kind !== "plant" && kind !== "tree" && kind !== "mound" && kind !== "lantern" && kind !== "bush") {
+            this.error(`${sp}.kind`, "schema-bad-value", `Unknown scene subject kind "${String(kind)}". Known: boat, plant, tree, mound, lantern, bush.`);
             return;
           }
           this.sceneCoord(subject["x"], `${sp}.x`);
@@ -1363,6 +1363,12 @@ class Checker {
           } else if (kind === "lantern") {
             if (subject["color"] !== undefined) this.checkColorValue(subject["color"], `${sp}.color`);
             if (subject["post"] !== undefined) this.checkColorValue(subject["post"], `${sp}.post`);
+          } else if (kind === "bush") {
+            if (subject["canopy"] === undefined) this.error(`${sp}.canopy`, "schema-missing-field", "bush.canopy is required.");
+            else this.checkColorValue(subject["canopy"], `${sp}.canopy`);
+            if (subject["shade"] !== undefined) this.checkColorValue(subject["shade"], `${sp}.shade`);
+            if (subject["fruitColor"] !== undefined) this.checkColorValue(subject["fruitColor"], `${sp}.fruitColor`);
+            if (subject["fruit"] !== undefined) this.numField(subject, "fruit", sp, 0, 10);
           } else {
             if (subject["canopy"] === undefined) this.error(`${sp}.canopy`, "schema-missing-field", "tree.canopy is required.");
             else this.checkColorValue(subject["canopy"], `${sp}.canopy`);

@@ -861,6 +861,46 @@ struct NodeView: View {
                 .fill(postColor)
             })
         }
+        if subject.kind == "bush" {
+            let canopyColor = resolver.color(subject.canopy ?? "#2F6136")
+            let shadeColor = resolver.color(subject.shade ?? subject.canopy ?? "#2F6136")
+            let fruitColor = resolver.color(subject.fruitColor ?? "#D64541")
+            let stemColor = resolver.color(subject.stemColor ?? "#4A3628")
+            let fruitCount = max(0, min(10, Int((subject.fruit ?? 0).rounded())))
+            let seed = Int((subject.x * 997).rounded())
+            let a0 = Double((seed * 47) % 360) * Double.pi / 180
+            let cyB = baseY - hh * 0.52
+            let trunkTop = baseY - hh * 0.3
+            let tw = hh * 0.045
+            func lobe(_ i: Int) -> (x: CGFloat, y: CGFloat, r: CGFloat) {
+                let ang = a0 + Double(i) * 2.399963
+                let dist = hh * CGFloat(0.06 + 0.05 * Double(i))
+                return (bx + CGFloat(cos(ang)) * dist, cyB + CGFloat(sin(ang)) * dist * 0.72, hh * CGFloat(0.3 - 0.032 * Double(i)))
+            }
+            return AnyView(ZStack(alignment: .topLeading) {
+                Rectangle()
+                    .fill(stemColor)
+                    .frame(width: tw * 2, height: max(0, baseY - trunkTop))
+                    .position(x: bx, y: trunkTop + max(0, baseY - trunkTop) / 2)
+                ForEach([1, 3, 5], id: \.self) { i in
+                    let l = lobe(i)
+                    Circle().fill(shadeColor).frame(width: l.r * 2, height: l.r * 2).position(x: l.x, y: l.y)
+                }
+                Circle().fill(canopyColor).frame(width: hh * 0.64, height: hh * 0.64).position(x: bx, y: cyB)
+                ForEach([0, 2, 4], id: \.self) { i in
+                    let l = lobe(i)
+                    Circle().fill(canopyColor).frame(width: l.r * 2, height: l.r * 2).position(x: l.x, y: l.y)
+                }
+                ForEach(0..<fruitCount, id: \.self) { i in
+                    let ang = a0 + Double(i) * 2.2
+                    let dist = hh * CGFloat(0.14 + 0.06 * Double(i % 3))
+                    let fx = bx + CGFloat(cos(ang)) * dist * 1.2
+                    let fy = cyB + CGFloat(sin(ang)) * dist * 0.9
+                    let fr = max(1.2, hh * 0.05)
+                    Circle().fill(fruitColor).frame(width: fr * 2, height: fr * 2).position(x: fx, y: fy)
+                }
+            })
+        }
         // tree (default)
         let canopyColor = resolver.color(subject.canopy ?? "#3E7C4F")
         let trunkColor = resolver.color(subject.trunk ?? "#4A3628")

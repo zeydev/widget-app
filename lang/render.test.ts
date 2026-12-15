@@ -326,6 +326,7 @@ test("scene node renders sky, sun, seated boat and plant", () => {
               { kind: "plant", x: 0.8, baseY: 0.95, height: 0.4, fruit: 3, fruitColor: "#D64541", leafColor: "#3E7C4F", stemColor: "#2F5D3A" },
               { kind: "mound", x: 0.2, baseY: 0.97, height: 0.16, color: "#4A7A52", shade: "#356040" },
               { kind: "lantern", x: 0.62, baseY: 0.96, height: 0.32, color: "#FFC46B", post: "#2A2018" },
+              { kind: "bush", x: 0.52, baseY: 0.94, height: 0.36, canopy: "#2F6136", shade: "#21402A", fruit: 5, fruitColor: "#C93A22" },
             ],
           },
         ],
@@ -339,6 +340,9 @@ test("scene node renders sky, sun, seated boat and plant", () => {
   assert.ok(html.includes('fill="#D64541"'), "plant fruit painted");
   assert.ok(html.includes('fill="#356040"'), "mound shade painted");
   assert.ok(html.includes('fill="#FFC46B"'), "lantern glow painted");
+  assert.ok(html.includes('fill="#2F6136"'), "bush canopy painted");
+  assert.ok(html.includes('fill="#21402A"'), "bush shade painted");
+  assert.ok(html.includes('fill="#C93A22"'), "bush fruit painted");
 });
 
 test("widgetCss returns shared scoped styles", () => {

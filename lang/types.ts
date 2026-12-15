@@ -160,6 +160,16 @@ export type SceneSubject =
       height: number;
       color?: ColorValue;
       post?: ColorValue;
+    }
+  | {
+      kind: "bush";
+      x: number;
+      baseY: number;
+      height: number;
+      canopy: ColorValue;
+      shade?: ColorValue;
+      fruit?: number;
+      fruitColor?: ColorValue;
     };
 
 export type SceneNode = CommonModifiers & {

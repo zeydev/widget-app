@@ -831,6 +831,19 @@ test("scene mound and lantern subjects pass; mound requires color", () => {
   assert.ok(!check(bad).ok);
 });
 
+test("scene bush subject passes; bush requires canopy", () => {
+  const ok = sceneDesign({
+    subjects: [
+      { kind: "bush", x: 0.5, baseY: 0.95, height: 0.35, canopy: "#2F6136", shade: "#21402A", fruit: 5, fruitColor: "#C93A22" },
+    ],
+  });
+  assert.ok(check(ok).ok, JSON.stringify(check(ok).errors));
+  const bad = sceneDesign({
+    subjects: [{ kind: "bush", x: 0.5, baseY: 0.95, height: 0.35 }],
+  });
+  assert.ok(!check(bad).ok);
+});
+
 test("scene requires boat hull and tree canopy colors", () => {
   const d = sceneDesign({
     subjects: [

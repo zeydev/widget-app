@@ -1584,7 +1584,9 @@
                 "enum": [
                   "boat",
                   "plant",
-                  "tree"
+                  "tree",
+                  "mound",
+                  "lantern"
                 ]
               },
               "x": {
@@ -1626,6 +1628,15 @@
                 "$ref": "#/$defs/color"
               },
               "stemColor": {
+                "$ref": "#/$defs/color"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "shade": {
+                "$ref": "#/$defs/color"
+              },
+              "post": {
                 "$ref": "#/$defs/color"
               }
             }

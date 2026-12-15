@@ -977,12 +977,16 @@ public struct SceneSubjectFields: Codable, Sendable, Equatable {
     public var fruitColor: String?
     public var leafColor: String?
     public var stemColor: String?
+    public var color: String?
+    public var shade: String?
+    public var post: String?
 
     public init(
         kind: String, x: Double, baseY: Double, height: Double,
         hull: String? = nil, sail: String? = nil, canopy: String? = nil,
         trunk: String? = nil, fruit: Double? = nil, fruitColor: String? = nil,
-        leafColor: String? = nil, stemColor: String? = nil
+        leafColor: String? = nil, stemColor: String? = nil,
+        color: String? = nil, shade: String? = nil, post: String? = nil
     ) {
         self.kind = kind
         self.x = x
@@ -996,6 +1000,9 @@ public struct SceneSubjectFields: Codable, Sendable, Equatable {
         self.fruitColor = fruitColor
         self.leafColor = leafColor
         self.stemColor = stemColor
+        self.color = color
+        self.shade = shade
+        self.post = post
     }
 }
 

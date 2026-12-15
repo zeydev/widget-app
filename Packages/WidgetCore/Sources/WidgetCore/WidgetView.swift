@@ -796,6 +796,71 @@ struct NodeView: View {
                 }
             })
         }
+        if subject.kind == "mound" {
+            let color = resolver.color(subject.color ?? "#4A7A52")
+            let shade = resolver.color(subject.shade ?? subject.color ?? "#4A7A52")
+            let mw = hh * 2.4
+            return AnyView(ZStack(alignment: .topLeading) {
+                Path { path in
+                    path.move(to: CGPoint(x: bx - mw / 2, y: baseY))
+                    path.addQuadCurve(
+                        to: CGPoint(x: bx + mw / 2, y: baseY),
+                        control: CGPoint(x: bx, y: baseY - hh * 2)
+                    )
+                    path.closeSubpath()
+                }
+                .fill(shade)
+                Path { path in
+                    path.move(to: CGPoint(x: bx - mw / 2, y: baseY))
+                    path.addQuadCurve(
+                        to: CGPoint(x: bx + mw * 0.18, y: baseY - hh * 0.72),
+                        control: CGPoint(x: bx - mw * 0.08, y: baseY - hh * 1.82)
+                    )
+                    path.addQuadCurve(
+                        to: CGPoint(x: bx + mw / 2, y: baseY),
+                        control: CGPoint(x: bx + mw * 0.3, y: baseY - hh * 0.3)
+                    )
+                    path.closeSubpath()
+                }
+                .fill(color)
+            })
+        }
+        if subject.kind == "lantern" {
+            let glowColor = resolver.color(subject.color ?? "#FFC46B")
+            let postColor = resolver.color(subject.post ?? "#2A2018")
+            let pw = max(1.5, hh * 0.055)
+            let headY = baseY - hh
+            let headR = hh * 0.16
+            return AnyView(ZStack(alignment: .topLeading) {
+                Rectangle()
+                    .fill(postColor)
+                    .frame(width: pw, height: max(0, baseY - headY - headR * 0.6))
+                    .position(x: bx, y: headY + headR * 0.6 + max(0, baseY - headY - headR * 0.6) / 2)
+                Path { path in
+                    path.move(to: CGPoint(x: bx - pw * 2.2, y: baseY))
+                    path.addLine(to: CGPoint(x: bx + pw * 2.2, y: baseY))
+                    path.addLine(to: CGPoint(x: bx + pw * 1.2, y: baseY - hh * 0.05))
+                    path.addLine(to: CGPoint(x: bx - pw * 1.2, y: baseY - hh * 0.05))
+                    path.closeSubpath()
+                }
+                .fill(postColor)
+                Circle()
+                    .fill(glowColor.opacity(0.3))
+                    .frame(width: headR * 4.2, height: headR * 4.2)
+                    .position(x: bx, y: headY)
+                Circle()
+                    .fill(glowColor)
+                    .frame(width: headR * 2, height: headR * 2)
+                    .position(x: bx, y: headY)
+                Path { path in
+                    path.move(to: CGPoint(x: bx - headR * 1.25, y: headY - headR * 0.55))
+                    path.addLine(to: CGPoint(x: bx + headR * 1.25, y: headY - headR * 0.55))
+                    path.addLine(to: CGPoint(x: bx, y: headY - headR * 1.45))
+                    path.closeSubpath()
+                }
+                .fill(postColor)
+            })
+        }
         // tree (default)
         let canopyColor = resolver.color(subject.canopy ?? "#3E7C4F")
         let trunkColor = resolver.color(subject.trunk ?? "#4A3628")

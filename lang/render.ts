@@ -736,6 +736,28 @@ function baseScene(node: Node, state: RenderState): Box {
         parts.push(`<line x1="${px}" y1="${py}" x2="${fx}" y2="${fy - fr * 0.4}" stroke="${stemColor}" stroke-width="${Math.max(1, hh * 0.02)}"/>`);
         parts.push(`<circle cx="${fx}" cy="${fy}" r="${fr}" fill="${fruitColor}"/>`);
       }
+    } else if (subject["kind"] === "mound") {
+      const color = col(subject["color"], "#4A7A52");
+      const shade = col(subject["shade"], color);
+      const mw = hh * 2.4;
+      // Shaded dome sitting on baseY, with a lighter crown offset up-left.
+      parts.push(
+        `<path d="M${bx - mw / 2} ${baseY} Q${bx} ${baseY - hh * 2} ${bx + mw / 2} ${baseY} Z" fill="${shade}"/>`,
+      );
+      parts.push(
+        `<path d="M${bx - mw / 2} ${baseY} Q${bx - mw * 0.08} ${baseY - hh * 1.82} ${bx + mw * 0.18} ${baseY - hh * 0.72} Q${bx + mw * 0.3} ${baseY - hh * 0.3} ${bx + mw / 2} ${baseY} Z" fill="${color}"/>`,
+      );
+    } else if (subject["kind"] === "lantern") {
+      const glowColor = col(subject["color"], "#FFC46B");
+      const postColor = col(subject["post"], "#2A2018");
+      const pw = Math.max(1.5, hh * 0.055);
+      const headY = baseY - hh;
+      const headR = hh * 0.16;
+      parts.push(`<rect x="${bx - pw / 2}" y="${headY + headR * 0.6}" width="${pw}" height="${baseY - headY - headR * 0.6}" fill="${postColor}"/>`);
+      parts.push(`<path d="M${bx - pw * 2.2} ${baseY} L${bx + pw * 2.2} ${baseY} L${bx + pw * 1.2} ${baseY - hh * 0.05} L${bx - pw * 1.2} ${baseY - hh * 0.05} Z" fill="${postColor}"/>`);
+      parts.push(`<circle cx="${bx}" cy="${headY}" r="${headR * 2.1}" fill="${glowColor}" opacity="0.3"/>`);
+      parts.push(`<circle cx="${bx}" cy="${headY}" r="${headR}" fill="${glowColor}"/>`);
+      parts.push(`<path d="M${bx - headR * 1.25} ${headY - headR * 0.55} L${bx + headR * 1.25} ${headY - headR * 0.55} L${bx} ${headY - headR * 1.45} Z" fill="${postColor}"/>`);
     } else if (subject["kind"] === "tree") {
       const canopyColor = col(subject["canopy"], "#3E7C4F");
       const trunkColor = col(subject["trunk"], "#4A3628");

@@ -144,6 +144,22 @@ export type SceneSubject =
       trunk?: ColorValue;
       fruit?: number;
       fruitColor?: ColorValue;
+    }
+  | {
+      kind: "mound";
+      x: number;
+      baseY: number;
+      height: number;
+      color: ColorValue;
+      shade?: ColorValue;
+    }
+  | {
+      kind: "lantern";
+      x: number;
+      baseY: number;
+      height: number;
+      color?: ColorValue;
+      post?: ColorValue;
     };
 
 export type SceneNode = CommonModifiers & {

@@ -817,6 +817,20 @@ test("scene rejects unknown subject kind and wild coordinates", () => {
   assert.ok(result.errors.some((e) => e.code === "schema-bad-value"), JSON.stringify(result.errors));
 });
 
+test("scene mound and lantern subjects pass; mound requires color", () => {
+  const ok = sceneDesign({
+    subjects: [
+      { kind: "mound", x: 0.3, baseY: 0.92, height: 0.18, color: "#4A7A52", shade: "#356040" },
+      { kind: "lantern", x: 0.8, baseY: 0.95, height: 0.3, color: "#FFC46B", post: "#2A2018" },
+    ],
+  });
+  assert.ok(check(ok).ok, JSON.stringify(check(ok).errors));
+  const bad = sceneDesign({
+    subjects: [{ kind: "mound", x: 0.3, baseY: 0.92, height: 0.18 }],
+  });
+  assert.ok(!check(bad).ok);
+});
+
 test("scene requires boat hull and tree canopy colors", () => {
   const d = sceneDesign({
     subjects: [

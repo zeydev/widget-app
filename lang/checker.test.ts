@@ -66,6 +66,13 @@ test("the minimal valid design passes", () => {
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
 
+test("image ref with a per-user photo asset id passes", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = { type: "image", ref: "photo-abc-123" };
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
 type Variant = { name: string; code: string; path: string; mutate: (d: any) => void };
 
 const VARIANTS: Variant[] = [
@@ -203,6 +210,22 @@ const VARIANTS: Variant[] = [
   {
     name: "unknown asset", code: "unknown-asset", path: "layouts.small.children[0].asset",
     mutate: (d) => { d.layouts.small.children[0] = { type: "image", asset: "hero.png" }; },
+  },
+  {
+    name: "image ref with path traversal", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "../escape" }; },
+  },
+  {
+    name: "image ref with a dot", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "photo.abc" }; },
+  },
+  {
+    name: "image ref too long", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "a".repeat(65) }; },
+  },
+  {
+    name: "empty image ref", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "" }; },
   },
   {
     name: "too many palette colors", code: "limit-palette", path: "palette",

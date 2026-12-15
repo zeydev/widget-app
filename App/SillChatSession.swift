@@ -16,6 +16,11 @@ final class SillChatSession {
     private let generator: any WidgetGenerating
     @ObservationIgnored private var shouldFailOnce: Bool
     @ObservationIgnored private var generation: Task<Void, Never>?
+    /// Asset id of the photo attached at send time; applied to the next
+    /// completed generation via `featuringPhoto`. Retained across
+    /// failure/retry; cleared when applied or on stop. Nil means text-only
+    /// (unchanged behavior).
+    @ObservationIgnored var featuredAssetID: String?
     private var state: WidgetChatState
 
     var prompt: String
@@ -82,6 +87,7 @@ final class SillChatSession {
     }
 
     func stop() {
+        featuredAssetID = nil
         guard state.isGenerating else { return }
         generation?.cancel()
         generation = nil
@@ -113,13 +119,21 @@ final class SillChatSession {
             return
         }
 
-        guard let result = generator.generate(
+        guard var result = generator.generate(
             prompt: turn.prompt, sizes: sizes, existing: state.design,
             now: .now, calendar: .current
         ) else {
             state.fail(ChatCompletion.missingSampleMessage)
             generation = nil
             return
+        }
+
+        if let featuredAssetID {
+            result = SampleWidgetGeneration.Result(
+                design: result.design.featuringPhoto(assetID: featuredAssetID),
+                reply: result.reply
+            )
+            self.featuredAssetID = nil
         }
 
         var streamed = ""

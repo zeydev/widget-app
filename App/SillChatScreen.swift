@@ -1,5 +1,6 @@
 import DesignKit
 import PhotosUI
+import SharedStore
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -38,6 +39,8 @@ struct SillChatScreen: View {
     // comes from the native iOS keyboard.
     @State private var showAttachMenu = false
     @State private var attachmentName: String?
+    @State private var attachmentAssetID: String?
+    @State private var attachmentJPEG: Data?
     @State private var showPhotoPicker = false
     @State private var photoItem: PhotosPickerItem?
     @State private var photoLoadTask: Task<Void, Never>?
@@ -141,17 +144,32 @@ struct SillChatScreen: View {
                 photoItem = nil
                 photoLoadTask = nil
                 if let data, !data.isEmpty {
-                    attachmentName = "Photo"
+                    adoptPhotoData(data, name: "Photo")
                 }
             }
         }
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.data, .image]) { result in
             if case let .success(url) = result {
-                attachmentName = url.lastPathComponent
+                let accessing = url.startAccessingSecurityScopedResource()
+                defer {
+                    if accessing { url.stopAccessingSecurityScopedResource() }
+                }
+                do {
+                    let data = try Data(contentsOf: url)
+                    adoptPhotoData(data, name: url.lastPathComponent)
+                } catch {
+                    attachmentName = url.lastPathComponent
+                    attachmentAssetID = nil
+                    attachmentJPEG = nil
+                }
             }
         }
         .sheet(isPresented: $showCameraPicker) {
-            SillCameraPicker { _ in attachmentName = "Photo" }
+            SillCameraPicker { image in
+                if let data = image.jpegData(compressionQuality: 0.85) {
+                    adoptPhotoData(data, name: "Photo")
+                }
+            }
         }
         .alert("Camera is not available", isPresented: $cameraUnavailable) {
             Button("OK", role: .cancel) {}
@@ -638,6 +656,26 @@ struct SillChatScreen: View {
         )
     }
 
+    /// Adopts picked photo bytes as the chip: downsamples to a bounded JPEG,
+    /// writes it to the App Group asset store, and keeps the JPEG bytes for
+    /// the chip thumbnail. The photo is featured only when stored; the
+    /// thumbnail still shows immediately. Unwritten/unremoved asset files
+    /// are swept as orphans at next publish. When there is no App Group
+    /// (UI tests), this is a thumbnail-only fallback.
+    private func adoptPhotoData(_ data: Data, name: String) {
+        guard let jpeg = PhotoEncoding.downsampledJPEG(from: data) else {
+            attachmentName = name
+            attachmentAssetID = nil
+            attachmentJPEG = nil
+            return
+        }
+        let id = UUID().uuidString.lowercased()
+        let stored = AssetStore(appGroup: Bundle.main.appGroupID).map { (try? $0.writeAsset(id: id, jpeg: jpeg)) != nil } ?? false
+        attachmentName = name
+        attachmentJPEG = jpeg
+        attachmentAssetID = stored ? id : nil
+    }
+
     /// Removes the chip and cancels any photo load still in flight, so it
     /// cannot bring the chip back when it finishes. Bumping the generation
     /// also makes the load's completion check fail even if the underlying
@@ -648,13 +686,23 @@ struct SillChatScreen: View {
         photoLoadTask = nil
         photoItem = nil
         attachmentName = nil
+        attachmentAssetID = nil
+        attachmentJPEG = nil
     }
 
     private func attachmentChip(_ name: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: "paperclip")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(theme.textMuted)
+            if let attachmentJPEG, let image = UIImage(data: attachmentJPEG) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 28, height: 28)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            } else {
+                Image(systemName: "paperclip")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(theme.textMuted)
+            }
             Text(name)
                 .font(theme.body(size: 15).weight(.medium))
                 .foregroundStyle(theme.text)
@@ -861,6 +909,7 @@ struct SillChatScreen: View {
                 if trimmedPrompt.isEmpty, let attachmentName {
                     session.prompt = "Make a widget from \(attachmentName)"
                 }
+                session.featuredAssetID = attachmentAssetID
                 // Sending consumes the chip; cancel any load still in
                 // flight so it cannot bring the chip back afterwards.
                 removeAttachment()
@@ -907,9 +956,9 @@ private extension View {
 
 // MARK: - Camera picker
 
-/// Minimal camera bridge for the attach pop-up. The captured image only
-/// becomes an attachment chip for now; the chat session does not consume
-/// pixels until real generation replaces the sample generator.
+/// Minimal camera bridge for the attach pop-up. The captured image is
+/// downsampled and stored as a featured-photo asset (#48) when sent;
+/// generation-input pixels remain #31.
 private struct SillCameraPicker: UIViewControllerRepresentable {
     var onImage: (UIImage) -> Void
 

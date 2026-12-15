@@ -209,7 +209,8 @@ struct SillWidgetView: View {
                     size: size,
                     now: entry.date,
                     timeZone: .current,
-                    colorScheme: colorScheme
+                    colorScheme: colorScheme,
+                    imageResolver: { resolvedImage(id: $0) }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .noSelection:
@@ -218,6 +219,15 @@ struct SillWidgetView: View {
                 message("This widget was removed", systemImage: "trash")
             }
         }
+    }
+
+    // Assets are already bounded (downsampled at attach time), so a lazy
+    // file decode is safe here; never decode a full original.
+    private func resolvedImage(id: String) -> Image? {
+        guard let store = AssetStore(appGroup: Bundle.main.appGroupID),
+              let image = UIImage(contentsOfFile: store.assetURL(id: id).path)
+        else { return nil }
+        return Image(uiImage: image)
     }
 
     private func previewImage(id: String) -> UIImage? {

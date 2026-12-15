@@ -102,3 +102,4 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 - ShellKit adds `ConsentGate` (versioned legal acceptance), `WhatsNewGate` (`shouldShow`, `markSeen`, `reset`), and `Router` (`tab`, `showsPaywall`, `handle(_:scheme:)`).
 - The App target adds `OnboardingScreen`, `WhatsNewScreen`, `PaywallScreen`, `DeveloperMenu`, and `AppEnvironment`.
 - DataKit adds `LocalStore.save(_:alongside:)` and `delete(_:id:alongside:ids:)` so Sill can commit a widget and its versions in one owner-scoped transaction. The related delete replaces the payloads while keeping tombstones. Existing methods keep their original behavior.
+- Lang limits `MAX_IMAGE_DIMENSION` raised 1024 to 1600 for per-user photo refs (#48); SharedStore gains additive `AssetStore`/`PhotoEncoding` (no existing interface change); WidgetCore gains `featuringPhoto`/`referencedAssetIDs` + missing-image ground-fill fallback.

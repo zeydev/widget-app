@@ -44,6 +44,10 @@ final class WidgetLibrary {
         DesignStore(appGroup: appGroup)
     }
 
+    private var assetStore: AssetStore? {
+        AssetStore(appGroup: appGroup)
+    }
+
     init(store: LocalStore, appGroup: String?) {
         self.store = store
         self.appGroup = appGroup
@@ -144,6 +148,7 @@ final class WidgetLibrary {
         guard let widgets = try? store.fetchAll(SavedWidget.self) else { return }
         var summaries: [PublishedDesignSummary] = []
         var keptIDs: Set<String> = []
+        var referencedAssetIDs: Set<String> = []
 
         for widget in widgets {
             let data = Data(widget.designJSON.utf8)
@@ -151,6 +156,7 @@ final class WidgetLibrary {
                 // A record that no longer decodes must not reach the widget.
                 continue
             }
+            referencedAssetIDs.formUnion(design.referencedAssetIDs)
             try? designStore.writeDesign(id: widget.id, json: data)
             keptIDs.insert(widget.id)
             let sizes = WidgetSize.allCases
@@ -170,6 +176,8 @@ final class WidgetLibrary {
         )
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)
+        // Shared assets survive because referencedAssetIDs is the union over all published designs.
+        assetStore?.removeOrphans(keeping: referencedAssetIDs)
         WidgetBridge.reload()
     }
 
@@ -182,7 +190,8 @@ final class WidgetLibrary {
                 size: size,
                 now: .now,
                 timeZone: .current,
-                colorScheme: .light
+                colorScheme: .light,
+                imageResolver: assetImageResolver(appGroup: appGroup)
             )
             .frame(width: size.referenceWidth, height: size.referenceHeight)
             let renderer = ImageRenderer(content: view)

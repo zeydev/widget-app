@@ -1,0 +1,618 @@
+{
+  "ref-f1-sunset-countdown": {
+    "pick": "b",
+    "candidates": [
+      {
+        "sample": "b",
+        "score": 4.09,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.82
+      },
+      {
+        "sample": "h",
+        "score": 4.09,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.82
+      },
+      {
+        "sample": "e",
+        "score": 3.94,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.79
+      },
+      {
+        "sample": "f",
+        "score": 3.94,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.79
+      },
+      {
+        "sample": "g",
+        "score": 3.94,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.79
+      },
+      {
+        "sample": "c",
+        "score": -6.06,
+        "errors": 0,
+        "fitWarnings": 1,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.79
+      },
+      {
+        "sample": "d",
+        "score": -6.32,
+        "errors": 0,
+        "fitWarnings": 1,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.74
+      },
+      {
+        "sample": "a",
+        "score": -25.29,
+        "errors": 0,
+        "fitWarnings": 3,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.94
+      }
+    ]
+  },
+  "ref-f2-weather-coat": {
+    "pick": "d",
+    "candidates": [
+      {
+        "sample": "d",
+        "score": 5.94,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 1.19
+      },
+      {
+        "sample": "a",
+        "score": 5.73,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 1.15
+      },
+      {
+        "sample": "h",
+        "score": 5.32,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 1.06
+      },
+      {
+        "sample": "f",
+        "score": 4.09,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.82
+      },
+      {
+        "sample": "e",
+        "score": 3.89,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.78
+      },
+      {
+        "sample": "c",
+        "score": 3.82,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.76
+      },
+      {
+        "sample": "b",
+        "score": 3.68,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.74
+      },
+      {
+        "sample": "g",
+        "score": 3.55,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.71
+      }
+    ]
+  },
+  "ref-f1-word-poster": {
+    "pick": "d",
+    "candidates": [
+      {
+        "sample": "d",
+        "score": 6,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 1.2
+      },
+      {
+        "sample": "h",
+        "score": 5.38,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 1.08
+      },
+      {
+        "sample": "g",
+        "score": 4.66,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.93
+      },
+      {
+        "sample": "a",
+        "score": 4.02,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.8
+      },
+      {
+        "sample": "f",
+        "score": -5.09,
+        "errors": 0,
+        "fitWarnings": 1,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.98
+      },
+      {
+        "sample": "c",
+        "score": -19.26,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 1,
+        "otherWarnings": 0,
+        "heroFill": 1.15
+      },
+      {
+        "sample": "b",
+        "score": -21.1,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 1,
+        "otherWarnings": 0,
+        "heroFill": 0.78
+      },
+      {
+        "sample": "e",
+        "score": -31.05,
+        "errors": 0,
+        "fitWarnings": 1,
+        "appearanceWarnings": 1,
+        "otherWarnings": 0,
+        "heroFill": 0.79
+      }
+    ]
+  },
+  "ref-f1-battery": {
+    "pick": "c",
+    "candidates": [
+      {
+        "sample": "c",
+        "score": 3.89,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.78
+      },
+      {
+        "sample": "d",
+        "score": 3.89,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.78
+      },
+      {
+        "sample": "a",
+        "score": 3.68,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.74
+      },
+      {
+        "sample": "b",
+        "score": 3.68,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.74
+      },
+      {
+        "sample": "e",
+        "score": 3.68,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.74
+      },
+      {
+        "sample": "f",
+        "score": 3.68,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.74
+      },
+      {
+        "sample": "g",
+        "score": 3.68,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.74
+      },
+      {
+        "sample": "h",
+        "score": 3.28,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.66
+      }
+    ]
+  },
+  "ref-f6-harbour": {
+    "pick": "f",
+    "candidates": [
+      {
+        "sample": "f",
+        "score": 3.48,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.7
+      },
+      {
+        "sample": "g",
+        "score": -4.27,
+        "errors": 0,
+        "fitWarnings": 1,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 1.15
+      },
+      {
+        "sample": "h",
+        "score": -6.11,
+        "errors": 0,
+        "fitWarnings": 1,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.78
+      },
+      {
+        "sample": "d",
+        "score": -6.32,
+        "errors": 0,
+        "fitWarnings": 1,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.74
+      },
+      {
+        "sample": "c",
+        "score": -16.52,
+        "errors": 0,
+        "fitWarnings": 2,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.7
+      },
+      {
+        "sample": "a",
+        "score": -23.5,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 1,
+        "otherWarnings": 0,
+        "heroFill": 0.3
+      },
+      {
+        "sample": "b",
+        "score": -25,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 1,
+        "otherWarnings": 0,
+        "heroFill": 0
+      },
+      {
+        "sample": "e",
+        "score": -34,
+        "errors": 0,
+        "fitWarnings": 4,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 1.2
+      }
+    ]
+  },
+  "ref-f6-garden": {
+    "pick": "e",
+    "candidates": [
+      {
+        "sample": "e",
+        "score": -26.34,
+        "errors": 0,
+        "fitWarnings": 3,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.73
+      },
+      {
+        "sample": "h",
+        "score": -26.48,
+        "errors": 0,
+        "fitWarnings": 3,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.7
+      },
+      {
+        "sample": "b",
+        "score": -56.61,
+        "errors": 0,
+        "fitWarnings": 6,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.68
+      },
+      {
+        "sample": "d",
+        "score": -56.61,
+        "errors": 0,
+        "fitWarnings": 6,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.68
+      },
+      {
+        "sample": "g",
+        "score": -96.48,
+        "errors": 0,
+        "fitWarnings": 10,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.7
+      },
+      {
+        "sample": "a",
+        "score": -107.02,
+        "errors": 0,
+        "fitWarnings": 11,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.6
+      },
+      {
+        "sample": "f",
+        "score": -107.29,
+        "errors": 0,
+        "fitWarnings": 11,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.54
+      },
+      {
+        "sample": "c",
+        "score": -177.02,
+        "errors": 0,
+        "fitWarnings": 18,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.6
+      }
+    ]
+  },
+  "ref-f5-budget-pace": {
+    "pick": "a",
+    "candidates": [
+      {
+        "sample": "a",
+        "score": 3.86,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.77
+      },
+      {
+        "sample": "b",
+        "score": 3.86,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.77
+      },
+      {
+        "sample": "g",
+        "score": 1.84,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.37
+      },
+      {
+        "sample": "f",
+        "score": 1.72,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.34
+      },
+      {
+        "sample": "d",
+        "score": 1.66,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.33
+      },
+      {
+        "sample": "h",
+        "score": 1.31,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.26
+      },
+      {
+        "sample": "c",
+        "score": -8.01,
+        "errors": 0,
+        "fitWarnings": 1,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.4
+      },
+      {
+        "sample": "e",
+        "score": -8.16,
+        "errors": 0,
+        "fitWarnings": 1,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.37
+      }
+    ]
+  },
+  "ref-f8-front-door": {
+    "pick": "c",
+    "candidates": [
+      {
+        "sample": "c",
+        "score": 4.09,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.82
+      },
+      {
+        "sample": "e",
+        "score": 4.09,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.82
+      },
+      {
+        "sample": "g",
+        "score": 4.09,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.82
+      },
+      {
+        "sample": "h",
+        "score": 4.09,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.82
+      },
+      {
+        "sample": "a",
+        "score": 3.92,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.78
+      },
+      {
+        "sample": "d",
+        "score": 3.92,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.78
+      },
+      {
+        "sample": "f",
+        "score": 3.68,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 0,
+        "otherWarnings": 0,
+        "heroFill": 0.74
+      },
+      {
+        "sample": "b",
+        "score": -20.91,
+        "errors": 0,
+        "fitWarnings": 0,
+        "appearanceWarnings": 1,
+        "otherWarnings": 0,
+        "heroFill": 0.82
+      }
+    ]
+  }
+}

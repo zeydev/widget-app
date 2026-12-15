@@ -6,6 +6,8 @@ import WidgetCore
 struct SillRootScreen: View {
     let library: WidgetLibrary
     let testOptions: SillUITestOptions
+    /// A widget id from a placed-widget tap, owned by the app entry point.
+    @Binding var pendingWidgetID: String?
 
     private enum Route: Hashable {
         case detail(String)
@@ -35,6 +37,7 @@ struct SillRootScreen: View {
     @State private var install: Install?
     @State private var returnToLibrary = false
     @State private var failure: String?
+    @State private var didLoadLibrary = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -47,7 +50,8 @@ struct SillRootScreen: View {
                     starter = $0
                     showingSizes = true
                 },
-                onOpen: { path.append(.detail($0)) }
+                onOpen: { path.append(.detail($0)) },
+                onImport: { importWidget(data: $0) }
             )
             .navigationDestination(for: Route.self) { route in
                 // Chat hides the system bar behind its custom header. Applying
@@ -63,6 +67,13 @@ struct SillRootScreen: View {
         .task {
             reload()
             library.publish()
+            openPendingWidget()
+        }
+        .onChange(of: pendingWidgetID) { _, _ in
+            openPendingWidget()
+        }
+        .onChange(of: widgets) { _, _ in
+            openPendingWidget()
         }
         .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reload() }
         .onChange(of: path) { _, newPath in
@@ -102,13 +113,19 @@ struct SillRootScreen: View {
         switch route {
         case let .detail(id):
             if let widget = widgets.first(where: { $0.id == id }) {
+                let versions = library.versions(id: id)
                 SillWidgetDetail(
                     widget: widget,
-                    createdAt: library.versions(id: id).last?.createdAt,
+                    createdAt: versions.last?.createdAt,
+                    versions: versions,
                     onEdit: { openEdit(widget, size: $0) },
                     onPreview: { path.append(.libraryPreview(id, $0)) },
                     onGuide: { openGuide(widget, size: $0) },
                     onDelete: { delete(widget) },
+                    onDuplicate: { duplicate(widget) },
+                    onRename: { rename(widget, to: $0) },
+                    onRevert: { revert(widget, to: $0) },
+                    onCountdownChange: { setCountdown(widget, target: $0) },
                     onSaveWeather: { saveWeather($0, widget: widget) },
                     onResetState: { library.resetState(id: widget.id) }
                 )
@@ -164,6 +181,17 @@ struct SillRootScreen: View {
             problem = nil
         } catch {
             problem = "Your widgets couldn't be loaded. Try again."
+        }
+        didLoadLibrary = true
+    }
+
+    /// Consumes a placed-widget tap once the library is loaded. An id that
+    /// is not in the library (deleted since placement) is dropped quietly.
+    private func openPendingWidget() {
+        guard didLoadLibrary, let id = pendingWidgetID else { return }
+        pendingWidgetID = nil
+        if widgets.contains(where: { $0.id == id }) {
+            path = [.detail(id)]
         }
     }
 
@@ -256,6 +284,100 @@ struct SillRootScreen: View {
             reload()
         } catch {
             failure = "The widget couldn't be deleted. Try again."
+        }
+    }
+
+    // MARK: Detail operations
+
+    private func encode(_ design: WidgetDesign) throws -> String {
+        String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+    }
+
+    private func duplicate(_ widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be copied."
+            return
+        }
+        do {
+            let name = "\(widget.name) copy"
+            design.name = name
+            let saved = try library.save(
+                design: try encode(design), name: name, chat: widget.chat
+            )
+            reload()
+            path = [.detail(saved.id)]
+        } catch {
+            failure = "The widget couldn't be copied. Try again."
+        }
+    }
+
+    private func rename(_ widget: SavedWidget, to name: String) {
+        guard var design = decoded(widget) else {
+            failure = "This widget couldn't be renamed."
+            return
+        }
+        do {
+            design.name = name
+            try library.update(
+                id: widget.id, design: try encode(design), note: "Renamed", name: name
+            )
+            reload()
+        } catch {
+            failure = "The widget couldn't be renamed. Try again."
+        }
+    }
+
+    private func revert(_ widget: SavedWidget, to versionID: String) {
+        let oldBinding = decoded(widget)?.bindings?.weather
+        var newBinding: WeatherBinding?
+        if let target = library.versions(id: widget.id).first(where: { $0.id == versionID }),
+           let design = try? JSONDecoder().decode(WidgetDesign.self, from: Data(target.designJSON.utf8)) {
+            newBinding = design.bindings?.weather
+        }
+        do {
+            try library.revert(id: widget.id, to: versionID)
+            if oldBinding != newBinding {
+                WeatherSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
+                library.refreshPublishedPreviews()
+            }
+            reload()
+        } catch {
+            failure = "The widget couldn't be reverted. Try again."
+        }
+    }
+
+    private func setCountdown(_ widget: SavedWidget, target: Date) {
+        guard var design = decoded(widget), design.bindings?.countdown != nil else {
+            failure = "This widget has no countdown to update."
+            return
+        }
+        do {
+            let text = ISO8601DateFormatter().string(from: target)
+            var bindings = design.bindings ?? Bindings()
+            bindings.countdown = CountdownBinding(target: text)
+            design.bindings = bindings
+            try library.update(
+                id: widget.id, design: try encode(design),
+                note: "Countdown updated", name: design.name
+            )
+            reload()
+        } catch {
+            failure = "The countdown couldn't be updated. Try again."
+        }
+    }
+
+    private func importWidget(data: Data) {
+        guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
+            failure = "That file isn't a Sill widget design."
+            return
+        }
+        do {
+            let name = design.name.isEmpty ? "Imported widget" : design.name
+            let saved = try library.save(design: try encode(design), name: name)
+            reload()
+            path = [.detail(saved.id)]
+        } catch {
+            failure = "The widget couldn't be imported. Try again."
         }
     }
 }

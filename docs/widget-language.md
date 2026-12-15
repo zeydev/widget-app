@@ -364,11 +364,12 @@ Button writes are read-modify-write serialized under an advisory file lock when 
 
 WidgetKit asks for a timeline of entries at chosen times. The app picks those times from the bindings the design actually uses.
 
-1. If the design uses `countdown` and the target is under one hour away, entries are one per minute.
-2. If the design uses `countdown` and the target is one hour or more away, entries are one per hour.
-3. If the design uses date fields that change by the minute (such as `date.minute`), entries are one per minute.
-4. Otherwise entries are one per hour, and a new timeline is requested at the next hour boundary.
-5. Weather bindings do not change entry spacing (entries stay hourly). The app fetches on a 30 minute target and reloads the timeline after a fetch in which at least one widget succeeded.
+1. If the design uses `countdown` and the target is under one hour away, entries are one per minute for one hour.
+2. If the design uses date fields that change by the minute (such as `date.minute`), entries are one per minute for one hour.
+3. Otherwise, including a countdown one hour or more away, entries are one every fifteen minutes for twelve hours.
+4. Weather bindings do not change entry spacing. The app fetches on a 30 minute target and reloads timelines after a fetch in which at least one widget succeeded.
+
+The next timeline is requested one step past the last entry.
 
 The timeline plans at most `TIMELINE_DAYS` days ahead. Each entry evaluates the full expression context again. The preview in the app evaluates one entry at the current time with the latest weather snapshot when one exists, otherwise sample weather.
 

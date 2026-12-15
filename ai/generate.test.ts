@@ -349,6 +349,75 @@ test("generateWidget stops after one repair when the design still fails", async 
   assert.equal(checked.length, 2);
 });
 
+test("vision revision sends renders and accepts a clean revision", async () => {
+  const first = smallDesign();
+  const revised = structuredClone(first) as { palette: { [key: string]: unknown } };
+  revised.palette["accent"] = "#E07A2E";
+  const provider = fakeProvider([JSON.stringify(first), JSON.stringify(revised)]);
+  const events: GenerateEvent[] = [];
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent: (event) => events.push(event),
+    visionRevise: true,
+    renderForReview: async () => [
+      { size: "small", dark: false, mediaType: "image/png", data: "AAAA" },
+      { size: "small", dark: true, mediaType: "image/png", data: "BBBB" },
+    ],
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  assert.equal(provider.calls, 2);
+  assert.ok(events.some((event) => event.type === "revise"));
+  assert.deepEqual(result.design, revised);
+  const second = provider.requests[1];
+  assert.match(second.system, /Revising a Sill widget/);
+  const parts = second.messages[0].content;
+  assert.ok(Array.isArray(parts));
+  const images = parts.filter((p) => p.type === "image");
+  assert.equal(images.length, 2);
+});
+
+test("vision revision falls back when the revision fails the checker", async () => {
+  const first = smallDesign();
+  const broken = structuredClone(first) as { version: number };
+  broken.version = 2;
+  const provider = fakeProvider([JSON.stringify(first), JSON.stringify(broken)]);
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    visionRevise: true,
+    renderForReview: () => [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }],
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.design, first);
+});
+
+test("vision revision is off by default", async () => {
+  const provider = fakeProvider([JSON.stringify(smallDesign())]);
+  let renders = 0;
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    renderForReview: () => {
+      renders++;
+      return [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }];
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(provider.calls, 1);
+  assert.equal(renders, 0);
+});
+
 test("the reference countdown example passes the checker", () => {
   const result = check(readExample("countdown.json"));
   assert.equal(result.ok, true);

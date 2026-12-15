@@ -5,14 +5,33 @@
 
 import { check, formatIssues } from "../lang/checker.ts";
 import type { CheckResult, Issue } from "../lang/checker.ts";
-import { EDIT_MD, EXAMPLES, LANGUAGE_MD, REPAIR_MD, SYSTEM_MD } from "./prompts.gen.ts";
+import { EDIT_MD, EXAMPLES, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
 import type { PromptExample } from "./prompts.gen.ts";
 import { parsePartialJson } from "./partial-json.ts";
 
 export type Size = "small" | "medium" | "large";
 export type Mode = "create" | "edit";
 
-export type Message = { role: "user" | "assistant"; content: string };
+export type TextPart = { type: "text"; text: string };
+export type ImagePart = {
+  type: "image";
+  mediaType: "image/png" | "image/jpeg";
+  /** Base64-encoded image bytes. */
+  data: string;
+  /** What the image shows, e.g. "small light render". */
+  alt: string;
+};
+export type ContentPart = TextPart | ImagePart;
+
+export type Message = { role: "user" | "assistant"; content: string | ContentPart[] };
+
+/** One rendered appearance of a design, handed to a vision revision turn. */
+export type ReviewImage = {
+  size: Size;
+  dark: boolean;
+  mediaType: "image/png" | "image/jpeg";
+  data: string;
+};
 
 export type StreamRequest = {
   system: string;
@@ -36,6 +55,7 @@ export type GenerateEvent =
   | { type: "partial"; design: unknown }
   | { type: "checked"; result: CheckResult }
   | { type: "repair"; errors: Issue[] }
+  | { type: "revise"; images: number }
   | { type: "done"; design: unknown; attempts: number; ok: boolean }
   | { type: "error"; message: string };
 
@@ -48,6 +68,17 @@ export type GenerateOptions = {
   signal?: AbortSignal;
   now?: Date;
   onEvent?: (event: GenerateEvent) => void;
+  /**
+   * When true and renderForReview is supplied, a checker-passing design gets
+   * one vision revision turn: the caller renders it, the model sees the
+   * pictures, and fixes visible defects. A revision that fails the checker
+   * falls back to the pre-revision design.
+   */
+  visionRevise?: boolean;
+  renderForReview?: (
+    design: unknown,
+    sizes: Size[],
+  ) => Promise<ReviewImage[]> | ReviewImage[];
 };
 
 export type GenerateResult = {
@@ -194,6 +225,43 @@ export function buildRepairRequest(input: {
   return { system, messages, sizes };
 }
 
+export function buildVisionRevisionRequest(input: {
+  sizes: Size[];
+  current: unknown;
+  images: ReviewImage[];
+  now?: Date;
+}): BuiltRequest {
+  const sizes = normalizeSizes(input.sizes);
+  const now = input.now ?? new Date();
+  const system = `${SYSTEM_MD}\n\n${LANGUAGE_MD}\n\n${REVISE_MD}`;
+  const parts: ContentPart[] = [
+    {
+      type: "text",
+      text: [
+        "The current design passed the checker. It is rendered below in light and dark for every requested size.",
+        "",
+        "Current design:",
+        "```json",
+        JSON.stringify(input.current, null, 2),
+        "```",
+        "",
+        `Requested sizes: ${sizeList(sizes)}.`,
+        `Today is ${isoDay(now)}.`,
+        "Revise the design for visible defects in the renders and return the full corrected design as one JSON object.",
+      ].join("\n"),
+    },
+  ];
+  for (const image of input.images) {
+    parts.push({
+      type: "image",
+      mediaType: image.mediaType,
+      data: image.data,
+      alt: `${image.size} ${image.dark ? "dark" : "light"} render`,
+    });
+  }
+  return { system, messages: [{ role: "user", content: parts }], sizes };
+}
+
 // Extracts the first complete JSON object from model text. Tolerates
 // markdown fences and prose before or after the object.
 export function extractJsonObject(text: string): unknown | undefined {
@@ -319,6 +387,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let lastText = "";
   let checkerRepairSpent = false;
   let fitRepairSpent = false;
+  let visionSpent = false;
+  let fallback: { design: unknown; check: CheckResult } | undefined;
 
   try {
     for (let attempt = 1; attempt <= 4; attempt++) {
@@ -381,6 +451,13 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       checked = withSizeIssues(check(parsed, { now }), sizes, parsed);
       emit({ type: "checked", result: checked });
 
+      // A vision revision that breaks the checker falls back to the
+      // checker-passing design it was asked to improve.
+      if (fallback !== undefined && !checked.ok) {
+        emit({ type: "done", design: fallback.design, attempts, ok: true });
+        return { design: fallback.design, attempts, ok: true, check: fallback.check };
+      }
+
       if (checked.ok) {
         const fitIssues = checked.warnings.filter(
           (issue) => issue.code === "text-overflow" || issue.code.startsWith("contrast"),
@@ -392,6 +469,21 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           emit({ type: "repair", errors: fitIssues });
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now });
           continue;
+        }
+        if (options.visionRevise && options.renderForReview && !visionSpent && attempt < 4) {
+          visionSpent = true;
+          let images: ReviewImage[] = [];
+          try {
+            images = await options.renderForReview(parsed, sizes);
+          } catch {
+            images = [];
+          }
+          if (images.length > 0) {
+            fallback = { design: parsed, check: checked };
+            emit({ type: "revise", images: images.length });
+            request = buildVisionRevisionRequest({ sizes, current: parsed, images, now });
+            continue;
+          }
         }
         emit({ type: "done", design: parsed, attempts, ok: true });
         return { design: parsed, attempts, ok: true, check: checked };

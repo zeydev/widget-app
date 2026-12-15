@@ -649,7 +649,6 @@ function baseScene(node: Node, state: RenderState): Box {
   const sunR = sun ? Math.max(0.5, clamp(numOr(sun["r"], 0.1), 0.01, 0.6) * H) : 0;
   const sunColor = sun ? col(sun["color"], "#F5A83C") : "#F5A83C";
   if (sun) {
-    parts.push(`<circle cx="${sunX}" cy="${sunY}" r="${sunR * 1.9}" fill="${sunColor}" opacity="0.22"/>`);
     parts.push(`<circle cx="${sunX}" cy="${sunY}" r="${sunR}" fill="${sunColor}"/>`);
   }
 

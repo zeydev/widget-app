@@ -1,3 +1,5 @@
+import Foundation
+import SharedStore
 import SwiftUI
 import WidgetCore
 
@@ -18,6 +20,7 @@ struct SillRootScreen: View {
         let size: WidgetSize
         let isNew: Bool
         let showsSaved: Bool
+        var weather: WeatherData? = nil
     }
 
     // B1 is local-only with no account switching, so one device-wide flag
@@ -61,6 +64,7 @@ struct SillRootScreen: View {
             reload()
             library.publish()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reload() }
         .onChange(of: path) { _, newPath in
             if !newPath.contains(.chat) {
                 session?.stop()
@@ -79,7 +83,8 @@ struct SillRootScreen: View {
                 design: item.design,
                 size: item.size,
                 isNew: item.isNew,
-                showsSaved: item.showsSaved
+                showsSaved: item.showsSaved,
+                weather: item.weather
             )
         }
         .alert("Something went wrong", isPresented: Binding(
@@ -103,7 +108,8 @@ struct SillRootScreen: View {
                     onEdit: { openEdit(widget, size: $0) },
                     onPreview: { path.append(.libraryPreview(id, $0)) },
                     onGuide: { openGuide(widget, size: $0) },
-                    onDelete: { delete(widget) }
+                    onDelete: { delete(widget) },
+                    onSaveWeather: { saveWeather($0, widget: widget) }
                 )
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
@@ -122,19 +128,29 @@ struct SillRootScreen: View {
                 SillPreviewScreen(
                     design: design, initialSize: session.size,
                     actionTitle: isDraft ? "Save widget" : "Add to Home Screen",
-                    actionEnabled: isDraft ? session.canSave : !session.isGenerating
+                    actionEnabled: isDraft ? session.canSave : !session.isGenerating,
+                    weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil
                 ) { size in
                     if isDraft {
                         save(session, size: size)
                     } else {
-                        install = Install(design: design, size: size, isNew: false, showsSaved: false)
+                        install = Install(
+                            design: design, size: size, isNew: false, showsSaved: false,
+                            weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil
+                        )
                     }
                 }
             }
         case let .libraryPreview(id, size):
             if let widget = widgets.first(where: { $0.id == id }), let design = decoded(widget) {
-                SillPreviewScreen(design: design, initialSize: size, actionTitle: "Add to Home Screen") {
-                    install = Install(design: design, size: $0, isNew: false, showsSaved: false)
+                SillPreviewScreen(
+                    design: design, initialSize: size, actionTitle: "Add to Home Screen",
+                    weather: snapshotWeather(id: widget.id)
+                ) {
+                    install = Install(
+                        design: design, size: $0, isNew: false, showsSaved: false,
+                        weather: snapshotWeather(id: widget.id)
+                    )
                 }
             }
         }
@@ -154,6 +170,10 @@ struct SillRootScreen: View {
         try? JSONDecoder().decode(WidgetDesign.self, from: Data(widget.designJSON.utf8))
     }
 
+    private func snapshotWeather(id: String) -> WeatherData? {
+        WeatherSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.values?.weatherData
+    }
+
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
         guard let design = decoded(widget) else {
             failure = "This design couldn't be opened for editing."
@@ -168,7 +188,10 @@ struct SillRootScreen: View {
             failure = "This design couldn't be opened."
             return
         }
-        install = Install(design: design, size: size, isNew: false, showsSaved: false)
+        install = Install(
+            design: design, size: size, isNew: false, showsSaved: false,
+            weather: snapshotWeather(id: widget.id)
+        )
     }
 
     private func save(_ session: SillChatSession, size: WidgetSize) {
@@ -185,7 +208,10 @@ struct SillRootScreen: View {
             }
             reload()
             returnToLibrary = true
-            install = Install(design: design, size: size, isNew: !session.isEditing, showsSaved: true)
+            install = Install(
+                design: design, size: size, isNew: !session.isEditing, showsSaved: true,
+                weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil
+            )
         } catch {
             failure = "Your widget couldn't be saved. Your draft is still open."
         }
@@ -198,6 +224,27 @@ struct SillRootScreen: View {
             path = [.detail(id)]
         } else {
             path = []
+        }
+    }
+
+    private func saveWeather(_ binding: WeatherBinding, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        let oldBinding = design.bindings?.weather
+        var bindings = design.bindings ?? Bindings()
+        bindings.weather = binding
+        design.bindings = bindings
+        if oldBinding != binding {
+            WeatherSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
+        }
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(id: widget.id, design: json, note: "Weather place")
+            reload()
+        } catch {
+            failure = "Your weather place couldn't be saved. Try again."
         }
     }
 

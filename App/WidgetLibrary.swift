@@ -40,6 +40,12 @@ final class WidgetLibrary {
     let store: LocalStore
     let appGroup: String?
 
+    /// Called after a publish writes the designs. The app entry point sets
+    /// this to fetch weather for the newly published bindings.
+    var onPublish: (() -> Void)?
+
+    private var suppressPublishHook = false
+
     private var designStore: DesignStore? {
         DesignStore(appGroup: appGroup)
     }
@@ -132,6 +138,7 @@ final class WidgetLibrary {
             removed.insert(PublishedDesignTombstone(id: id, name: widget.name), at: 0)
             try? designStore.writeRemoved(Array(removed.prefix(100)))
         }
+        WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
         publish()
     }
 
@@ -139,7 +146,16 @@ final class WidgetLibrary {
 
     /// Writes one design file per saved widget, the index, and its previews,
     /// removes files for designs that are gone, then reloads timelines.
+    /// Re-renders published previews (for example after a weather fetch)
+    /// without firing `onPublish`, which would fetch again and loop.
+    func refreshPublishedPreviews() {
+        suppressPublishHook = true
+        publish()
+    }
+
     func publish() {
+        let fireHook = !suppressPublishHook
+        suppressPublishHook = false
         guard let designStore else { return }
         guard let widgets = try? store.fetchAll(SavedWidget.self) else { return }
         var summaries: [PublishedDesignSummary] = []
@@ -162,7 +178,8 @@ final class WidgetLibrary {
                 sizes: sizes,
                 updatedAt: widget.updatedAt
             ))
-            renderPreviews(design: design, id: widget.id, into: designStore)
+            let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData
+            renderPreviews(design: design, id: widget.id, weather: weatherData, into: designStore)
         }
 
         let index = PublishedDesignIndex(
@@ -170,18 +187,21 @@ final class WidgetLibrary {
         )
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)
+        WeatherSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetBridge.reload()
+        if fireHook { onPublish?() }
     }
 
     /// Renders the gallery and placeholder image for each size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
-    private func renderPreviews(design: WidgetDesign, id: String, into designStore: DesignStore) {
+    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, into designStore: DesignStore) {
         for size in WidgetSize.allCases where design.layout(for: size) != nil {
             let view = WidgetView(
                 design: design,
                 size: size,
                 now: .now,
                 timeZone: .current,
+                weather: weather,
                 colorScheme: .light
             )
             .frame(width: size.referenceWidth, height: size.referenceHeight)

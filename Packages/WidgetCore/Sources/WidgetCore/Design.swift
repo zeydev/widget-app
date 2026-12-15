@@ -599,21 +599,70 @@ extension CountdownBinding {
     }
 }
 
-public struct Bindings: Codable, Sendable, Equatable {
-    public var countdown: CountdownBinding?
+public enum WeatherUnits: String, Codable, Sendable, Equatable, CaseIterable {
+    case metric, imperial
+}
 
-    public init(countdown: CountdownBinding? = nil) {
-        self.countdown = countdown
+public struct WeatherBinding: Codable, Sendable, Equatable {
+    public var place: String
+    public var latitude: Double
+    public var longitude: Double
+    public var units: WeatherUnits
+
+    public init(place: String, latitude: Double, longitude: Double, units: WeatherUnits) {
+        self.place = place
+        self.latitude = latitude
+        self.longitude = longitude
+        self.units = units
     }
 
-    enum CodingKeys: String, CodingKey { case countdown }
+    enum CodingKeys: String, CodingKey { case place, latitude, longitude, units }
+}
+
+extension WeatherBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder,
+            allowed: ["place", "latitude", "longitude", "units"],
+            context: "weather binding"
+        )
+        place = try container.decode(String.self, forKey: .place)
+        latitude = try container.decode(Double.self, forKey: .latitude)
+        longitude = try container.decode(Double.self, forKey: .longitude)
+        units = try container.decode(WeatherUnits.self, forKey: .units)
+        guard !place.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw corruptedError(container, "Weather place must not be empty.")
+        }
+        guard place.count <= 400 else {
+            throw corruptedError(container, "Weather place must be at most 400 characters.")
+        }
+        guard (-90...90).contains(latitude) else {
+            throw corruptedError(container, "Weather latitude must be between -90 and 90.")
+        }
+        guard (-180...180).contains(longitude) else {
+            throw corruptedError(container, "Weather longitude must be between -180 and 180.")
+        }
+    }
+}
+
+public struct Bindings: Codable, Sendable, Equatable {
+    public var countdown: CountdownBinding?
+    public var weather: WeatherBinding?
+
+    public init(countdown: CountdownBinding? = nil, weather: WeatherBinding? = nil) {
+        self.countdown = countdown
+        self.weather = weather
+    }
+
+    enum CodingKeys: String, CodingKey { case countdown, weather }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(decoder, allowed: ["countdown"], context: "bindings")
+        try rejectUnknownKeys(decoder, allowed: ["countdown", "weather"], context: "bindings")
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
+        weather = try container.decodeIfPresent(WeatherBinding.self, forKey: .weather)
     }
 }
 

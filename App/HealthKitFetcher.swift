@@ -165,7 +165,7 @@ struct HealthKitHealthClient: HealthClient {
                     continuation.resume(throwing: error)
                     return
                 }
-                let mapped: [HealthSleepSample] = (samples ?? []).compactMap { element in
+                let mapped: [HealthSleepSample] = (samples ?? []).compactMap { (element: HKSample) -> HealthSleepSample? in
                     guard let sample = element as? HKCategorySample else { return nil }
                     // VERIFY: HKCategorySample.categoryValue and its raw
                     // values on iOS 17 (HealthSleep.classify also flags its

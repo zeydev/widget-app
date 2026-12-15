@@ -148,17 +148,14 @@ struct EKCalendarDataClient: CalendarDataClient {
     // VERIFY: predicateForReminders(in:) takes the reminder calendars
     // ([EKCalendar]?), not a date range, so nil fetches every calendar;
     // fetch above keeps every incomplete reminder (no due-window
-    // filter). Also verify the completion-handler
-    // fetchReminders(matching:) signature.
+    // filter). The completion-handler fetchReminders(matching:)
+    // signature is compiler-confirmed single-arg ([EKReminder]?) -> Void
+    // (no error parameter), so this helper never throws.
     private static func fetchReminders(store: EKEventStore) async throws -> [EKReminder] {
         let predicate = store.predicateForReminders(in: nil)
         return try await withCheckedThrowingContinuation { continuation in
-            store.fetchReminders(matching: predicate) { reminders, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume(returning: reminders ?? [])
-                }
+            store.fetchReminders(matching: predicate) { reminders in
+                continuation.resume(returning: reminders ?? [])
             }
         }
     }

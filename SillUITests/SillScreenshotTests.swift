@@ -287,9 +287,7 @@ final class SillScreenshotTests: XCTestCase {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
                 | CGBitmapInfo.byteOrder32Big.rawValue
         ) else { return nil }
-        // Flip so buffer row 0 is the image top (element-local y=0).
-        context.translateBy(x: 0, y: CGFloat(height))
-        context.scaleBy(x: 1, y: -1)
+        // Bitmap context buffer row 0 is the image bottom; sillPixel inverts the row.
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         return (width, height, bytes)
     }
@@ -302,7 +300,8 @@ final class SillScreenshotTests: XCTestCase {
         guard (0...1).contains(xFraction), (0...1).contains(yFraction) else { return nil }
         let pixelX = min(max(Int(xFraction * Double(buffer.width)), 0), buffer.width - 1)
         let pixelY = min(max(Int(yFraction * Double(buffer.height)), 0), buffer.height - 1)
-        let offset = (pixelY * buffer.width + pixelX) * 4
+        let row = buffer.height - 1 - pixelY
+        let offset = (row * buffer.width + pixelX) * 4
         guard offset + 2 < buffer.bytes.count else { return nil }
         return SillDockPixel(
             red: buffer.bytes[offset],

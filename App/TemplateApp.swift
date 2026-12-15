@@ -3,6 +3,7 @@ import AppConfigKit
 import BillingKit
 import DataKit
 import DesignKit
+import NotifyKit
 import SharedStore
 import SwiftUI
 import TelemetryKit
@@ -40,6 +41,9 @@ struct TemplateApp: App {
         library = store.map { WidgetLibrary(store: $0, appGroup: appGroup) }
 
         if !testOptions.enabled {
+            // Foreground presentation per NotifyKit README; the center holds
+            // the delegate weakly, so NotifyKit keeps the strong reference.
+            Notify.installDelegate()
             if let store {
                 let fetcher = WeatherFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
@@ -49,6 +53,13 @@ struct TemplateApp: App {
                         if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             lib?.refreshPublishedPreviews()
                         }
+                    }
+                }
+                let notificationScheduler = WidgetNotificationScheduler.shared
+                library?.onPublishNotifications = { [weak lib] in
+                    Task {
+                        guard let lib, let widgets = try? lib.savedWidgets() else { return }
+                        await notificationScheduler.reconcileAll(widgets: widgets)
                     }
                 }
                 WeatherBackgroundRefresh.register(fetcher: fetcher)

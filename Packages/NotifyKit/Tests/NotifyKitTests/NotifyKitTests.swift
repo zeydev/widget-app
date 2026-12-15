@@ -12,6 +12,10 @@ final class NotifyKitTests: XCTestCase {
             NotifyError.invalidTime.localizedDescription,
             "That time is not valid. Choose a time between 00:00 and 23:59."
         )
+        XCTAssertEqual(
+            NotifyError.invalidDate.localizedDescription,
+            "That time has already passed. Pick a future time."
+        )
     }
 
     func testScheduleRejectsOutOfRangeComponents() async {
@@ -28,6 +32,24 @@ final class NotifyKitTests: XCTestCase {
 
     func testScheduleRejectsEmptyComponents() async {
         await assertThrowsInvalidTime(DateComponents())
+    }
+
+    func testTriggerIntervalReturnsExactDelta() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        XCTAssertEqual(
+            Notify.triggerInterval(to: now.addingTimeInterval(90), now: now),
+            90
+        )
+        XCTAssertEqual(
+            Notify.triggerInterval(to: now.addingTimeInterval(0.5), now: now),
+            0.5
+        )
+    }
+
+    func testTriggerIntervalReturnsNilAtNowAndInPast() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        XCTAssertNil(Notify.triggerInterval(to: now, now: now))
+        XCTAssertNil(Notify.triggerInterval(to: now.addingTimeInterval(-1), now: now))
     }
 
     private func assertThrowsInvalidTime(_ components: DateComponents) async {

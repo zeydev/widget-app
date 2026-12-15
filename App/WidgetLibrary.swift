@@ -44,6 +44,10 @@ final class WidgetLibrary {
     /// this to fetch weather for the newly published bindings.
     var onPublish: (() -> Void)?
 
+    /// Called after a publish writes the designs. The app entry point sets
+    /// this to reconcile widget notifications with the newly published designs.
+    var onPublishNotifications: (() -> Void)?
+
     private var suppressPublishHook = false
 
     private var designStore: DesignStore? {
@@ -189,7 +193,10 @@ final class WidgetLibrary {
         designStore.removeOrphans(keeping: keptIDs)
         WeatherSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetBridge.reload()
-        if fireHook { onPublish?() }
+        if fireHook {
+            onPublish?()
+            onPublishNotifications?()
+        }
     }
 
     /// Renders the gallery and placeholder image for each size the design has.

@@ -73,6 +73,11 @@ struct SillWidgetDetail: View {
                     weatherCard
                         .padding(.top, 16)
                 }
+                // Minimal #54 surface; generalized settings sheet is #50.
+                if design?.bindings?.countdown != nil {
+                    WidgetNotificationSettings(widgetID: widget.id, widgetName: widget.name, designJSON: widget.designJSON)
+                        .padding(.top, 16)
+                }
                 deleteRow
                     .padding(.top, 20)
             }

@@ -91,6 +91,12 @@ export type GenerateOptions = {
    */
   judgeSelect?: boolean;
   judgeReferences?: ReviewImage[];
+  /**
+   * Judge turns to run when judgeSelect is on. Scores sum across turns and
+   * the highest total wins (ties go to the version with the highest single
+   * turn). Default 1. Two turns measurably stabilise picks in eval.
+   */
+  judgeRounds?: number;
 };
 
 export type GenerateResult = {
@@ -291,7 +297,7 @@ export function buildJudgeRequest(input: {
         `Original request: ${input.prompt}`,
         `Requested sizes: ${sizeList(sizes)}.`,
         `Today is ${isoDay(now)}.`,
-        `${input.versions.length} versions follow, in order. Pick the best by rendered craft and return {"pick": <index>}.`,
+        `${input.versions.length} versions follow, in order. Score each by rendered craft and return {"scores": [<one number per version>]}.`,
       ].join("\n"),
     },
   ];
@@ -431,14 +437,34 @@ async function judgeAmongVersions(
       references: options.judgeReferences,
       now,
     });
-    const text = await streamOnce(options.provider, request, () => {}, options.signal);
-    const parsed = extractJsonObject(text);
-    if (!isObject(parsed)) return undefined;
-    const pick = parsed["pick"];
-    if (typeof pick !== "number" || !Number.isInteger(pick) || pick < 0 || pick >= versions.length) {
-      return undefined;
+    const rounds = Math.max(1, Math.floor(options.judgeRounds ?? 1));
+    const sums = new Array<number>(versions.length).fill(0);
+    const bests = new Array<number>(versions.length).fill(-Infinity);
+    for (let round = 0; round < rounds; round++) {
+      const text = await streamOnce(options.provider, request, () => {}, options.signal);
+      const parsed = extractJsonObject(text);
+      if (!isObject(parsed)) return undefined;
+      const scores = parsed["scores"];
+      if (!Array.isArray(scores) || scores.length !== versions.length) return undefined;
+      let valid = true;
+      for (let i = 0; i < scores.length; i++) {
+        const score = scores[i];
+        if (typeof score !== "number" || !Number.isFinite(score)) {
+          valid = false;
+          break;
+        }
+        sums[i] += score;
+        if (score > bests[i]) bests[i] = score;
+      }
+      if (!valid) return undefined;
     }
-    return { index: pick };
+    let index = 0;
+    for (let i = 1; i < versions.length; i++) {
+      if (sums[i] > sums[index] || (sums[i] === sums[index] && bests[i] > bests[index])) {
+        index = i;
+      }
+    }
+    return { index };
   } catch {
     return undefined;
   }

@@ -8,7 +8,7 @@ Pick the single best version. Score on visible craft in the renders, not on whic
 
 Rules:
 
-1. Return exactly one JSON object: {"pick": <index>} where index is the 0-based position of the best version in the order presented. No prose, no fences.
+1. Return exactly one JSON object: {"scores": [<number>, ...]} with one craft score per version, in the order presented. No prose, no fences.
 2. Every version is labeled in the message that carries its renders. Count carefully.
 3. The pick must be a version whose renders are all legible and complete. A version with a truncated hero, a detached glyph, a melted pictogram, or a dark ground shipped in light mode cannot win while a clean version exists.
 4. Score anchors, learned from independent review: a version leaving more than a third of the tile as empty ground under or around the hero cannot score above 5; a version missing the subject illustration the reference builds its tile around (a poster with no picture, a garden with no garden) cannot score above 5; a version whose signature encoding is absent (no pace line, no level gauge, no sun-path marker where the subject has one) cannot score above 6; garbled or wrong required words cap at 4. Clean, complete, well-filled versions with the signature encoding present score 7 to 9. Weigh dead ground and missing subjects as heavily as broken geometry.

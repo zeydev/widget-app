@@ -676,7 +676,7 @@ struct SillChatScreen: View {
     /// the main actor unless a newer pick or chip removal superseded it.
     /// Bumping the generation here also supersedes any photo load still
     /// in flight, so the newest attach always wins.
-    private func adoptJPEG(name: String, downsample: @escaping () -> Data?) {
+    private func adoptJPEG(name: String, downsample: @escaping @Sendable () -> Data?) {
         photoLoadGeneration += 1
         let generation = photoLoadGeneration
         photoLoadTask?.cancel()

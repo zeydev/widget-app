@@ -147,7 +147,7 @@ final class PhotoEncodingTests: XCTestCase {
         let capped = try XCTUnwrap(
             PhotoEncoding.downsampledJPEG(from: png, maxBytes: defaults.count - 1)
         )
-        XCTAssertLessThan(capped.count, defaults.count)
+        XCTAssertLessThanOrEqual(capped.count, defaults.count - 1)
 
         // The quality floor alone (0.35) at an unbounded byte cap must
         // also beat the default quality encode of the same thumbnail.

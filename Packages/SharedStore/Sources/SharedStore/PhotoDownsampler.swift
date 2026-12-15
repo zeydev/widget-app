@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 // Bounded memory photo encoding for design assets. The full size image is
 // never decoded: ImageIO makes a thumbnail capped at `maxSide` pixels, and
 // only that thumbnail is JPEG encoded. If the result is still over
-// `maxBytes`, quality steps down by 0.1 while it stays above 0.35, always
+// `maxBytes`, quality steps down by 0.1 (clamped to a 0.35 floor), always
 // re-encoding from the same thumbnail instead of the original data; if it
 // is still over, the pixel cap halves and the quality ladder restarts,
 // down to a 32px floor. Thumbnails are made with transform on, so EXIF
@@ -42,7 +42,8 @@ public enum PhotoEncoding {
     /// at most `maxSide` and, whenever the ladder below can reach it, at
     /// most `maxBytes`. The ladder: start at `quality`, step down by 0.1
     /// while the result exceeds `maxBytes` and quality is still above
-    /// 0.35, re-encoding from the same thumbnail; if still over, halve the
+    /// 0.35 (the step is clamped so the floor is exactly 0.35),
+    /// re-encoding from the same thumbnail; if still over, halve the
     /// pixel cap, re-thumbnail, and restart the quality ladder, down to a
     /// 32px floor. The first result at or under `maxBytes` wins. Returns
     /// nil only when the input is not a decodable image, the thumbnail
@@ -144,7 +145,7 @@ public enum PhotoEncoding {
                 if currentQuality <= 0.35 {
                     break
                 }
-                currentQuality -= 0.1
+                currentQuality = max(0.35, currentQuality - 0.1)
             }
             // Still over the byte cap at the quality floor. Halve the
             // pixel cap and restart the ladder, unless already at the
@@ -152,7 +153,7 @@ public enum PhotoEncoding {
             if side <= 32 {
                 break
             }
-            side /= 2
+            side = max(32, side / 2)
         }
         return smallest
     }

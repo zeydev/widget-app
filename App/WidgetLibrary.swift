@@ -195,6 +195,13 @@ final class WidgetLibrary {
             decodeFailed = true
         }
 
+        // fetchAll hides quarantined rows; their photo refs are unknown,
+        // so the asset sweep stays off while any exist.
+        if (try? store.hasQuarantinedRows(kind: SavedWidget.kind)) == true
+            || (try? store.hasQuarantinedRows(kind: WidgetVersion.kind)) == true {
+            decodeFailed = true
+        }
+
         let index = PublishedDesignIndex(
             designs: summaries.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         )

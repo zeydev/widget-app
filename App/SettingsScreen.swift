@@ -140,15 +140,22 @@ struct SettingsScreen: View {
                             // after they are removed.
                             do {
                                 try await sync?.ownerChanged(nil)
-                                if let owner { try store.deleteAll(owner: owner) }
-                                // Local rows are gone; purge the published
-                                // App Group files too and reload timelines,
-                                // so a deleted account's designs and photos
-                                // do not outlive it. The .unknown branch
-                                // below keeps local data untouched.
-                                DesignStore(appGroup: Bundle.main.appGroupID)?.removeOrphans(keeping: [])
-                                AssetStore(appGroup: Bundle.main.appGroupID)?.removeOrphans(keeping: [])
-                                WidgetBridge.reload()
+                                if let owner {
+                                    try store.deleteAll(owner: owner)
+                                    // Local rows are gone; purge the published
+                                    // App Group files too and reload timelines,
+                                    // so a deleted account's designs and photos
+                                    // do not outlive it. The .unknown branch
+                                    // below keeps local data untouched. The
+                                    // purge runs only after deleteAll succeeds,
+                                    // so a failed cleanup keeps the files.
+                                    if let designStore = DesignStore(appGroup: Bundle.main.appGroupID) {
+                                        try? designStore.writeIndex(PublishedDesignIndex())
+                                        designStore.removeOrphans(keeping: [])
+                                    }
+                                    AssetStore(appGroup: Bundle.main.appGroupID)?.removeOrphans(keeping: [])
+                                    WidgetBridge.reload()
+                                }
                                 message = "Account deleted."
                             } catch {
                                 message = "Account deleted, but local cleanup failed. Restart the app."

@@ -167,10 +167,17 @@ struct HealthKitHealthClient: HealthClient {
                 }
                 let mapped: [HealthSleepSample] = (samples ?? []).compactMap { (element: HKSample) -> HealthSleepSample? in
                     guard let sample = element as? HKCategorySample else { return nil }
-                    // HKCategorySample.value is the
-                    // HKCategoryValueSleepAnalysis (0 inBed / 5 awake raw
-                    // values, see HealthSleep.classify VERIFY there).
-                    let isSleep = HealthSleep.classify(categoryRawValue: sample.value.rawValue)
+                    // Map the sleep-analysis cases to the raw values
+                    // HealthSleep.classify expects (0 inBed / 5 awake);
+                    // every other case counts as sleep. (The enum's
+                    // rawValue is not an Int on this SDK, hence the switch.)
+                    let categoryRawValue: Int
+                    switch sample.value {
+                    case .inBed: categoryRawValue = 0
+                    case .awake: categoryRawValue = 5
+                    default: categoryRawValue = 1
+                    }
+                    let isSleep = HealthSleep.classify(categoryRawValue: categoryRawValue)
                     return HealthSleepSample(
                         start: sample.startDate, end: sample.endDate, isSleep: isSleep
                     )

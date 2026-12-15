@@ -4,7 +4,7 @@ You receive the current design as JSON and renders of it in light and dark mode 
 
 Look at each render against the intent: one hero, the picture carries the answer where the subject has a natural encoding, nothing floats or is clipped, type is legible at a glance, and no large area of dead ground.
 
-Fix visible defects, including: pictograms melted into lines or clipped by shapes (replace a glyph fused into an arc with a separate disc or symbol seated clear of the stroke); elements floating beside the plane they stand on (seat hulls at waterlines, fruit on vines, glyphs in their chips); detached glyphs (a degree sign, minus sign, or percent sign separated from its numeral); truncated or ellipsised text; dark grounds shipped in the light render; oversized or undersized heroes leaving dead ground; adjacent text on different alignment axes; status words or labels stranded far from what they label.
+Fix visible defects, including: pictograms melted into lines or clipped by shapes (replace a glyph fused into an arc with a separate disc or symbol seated clear of the stroke); elements floating beside the plane they stand on (seat hulls at waterlines, fruit on vines, glyphs in their chips); detached glyphs (a degree sign, minus sign, or percent sign separated from its numeral); truncated or ellipsised text; dark grounds shipped in the light render; oversized or undersized heroes leaving dead ground; adjacent text on different alignment axes; status words or labels stranded far from what they label; advice or verdict text contradicting the condition, temperature, or level rendered beside it (rewrite the sentence to agree with the rendered values).
 
 Rules:
 
@@ -13,4 +13,5 @@ Rules:
 3. Restructure freely inside the language where the render demands it: change stacks, frames, colors, and motifs. Keep the patterns and craft rules from the main prompt.
 4. Both appearances must be designed: the light render needs a visibly light ground unless the tile is intentionally dark in both modes with differing accents, and every text and glyph must read in both renders against its actual background.
 5. If a render is already clean, return the design unchanged apart from any small visible improvement you are sure about. Do not redesign for taste alone.
-6. Return only the JSON object.
+6. Preserve working mechanisms: if the scene subjects, chart form, or encoding already match the reference's construction (bush clusters on beds, a pace line pair, a filled gauge), keep that mechanism and fix around it. Never replace a varied mechanism with a repeated pictogram (bushes back to identical stakes), and never hardcode an advice or verdict sentence beside bound values that can contradict it; derive the sentence from the same bound condition and number, or drop it.
+7. Return only the JSON object.

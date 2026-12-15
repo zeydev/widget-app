@@ -1,0 +1,90 @@
+[
+  {
+    "id": "ref-f1-battery",
+    "prompt": "my phone battery, just the percentage",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "One oversized percentage numeral with a small charging state word; nothing else competes.",
+    "family": "1-hero-numeral",
+    "category": "battery-device-status/ref2, apple-system-widgets/ref2"
+  },
+  {
+    "id": "ref-f1-sunset-countdown",
+    "prompt": "how long until sunset today",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "The time remaining is the hero, with a sun arc or sun glyph at one edge clear of the text.",
+    "family": "1-hero-numeral",
+    "category": "astronomy-sun-moon/ref1"
+  },
+  {
+    "id": "ref-f1-word-poster",
+    "prompt": "one interesting word to learn today, big enough to learn from",
+    "sizes": [
+      "large"
+    ],
+    "mode": "create",
+    "intent": "One enormous word fills the tile like a poster, with a tiny gloss; no chart or extra rows.",
+    "family": "1-hero-numeral",
+    "category": "language-learning/ref2, style-typography-heavy/ref1"
+  },
+  {
+    "id": "ref-f2-weather-coat",
+    "prompt": "weather in Bergen right now, tell me if I need a coat",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "Temperature hero plus one short verdict sentence about a coat; Bergen and the state words stay in every size.",
+    "family": "2-hero-plus-voice",
+    "category": "weather/ref1"
+  },
+  {
+    "id": "ref-f5-budget-pace",
+    "prompt": "my monthly budget pace, spent against plan",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Spent amount with a pace comparison against even spending through the month, labelled under or over in words.",
+    "family": "5-progress-fill",
+    "category": "finance-budget/ref1"
+  },
+  {
+    "id": "ref-f6-harbour",
+    "prompt": "a quiet harbour sunset for my home screen",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "One low scene strip at the bottom edge, clear of any text, with a gradient sky and overlapping ridges.",
+    "family": "6-scene-at-edge",
+    "category": "astronomy-sun-moon/ref1, style-photo-editorial/ref2"
+  },
+  {
+    "id": "ref-f6-garden",
+    "prompt": "my garden in June, tomatoes ripening",
+    "sizes": [
+      "medium"
+    ],
+    "mode": "create",
+    "intent": "Garden scene at one edge with one status line inside the scene area and the subject named in text.",
+    "family": "6-scene-at-edge",
+    "category": "pets-plants-garden/ref2, pets-plants-garden/ref3"
+  },
+  {
+    "id": "ref-f8-front-door",
+    "prompt": "is my front door locked right now",
+    "sizes": [
+      "small"
+    ],
+    "mode": "create",
+    "intent": "State word leads, then the door name, then room in tiny caps; one glyph at most.",
+    "family": "8-lock-screen-quiet",
+    "category": "smart-home/ref3"
+  }
+]

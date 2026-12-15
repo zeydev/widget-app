@@ -39,6 +39,39 @@
               "maxLength": 400
             }
           }
+        },
+        "weather": {
+          "type": "object",
+          "required": [
+            "place",
+            "latitude",
+            "longitude",
+            "units"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "place": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            },
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "units": {
+              "enum": [
+                "metric",
+                "imperial"
+              ]
+            }
+          }
         }
       }
     },

@@ -78,6 +78,10 @@ targets:
         NSFaceIDUsageDescription: Unlock the app with Face ID.
         CFBundleURLTypes:
           - CFBundleURLSchemes: [$(APP_URL_SCHEME)]
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.zeydev.sill.weather-refresh
+        UIBackgroundModes:
+          - fetch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zeydev.sill

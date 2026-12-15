@@ -11,8 +11,11 @@ import TelemetryKit
 @MainActor
 struct TemplateApp: App {
     private let library: WidgetLibrary?
+    private let weatherFetcher: WeatherFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
+
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var account: AccountService?
     @State private var billing: BillingService?
@@ -36,6 +39,28 @@ struct TemplateApp: App {
         let appGroup = testOptions.enabled ? nil : Bundle.main.appGroupID
         library = store.map { WidgetLibrary(store: $0, appGroup: appGroup) }
 
+        if !testOptions.enabled {
+            if let store {
+                let fetcher = WeatherFetcher(store: store, appGroup: appGroup)
+                weatherFetcher = fetcher
+                let lib = library
+                library?.onPublish = { [weak lib] in
+                    Task {
+                        if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            lib?.refreshPublishedPreviews()
+                        }
+                    }
+                }
+                WeatherBackgroundRefresh.register(fetcher: fetcher)
+            } else {
+                weatherFetcher = nil
+                WeatherBackgroundRefresh.register(fetcher: nil)
+            }
+            WeatherBackgroundRefresh.schedule()
+        } else {
+            weatherFetcher = nil
+        }
+
         if !testOptions.enabled, let config = try? AppConfig.load() {
             _account = State(initialValue: AccountService(config: AccountConfig(
                 supabaseURL: config.supabaseURL,
@@ -57,6 +82,11 @@ struct TemplateApp: App {
                 libraryRoot(library)
                     .environment(\.theme, SillTheme())
                     .tint(SillTheme().accent)
+                    .onChange(of: scenePhase) { _, phase in
+                        if phase == .active, let weatherFetcher {
+                            Task { await weatherFetcher.refreshAll() }
+                        }
+                    }
             } else {
                 ContentUnavailableView(
                     "Library unavailable",

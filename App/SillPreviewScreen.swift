@@ -4,6 +4,7 @@ import WidgetCore
 
 struct SillPreviewScreen: View {
     let design: WidgetDesign
+    let weather: WeatherData?
     let actionTitle: String
     let actionEnabled: Bool
     let action: (WidgetSize) -> Void
@@ -17,9 +18,11 @@ struct SillPreviewScreen: View {
 
     init(
         design: WidgetDesign, initialSize: WidgetSize,
-        actionTitle: String, actionEnabled: Bool = true, action: @escaping (WidgetSize) -> Void
+        actionTitle: String, actionEnabled: Bool = true, weather: WeatherData? = nil,
+        action: @escaping (WidgetSize) -> Void
     ) {
         self.design = design
+        self.weather = weather
         self.actionTitle = actionTitle
         self.actionEnabled = actionEnabled
         self.action = action
@@ -33,7 +36,7 @@ struct SillPreviewScreen: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 8) {
-                    SillHomeScreenMock(design: design, size: size, isDark: isDark)
+                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather)
                         .frame(width: min(
                             320,
                             proxy.size.width * 0.69,
@@ -154,6 +157,7 @@ private struct SillHomeScreenMock: View {
     let design: WidgetDesign
     let size: WidgetSize
     let isDark: Bool
+    var weather: WeatherData? = nil
 
     var body: some View {
         GeometryReader { proxy in
@@ -171,7 +175,7 @@ private struct SillHomeScreenMock: View {
                 statusBar(width: width)
                     .padding(.horizontal, -inset)
                 VStack(alignment: .leading, spacing: width * 0.015) {
-                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light)
+                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather)
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
                     Text("Sill")
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)

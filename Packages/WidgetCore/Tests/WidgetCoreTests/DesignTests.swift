@@ -82,4 +82,171 @@ final class DesignTests: XCTestCase {
         XCTAssertEqual(WidgetSize.large.referenceWidth, 364)
         XCTAssertEqual(WidgetSize.large.referenceHeight, 382)
     }
+
+    func designDataWithWeather(_ weather: String) -> Data {
+        let json = """
+        {"version":1,"name":"X","bindings":{"weather":\(weather)},"layouts":{"small":{"type":"spacer"}}}
+        """
+        return Data(json.utf8)
+    }
+
+    func testWeatherBindingDecodes() throws {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":59.91,"longitude":10.75,"units":"metric"}"#
+        )
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        let weather = try XCTUnwrap(design.bindings?.weather)
+        XCTAssertEqual(weather.place, "Oslo")
+        XCTAssertEqual(weather.latitude, 59.91)
+        XCTAssertEqual(weather.longitude, 10.75)
+        XCTAssertEqual(weather.units, .metric)
+        let encoded = try JSONEncoder().encode(design)
+        let again = try JSONDecoder().decode(WidgetDesign.self, from: encoded)
+        XCTAssertEqual(again.bindings, design.bindings)
+    }
+
+    func testWeatherBindingRejectsUnknownKey() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":59.91,"longitude":10.75,"units":"metric","source":"test"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsMissingPlace() {
+        let data = designDataWithWeather(
+            #"{"latitude":59.91,"longitude":10.75,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsEmptyPlace() {
+        let empty = designDataWithWeather(
+            #"{"place":"","latitude":59.91,"longitude":10.75,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: empty))
+        let whitespace = designDataWithWeather(
+            #"{"place":"   ","latitude":59.91,"longitude":10.75,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: whitespace))
+    }
+
+    func testWeatherBindingRejectsMissingLatitude() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","longitude":10.75,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsLatitudeOutOfRange() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":91,"longitude":10.75,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsLongitudeOutOfRange() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":59.91,"longitude":-181,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsLongitudeAboveRange() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":59.91,"longitude":181,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsUnknownUnits() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":59.91,"longitude":10.75,"units":"kelvin"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsMissingUnits() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":59.91,"longitude":10.75}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsWeatherAsString() {
+        let data = designDataWithWeather(#""Oslo""#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingAcceptsImperialAndBoundaries() throws {
+        let imperial = designDataWithWeather(
+            #"{"place":"Oslo","latitude":90,"longitude":-180,"units":"imperial"}"#
+        )
+        let imperialDesign = try JSONDecoder().decode(WidgetDesign.self, from: imperial)
+        let imperialWeather = try XCTUnwrap(imperialDesign.bindings?.weather)
+        XCTAssertEqual(imperialWeather.units, .imperial)
+        XCTAssertEqual(imperialWeather.latitude, 90)
+        XCTAssertEqual(imperialWeather.longitude, -180)
+
+        let opposite = designDataWithWeather(
+            #"{"place":"Oslo","latitude":-90,"longitude":180,"units":"metric"}"#
+        )
+        let oppositeDesign = try JSONDecoder().decode(WidgetDesign.self, from: opposite)
+        let oppositeWeather = try XCTUnwrap(oppositeDesign.bindings?.weather)
+        XCTAssertEqual(oppositeWeather.latitude, -90)
+        XCTAssertEqual(oppositeWeather.longitude, 180)
+    }
+
+    func testWeatherBindingRejectsMissingLongitude() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":59.91,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsWrongTypes() {
+        let placeNumber = designDataWithWeather(
+            #"{"place":42,"latitude":59.91,"longitude":10.75,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: placeNumber))
+        let latitudeString = designDataWithWeather(
+            #"{"place":"Oslo","latitude":"59.91","longitude":10.75,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: latitudeString))
+        let unitsNumber = designDataWithWeather(
+            #"{"place":"Oslo","latitude":59.91,"longitude":10.75,"units":1}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: unitsNumber))
+    }
+
+    func testWeatherBindingRejectsLongitudeAsString() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":59.91,"longitude":"10.75","units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsLatitudeBelowRange() {
+        let data = designDataWithWeather(
+            #"{"place":"Oslo","latitude":-91,"longitude":10.75,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingRejectsTooLongPlace() {
+        let longPlace = String(repeating: "x", count: 401)
+        let data = designDataWithWeather(
+            #"{"place":"\#(longPlace)","latitude":59.91,"longitude":10.75,"units":"metric"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWeatherBindingAcceptsExactlyFourHundredCharacterPlace() throws {
+        let place = String(repeating: "x", count: 400)
+        let data = designDataWithWeather(
+            #"{"place":"\#(place)","latitude":59.91,"longitude":10.75,"units":"metric"}"#
+        )
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        let weather = try XCTUnwrap(design.bindings?.weather)
+        XCTAssertEqual(weather.place, place)
+    }
 }

@@ -5,7 +5,7 @@
 
 import { check, formatIssues } from "../lang/checker.ts";
 import type { CheckResult, Issue } from "../lang/checker.ts";
-import { EDIT_MD, EXAMPLES, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
+import { EDIT_MD, EXAMPLES, JUDGE_MD, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
 import type { PromptExample } from "./prompts.gen.ts";
 import { parsePartialJson } from "./partial-json.ts";
 
@@ -56,6 +56,7 @@ export type GenerateEvent =
   | { type: "checked"; result: CheckResult }
   | { type: "repair"; errors: Issue[] }
   | { type: "revise"; images: number }
+  | { type: "judge"; pick: number; count: number }
   | { type: "done"; design: unknown; attempts: number; ok: boolean }
   | { type: "error"; message: string };
 
@@ -79,6 +80,17 @@ export type GenerateOptions = {
     design: unknown,
     sizes: Size[],
   ) => Promise<ReviewImage[]> | ReviewImage[];
+  /** Vision revision rounds when visionRevise is on. Default 1. */
+  visionRounds?: number;
+  /**
+   * When true, collect every checker-passing version (original plus each
+   * accepted revision) and let one judge turn pick the best from renders.
+   * Needs renderForReview. Judge references are optional extra images the
+   * judge sees before the versions (for example the request's mood board);
+   * production normally judges against the request text alone.
+   */
+  judgeSelect?: boolean;
+  judgeReferences?: ReviewImage[];
 };
 
 export type GenerateResult = {
@@ -262,6 +274,44 @@ export function buildVisionRevisionRequest(input: {
   return { system, messages: [{ role: "user", content: parts }], sizes };
 }
 
+export function buildJudgeRequest(input: {
+  prompt: string;
+  sizes: Size[];
+  versions: { design: unknown; images: ReviewImage[] }[];
+  references?: ReviewImage[];
+  now?: Date;
+}): BuiltRequest {
+  const sizes = normalizeSizes(input.sizes);
+  const now = input.now ?? new Date();
+  const system = `${SYSTEM_MD}\n\n${LANGUAGE_MD}\n\n${JUDGE_MD}`;
+  const parts: ContentPart[] = [
+    {
+      type: "text",
+      text: [
+        `Original request: ${input.prompt}`,
+        `Requested sizes: ${sizeList(sizes)}.`,
+        `Today is ${isoDay(now)}.`,
+        `${input.versions.length} versions follow, in order. Pick the best by rendered craft and return {"pick": <index>}.`,
+      ].join("\n"),
+    },
+  ];
+  for (const ref of input.references ?? []) {
+    parts.push({ type: "image", mediaType: ref.mediaType, data: ref.data, alt: `reference ${ref.size} ${ref.dark ? "dark" : "light"}` });
+  }
+  input.versions.forEach((version, index) => {
+    parts.push({ type: "text", text: `Version ${index}:` });
+    for (const image of version.images) {
+      parts.push({
+        type: "image",
+        mediaType: image.mediaType,
+        data: image.data,
+        alt: `version ${index} ${image.size} ${image.dark ? "dark" : "light"} render`,
+      });
+    }
+  });
+  return { system, messages: [{ role: "user", content: parts }], sizes };
+}
+
 // Extracts the first complete JSON object from model text. Tolerates
 // markdown fences and prose before or after the object.
 export function extractJsonObject(text: string): unknown | undefined {
@@ -359,6 +409,41 @@ async function streamOnce(
   return text;
 }
 
+async function judgeAmongVersions(
+  options: GenerateOptions,
+  versions: unknown[],
+  sizes: Size[],
+  now: Date,
+): Promise<{ index: number } | undefined> {
+  const renderForReview = options.renderForReview;
+  if (!renderForReview) return undefined;
+  try {
+    const rendered: { design: unknown; images: ReviewImage[] }[] = [];
+    for (const design of versions) {
+      const images = await renderForReview(design, sizes);
+      if (images.length === 0) return undefined;
+      rendered.push({ design, images });
+    }
+    const request = buildJudgeRequest({
+      prompt: options.prompt,
+      sizes,
+      versions: rendered,
+      references: options.judgeReferences,
+      now,
+    });
+    const text = await streamOnce(options.provider, request, () => {}, options.signal);
+    const parsed = extractJsonObject(text);
+    if (!isObject(parsed)) return undefined;
+    const pick = parsed["pick"];
+    if (typeof pick !== "number" || !Number.isInteger(pick) || pick < 0 || pick >= versions.length) {
+      return undefined;
+    }
+    return { index: pick };
+  } catch {
+    return undefined;
+  }
+}
+
 export async function generateWidget(options: GenerateOptions): Promise<GenerateResult> {
   const emit = (event: GenerateEvent): void => {
     options.onEvent?.(event);
@@ -387,8 +472,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let lastText = "";
   let checkerRepairSpent = false;
   let fitRepairSpent = false;
-  let visionSpent = false;
+  let visionRoundsDone = 0;
   let fallback: { design: unknown; check: CheckResult } | undefined;
+  const versions: unknown[] = [];
 
   try {
     for (let attempt = 1; attempt <= 4; attempt++) {
@@ -459,6 +545,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       if (checked.ok) {
+        const serialized = JSON.stringify(parsed);
+        if (!versions.some((v) => JSON.stringify(v) === serialized)) versions.push(parsed);
         const fitIssues = checked.warnings.filter(
           (issue) => issue.code === "text-overflow" || issue.code.startsWith("contrast"),
         );
@@ -470,8 +558,14 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now });
           continue;
         }
-        if (options.visionRevise && options.renderForReview && !visionSpent && attempt < 4) {
-          visionSpent = true;
+        const maxVisionRounds = Math.max(0, Math.floor(options.visionRounds ?? 1));
+        if (
+          options.visionRevise &&
+          options.renderForReview &&
+          visionRoundsDone < maxVisionRounds &&
+          attempt < 4
+        ) {
+          visionRoundsDone++;
           let images: ReviewImage[] = [];
           try {
             images = await options.renderForReview(parsed, sizes);
@@ -483,6 +577,14 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
             emit({ type: "revise", images: images.length });
             request = buildVisionRevisionRequest({ sizes, current: parsed, images, now });
             continue;
+          }
+        }
+        if (options.judgeSelect && options.renderForReview && versions.length > 1) {
+          const picked = await judgeAmongVersions(options, versions, sizes, now);
+          if (picked !== undefined) {
+            emit({ type: "judge", pick: picked.index, count: versions.length });
+            emit({ type: "done", design: versions[picked.index], attempts, ok: true });
+            return { design: versions[picked.index], attempts, ok: true, check: checked };
           }
         }
         emit({ type: "done", design: parsed, attempts, ok: true });

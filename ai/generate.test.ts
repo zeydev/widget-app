@@ -418,6 +418,62 @@ test("vision revision is off by default", async () => {
   assert.equal(renders, 0);
 });
 
+test("judge select picks among versions by renders", async () => {
+  const first = smallDesign();
+  const revised = structuredClone(first) as { palette: { [key: string]: unknown } };
+  revised.palette["accent"] = "#E07A2E";
+  const provider = fakeProvider([
+    JSON.stringify(first),
+    JSON.stringify(revised),
+    JSON.stringify({ pick: 0 }),
+  ]);
+  const events: GenerateEvent[] = [];
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent: (event) => events.push(event),
+    visionRevise: true,
+    judgeSelect: true,
+    renderForReview: () => [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }],
+  });
+  assert.equal(result.ok, true);
+  assert.equal(provider.calls, 3);
+  assert.deepEqual(result.design, first);
+  const judge = events.find((event) => event.type === "judge");
+  assert.deepEqual(judge, { type: "judge", pick: 0, count: 2 });
+  const judgeRequest = provider.requests[2];
+  assert.match(judgeRequest.system, /Judging Sill widget versions/);
+  const parts = judgeRequest.messages[0].content;
+  assert.ok(Array.isArray(parts));
+  assert.equal(parts.filter((p) => p.type === "image").length, 2);
+});
+
+test("judge select falls back to latest version on a bad pick", async () => {
+  const first = smallDesign();
+  const revised = structuredClone(first) as { palette: { [key: string]: unknown } };
+  revised.palette["accent"] = "#E07A2E";
+  const provider = fakeProvider([
+    JSON.stringify(first),
+    JSON.stringify(revised),
+    JSON.stringify({ pick: 9 }),
+  ]);
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    visionRevise: true,
+    judgeSelect: true,
+    renderForReview: () => [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }],
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.design, revised);
+});
+
 test("the reference countdown example passes the checker", () => {
   const result = check(readExample("countdown.json"));
   assert.equal(result.ok, true);

@@ -38,8 +38,8 @@ Each family uses `AppIntentConfiguration` with its own `WidgetConfigurationInten
 `DesignTimeline` in `SharedStore` follows `docs/widget-language.md`:
 
 - A design that uses `date.minute`, or a countdown under one hour away, gets one entry per minute for the next hour.
-- Otherwise it gets one entry per hour for six hours.
-- WidgetKit asks for a new timeline when the last entry passes.
+- Otherwise it gets one entry every fifteen minutes for twelve hours.
+- The provider schedules the next timeline one step past the last entry (`.after(...)`). Tapping a placed widget opens its detail screen via `sill://widget/<id>`.
 - No choice, a deleted design, or an unreadable file returns one entry and asks for a re-check in 15 minutes.
 
 ## States

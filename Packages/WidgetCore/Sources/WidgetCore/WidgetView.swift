@@ -194,7 +194,8 @@ public struct WidgetView: View {
         if let root = design.layout(for: size) {
             NodeView(
                 node: root, context: context, design: design, engine: engine,
-                colorScheme: colorScheme, imageResolver: imageResolver, designID: designID
+                colorScheme: colorScheme, imageResolver: imageResolver,
+                designID: designID, rootBackground: root.modifiers.background
             )
         } else {
             Text("Not available at this size")
@@ -214,6 +215,7 @@ struct NodeView: View {
     let colorScheme: ColorScheme
     let imageResolver: ImageResolver
     var designID: String? = nil
+    let rootBackground: Fill?
 
     var resolver: ColorResolver {
         ColorResolver(design: design, colorScheme: colorScheme)
@@ -275,7 +277,8 @@ struct NodeView: View {
             view = AnyView(view.overlay(alignment: alignment) {
                 NodeView(
                     node: overlay, context: context, design: design, engine: engine,
-                    colorScheme: colorScheme, imageResolver: imageResolver, designID: designID
+                    colorScheme: colorScheme, imageResolver: imageResolver,
+                    designID: designID, rootBackground: rootBackground
                 )
             })
         }
@@ -313,7 +316,7 @@ struct NodeView: View {
                     NodeView(
                         node: fields.children[index], context: context, design: design,
                         engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        designID: designID
+                        designID: designID, rootBackground: rootBackground
                     )
                 }
             })
@@ -326,7 +329,7 @@ struct NodeView: View {
                     NodeView(
                         node: fields.children[index], context: context, design: design,
                         engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        designID: designID
+                        designID: designID, rootBackground: rootBackground
                     )
                 }
             })
@@ -338,7 +341,7 @@ struct NodeView: View {
                     NodeView(
                         node: fields.children[index], context: context, design: design,
                         engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        designID: designID
+                        designID: designID, rootBackground: rootBackground
                     )
                 }
             })
@@ -350,7 +353,8 @@ struct NodeView: View {
                         node: fields.child,
                         context: context.adding(item: items[index], index: index),
                         design: design, engine: engine, colorScheme: colorScheme,
-                        imageResolver: imageResolver, designID: designID
+                        imageResolver: imageResolver, designID: designID,
+                        rootBackground: rootBackground
                     )
                 }
             })
@@ -482,7 +486,19 @@ struct NodeView: View {
         } else if let ref = fields.ref, let image = imageResolver(ref) {
             base = image
         }
-        guard let base else { return AnyView(EmptyView()) }
+        guard let base else {
+            if let rootBackground {
+                switch rootBackground {
+                case let .color(spec):
+                    return AnyView(Rectangle().fill(resolver.color(spec)))
+                case let .gradient(gradient):
+                    return AnyView(GeometryReader { proxy in
+                        Rectangle().fill(resolver.gradientStyle(gradient, size: proxy.size))
+                    })
+                }
+            }
+            return AnyView(EmptyView())
+        }
         var view = AnyView(base.resizable())
         switch fields.contentMode {
         case .fill:

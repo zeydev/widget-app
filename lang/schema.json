@@ -882,8 +882,8 @@
         "ref": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 400,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
         },
         "contentMode": {
           "enum": [

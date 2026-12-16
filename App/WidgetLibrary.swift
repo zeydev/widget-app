@@ -44,10 +44,18 @@ final class WidgetLibrary {
     /// this to fetch weather for the newly published bindings.
     var onPublish: (() -> Void)?
 
+    /// Called after a publish writes the designs. The app entry point sets
+    /// this to reconcile widget notifications with the newly published designs.
+    var onPublishNotifications: (() -> Void)?
+
     private var suppressPublishHook = false
 
     private var designStore: DesignStore? {
         DesignStore(appGroup: appGroup)
+    }
+
+    private var assetStore: AssetStore? {
+        AssetStore(appGroup: appGroup)
     }
 
     init(store: LocalStore, appGroup: String?) {
@@ -170,13 +178,20 @@ final class WidgetLibrary {
         guard let widgets = try? store.fetchAll(SavedWidget.self) else { return }
         var summaries: [PublishedDesignSummary] = []
         var keptIDs: Set<String> = []
+        var referencedAssetIDs: Set<String> = []
+        var decodeFailed = false
 
         for widget in widgets {
             let data = Data(widget.designJSON.utf8)
             guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
                 // A record that no longer decodes must not reach the widget.
+                // It also blocks the asset sweep below: an undecodable row
+                // may reference photos we cannot see, and the asset files
+                // are the only copy of those photo bytes.
+                decodeFailed = true
                 continue
             }
+            referencedAssetIDs.formUnion(design.referencedAssetIDs)
             try? designStore.writeDesign(id: widget.id, json: data)
             keptIDs.insert(widget.id)
             let sizes = WidgetSize.allCases
@@ -194,16 +209,56 @@ final class WidgetLibrary {
             renderPreviews(design: design, id: widget.id, weather: weatherData, health: healthData, state: state, into: designStore)
         }
 
+        // Version rows retain photos for revert, so their refs keep assets
+        // alive too. A version read or decode failure is "unknown", never
+        // "empty" (docs/LESSONS.md #8): it blocks the asset sweep rather
+        // than deleting photos a revert would need, because the asset
+        // files are the only copy of those photo bytes (#7).
+        do {
+            for version in try store.fetchAll(WidgetVersion.self) {
+                guard let versionDesign = try? JSONDecoder().decode(
+                    WidgetDesign.self, from: Data(version.designJSON.utf8)
+                ) else {
+                    decodeFailed = true
+                    continue
+                }
+                referencedAssetIDs.formUnion(versionDesign.referencedAssetIDs)
+            }
+        } catch {
+            decodeFailed = true
+        }
+
+        // fetchAll hides quarantined rows; their photo refs are unknown,
+        // so the asset sweep stays off while any exist. A failed query is
+        // also "unknown", so it blocks the sweep too.
+        do {
+            if try store.hasQuarantinedRows(kind: SavedWidget.kind)
+                || store.hasQuarantinedRows(kind: WidgetVersion.kind) {
+                decodeFailed = true
+            }
+        } catch {
+            decodeFailed = true
+        }
+
         let index = PublishedDesignIndex(
             designs: summaries.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         )
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)
         WeatherSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
-        HealthSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetStateStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        HealthSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        // Shared assets survive because referencedAssetIDs is the union over all published designs.
+        // Skipped only on decode failure: the design orphan sweep above is
+        // unchanged, but photos are never swept on an unknown reference set.
+        if !decodeFailed {
+            assetStore?.removeOrphans(keeping: referencedAssetIDs)
+        }
         WidgetBridge.reload()
-        if fireHook { onPublish?() }
+        if fireHook {
+            onPublish?()
+            onPublishNotifications?()
+        }
     }
 
     /// Renders the gallery and placeholder image for each size the design has.
@@ -218,6 +273,7 @@ final class WidgetLibrary {
                 weather: weather,
                 health: health,
                 colorScheme: .light,
+                imageResolver: assetImageResolver(appGroup: appGroup),
                 state: state
             )
             .frame(width: size.referenceWidth, height: size.referenceHeight)

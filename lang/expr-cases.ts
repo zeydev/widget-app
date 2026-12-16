@@ -44,6 +44,16 @@ export type ExprCase = { expr: string; ctx?: { [k: string]: Value }; expected: V
 const longOk = Array.from({ length: 40 }, () => "1").join("+");
 const longOver = Array.from({ length: 55 }, () => "1").join("+");
 
+const HEALTH_CTX = {
+  health: {
+    steps: 8420,
+    distance: 6100,
+    sleepMinutes: 452,
+    sleepAverageMinutes: 438,
+    sleepLabel: "Dec 9 – Dec 10",
+  },
+};
+
 export const EXPR_CASES: ExprCase[] = [
   { expr: "1 + 2 * 3", expected: 7 },
   { expr: "(1 + 2) * 3", expected: 9 },
@@ -175,6 +185,15 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: "1 + 2 == 3 && 4 > 3 ? \"yes\" : \"no\"", expected: "yes" },
   { expr: "!countdown.isPast", expected: true },
   { expr: "weather.temp - weather.low", expected: 6 },
+  { expr: "health.steps", ctx: HEALTH_CTX, expected: 8420 },
+  { expr: "health.distance", ctx: HEALTH_CTX, expected: 6100 },
+  { expr: "health.sleepMinutes", ctx: HEALTH_CTX, expected: 452 },
+  { expr: "health.sleepAverageMinutes", ctx: HEALTH_CTX, expected: 438 },
+  { expr: "health.sleepLabel", ctx: HEALTH_CTX, expected: "Dec 9 – Dec 10" },
+  { expr: "health.sleepMinutes + 8", ctx: HEALTH_CTX, expected: 460 },
+  { expr: 'health.steps > 8000 ? "Goal" : "Keep going"', ctx: HEALTH_CTX, expected: "Goal" },
+  { expr: 'format(health.steps, "#,##0")', ctx: HEALTH_CTX, expected: "8,420" },
+  { expr: "health.distance", ctx: { health: { steps: 3200 } }, expected: null },
   { expr: "state.glasses + 1", ctx: { state: { glasses: 2 } }, expected: 3 },
   { expr: "state.missing == null", ctx: { state: { glasses: 2 } }, expected: true },
   { expr: "state.missing == null", expected: true },

@@ -208,6 +208,8 @@ struct SillWidgetTile: View {
     var appearance: ColorScheme? = nil
     /// Live snapshot weather when available. Nil draws the sample weather.
     var weather: WeatherData? = nil
+    /// Live snapshot health when available. Nil draws no health values.
+    var health: HealthData? = nil
     var designID: String? = nil
     /// Live button interaction state when available. Nil draws the defaults.
     var state: WidgetInteractionState? = nil
@@ -224,7 +226,7 @@ struct SillWidgetTile: View {
     var body: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
-            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, colorScheme: appearance ?? colorScheme, designID: designID, state: state)
+            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, health: health, colorScheme: appearance ?? colorScheme, designID: designID, state: state)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {
                     if showsChrome {

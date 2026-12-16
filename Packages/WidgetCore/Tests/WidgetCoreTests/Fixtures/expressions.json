@@ -12745,6 +12745,947 @@
     "expected": 6
   },
   {
+    "expr": "health.steps",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC",
+      "health": {
+        "steps": 8420,
+        "distance": 6100,
+        "sleepMinutes": 452,
+        "sleepAverageMinutes": 438,
+        "sleepLabel": "Dec 9 – Dec 10"
+      }
+    },
+    "expected": 8420
+  },
+  {
+    "expr": "health.distance",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC",
+      "health": {
+        "steps": 8420,
+        "distance": 6100,
+        "sleepMinutes": 452,
+        "sleepAverageMinutes": 438,
+        "sleepLabel": "Dec 9 – Dec 10"
+      }
+    },
+    "expected": 6100
+  },
+  {
+    "expr": "health.sleepMinutes",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC",
+      "health": {
+        "steps": 8420,
+        "distance": 6100,
+        "sleepMinutes": 452,
+        "sleepAverageMinutes": 438,
+        "sleepLabel": "Dec 9 – Dec 10"
+      }
+    },
+    "expected": 452
+  },
+  {
+    "expr": "health.sleepAverageMinutes",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC",
+      "health": {
+        "steps": 8420,
+        "distance": 6100,
+        "sleepMinutes": 452,
+        "sleepAverageMinutes": 438,
+        "sleepLabel": "Dec 9 – Dec 10"
+      }
+    },
+    "expected": 438
+  },
+  {
+    "expr": "health.sleepLabel",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC",
+      "health": {
+        "steps": 8420,
+        "distance": 6100,
+        "sleepMinutes": 452,
+        "sleepAverageMinutes": 438,
+        "sleepLabel": "Dec 9 – Dec 10"
+      }
+    },
+    "expected": "Dec 9 – Dec 10"
+  },
+  {
+    "expr": "health.sleepMinutes + 8",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC",
+      "health": {
+        "steps": 8420,
+        "distance": 6100,
+        "sleepMinutes": 452,
+        "sleepAverageMinutes": 438,
+        "sleepLabel": "Dec 9 – Dec 10"
+      }
+    },
+    "expected": 460
+  },
+  {
+    "expr": "health.steps > 8000 ? \"Goal\" : \"Keep going\"",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC",
+      "health": {
+        "steps": 8420,
+        "distance": 6100,
+        "sleepMinutes": 452,
+        "sleepAverageMinutes": 438,
+        "sleepLabel": "Dec 9 – Dec 10"
+      }
+    },
+    "expected": "Goal"
+  },
+  {
+    "expr": "format(health.steps, \"#,##0\")",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC",
+      "health": {
+        "steps": 8420,
+        "distance": 6100,
+        "sleepMinutes": 452,
+        "sleepAverageMinutes": 438,
+        "sleepLabel": "Dec 9 – Dec 10"
+      }
+    },
+    "expected": "8,420"
+  },
+  {
+    "expr": "health.distance",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC",
+      "health": {
+        "steps": 3200
+      }
+    },
+    "expected": null
+  },
+  {
     "expr": "state.glasses + 1",
     "ctx": {
       "date": {

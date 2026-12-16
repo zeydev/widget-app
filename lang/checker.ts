@@ -211,7 +211,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown and weather exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather and health exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -270,6 +270,44 @@ class Checker {
         this.error("bindings.weather.units", "schema-wrong-type", "weather units must be a string.");
       } else if (w["units"] !== "metric" && w["units"] !== "imperial") {
         this.error("bindings.weather.units", "schema-bad-value", `weather units must be "metric" or "imperial".`);
+      }
+    }
+    if ("health" in v && v["health"] !== undefined) {
+      const h = v["health"];
+      if (!isObj(h)) {
+        this.error("bindings.health", "schema-wrong-type", "bindings.health must be an object.");
+        return;
+      }
+      for (const key of Object.keys(h)) {
+        if (key !== "metrics") {
+          this.error(`bindings.health.${key}`, "schema-unknown-field", `Unknown health binding field "${key}".`);
+        }
+      }
+      if (!("metrics" in h)) {
+        this.error("bindings.health.metrics", "schema-missing-field", "bindings.health.metrics is required.");
+      } else if (!Array.isArray(h["metrics"])) {
+        this.error("bindings.health.metrics", "schema-wrong-type", "health metrics must be an array.");
+      } else {
+        const metrics = h["metrics"] as unknown[];
+        if (metrics.length === 0) {
+          this.error("bindings.health.metrics", "schema-bad-value", "health metrics must not be empty.");
+        }
+        const seen = new Set<string>();
+        for (const item of metrics) {
+          if (typeof item !== "string") {
+            this.error("bindings.health.metrics", "schema-wrong-type", "health metrics must be strings.");
+            continue;
+          }
+          if (item !== "steps" && item !== "distance" && item !== "sleep") {
+            this.error("bindings.health.metrics", "schema-bad-value", `health metrics value "${item}" is not valid. Known: steps, distance, sleep.`);
+            continue;
+          }
+          if (seen.has(item)) {
+            this.error("bindings.health.metrics", "schema-bad-value", `health metrics value "${item}" is duplicated.`);
+            continue;
+          }
+          seen.add(item);
+        }
       }
     }
   }
@@ -880,6 +918,13 @@ class Checker {
     return typeof t === "string" && t.length > 0;
   }
 
+  hasHealth(): boolean {
+    const b = this.design["bindings"];
+    if (!isObj(b) || !isObj(b["health"])) return false;
+    const m = b["health"]["metrics"];
+    return Array.isArray(m) && m.length > 0;
+  }
+
   checkExpr(src: string, path: string, scope: Scope): void {
     for (const issue of staticCheckDetailed(src, scope)) {
       this.error(path, issue.code, issue.message);
@@ -1192,6 +1237,7 @@ class Checker {
       data: isObj(this.design["data"]) ? this.design["data"] : {},
       inForeach: false,
       hasCountdown: this.hasCountdown(),
+      hasHealth: this.hasHealth(),
       itemFields: null,
     };
     for (const size of SIZES) {

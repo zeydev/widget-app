@@ -140,13 +140,15 @@ final class WidgetLibrary {
         }
         WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
         WidgetStateStore(appGroup: appGroup)?.reset(id: id)
+        HealthSnapshotStore(appGroup: appGroup)?.remove(id: id)
         publish()
     }
 
     func resetState(id: String) {
         WidgetStateStore(appGroup: appGroup)?.reset(id: id)
         // Re-render previews with the cleared state. refreshPublishedPreviews
-        // suppresses the weather hook, which would fetch again and loop.
+        // suppresses the onPublish hook (weather and health fetches), which
+        // would fetch again and loop.
         refreshPublishedPreviews()
     }
 
@@ -187,8 +189,9 @@ final class WidgetLibrary {
                 updatedAt: widget.updatedAt
             ))
             let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData
+            let healthData = HealthSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.healthData(at: .now, calendar: .current)
             let state = WidgetStateStore(appGroup: appGroup)?.read(id: widget.id)
-            renderPreviews(design: design, id: widget.id, weather: weatherData, state: state, into: designStore)
+            renderPreviews(design: design, id: widget.id, weather: weatherData, health: healthData, state: state, into: designStore)
         }
 
         let index = PublishedDesignIndex(
@@ -197,6 +200,7 @@ final class WidgetLibrary {
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)
         WeatherSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        HealthSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetStateStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetBridge.reload()
         if fireHook { onPublish?() }
@@ -204,7 +208,7 @@ final class WidgetLibrary {
 
     /// Renders the gallery and placeholder image for each size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
-    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, state: WidgetInteractionState?, into designStore: DesignStore) {
+    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, health: HealthData?, state: WidgetInteractionState?, into designStore: DesignStore) {
         for size in WidgetSize.allCases where design.layout(for: size) != nil {
             let view = WidgetView(
                 design: design,
@@ -212,6 +216,7 @@ final class WidgetLibrary {
                 now: .now,
                 timeZone: .current,
                 weather: weather,
+                health: health,
                 colorScheme: .light,
                 state: state
             )

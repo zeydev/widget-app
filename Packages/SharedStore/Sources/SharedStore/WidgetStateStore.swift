@@ -227,6 +227,27 @@ public struct WidgetStateStore: Sendable {
         try? FileManager.default.removeItem(at: url)
     }
 
+    /// Deletes every widget-state file and lock file. Used when the account
+    /// is deleted: widget state is device-local and carries no owner
+    /// envelope, so account deletion removes it all. Lock files are removed
+    /// only while holding them, as in `removeOrphans`; a contended lock is
+    /// skipped.
+    public func removeAll() {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: stateDirectory, includingPropertiesForKeys: nil
+        )) ?? []
+        for file in files where file.pathExtension == "json" {
+            let stem = file.deletingPathExtension().lastPathComponent
+            guard stem.hasSuffix("-state") else { continue }
+            try? FileManager.default.removeItem(at: file)
+        }
+        for file in files where file.lastPathComponent.hasSuffix("-state.json.lock") {
+            guard let lock = Self.tryAcquireLock(for: file) else { continue }
+            try? FileManager.default.removeItem(at: file)
+            Self.releaseLock(lock)
+        }
+    }
+
     /// Deletes state files whose ids are no longer kept. Mirrors
     /// `WeatherSnapshotStore.removeOrphans`: one file per widget, named
     /// `<component(id)>-state.json`. Orphan lock files are swept too, each

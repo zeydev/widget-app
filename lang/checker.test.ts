@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { check, formatIssues } from "./checker.ts";
+import { HEALTH_FIELDS } from "./expr.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -119,6 +120,14 @@ test("valid buttons pass for every action kind", () => {
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
 
+test("a valid health binding passes", () => {
+  const d = validDesign();
+  d.bindings.health = { metrics: ["steps", "distance", "sleep"] };
+  firstText(d).value = "{{ health.steps }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
 test("a button with an exactly 400 character label passes", () => {
   const d = validDesign();
   d.layouts.small.children = [
@@ -126,6 +135,41 @@ test("a button with an exactly 400 character label passes", () => {
   ];
   const result = check(d);
   assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("a valid single-metric health binding passes", () => {
+  const d = validDesign();
+  d.bindings.health = { metrics: ["sleep"] };
+  firstText(d).value = "{{ health.sleepMinutes }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("health binding errors name the bad metric and the duplicate", () => {
+  const unknown = validDesign();
+  unknown.bindings.health = { metrics: ["calories"] };
+  unknown.layouts.small.children[0].value = "{{ health.steps }}";
+  const unknownResult = check(unknown);
+  const unknownHit = unknownResult.errors.find((e) => e.code === "schema-bad-value" && e.path === "bindings.health.metrics");
+  assert.equal(unknownHit?.message, 'health metrics value "calories" is not valid. Known: steps, distance, sleep.');
+
+  const dup = validDesign();
+  dup.bindings.health = { metrics: ["steps", "steps"] };
+  dup.layouts.small.children[0].value = "{{ health.steps }}";
+  const dupResult = check(dup);
+  const dupHit = dupResult.errors.find((e) => e.code === "schema-bad-value" && e.path === "bindings.health.metrics");
+  assert.equal(dupHit?.message, 'health metrics value "steps" is duplicated.');
+});
+
+test("every health field is documented in docs/widget-language.md", () => {
+  const docs = readFileSync(join(root, "docs", "widget-language.md"), "utf8");
+  for (const field of HEALTH_FIELDS) {
+    assert.ok(docs.includes(`health.${field}`), `docs/widget-language.md must document health.${field}`);
+  }
+  // Same-line unit pins: field and unit on one table line.
+  for (const pattern of [/health\.distance.*meters/, /health\.sleepMinutes.*minutes/, /health\.sleepAverageMinutes.*minutes/]) {
+    assert.ok(pattern.test(docs), `docs/widget-language.md must state the unit on the ${pattern} line`);
+  }
 });
 
 type Variant = { name: string; code: string; path: string; mutate: (d: any) => void };
@@ -501,6 +545,53 @@ const VARIANTS: Variant[] = [
     name: "button null amount", code: "schema-wrong-type", path: "layouts.small.children[0].amount",
     mutate: (d) => {
       d.layouts.small.children[0] = { type: "button", label: "+1", action: "increment", stateKey: "glasses", amount: null };
+    },
+  },
+  {
+    name: "unknown health binding field", code: "schema-unknown-field", path: "bindings.health.bogus",
+    mutate: (d) => { d.bindings.health = { metrics: ["steps"], bogus: 1 }; },
+  },
+  {
+    name: "missing health metrics", code: "schema-missing-field", path: "bindings.health.metrics",
+    mutate: (d) => { d.bindings.health = {}; },
+  },
+  {
+    name: "wrong type health metrics", code: "schema-wrong-type", path: "bindings.health.metrics",
+    mutate: (d) => { d.bindings.health = { metrics: "steps" }; },
+  },
+  {
+    name: "empty health metrics", code: "schema-bad-value", path: "bindings.health.metrics",
+    mutate: (d) => { d.bindings.health = { metrics: [] }; },
+  },
+  {
+    name: "non-string health metric", code: "schema-wrong-type", path: "bindings.health.metrics",
+    mutate: (d) => { d.bindings.health = { metrics: [1] }; },
+  },
+  {
+    name: "unknown health metric", code: "schema-bad-value", path: "bindings.health.metrics",
+    mutate: (d) => { d.bindings.health = { metrics: ["calories"] }; },
+  },
+  {
+    name: "duplicate health metric", code: "schema-bad-value", path: "bindings.health.metrics",
+    mutate: (d) => { d.bindings.health = { metrics: ["steps", "steps"] }; },
+  },
+  {
+    name: "health binding wrong type", code: "schema-wrong-type", path: "bindings.health",
+    mutate: (d) => { d.bindings.health = "steps"; },
+  },
+  {
+    name: "health without binding", code: "health-missing-binding", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ health.steps }}"; },
+  },
+  {
+    name: "bare health without binding", code: "health-missing-binding", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ health }}"; },
+  },
+  {
+    name: "unknown health field", code: "expr-unknown-field", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.bindings.health = { metrics: ["steps", "distance", "sleep"] };
+      firstText(d).value = "{{ health.foo }}";
     },
   },
 ];

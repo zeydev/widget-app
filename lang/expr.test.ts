@@ -5,7 +5,7 @@ import {
 } from "./expr.ts";
 import type { Ctx } from "./expr.ts";
 import { buildContext } from "./context.ts";
-import { BASE_DESIGN, EXPR_CASES, baseCtx } from "./expr-cases.ts";
+import { BASE_DESIGN, BASE_NOW, EXPR_CASES, baseCtx } from "./expr-cases.ts";
 
 function ctxFor(overrides?: { [k: string]: unknown }): Ctx {
   return { ...baseCtx(), ...(overrides ?? {}) } as Ctx;
@@ -97,6 +97,60 @@ test("staticCheck flags bad format and date patterns", () => {
   assert.match(staticCheck('format(1, "0.000")', {})[0], /Unknown format pattern/);
   assert.match(staticCheck('dateFormat(date.now, "YYYY")', {})[0], /Unknown date pattern/);
   assert.deepEqual(staticCheck('dateFormat(date.now, "EEE HH:mm")', {}), []);
+});
+
+test("context builder includes health only with a binding and a sample", () => {
+  const design = { ...BASE_DESIGN, bindings: { health: { metrics: ["steps", "distance", "sleep"] } } };
+  const withSample = buildContext(design, {
+    now: new Date(BASE_NOW.getTime()),
+    timeZone: "UTC",
+    health: { steps: 8420, distance: 6100, sleepMinutes: 452, sleepAverageMinutes: 438, sleepLabel: "Dec 9 - Dec 10" },
+  });
+  assert.equal(evaluate("health.steps", withSample), 8420);
+  assert.equal(evaluate("health.distance", withSample), 6100);
+  assert.equal(evaluate("health.sleepLabel", withSample), "Dec 9 - Dec 10");
+
+  const noSample = buildContext(design, { now: new Date(BASE_NOW.getTime()), timeZone: "UTC" });
+  assert.equal("health" in noSample, false);
+  assert.equal(evaluate("health.steps", noSample), null);
+
+  const noBinding = buildContext(BASE_DESIGN, {
+    now: new Date(BASE_NOW.getTime()),
+    timeZone: "UTC",
+    health: { steps: 8420 },
+  });
+  assert.equal("health" in noBinding, false);
+
+  const partial = buildContext(design, {
+    now: new Date(BASE_NOW.getTime()),
+    timeZone: "UTC",
+    health: { steps: 3200, distance: Number.NaN, sleepLabel: "" },
+  });
+  assert.equal(evaluate("health.steps", partial), 3200);
+  assert.equal(evaluate("health.distance", partial), null);
+  assert.equal(evaluate("health.sleepLabel", partial), null);
+});
+
+test("context builder filters health fields by bound metrics", () => {
+  const sample = {
+    steps: 8420, distance: 6100, sleepMinutes: 452, sleepAverageMinutes: 438, sleepLabel: "Dec 9 - Dec 10",
+  };
+
+  const emptyMetrics = buildContext(
+    { ...BASE_DESIGN, bindings: { health: { metrics: [] } } },
+    { now: new Date(BASE_NOW.getTime()), timeZone: "UTC", health: sample },
+  );
+  assert.equal("health" in emptyMetrics, false);
+  assert.equal(evaluate("health.steps", emptyMetrics), null);
+
+  const stepsOnly = buildContext(
+    { ...BASE_DESIGN, bindings: { health: { metrics: ["steps"] } } },
+    { now: new Date(BASE_NOW.getTime()), timeZone: "UTC", health: sample },
+  );
+  assert.equal(evaluate("health.steps", stepsOnly), 8420);
+  assert.equal(evaluate("health.distance", stepsOnly), null);
+  assert.equal(evaluate("health.sleepMinutes", stepsOnly), null);
+  assert.equal(evaluate("health.sleepLabel", stepsOnly), null);
 });
 
 test("context builder honours the time zone", () => {

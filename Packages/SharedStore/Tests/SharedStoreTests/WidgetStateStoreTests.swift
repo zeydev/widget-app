@@ -280,6 +280,29 @@ final class WidgetStateStoreTests: XCTestCase {
         XCTAssertEqual(store.read(id: "w2")?.values["count"], .number(1))
     }
 
+    func testRemoveAllRemovesEveryWidgetState() throws {
+        try store.update(id: "w1", action: action(.increment), at: now)
+        try store.update(id: "w2", action: action(.set, key: "label", value: .string("hi")), at: now)
+
+        store.removeAll()
+
+        XCTAssertNil(store.read(id: "w1"))
+        XCTAssertNil(store.read(id: "w2"))
+        let remaining = (try? FileManager.default.contentsOfDirectory(
+            at: store.stateDirectory, includingPropertiesForKeys: nil
+        )) ?? []
+        XCTAssertTrue(
+            remaining.isEmpty,
+            "removeAll must leave no state or lock files, got \(remaining)"
+        )
+    }
+
+    func testRemoveAllOnMissingFolderReadsNil() {
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.stateDirectory.path))
+        store.removeAll()
+        XCTAssertNil(store.read(id: "missing"))
+    }
+
     func testRemoveOrphansKeepsListedIDs() throws {
         try store.update(id: "keep", action: action(.increment), at: now)
         try store.update(id: "drop", action: action(.increment), at: now)

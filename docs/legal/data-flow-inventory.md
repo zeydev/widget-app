@@ -25,6 +25,7 @@ What the template collects out of the box. Add a row for every synced table, ana
 | Verification and reset emails | Resend logs | Resend | Deliver auth email | Contract 6(1)(b) | Resend log retention | Expires per Resend |
 | Unverified email accounts | Supabase Auth | none | Remove abandoned sign-ups | Legitimate interest 6(1)(f) | `PURGE_AFTER_DAYS` (default 7) | `purge-unverified-accounts` job |
 | Local notification content | Device only | none | Reminders | Contract 6(1)(b) | Until fired or cancelled | NotifyKit cancel, uninstall |
+| Health data (steps, distance, sleep) | Device only (App Group snapshot files) | none | Widget health fields | Consent 6(1)(a) | Until the widget or account is deleted | Widget delete (`removeOrphans` / `removeAll`), account deletion (`removeAll`), uninstall |
 
 ## Things to check for your app
 

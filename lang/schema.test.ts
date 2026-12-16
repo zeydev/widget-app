@@ -149,6 +149,18 @@ test("schema bindings.weather has the documented shape", () => {
   assert.equal(weather.properties.longitude.type, "number");
 });
 
+test("schema bindings.health has the documented shape", () => {
+  const health = schema.properties.bindings.properties.health;
+  assert.ok(health, "schema must define bindings.health");
+  assert.deepEqual([...health.required].sort(), ["metrics"]);
+  assert.equal(health.additionalProperties, false);
+  const metrics = health.properties.metrics;
+  assert.equal(metrics.type, "array");
+  assert.equal(metrics.minItems, 1);
+  assert.equal(metrics.uniqueItems, true);
+  assert.deepEqual(metrics.items.enum, ["steps", "distance", "sleep"]);
+});
+
 test("limits file exports the documented constants", async () => {
   const limits = await import("./limits.ts");
   assert.equal(limits.MAX_NODES, 120);

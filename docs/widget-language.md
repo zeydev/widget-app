@@ -29,7 +29,7 @@ A design is one JSON object.
 | `version` | Yes | `1` | The only valid value in this version. Unknown values are rejected. |
 | `name` | Yes | string | Human name. At most `MAX_STRING` characters. |
 | `data` | No | object | The design's own constants. Read as `data.*`. Keys and arrays are capped. See limits. |
-| `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target` and `weather`. |
+| `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target`, `weather`, and `health.metrics`. |
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
 | `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
@@ -332,6 +332,28 @@ Live weather is a snapshot the app fetches from Open-Meteo (no API key) and writ
 
 Snapshot values replace the sample when present. With no snapshot (fresh install, offline, corrupt snapshot) the renderer falls back to the sample above and the widget still draws. A failed fetch keeps the last snapshot values and records the failed attempt; widget detail shows the freshness and a stale state. Fetches coalesce by coordinates and units: widgets sharing both share one request per cycle. Refresh runs when the app comes to the foreground, after a save or edit, and from a background refresh task targeting every 30 minutes (best effort). After a fetch the app reloads timelines once, and only when at least one fetch succeeded.
 
+### Health
+
+Health is the user's own HealthKit data, read by the app and handed to the renderer as a snapshot. Unlike weather there is no sample: missing health data is never replaced with invented values.
+
+| Field | Type | Notes |
+|---|---|---|
+| `health.steps` | number | Step count today. |
+| `health.distance` | number | Distance today, in meters. |
+| `health.sleepMinutes` | number | Last night's sleep, in minutes. |
+| `health.sleepAverageMinutes` | number | Sleep average over the last 7 nights with data, in minutes. |
+| `health.sleepLabel` | string | Night range label, for example `Dec 9 – Dec 10`. |
+
+`health.*` requires a health binding. The binding is the per widget config, and the strict decoder and the TypeScript checker accept exactly this shape:
+
+| Field | Type | Notes |
+|---|---|---|
+| `bindings.health.metrics` | array | Required, non-empty, no duplicates. Each item is `"steps"`, `"distance"`, or `"sleep"`. |
+
+Without `bindings.health.metrics` the fields above are `null` and the checker errors with `health-missing-binding`. With no health data (permission denied, or no sample for a metric) the `health` namespace is omitted entirely, never filled with a sample or zeros, so expressions read as `null` and render as empty text. When permission is denied the widget shows its empty state.
+
+Expression gating for health is checker-enforced: using `health.*` without `bindings.health.metrics` is a `health-missing-binding` error, and an unknown health field is an `expr-unknown-field` error. The Swift decoder validates the binding shape itself (non-empty, duplicate-free `metrics` of `steps`, `distance`, `sleep`), and at render time a missing binding or metric simply reads as `null`.
+
 ### Design data
 
 `data.*` reads the design's own `data` object. `data.habits[0].name` and `item.name` inside a `foreach` use the same member rules. Design data is constant until the design is edited.
@@ -387,7 +409,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error.
+8. `countdown.*` used without `bindings.countdown.target` is an error. `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`).
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
@@ -420,11 +442,12 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `expr-unknown-function` | A call names a function outside the whitelist. |
 | `expr-arity` | A whitelisted function got the wrong number of arguments. |
 | `expr-unknown-identifier` | An expression root is not a known binding name. |
-| `expr-unknown-field` | A `date`, `countdown`, `weather`, or `item` field does not exist. |
+| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, or `item` field does not exist. |
 | `expr-unknown-data-key` | A `data.*` key or index does not exist in the design data. |
 | `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
 | `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
 | `countdown-missing-binding` | `countdown.*` is used without `bindings.countdown.target` (rule 8). |
+| `health-missing-binding` | `health.*` is used without `bindings.health.metrics` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |
 | `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |
 | `unknown-asset` | An image `asset` is not in `KNOWN_ASSETS` (rule 10). |
@@ -521,6 +544,6 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `lang/examples/weather.json` | Small, medium, and large weather design. |
 | `lang/schema.test.ts` | Structural tests for the schema and the examples. |
 | `lang/expr.ts` | Expression parser, evaluator, interpolator, and static checker. |
-| `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, data). |
+| `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, health, data). |
 | `lang/checker.ts` | The design checker for rules 1 to 9 plus contrast and overflow lints. |
 | `lang/fixtures/` | Parity fixtures the Swift tests in A4 replay. Regenerate with `node scripts/gen-fixtures.ts`. |

@@ -114,4 +114,97 @@ final class ContextTests: XCTestCase {
         let context = WidgetContext.make(design: try sampleDesign(), now: now, timeZone: utc)
         XCTAssertEqual(objectField(try XCTUnwrap(context.values["data"]), "trip"), .string("Kyoto"))
     }
+
+    func healthDesign() throws -> WidgetDesign {
+        var design = try sampleDesign()
+        design.bindings = Bindings(
+            health: HealthBinding(metrics: [.steps, .distance, .sleep])
+        )
+        return design
+    }
+
+    func testHealthOmittedWithoutBinding() throws {
+        var design = try healthDesign()
+        design.bindings = nil
+        let health = HealthData(steps: 8432, distance: 6.2, sleepMinutes: 452)
+        let context = WidgetContext.make(
+            design: design, now: now, timeZone: utc, health: health
+        )
+        XCTAssertNil(context.values["health"])
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("health.steps", context: context), .null)
+    }
+
+    func testHealthOmittedWithoutSnapshot() throws {
+        let context = WidgetContext.make(design: try healthDesign(), now: now, timeZone: utc)
+        XCTAssertNil(context.values["health"])
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("health.steps", context: context), .null)
+    }
+
+    func testHealthFieldsWithBindingAndData() throws {
+        let health = HealthData(
+            steps: 8432,
+            distance: 6.2,
+            sleepMinutes: 452,
+            sleepAverageMinutes: 438,
+            sleepLabel: "7h 32m"
+        )
+        let context = WidgetContext.make(
+            design: try healthDesign(), now: now, timeZone: utc, health: health
+        )
+        let values = try XCTUnwrap(context.values["health"])
+        XCTAssertEqual(objectField(values, "steps"), .number(8432))
+        XCTAssertEqual(objectField(values, "distance"), .number(6.2))
+        XCTAssertEqual(objectField(values, "sleepMinutes"), .number(452))
+        XCTAssertEqual(objectField(values, "sleepAverageMinutes"), .number(438))
+        XCTAssertEqual(objectField(values, "sleepLabel"), .string("7h 32m"))
+    }
+
+    func testHealthStepsOnlyBindingFiltersSleepAndDistanceFields() throws {
+        var design = try sampleDesign()
+        design.bindings = Bindings(health: HealthBinding(metrics: [.steps]))
+        let health = HealthData(
+            steps: 8432,
+            distance: 6.2,
+            sleepMinutes: 452,
+            sleepAverageMinutes: 438,
+            sleepLabel: "7h 32m"
+        )
+        let context = WidgetContext.make(
+            design: design, now: now, timeZone: utc, health: health
+        )
+        let values = try XCTUnwrap(context.values["health"])
+        XCTAssertEqual(objectField(values, "steps"), .number(8432))
+        XCTAssertNil(objectField(values, "distance"))
+        XCTAssertNil(objectField(values, "sleepMinutes"))
+        XCTAssertNil(objectField(values, "sleepAverageMinutes"))
+        XCTAssertNil(objectField(values, "sleepLabel"))
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("health.sleepMinutes", context: context), .null)
+        XCTAssertEqual(engine.evaluate("health.sleepLabel", context: context), .null)
+    }
+
+    func testHealthAllNilFieldsEvaluateToNull() throws {
+        let context = WidgetContext.make(
+            design: try healthDesign(), now: now, timeZone: utc, health: HealthData()
+        )
+        XCTAssertNotNil(context.values["health"])
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("health.steps", context: context), .null)
+        XCTAssertEqual(engine.evaluate("health.sleepLabel", context: context), .null)
+    }
+
+    func testHealthNilFieldOmitted() throws {
+        let health = HealthData(sleepMinutes: 452, sleepLabel: "7h 32m")
+        let context = WidgetContext.make(
+            design: try healthDesign(), now: now, timeZone: utc, health: health
+        )
+        let values = try XCTUnwrap(context.values["health"])
+        XCTAssertNil(objectField(values, "steps"))
+        XCTAssertEqual(objectField(values, "sleepMinutes"), .number(452))
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("health.steps", context: context), .null)
+        XCTAssertEqual(engine.evaluate("health.sleepMinutes", context: context), .number(452))
+    }
 }

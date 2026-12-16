@@ -140,6 +140,7 @@ public struct WidgetView: View {
         now: Date,
         timeZone: TimeZone,
         weather: WeatherData? = nil,
+        health: HealthData? = nil,
         colorScheme: ColorScheme,
         imageResolver: @escaping ImageResolver = { _ in nil }
     ) {
@@ -147,7 +148,7 @@ public struct WidgetView: View {
             design: design,
             size: size,
             context: WidgetContext.make(
-                design: design, now: now, timeZone: timeZone, weather: weather
+                design: design, now: now, timeZone: timeZone, weather: weather, health: health
             ),
             colorScheme: colorScheme,
             imageResolver: imageResolver

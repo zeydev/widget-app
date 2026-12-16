@@ -81,6 +81,12 @@ struct SillChatScreen: View {
         return WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values?.weatherData
     }
 
+    /// Live snapshot health for the widget being edited, if any.
+    private var sessionHealth: HealthData? {
+        guard let id = session.widgetID else { return nil }
+        return HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.healthData(at: .now, calendar: .current)
+    }
+
     /// Chat fill and placeholder greys are `SillTheme` tokens (`chatFill` /
     /// `chatPlaceholder`); these aliases keep the call sites below unchanged.
     private var fillColor: Color { SillTheme().chatFill }
@@ -464,7 +470,7 @@ struct SillChatScreen: View {
             .padding(.top, 2)
             .padding(.bottom, 10)
 
-            SillWidgetTile(design: design, size: session.size, weather: sessionWeather)
+            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
                 .opacity(building ? 0.55 : 1)
                 .saturation(building ? 0.6 : 1)
@@ -545,7 +551,7 @@ struct SillChatScreen: View {
 
     private func pinnedDesignContent(_ design: WidgetDesign) -> some View {
         VStack(spacing: 0) {
-            SillWidgetTile(design: design, size: session.size, weather: sessionWeather)
+            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
 
             HStack(spacing: 6) {

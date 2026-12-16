@@ -1,6 +1,8 @@
-// Expression context builder. Fills date, countdown, weather, and data
-// for one timeline entry using Intl.DateTimeFormat so it runs the same
-// in Node and Deno. The default time zone is UTC for deterministic tests.
+// Expression context builder. Fills date, countdown, weather, health,
+// and data for one timeline entry using Intl.DateTimeFormat so it runs
+// the same in Node and Deno. The default time zone is UTC for
+// deterministic tests. Health is omitted entirely when the design has
+// no bindings.health or no sample is provided: never a sample, never 0.
 
 import type { Ctx, Value } from "./expr.ts";
 
@@ -14,6 +16,14 @@ export type WeatherSample = {
   condition: string;
   symbol: string;
   hourly?: WeatherHourly[];
+};
+
+export type HealthSample = {
+  steps?: number;
+  distance?: number;
+  sleepMinutes?: number;
+  sleepAverageMinutes?: number;
+  sleepLabel?: string;
 };
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -88,7 +98,7 @@ function defaultHourly(nowParts: Parts, temp: number, symbol: string): WeatherHo
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -117,12 +127,19 @@ export function buildContext(
 
   let dataObj: { [k: string]: Value } = {};
   let countdownTarget: string | null = null;
+  let healthMetrics: unknown[] | null = null;
   if (isPlainObject(design)) {
     if (isPlainObject(design["data"])) dataObj = design["data"] as { [k: string]: Value };
     const bindings = design["bindings"];
     if (isPlainObject(bindings) && isPlainObject(bindings["countdown"])) {
       const target = bindings["countdown"]["target"];
       if (typeof target === "string" && target.length > 0) countdownTarget = target;
+    }
+    // The binding counts only with a non-empty metrics array, matching the
+    // Swift decoder, which rejects an empty metrics list.
+    if (isPlainObject(bindings) && isPlainObject(bindings["health"])) {
+      const metrics = bindings["health"]["metrics"];
+      if (Array.isArray(metrics) && metrics.length > 0) healthMetrics = metrics;
     }
   }
 
@@ -159,6 +176,29 @@ export function buildContext(
     place: weather.place,
     hourly: hourly.map((h) => ({ hour: h.hour, temp: h.temp, symbol: h.symbol })),
   };
+
+  if (healthMetrics !== null && opts.health !== undefined && opts.health !== null) {
+    // Only fields whose metric the binding asks for reach the context.
+    const bound = (metric: string): boolean => healthMetrics.includes(metric);
+    const healthObj: { [k: string]: Value } = {};
+    const sample = opts.health;
+    if (bound("steps") && typeof sample.steps === "number" && Number.isFinite(sample.steps)) {
+      healthObj["steps"] = sample.steps;
+    }
+    if (bound("distance") && typeof sample.distance === "number" && Number.isFinite(sample.distance)) {
+      healthObj["distance"] = sample.distance;
+    }
+    if (bound("sleep")) {
+      for (const key of ["sleepMinutes", "sleepAverageMinutes"] as const) {
+        const v = sample[key];
+        if (typeof v === "number" && Number.isFinite(v)) healthObj[key] = v;
+      }
+      if (typeof sample.sleepLabel === "string" && sample.sleepLabel.length > 0) {
+        healthObj["sleepLabel"] = sample.sleepLabel;
+      }
+    }
+    ctx["health"] = healthObj;
+  }
 
   ctx["data"] = dataObj;
   ctx["__timeZone"] = tz;

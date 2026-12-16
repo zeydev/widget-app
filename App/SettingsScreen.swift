@@ -29,6 +29,7 @@ struct SettingsScreen: View {
     @State private var permission: NotifyPermission = .notDetermined
     @State private var cameraStatus: PermissionAuthorization = .notDetermined
     @State private var photosStatus: PermissionAuthorization = .notDetermined
+    @State private var healthStatus: PermissionAuthorization = .notDetermined
     @State private var biometry: BiometryKind = .none
     @State private var sheet: ActiveSheet?
     @State private var email = ""
@@ -38,7 +39,7 @@ struct SettingsScreen: View {
 
     /// One sheet slot: two `.sheet` modifiers on the same view can drop one another.
     private enum ActiveSheet: String, Identifiable {
-        case primer, feedback, cameraPrimer, photosPrimer
+        case primer, feedback, cameraPrimer, photosPrimer, healthPrimer
         var id: String { rawValue }
     }
 
@@ -82,6 +83,12 @@ struct SettingsScreen: View {
                 PermissionPrimer(kind: .photos) { result in
                     sheet = nil
                     photosStatus = result ?? .notDetermined
+                }
+                .background(theme.background)
+            case .healthPrimer:
+                PermissionPrimer(kind: .health) { result in
+                    sheet = nil
+                    healthStatus = result ?? .notDetermined
                 }
                 .background(theme.background)
             case .feedback:
@@ -139,6 +146,10 @@ struct SettingsScreen: View {
                             // write the deleted account's rows back into the store
                             // after they are removed.
                             do {
+                                // Health files first: non-throwing, so a failed
+                                // store cleanup below cannot strand them now
+                                // that the account (and retry path) is gone.
+                                HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 try await sync?.ownerChanged(nil)
                                 if let owner {
                                     try store.deleteAll(owner: owner)
@@ -229,6 +240,7 @@ struct SettingsScreen: View {
         Section("Permissions") {
             permissionRow("Camera", status: cameraStatus, target: .cameraPrimer)
             permissionRow("Photos", status: photosStatus, target: .photosPrimer)
+            permissionRow(PermissionKind.health.title, status: healthStatus, target: .healthPrimer)
         }
     }
 
@@ -297,6 +309,7 @@ struct SettingsScreen: View {
         permission = await Notify.permission()
         cameraStatus = await PermissionCenter.status(for: .camera)
         photosStatus = await PermissionCenter.status(for: .photos)
+        healthStatus = await PermissionCenter.status(for: .health)
         biometry = BiometricLock(reason: "Unlock the app").available
         if !supportsBiometry { biometricUnlock = false }
     }

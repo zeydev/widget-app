@@ -28,6 +28,8 @@ struct DesignEntry: TimelineEntry {
     let health: WidgetHealthSnapshot?
     /// Latest calendar snapshot for the design, when one exists.
     let calendar: WidgetCalendarSnapshot?
+    /// Latest button interaction state for the design, when one exists.
+    let state: WidgetInteractionState?
 
     var drawsDesign: Bool {
         if case .design = content { return true }
@@ -58,7 +60,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             placeholderPreviewID: first?.id,
             weather: nil,
             health: nil,
-            calendar: nil
+            calendar: nil,
+            state: nil
         )
     }
 
@@ -84,6 +87,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let weather = weatherValues(designID: configuration.design?.id)
         let health = healthSnapshot(designID: configuration.design?.id)
         let calendar = calendarValues(designID: configuration.design?.id)
+        let state = stateValues(designID: configuration.design?.id)
         let entries = dates.map { item in
             DesignEntry(
                 date: item.date,
@@ -92,7 +96,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 placeholderPreviewID: nil,
                 weather: weather,
                 health: health,
-                calendar: calendar
+                calendar: calendar,
+                state: state
             )
         }
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
@@ -112,6 +117,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let weather = weatherValues(designID: configuration.design?.id)
         let health = healthSnapshot(designID: configuration.design?.id)
         let calendar = calendarValues(designID: configuration.design?.id)
+        let state = stateValues(designID: configuration.design?.id)
         let noSelectionEntry = DesignEntry(
             date: date,
             content: .noSelection,
@@ -119,7 +125,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             placeholderPreviewID: nil,
             weather: nil,
             health: nil,
-            calendar: nil
+            calendar: nil,
+            state: nil
         )
         guard let store, let entity = configuration.design else { return noSelectionEntry }
         guard let index = store.readIndex(), index.summary(id: entity.id) != nil else {
@@ -130,7 +137,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 placeholderPreviewID: nil,
                 weather: nil,
                 health: nil,
-                calendar: nil
+                calendar: nil,
+                state: nil
             )
         }
         guard let data = store.readDesign(id: entity.id),
@@ -144,7 +152,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             placeholderPreviewID: nil,
             weather: weather,
             health: health,
-            calendar: calendar
+            calendar: calendar,
+            state: state
         )
     }
 
@@ -161,6 +170,11 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func calendarValues(designID: String?) -> WidgetCalendarSnapshot? {
         guard let designID else { return nil }
         return CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func stateValues(designID: String?) -> WidgetInteractionState? {
+        guard let designID else { return nil }
+        return WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
 }
@@ -270,7 +284,9 @@ struct SillWidgetView: View {
                     health: entry.health?.healthData(at: entry.date, calendar: Calendar.current),
                     calendarData: entry.calendar?.contextData,
                     colorScheme: colorScheme,
-                    imageResolver: { resolvedImage(id: $0) }
+                    imageResolver: { resolvedImage(id: $0) },
+                    designID: entry.designID,
+                    state: entry.state
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .noSelection:

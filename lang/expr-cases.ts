@@ -310,4 +310,11 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: 'health.steps > 8000 ? "Goal" : "Keep going"', ctx: HEALTH_CTX, expected: "Goal" },
   { expr: 'format(health.steps, "#,##0")', ctx: HEALTH_CTX, expected: "8,420" },
   { expr: "health.distance", ctx: { health: { steps: 3200 } }, expected: null },
+  { expr: "state.glasses + 1", ctx: { state: { glasses: 2 } }, expected: 3 },
+  { expr: "state.missing == null", ctx: { state: { glasses: 2 } }, expected: true },
+  { expr: "state.missing == null", expected: true },
+  { expr: "state.goalMet ? \"done\" : \"tap\"", ctx: { state: { goalMet: true } }, expected: "done" },
+  { expr: 'state.note + "!"', ctx: { state: { note: "hi" } }, expected: "hi!" },
+  { expr: 'dateFormat(state.glassesChangedAt, "HH:mm")', ctx: { state: { glasses: 2, glassesChangedAt: new Date("2026-12-10T09:30:00Z") } }, expected: "09:30" },
+  { expr: 'state.glassesChangedAt == null ? "none" : "tapped"', ctx: { state: { glassesChangedAt: new Date("2026-12-10T09:30:00Z") } }, expected: "tapped" },
 ];

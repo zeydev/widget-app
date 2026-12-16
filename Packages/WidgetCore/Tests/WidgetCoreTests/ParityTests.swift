@@ -36,10 +36,11 @@ final class ParityTests: XCTestCase {
     }
 
     /// The fixture stores dates as ISO strings because JSON has no date
-    /// type. Lift `date.now` plus every `start`/`end`/`dueDate` field (at
-    /// any nesting depth, including inside `calendar.next` objects and
-    /// arrays) back to a date so dateFormat and comparisons see the same
-    /// values the TypeScript context builder produced.
+    /// type. Lift `date.now`, every `start`/`end`/`dueDate` field (at any
+    /// nesting depth, including inside `calendar.next` objects and arrays),
+    /// and state `*ChangedAt` values back to dates so dateFormat and
+    /// comparisons see the same values the TypeScript context builder
+    /// produced.
     func evalContext(_ context: JSONValue, timeZone: TimeZone) -> [String: EvalValue] {
         guard case let .object(fields) = context else { return [:] }
         var values = Dictionary(uniqueKeysWithValues: fields.map { key, value in
@@ -53,6 +54,16 @@ final class ParityTests: XCTestCase {
                 lifted["now"] = .date(parsed)
             }
             values["date"] = .object(lifted)
+        }
+        if case let .object(stateFields)? = fields["state"] {
+            var stateValues = stateFields.mapValues { $0.evalValue }
+            for (key, value) in stateFields where key.hasSuffix("ChangedAt") {
+                if case let .string(text) = value,
+                   let parsed = parseISODate(text, timeZone: timeZone) {
+                    stateValues[key] = .date(parsed)
+                }
+            }
+            values["state"] = .object(stateValues)
         }
         return values
     }
@@ -97,12 +108,16 @@ final class ParityTests: XCTestCase {
 
     func testEveryFixtureCaseMatches() throws {
         let cases = try loadCases()
-        XCTAssertGreaterThanOrEqual(cases.count, 162, "expression fixture shrank")
+        XCTAssertGreaterThanOrEqual(cases.count, 169, "expression fixture shrank")
         let calendarCases = cases.filter {
             $0.expr.contains("calendar.") || $0.expr.contains("reminders.")
         }
         XCTAssertGreaterThanOrEqual(
             calendarCases.count, 15, "calendar/reminders fixture coverage shrank"
+        )
+        let stateCases = cases.filter { $0.expr.contains("state.") }
+        XCTAssertGreaterThanOrEqual(
+            stateCases.count, 7, "state fixture coverage shrank"
         )
         for item in cases {
             let zone = timeZone(from: item.ctx)

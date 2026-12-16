@@ -1,3 +1,5 @@
+import AppIntents
+import SharedStore
 import SwiftUI
 
 /// Resolves a pre-rendered image reference to a view. Default draws nothing.
@@ -117,6 +119,9 @@ public struct WidgetView: View {
     public let context: WidgetContext
     public let colorScheme: ColorScheme
     public let imageResolver: ImageResolver
+    /// Non-nil only in the live widget, where buttons run their intent.
+    /// Nil keeps buttons inert (previews and image rendering).
+    public let designID: String?
 
     private let engine = ExpressionEngine()
 
@@ -125,13 +130,15 @@ public struct WidgetView: View {
         size: WidgetSize,
         context: WidgetContext,
         colorScheme: ColorScheme,
-        imageResolver: @escaping ImageResolver = { _ in nil }
+        imageResolver: @escaping ImageResolver = { _ in nil },
+        designID: String? = nil
     ) {
         self.design = design
         self.size = size
         self.context = context
         self.colorScheme = colorScheme
         self.imageResolver = imageResolver
+        self.designID = designID
     }
 
     public init(
@@ -143,17 +150,20 @@ public struct WidgetView: View {
         health: HealthData? = nil,
         calendarData: CalendarContextData? = nil,
         colorScheme: ColorScheme,
-        imageResolver: @escaping ImageResolver = { _ in nil }
+        imageResolver: @escaping ImageResolver = { _ in nil },
+        designID: String? = nil,
+        state: WidgetInteractionState? = nil
     ) {
         self.init(
             design: design,
             size: size,
             context: WidgetContext.make(
                 design: design, now: now, timeZone: timeZone, weather: weather,
-                health: health, calendarData: calendarData
+                health: health, calendarData: calendarData, state: state
             ),
             colorScheme: colorScheme,
-            imageResolver: imageResolver
+            imageResolver: imageResolver,
+            designID: designID
         )
     }
 
@@ -187,7 +197,7 @@ public struct WidgetView: View {
             NodeView(
                 node: root, context: context, design: design, engine: engine,
                 colorScheme: colorScheme, imageResolver: imageResolver,
-                rootBackground: root.modifiers.background
+                designID: designID, rootBackground: root.modifiers.background
             )
         } else {
             Text("Not available at this size")
@@ -206,6 +216,7 @@ struct NodeView: View {
     let engine: ExpressionEngine
     let colorScheme: ColorScheme
     let imageResolver: ImageResolver
+    var designID: String? = nil
     let rootBackground: Fill?
 
     var resolver: ColorResolver {
@@ -269,7 +280,7 @@ struct NodeView: View {
                 NodeView(
                     node: overlay, context: context, design: design, engine: engine,
                     colorScheme: colorScheme, imageResolver: imageResolver,
-                    rootBackground: rootBackground
+                    designID: designID, rootBackground: rootBackground
                 )
             })
         }
@@ -307,7 +318,7 @@ struct NodeView: View {
                     NodeView(
                         node: fields.children[index], context: context, design: design,
                         engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        rootBackground: rootBackground
+                        designID: designID, rootBackground: rootBackground
                     )
                 }
             })
@@ -320,7 +331,7 @@ struct NodeView: View {
                     NodeView(
                         node: fields.children[index], context: context, design: design,
                         engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        rootBackground: rootBackground
+                        designID: designID, rootBackground: rootBackground
                     )
                 }
             })
@@ -332,7 +343,7 @@ struct NodeView: View {
                     NodeView(
                         node: fields.children[index], context: context, design: design,
                         engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        rootBackground: rootBackground
+                        designID: designID, rootBackground: rootBackground
                     )
                 }
             })
@@ -344,7 +355,8 @@ struct NodeView: View {
                         node: fields.child,
                         context: context.adding(item: items[index], index: index),
                         design: design, engine: engine, colorScheme: colorScheme,
-                        imageResolver: imageResolver, rootBackground: rootBackground
+                        imageResolver: imageResolver, designID: designID,
+                        rootBackground: rootBackground
                     )
                 }
             })
@@ -373,6 +385,8 @@ struct NodeView: View {
                 return AnyView(Divider().background(resolver.color(spec)))
             }
             return AnyView(Divider())
+        case let .button(fields, _):
+            return buttonView(fields)
         }
     }
 
@@ -506,6 +520,52 @@ struct NodeView: View {
             view = AnyView(view.foregroundStyle(resolver.color(spec)))
         }
         return view
+    }
+
+    func buttonView(_ fields: ButtonFields) -> AnyView {
+        // Modifiers carry no font or color, so the label uses this default.
+        let content = HStack(spacing: 4) {
+            if let symbol = fields.symbol {
+                Image(systemName: symbol)
+                    .accessibilityHidden(true)
+            }
+            if let label = fields.label {
+                Text(engine.interpolate(label, context: context))
+            }
+        }
+        .font(.system(size: 13, weight: .semibold))
+        guard let designID else { return AnyView(content) }
+        var numberValue = 0.0
+        var boolValue = false
+        var textValue = ""
+        var valueKind = "none"
+        switch fields.value {
+        case let .number(value):
+            numberValue = value
+            valueKind = "number"
+        case let .bool(value):
+            boolValue = value
+            valueKind = "bool"
+        case let .string(value):
+            textValue = value
+            valueKind = "string"
+        case nil:
+            break
+        }
+        // VERIFY: Button(intent:) in a widget runs WidgetButtonIntent without
+        // opening the app; confirm on device that designID reaches perform().
+        return AnyView(Button(intent: WidgetButtonIntent(
+            designID: designID,
+            stateKey: fields.stateKey,
+            kind: fields.action.rawValue,
+            amount: fields.amount ?? 1,
+            numberValue: numberValue,
+            boolValue: boolValue,
+            textValue: textValue,
+            valueKind: valueKind
+        )) {
+            content
+        })
     }
 
     func shapeView(_ fields: ShapeFields) -> AnyView {

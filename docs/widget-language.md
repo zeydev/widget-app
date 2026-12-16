@@ -94,6 +94,7 @@ Example of `foreach` over design data:
 | `ring` | `progress` (expression 0 to 1), `lineWidth`, `color`, `track` | A circular progress ring. `track` is the background arc color. |
 | `bars` | `values` (array expression), `color`, `highlightIndex`, `gap`, `radius` | A row of vertical bars, one per value. `highlightIndex` is a number or an expression string. |
 | `divider` | `color` | A hairline rule aligned to the stack axis. |
+| `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` | A tappable control that writes `state.<stateKey>`. See below. |
 
 #### Text
 
@@ -144,6 +145,21 @@ Example of `foreach` over design data:
 
 A gradient value has `kind` (`linear` or `radial`) and `stops`. Each stop has `color` and an optional `at` from 0 to 1. A linear gradient may set `angle` in degrees. A radial gradient may set `center` (unit x and y) and `radius` (unit). At most `MAX_GRADIENT_STOPS` stops are allowed. A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, or a path `fill`.
 
+#### Button
+
+Tapping a button writes one `state` key for the saved design (see State below). `action` is `increment`, `decrement`, `toggle`, or `set`. `stateKey` is required and matches `[A-Za-z][A-Za-z0-9_]*`. At least one of `label` or `symbol` is required: `label` is display text with `{{ expr }}` interpolation as in text, and `symbol` is an SF Symbol name. `amount` is a number with default 1, allowed only with `increment` and `decrement`. `value` is a number, boolean, or string, required for `set` and allowed only with `set`. `toggle` takes neither `amount` nor `value`. Example:
+
+```json
+{
+  "type": "button",
+  "label": "+1",
+  "symbol": "plus",
+  "action": "increment",
+  "stateKey": "glasses",
+  "amount": 1
+}
+```
+
 ## Common modifiers
 
 Modifiers are flat optional properties on every node. Renderers apply them in this fixed order, the same order SwiftUI would read them. A renderer must not reorder them.
@@ -193,7 +209,7 @@ Example with several modifiers:
 
 ## Expressions
 
-Expressions appear in `{{ }}` inside text, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is a string of at most `MAX_EXPR_LENGTH` characters. The evaluator takes at most `MAX_EXPR_STEPS` steps per expression. These caps keep one timeline entry cheap.
+Expressions appear in `{{ }}` inside text and button `label`s, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is a string of at most `MAX_EXPR_LENGTH` characters. The evaluator takes at most `MAX_EXPR_STEPS` steps per expression. These caps keep one timeline entry cheap.
 
 ### Grammar
 
@@ -398,6 +414,14 @@ Expression gating for health is checker-enforced: using `health.*` without `bind
 
 `data.*` reads the design's own `data` object. `data.habits[0].name` and `item.name` inside a `foreach` use the same member rules. Design data is constant until the design is edited.
 
+### State
+
+`state.*` reads values that buttons wrote for the saved design. State is per saved design, not per placed widget: every placed instance of the same design reads and writes the same keys. Keys are design-defined and need no declaration; any key a button writes can be read. `state.<key>` is the current value for that key. `state.<key>ChangedAt` is the date of the last write to that key.
+
+A key no button has written yet reads as `null`. In text `null` renders empty, and arithmetic or `format` on `null` gives `null`, so guard state reads with the ternary before use: `{{ state.glasses == null ? 0 : state.glasses }}` shows `0` until the first tap. There is no coalesce operator; `== null` plus the ternary is the fallback idiom.
+
+Button writes are read-modify-write serialized under an advisory file lock when the lock is taken. If the lock cannot be taken within a short bound, the write proceeds unlocked and whole-file last-write-wins may lose a tap silently. Reset and tap resolve in lock-acquisition order: a tap that locks after a reset recreates its single key. `changedAt` has whole-second precision.
+
 ### Refresh model
 
 WidgetKit asks for a timeline of entries at chosen times. The app picks those times from the bindings the design actually uses.
@@ -564,6 +588,7 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `ring` | A stroked `Circle` trimmed by `progress`, with a track circle behind it |
 | `bars` | An `HStack` of rounded rectangles, heights scaled to the largest value |
 | `divider` | `Divider` |
+| `button` | `Button` that applies `action` to `state.<stateKey>` |
 | `padding` | `.padding` |
 | `frame` | `.frame(width:height:)` and the min and max variants, with `alignment` |
 | `offset` | `.offset(x:y:)` |
@@ -585,8 +610,9 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `lang/limits.ts` | Every limit as a named constant. |
 | `lang/examples/countdown.json` | Small, medium, and large countdown design. |
 | `lang/examples/weather.json` | Small, medium, and large weather design. |
+| `lang/examples/button-tracker.json` | Small, medium, and large water design with tappable buttons. |
 | `lang/schema.test.ts` | Structural tests for the schema and the examples. |
 | `lang/expr.ts` | Expression parser, evaluator, interpolator, and static checker. |
-| `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, health, calendar, reminders, data). |
+| `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, health, calendar, reminders, data, state). |
 | `lang/checker.ts` | The design checker for rules 1 to 9 plus contrast and overflow lints. |
 | `lang/fixtures/` | Parity fixtures the Swift tests in A4 replay. Regenerate with `node scripts/gen-fixtures.ts`. |

@@ -17,9 +17,10 @@ Rules:
 - `cancel` confirms by re-reading `pendingNotificationRequests`. If it returns false, keep the "cancel pending" state and retry later.
 - `DateComponents.weekday`: Sunday = 1, Monday = 2, so Monday is 2, not 1. Use the `Weekday` enum.
 - Scheduling with an existing identifier replaces that request.
+- `schedule(id:title:body:at:)` schedules once at an absolute instant with a time-interval trigger; a past date throws `invalidDate`.
 - Serialize whole-set reconciliation in the app (one task at a time, re-read the current owner before scheduling) so a stale callback cannot schedule reminders for a previous account. This package does not do that.
 
-No unit tests: every call goes to the system center.
+Unit tests cover only pure logic: error copy, date component validation, and trigger interval math. Scheduling itself goes to the system center and is verified by CI compile plus manual simulator steps.
 
 ## Remote push registration
 

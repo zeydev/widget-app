@@ -11,11 +11,13 @@ public enum NotifyPermission: Sendable, Equatable {
 public enum NotifyError: Error, Equatable, LocalizedError {
     case notAuthorized
     case invalidTime
+    case invalidDate
 
     public var errorDescription: String? {
         switch self {
         case .notAuthorized: "Notifications are turned off. Change this in Settings."
         case .invalidTime: "That time is not valid. Choose a time between 00:00 and 23:59."
+        case .invalidDate: "That time has already passed. Pick a future time."
         }
     }
 }
@@ -79,15 +81,40 @@ public enum Notify {
             throw NotifyError.invalidTime
         }
         if await permission() == .denied { throw NotifyError.notAuthorized }
+        let content = content(title: title, body: body)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: repeats)
+        try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    }
+
+    /// Schedules a notification for an absolute instant. The time-interval
+    /// trigger fires at that instant even across timezone changes or DST,
+    /// unlike calendar components read in a later timezone. A date that is
+    /// not strictly in the future throws `invalidDate`.
+    public static func schedule(id: String, title: String, body: String,
+                                at date: Date) async throws {
+        guard let interval = triggerInterval(to: date, now: .now) else {
+            throw NotifyError.invalidDate
+        }
+        if await permission() == .denied { throw NotifyError.notAuthorized }
+        let content = content(title: title, body: body)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+        try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    }
+
+    static func triggerInterval(to date: Date, now: Date) -> TimeInterval? {
+        let interval = date.timeIntervalSince(now)
+        return interval > 0 ? interval : nil
+    }
+
+    private static func content(title: String, body: String) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
         // A generation token lets a later cancel tell this request apart from one
         // scheduled under the same identifier after it.
-        content.userInfo = [Self.tokenKey: UUID().uuidString]
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: repeats)
-        try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        content.userInfo = [tokenKey: UUID().uuidString]
+        return content
     }
 
     /// Weekly at hour:minute on the given weekday.

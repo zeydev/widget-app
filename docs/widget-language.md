@@ -94,6 +94,7 @@ Example of `foreach` over design data:
 | `ring` | `progress` (expression 0 to 1), `lineWidth`, `color`, `track` | A circular progress ring. `track` is the background arc color. |
 | `bars` | `values` (array expression), `color`, `highlightIndex`, `gap`, `radius` | A row of vertical bars, one per value. `highlightIndex` is a number or an expression string. |
 | `divider` | `color` | A hairline rule aligned to the stack axis. |
+| `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` | A tappable control that writes `state.<stateKey>`. See below. |
 
 #### Text
 
@@ -112,7 +113,7 @@ Example of `foreach` over design data:
 
 #### Image
 
-`asset` names an image from the bundled asset list that ships with the app. `ref` names a pre-rendered PNG id stored at save time. The widget extension has about 30 MB of memory, so heavy art is pre-rendered to PNG at save time and the design stores only the id. A `ref` image must pass `MAX_IMAGE_BYTES` and `MAX_IMAGE_DIMENSION`. `contentMode` is `fit` (keep aspect, letterbox) or `fill` (cover the frame, crop overflow).
+`asset` names an image from the bundled asset list that ships with the app. `ref` is a per-user photo asset id: the app downsizes a picked photo to JPEG at most 1600px on its longest side and at most `MAX_IMAGE_BYTES` (2MB), stores it in the App Group asset store, and the design stores only the id. The checker validates the id form (1 to 64 characters, starting with a letter or digit, then letters, digits, underscore, or hyphen; no dots, slashes, or spaces); the size caps are enforced by the app when it stores the photo, and the extension never decodes the full-size original. If the asset is missing at render time the image renders the design ground/background color. `contentMode` is `fit` (keep aspect, letterbox) or `fill` (cover the frame, crop overflow).
 
 #### Symbol
 
@@ -143,6 +144,21 @@ Example of `foreach` over design data:
 #### Gradient
 
 A gradient value has `kind` (`linear` or `radial`) and `stops`. Each stop has `color` and an optional `at` from 0 to 1. A linear gradient may set `angle` in degrees. A radial gradient may set `center` (unit x and y) and `radius` (unit). At most `MAX_GRADIENT_STOPS` stops are allowed. A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, or a path `fill`.
+
+#### Button
+
+Tapping a button writes one `state` key for the saved design (see State below). `action` is `increment`, `decrement`, `toggle`, or `set`. `stateKey` is required and matches `[A-Za-z][A-Za-z0-9_]*`. At least one of `label` or `symbol` is required: `label` is display text with `{{ expr }}` interpolation as in text, and `symbol` is an SF Symbol name. `amount` is a number with default 1, allowed only with `increment` and `decrement`. `value` is a number, boolean, or string, required for `set` and allowed only with `set`. `toggle` takes neither `amount` nor `value`. Example:
+
+```json
+{
+  "type": "button",
+  "label": "+1",
+  "symbol": "plus",
+  "action": "increment",
+  "stateKey": "glasses",
+  "amount": 1
+}
+```
 
 ## Common modifiers
 
@@ -193,7 +209,7 @@ Example with several modifiers:
 
 ## Expressions
 
-Expressions appear in `{{ }}` inside text, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is a string of at most `MAX_EXPR_LENGTH` characters. The evaluator takes at most `MAX_EXPR_STEPS` steps per expression. These caps keep one timeline entry cheap.
+Expressions appear in `{{ }}` inside text and button `label`s, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is a string of at most `MAX_EXPR_LENGTH` characters. The evaluator takes at most `MAX_EXPR_STEPS` steps per expression. These caps keep one timeline entry cheap.
 
 ### Grammar
 
@@ -272,7 +288,7 @@ Checker lint defaults that the spec leaves open:
 - Palette resolution reads `palette` first, then `paletteDark`. Contrast lint runs on the light palette only.
 - A gradient background warns when the contrast ratio between its first and last stops is over 3 to 1.
 - The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, and 0.62 em for monospaced and serif designs, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
-- Rule 10 checks only that `ref` is a non-empty string and that `asset` appears in `KNOWN_ASSETS`, which is empty until the bundled asset catalog lands.
+- Rule 10 checks that `ref` matches the per-user photo asset id form (see Image) and that `asset` appears in `KNOWN_ASSETS`, which is empty until the bundled asset catalog lands. Photo size caps are enforced by the app at store time, not by the checker.
 
 ## Data bindings
 
@@ -358,6 +374,14 @@ Expression gating for health is checker-enforced: using `health.*` without `bind
 
 `data.*` reads the design's own `data` object. `data.habits[0].name` and `item.name` inside a `foreach` use the same member rules. Design data is constant until the design is edited.
 
+### State
+
+`state.*` reads values that buttons wrote for the saved design. State is per saved design, not per placed widget: every placed instance of the same design reads and writes the same keys. Keys are design-defined and need no declaration; any key a button writes can be read. `state.<key>` is the current value for that key. `state.<key>ChangedAt` is the date of the last write to that key.
+
+A key no button has written yet reads as `null`. In text `null` renders empty, and arithmetic or `format` on `null` gives `null`, so guard state reads with the ternary before use: `{{ state.glasses == null ? 0 : state.glasses }}` shows `0` until the first tap. There is no coalesce operator; `== null` plus the ternary is the fallback idiom.
+
+Button writes are read-modify-write serialized under an advisory file lock when the lock is taken. If the lock cannot be taken within a short bound, the write proceeds unlocked and whole-file last-write-wins may lose a tap silently. Reset and tap resolve in lock-acquisition order: a tap that locks after a reset recreates its single key. `changedAt` has whole-second precision.
+
 ### Refresh model
 
 WidgetKit asks for a timeline of entries at chosen times. The app picks those times from the bindings the design actually uses.
@@ -388,8 +412,8 @@ All limits live in `lang/limits.ts`. The checker in A2 enforces them. The Swift 
 | `MAX_PALETTE_COLORS` | 16 | Entries per palette. More colors mean no system. |
 | `MAX_GRADIENT_STOPS` | 6 | Stops per gradient. |
 | `MAX_PATH_COMMANDS` | 32 | Commands per path. |
-| `MAX_IMAGE_BYTES` | 2097152 | Bytes per pre-rendered PNG. The extension has about 30 MB total, shared across widgets. |
-| `MAX_IMAGE_DIMENSION` | 1024 | Pixels per side for a pre-rendered PNG. |
+| `MAX_IMAGE_BYTES` | 2097152 | Bytes per stored photo JPEG. The extension has about 30 MB total, shared across widgets. |
+| `MAX_IMAGE_DIMENSION` | 1600 | Pixels on the longest side of a stored photo JPEG. |
 | `MAX_BLUR` | 24 | Points. Large blur is costly on the extension. |
 | `MAX_PADDING` | 64 | Points per side. |
 | `MAX_CORNER_RADIUS` | 60 | Points. |
@@ -411,7 +435,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
 8. `countdown.*` used without `bindings.countdown.target` is an error. `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`).
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
-10. Image `ref` ids must exist in the saved asset store at save time. In dev they resolve to sample art.
+10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
 Each error carries the node path, for example `layouts.small.children[2]`, so the AI repair loop in A3 can fix one spot.
 
@@ -521,6 +545,7 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `ring` | A stroked `Circle` trimmed by `progress`, with a track circle behind it |
 | `bars` | An `HStack` of rounded rectangles, heights scaled to the largest value |
 | `divider` | `Divider` |
+| `button` | `Button` that applies `action` to `state.<stateKey>` |
 | `padding` | `.padding` |
 | `frame` | `.frame(width:height:)` and the min and max variants, with `alignment` |
 | `offset` | `.offset(x:y:)` |
@@ -542,8 +567,9 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `lang/limits.ts` | Every limit as a named constant. |
 | `lang/examples/countdown.json` | Small, medium, and large countdown design. |
 | `lang/examples/weather.json` | Small, medium, and large weather design. |
+| `lang/examples/button-tracker.json` | Small, medium, and large water design with tappable buttons. |
 | `lang/schema.test.ts` | Structural tests for the schema and the examples. |
 | `lang/expr.ts` | Expression parser, evaluator, interpolator, and static checker. |
-| `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, health, data). |
+| `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, health, data, state). |
 | `lang/checker.ts` | The design checker for rules 1 to 9 plus contrast and overflow lints. |
 | `lang/fixtures/` | Parity fixtures the Swift tests in A4 replay. Regenerate with `node scripts/gen-fixtures.ts`. |

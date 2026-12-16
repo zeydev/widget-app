@@ -21,6 +21,12 @@ test("ai/prompts.gen.ts is up to date", () => {
   );
 });
 
+test("the language reference covers buttons and state", () => {
+  assert.ok(LANGUAGE_MD.includes("button"), "language reference must cover button");
+  assert.ok(LANGUAGE_MD.includes("stateKey"), "language reference must cover stateKey");
+  assert.ok(LANGUAGE_MD.includes("ChangedAt"), "language reference must cover ChangedAt");
+});
+
 test("the language reference stays under about 2500 words", () => {
   const words = LANGUAGE_MD.split(/\s+/).filter((word) => word.length > 0).length;
   assert.ok(words > 800, `The language reference is unexpectedly short: ${words} words.`);

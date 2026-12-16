@@ -168,15 +168,21 @@ final class LocalStoreTests: XCTestCase {
 
   func testUnreadableRowsAreQuarantinedAndHealedByALaterVersion() throws {
     let store = try LocalStore(path: nil)
+    XCTAssertFalse(try store.hasQuarantinedRows(kind: ShapeV1.kind), "a clean store has no quarantined rows")
     try store.save(ShapeV1(id: "x", a: "old"))
 
     XCTAssertTrue(try store.fetchAll(ShapeV2.self).isEmpty, "an older shape cannot decode the newer payload")
+    XCTAssertTrue(try store.hasQuarantinedRows(kind: ShapeV1.kind),
+                  "a row quarantined by fetch is visible to hasQuarantinedRows")
+    XCTAssertFalse(try store.hasQuarantinedRows(kind: Note.kind), "a clean kind has no quarantined rows")
     XCTAssertEqual(try store.dirtyRows(kind: ShapeV1.kind, owner: LocalStore.localOwner).count, 0,
                    "a quarantined row is not pushed")
 
     // The app now understands the payload, so the row comes back instead of
     // staying invisible forever.
     XCTAssertEqual(try store.fetchAll(ShapeV1.self).map(\.id), ["x"])
+    XCTAssertFalse(try store.hasQuarantinedRows(kind: ShapeV1.kind),
+                   "a healed row is no longer quarantined")
     XCTAssertEqual(try store.dirtyRows(kind: ShapeV1.kind, owner: LocalStore.localOwner).count, 1,
                    "healed rows are pushable again")
   }

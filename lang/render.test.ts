@@ -230,6 +230,65 @@ test("minimumScaleFactor shrinks text by the width estimate", () => {
   assert.ok(size >= 16 - 0.01, `font shrank below the floor: ${size}`);
 });
 
+test("a button renders inert label and symbol content", () => {
+  const design = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [
+      {
+        type: "button",
+        label: "+1 glass",
+        symbol: "plus",
+        action: "increment",
+        stateKey: "glasses",
+        amount: 1,
+        background: "accent",
+        cornerRadius: 10,
+        padding: { horizontal: 12, vertical: 8 },
+      },
+    ],
+  });
+  const html = render(design, "small");
+  assert.ok(html.includes("+1 glass"), html);
+  assert.ok(html.includes("<svg"), html);
+  assert.ok(!html.includes("#FF3B30"), html);
+});
+
+test("button tracker renders state glasses count", () => {
+  const design = loadJson(join(here, "examples", "button-tracker.json"));
+  const ctx = buildContext(design, {
+    now: NOW,
+    state: { values: { glasses: 3 }, changedAt: { glasses: NOW } },
+  });
+  const html = renderWidget(design, "small", { ctx });
+  assert.ok(html.includes("3 of 8"), html);
+  assert.ok(html.includes("750"), html);
+});
+
+test("a button label uses adaptive primary in dark mode", () => {
+  const design = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [
+      {
+        type: "button",
+        label: "+1 glass",
+        symbol: "plus",
+        action: "increment",
+        stateKey: "glasses",
+        amount: 1,
+        background: "accent",
+        cornerRadius: 10,
+        padding: { horizontal: 12, vertical: 8 },
+      },
+    ],
+  });
+  const light = render(design, "small", false);
+  const dark = render(design, "small", true);
+  assert.ok(light.includes("font-weight:600;line-height:1.2;color:#000000"), light);
+  assert.ok(dark.includes("font-weight:600;line-height:1.2;color:#FFFFFF"), dark);
+});
+
 test("widgetCss returns shared scoped styles", () => {
   const css = widgetCss();
   assert.ok(css.includes(".sill-widget"));

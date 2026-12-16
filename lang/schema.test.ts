@@ -43,6 +43,7 @@ function nodeEnumFromSchema(): Set<string> {
     "ring",
     "bars",
     "divider",
+    "button",
   ];
   const out = new Set<string>();
   for (const kind of kinds) {
@@ -121,7 +122,7 @@ test("every property used in examples is defined in the schema", () => {
 test("node objects in schema set additionalProperties false", () => {
   const kinds = [
     "vstack", "hstack", "zstack", "foreach", "text", "image", "symbol",
-    "shape", "path", "gradient", "spacer", "ring", "bars", "divider",
+    "shape", "path", "gradient", "spacer", "ring", "bars", "divider", "button",
   ];
   for (const kind of kinds) {
     assert.equal(schema["$defs"][kind].additionalProperties, false, `${kind} must forbid extra properties`);
@@ -168,12 +169,28 @@ test("limits file exports the documented constants", async () => {
   assert.equal(limits.MAX_LIST_ITEMS, 20);
   assert.equal(limits.MAX_STRING, 400);
   assert.ok(typeof limits.MAX_IMAGE_BYTES === "number" && limits.MAX_IMAGE_BYTES > 0);
+  assert.equal(limits.MAX_IMAGE_DIMENSION, 1600);
   assert.ok(typeof limits.MAX_EXPR_LENGTH === "number" && limits.MAX_EXPR_LENGTH > 0);
+});
+
+test("schema pins the checker ref pattern and length", () => {
+  const ref = schema["$defs"].image.properties.ref;
+  assert.equal(ref.pattern, "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$");
+  assert.equal(ref.maxLength, 64);
+  const pattern = new RegExp(ref.pattern);
+  assert.ok(pattern.test("a"));
+  assert.ok(pattern.test("a_b"));
+  assert.ok(pattern.test("a".repeat(64)));
+  assert.ok(!pattern.test("photo.abc"), "a dot must not match the ref pattern");
+  assert.ok(!pattern.test("a".repeat(65)), "65 chars must not match the ref pattern");
+  assert.ok(!pattern.test("-lead"));
+  assert.ok(!pattern.test("_lead"));
+  assert.ok(!pattern.test(""));
 });
 
 test("types file mentions every node kind", () => {
   const src = readFileSync(join(root, "lang", "types.ts"), "utf8");
-  for (const t of ["vstack", "hstack", "zstack", "foreach", "text", "image", "symbol", "shape", "path", "gradient", "spacer", "ring", "bars", "divider"]) {
+  for (const t of ["vstack", "hstack", "zstack", "foreach", "text", "image", "symbol", "shape", "path", "gradient", "spacer", "ring", "bars", "divider", "button"]) {
     assert.ok(src.includes(`"${t}"`), `types.ts should mention ${t}`);
   }
 });

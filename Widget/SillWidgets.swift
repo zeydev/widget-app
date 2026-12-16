@@ -26,6 +26,8 @@ struct DesignEntry: TimelineEntry {
     /// Latest health snapshot for the design, when one exists. Carried only
     /// on `.design` entries, like weather.
     let health: WidgetHealthSnapshot?
+    /// Latest button interaction state for the design, when one exists.
+    let state: WidgetInteractionState?
 
     var drawsDesign: Bool {
         if case .design = content { return true }
@@ -55,7 +57,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             designID: nil,
             placeholderPreviewID: first?.id,
             weather: nil,
-            health: nil
+            health: nil,
+            state: nil
         )
     }
 
@@ -80,6 +83,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let dates = DesignTimeline.entries(designJSON: designJSON, now: now)
         let weather = weatherValues(designID: configuration.design?.id)
         let health = healthSnapshot(designID: configuration.design?.id)
+        let state = stateValues(designID: configuration.design?.id)
         let entries = dates.map { item in
             DesignEntry(
                 date: item.date,
@@ -87,7 +91,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 designID: configuration.design?.id,
                 placeholderPreviewID: nil,
                 weather: weather,
-                health: health
+                health: health,
+                state: state
             )
         }
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
@@ -106,13 +111,15 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func entry(for configuration: Intent, at date: Date) -> DesignEntry {
         let weather = weatherValues(designID: configuration.design?.id)
         let health = healthSnapshot(designID: configuration.design?.id)
+        let state = stateValues(designID: configuration.design?.id)
         let noSelectionEntry = DesignEntry(
             date: date,
             content: .noSelection,
             designID: configuration.design?.id,
             placeholderPreviewID: nil,
             weather: nil,
-            health: nil
+            health: nil,
+            state: nil
         )
         guard let store, let entity = configuration.design else { return noSelectionEntry }
         guard let index = store.readIndex(), index.summary(id: entity.id) != nil else {
@@ -122,7 +129,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 designID: entity.id,
                 placeholderPreviewID: nil,
                 weather: nil,
-                health: nil
+                health: nil,
+                state: nil
             )
         }
         guard let data = store.readDesign(id: entity.id),
@@ -135,7 +143,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             designID: entity.id,
             placeholderPreviewID: nil,
             weather: weather,
-            health: health
+            health: health,
+            state: state
         )
     }
 
@@ -147,6 +156,11 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func healthSnapshot(designID: String?) -> WidgetHealthSnapshot? {
         guard let designID else { return nil }
         return HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func stateValues(designID: String?) -> WidgetInteractionState? {
+        guard let designID else { return nil }
+        return WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
 }
@@ -254,7 +268,10 @@ struct SillWidgetView: View {
                     timeZone: .current,
                     weather: entry.weather?.weatherData,
                     health: entry.health?.healthData(at: entry.date, calendar: Calendar.current),
-                    colorScheme: colorScheme
+                    colorScheme: colorScheme,
+                    imageResolver: { resolvedImage(id: $0) },
+                    designID: entry.designID,
+                    state: entry.state
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .noSelection:
@@ -263,6 +280,15 @@ struct SillWidgetView: View {
                 message("This widget was removed", systemImage: "trash")
             }
         }
+    }
+
+    // Assets are already bounded (downsampled at attach time), so a lazy
+    // file decode is safe here; never decode a full original.
+    private func resolvedImage(id: String) -> Image? {
+        guard let store = AssetStore(appGroup: Bundle.main.appGroupID),
+              let image = UIImage(contentsOfFile: store.assetURL(id: id).path)
+        else { return nil }
+        return Image(uiImage: image)
     }
 
     private func previewImage(id: String) -> UIImage? {

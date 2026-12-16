@@ -1,10 +1,11 @@
 // Design checker for the Sill widget language (rules 1 to 9).
 //
-// Rule 10 (image refs) is intentionally minimal here: it checks that a
-// `ref` is a non-empty string and that an `asset` is in KNOWN_ASSETS.
-// KNOWN_ASSETS is empty until the bundled asset catalog lands with asset
-// packaging, so every `asset` name is currently reported as unknown.
-// Store existence for `ref` ids is checked at save time, not here.
+// Rule 10 (image refs): a `ref` is a per-user photo asset id stored by
+// the app (not bundled), so the checker validates its form only; the
+// size caps are enforced when the app stores the photo, not here. An
+// `asset` must be in KNOWN_ASSETS, which is empty until the bundled
+// asset catalog lands, so every `asset` name is currently reported as
+// unknown. A missing `ref` asset is a renderer concern (ground fill).
 //
 // Contrast and overflow are lints reported as warnings. The overflow
 // estimate is deliberately simple: average advance 0.55 em for regular
@@ -57,13 +58,14 @@ const NODE_FIELDS: { [k: string]: string[] } = {
   ring: ["progress", "lineWidth", "color", "track"],
   bars: ["values", "color", "highlightIndex", "gap", "radius"],
   divider: ["color"],
+  button: ["label", "symbol", "action", "stateKey", "amount", "value"],
 };
 const NODE_REQUIRED: { [k: string]: string[] } = {
   vstack: ["children"], hstack: ["children"], zstack: ["children"],
   foreach: ["items", "child"], text: ["value", "font"], image: [],
   symbol: ["name"], shape: ["shape"], path: ["commands"],
   gradient: ["gradient"], spacer: [], ring: ["progress"],
-  bars: ["values"], divider: [],
+  bars: ["values"], divider: [], button: ["action", "stateKey"],
 };
 
 const FRAME_ALIGNMENTS = ["leading", "center", "trailing", "top", "bottom", "topLeading", "topTrailing", "bottomLeading", "bottomTrailing"];
@@ -72,7 +74,10 @@ const FONT_DESIGNS = ["default", "rounded", "serif", "monospaced"];
 const HEX_RE = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const ASSET_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const REF_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const SYMBOL_RE = /^[a-z0-9][a-z0-9.]*$/;
+const BUTTON_ACTIONS = ["increment", "decrement", "toggle", "set"];
+const STATE_KEY_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
 
 function isObj(v: unknown): v is { [k: string]: unknown } {
   return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -704,7 +709,9 @@ class Checker {
           const v = node[key];
           if (v === undefined) continue;
           if (typeof v !== "string") this.error(`${path}.${key}`, "schema-wrong-type", `image ${key} must be a string.`);
-          else if (!ASSET_RE.test(v)) this.error(`${path}.${key}`, "schema-bad-value", `image ${key} "${v}" has invalid characters.`);
+          else if (key === "ref" && !REF_RE.test(v)) {
+            this.error(`${path}.ref`, "schema-bad-value", `image ref "${v}" is not a valid per-user photo asset id.`);
+          } else if (!ASSET_RE.test(v)) this.error(`${path}.${key}`, "schema-bad-value", `image ${key} "${v}" has invalid characters.`);
           else if (key === "asset" && !KNOWN_ASSETS.includes(v)) {
             this.error(`${path}.asset`, "unknown-asset", `Unknown asset "${v}". The bundled asset list is not loaded yet (KNOWN_ASSETS is empty).`);
           }
@@ -816,6 +823,59 @@ class Checker {
         if (node["color"] !== undefined) this.checkColorValue(node["color"], `${path}.color`);
         break;
       }
+      case "button": {
+        const label = node["label"];
+        const symbol = node["symbol"];
+        const hasLabel = typeof label === "string" && label.trim().length > 0;
+        const hasSymbol = typeof symbol === "string" && symbol.trim().length > 0;
+        if (label !== undefined && typeof label !== "string") {
+          this.error(`${path}.label`, "schema-wrong-type", "button label must be a string.");
+        }
+        if (symbol !== undefined) {
+          if (typeof symbol !== "string") {
+            this.error(`${path}.symbol`, "schema-wrong-type", "button symbol must be a string.");
+          } else if (!SYMBOL_RE.test(symbol)) {
+            this.error(`${path}.symbol`, "schema-bad-value", `Symbol name "${symbol}" must match lowercase letters, digits, and dots.`);
+          } else if (!KNOWN_SYMBOLS.includes(symbol)) {
+            this.warn(`${path}.symbol`, "symbol-unknown", `Symbol "${symbol}" is not in the known fallback map. The Swift renderer may still find it.`);
+          }
+        }
+        if (!hasLabel && !hasSymbol) {
+          this.error(path, "schema-bad-value", "A button needs at least one of label and symbol.");
+        }
+        this.enumField(node, "action", path, BUTTON_ACTIONS);
+        const stateKey = node["stateKey"];
+        if (stateKey !== undefined) {
+          if (typeof stateKey !== "string") {
+            this.error(`${path}.stateKey`, "schema-wrong-type", "stateKey must be a string.");
+          } else if (!STATE_KEY_RE.test(stateKey)) {
+            this.error(`${path}.stateKey`, "schema-bad-value", `stateKey "${stateKey}" must match [A-Za-z][A-Za-z0-9_]*.`);
+          }
+        }
+        const action = node["action"];
+        const isAmountAction = action === "increment" || action === "decrement";
+        const isValueAction = action === "set";
+        const isKnownAction = isAmountAction || isValueAction || action === "toggle";
+        if (node["amount"] !== undefined) {
+          if (!isNum(node["amount"])) {
+            this.error(`${path}.amount`, "schema-wrong-type", "amount must be a finite number.");
+          } else if (isKnownAction && !isAmountAction) {
+            this.error(`${path}.amount`, "schema-bad-value", "amount is only allowed with increment and decrement.");
+          }
+        }
+        const hasValue = node["value"] !== undefined;
+        if (isValueAction && !hasValue) {
+          this.error(`${path}.value`, "schema-missing-field", "A set button requires value.");
+        } else if (hasValue && isKnownAction && !isValueAction) {
+          this.error(`${path}.value`, "schema-bad-value", "value is only allowed with set.");
+        } else if (hasValue) {
+          const v = node["value"];
+          const ok = typeof v === "boolean" || typeof v === "string" ||
+            (typeof v === "number" && Number.isFinite(v));
+          if (!ok) this.error(`${path}.value`, "schema-wrong-type", "value must be a number, boolean, or string.");
+        }
+        break;
+      }
     }
 
     if (node["overlay"] !== undefined) {
@@ -915,6 +975,20 @@ class Checker {
           continue;
         }
         this.checkExpr(inner, `${path}.value`, scope);
+      }
+    }
+    if (type === "button" && typeof node["label"] === "string") {
+      for (const part of extractInterpolations(node["label"] as string)) {
+        if (part.unclosed) {
+          this.error(`${path}.label`, "expr-syntax", "Unclosed {{ interpolation in button label.");
+          break;
+        }
+        const inner = part.expr.trim();
+        if (inner.length === 0) {
+          this.error(`${path}.label`, "expr-syntax", "Empty {{ }} interpolation in button label.");
+          continue;
+        }
+        this.checkExpr(inner, `${path}.label`, scope);
       }
     }
     if (type === "ring" && typeof node["progress"] === "string") {
@@ -1178,7 +1252,8 @@ class Checker {
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
     }
     // Image byte and dimension caps cannot be proved from a design
-    // alone (rule 10). They are enforced when a ref asset is stored.
+    // alone (rule 10). They are enforced when the app stores a per-user
+    // photo ref (JPEG, at most 1600px longest side and MAX_IMAGE_BYTES).
     return { ok: this.errors.length === 0, errors: this.errors, warnings: this.warnings };
   }
 }

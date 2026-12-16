@@ -17,6 +17,11 @@ final class SillChatSession {
     private let generator: any WidgetGenerating
     @ObservationIgnored private var shouldFailOnce: Bool
     @ObservationIgnored private var generation: Task<Void, Never>?
+    /// Asset id of the photo attached at send time; applied to the next
+    /// completed generation via `featuringPhoto`. Retained across
+    /// failure/retry; cleared when applied or on stop. Nil means text-only
+    /// (unchanged behavior).
+    @ObservationIgnored var featuredAssetID: String?
     private var state: WidgetChatState
 
     var prompt: String
@@ -79,10 +84,14 @@ final class SillChatSession {
     }
 
     func editFailedPrompt() {
+        // Edit-and-resend is text-only unless the photo is re-attached, so
+        // the retained photo id does not carry into the resent prompt.
+        featuredAssetID = nil
         if let sentence = state.editFailedPrompt() { prompt = sentence }
     }
 
     func stop() {
+        featuredAssetID = nil
         guard state.isGenerating else { return }
         generation?.cancel()
         generation = nil
@@ -114,13 +123,25 @@ final class SillChatSession {
             return
         }
 
-        guard let result = generator.generate(
+        guard var result = generator.generate(
             prompt: turn.prompt, sizes: sizes, existing: state.design,
             now: .now, calendar: .current
         ) else {
             state.fail(ChatCompletion.missingSampleMessage)
             generation = nil
             return
+        }
+
+        // Capture the pending photo now, but clear it only after the
+        // design lands. A failure, stop, or superseded turn before
+        // `complete` keeps the id for retry; a newer send may have
+        // replaced it meanwhile, and that newer id must survive.
+        let pendingAssetID = featuredAssetID
+        if let pendingAssetID {
+            result = SampleWidgetGeneration.Result(
+                design: result.design.featuringPhoto(assetID: pendingAssetID),
+                reply: result.reply
+            )
         }
 
         var streamed = ""
@@ -138,6 +159,9 @@ final class SillChatSession {
 
         guard state.inFlightTurnID == turn.id else { return }
         state.complete(turn.id, result: result)
+        if featuredAssetID == pendingAssetID {
+            featuredAssetID = nil
+        }
         generation = nil
     }
 }

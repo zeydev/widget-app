@@ -146,12 +146,30 @@ struct SettingsScreen: View {
                             // write the deleted account's rows back into the store
                             // after they are removed.
                             do {
-                                // Health files first: non-throwing, so a failed
-                                // store cleanup below cannot strand them now
-                                // that the account (and retry path) is gone.
+                                // Health and widget-state files first:
+                                // non-throwing, so a failed store cleanup
+                                // below cannot strand them now that the
+                                // account (and retry path) is gone.
                                 HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                WidgetStateStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 try await sync?.ownerChanged(nil)
-                                if let owner { try store.deleteAll(owner: owner) }
+                                if let owner {
+                                    try store.deleteAll(owner: owner)
+                                    // Local rows are gone; purge the published
+                                    // App Group files too and reload timelines,
+                                    // so a deleted account's designs and photos
+                                    // do not outlive it. The .unknown branch
+                                    // below keeps local data untouched. The
+                                    // purge runs only after deleteAll succeeds,
+                                    // so a failed cleanup keeps the files.
+                                    if let designStore = DesignStore(appGroup: Bundle.main.appGroupID) {
+                                        try? designStore.writeIndex(PublishedDesignIndex())
+                                        designStore.removeOrphans(keeping: [])
+                                    }
+                                    AssetStore(appGroup: Bundle.main.appGroupID)?.removeOrphans(keeping: [])
+                                    WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeOrphans(keeping: [])
+                                    WidgetBridge.reload()
+                                }
                                 message = "Account deleted."
                             } catch {
                                 message = "Account deleted, but local cleanup failed. Restart the app."

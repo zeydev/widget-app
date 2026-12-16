@@ -23,6 +23,9 @@ struct DesignEntry: TimelineEntry {
     let placeholderPreviewID: String?
     /// Latest weather snapshot values for the design, when one exists.
     let weather: WeatherSnapshotValues?
+    /// Latest health snapshot for the design, when one exists. Carried only
+    /// on `.design` entries, like weather.
+    let health: WidgetHealthSnapshot?
 
     var drawsDesign: Bool {
         if case .design = content { return true }
@@ -51,7 +54,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             content: .noSelection,
             designID: nil,
             placeholderPreviewID: first?.id,
-            weather: nil
+            weather: nil,
+            health: nil
         )
     }
 
@@ -75,13 +79,15 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
 
         let dates = DesignTimeline.entries(designJSON: designJSON, now: now)
         let weather = weatherValues(designID: configuration.design?.id)
+        let health = healthSnapshot(designID: configuration.design?.id)
         let entries = dates.map { item in
             DesignEntry(
                 date: item.date,
                 content: .design(design),
                 designID: configuration.design?.id,
                 placeholderPreviewID: nil,
-                weather: weather
+                weather: weather,
+                health: health
             )
         }
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
@@ -99,12 +105,14 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
 
     private func entry(for configuration: Intent, at date: Date) -> DesignEntry {
         let weather = weatherValues(designID: configuration.design?.id)
+        let health = healthSnapshot(designID: configuration.design?.id)
         let noSelectionEntry = DesignEntry(
             date: date,
             content: .noSelection,
             designID: configuration.design?.id,
             placeholderPreviewID: nil,
-            weather: nil
+            weather: nil,
+            health: nil
         )
         guard let store, let entity = configuration.design else { return noSelectionEntry }
         guard let index = store.readIndex(), index.summary(id: entity.id) != nil else {
@@ -113,7 +121,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 content: .removed,
                 designID: entity.id,
                 placeholderPreviewID: nil,
-                weather: nil
+                weather: nil,
+                health: nil
             )
         }
         guard let data = store.readDesign(id: entity.id),
@@ -125,13 +134,19 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             content: .design(design),
             designID: entity.id,
             placeholderPreviewID: nil,
-            weather: weather
+            weather: weather,
+            health: health
         )
     }
 
     private func weatherValues(designID: String?) -> WeatherSnapshotValues? {
         guard let designID else { return nil }
         return WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)?.values
+    }
+
+    private func healthSnapshot(designID: String?) -> WidgetHealthSnapshot? {
+        guard let designID else { return nil }
+        return HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
 }
@@ -228,12 +243,17 @@ struct SillWidgetView: View {
         } else {
             switch entry.content {
             case let .design(design):
+                // Health is judged at entry.date, so a timeline entry that
+                // crosses midnight drops intraday steps/distance for that
+                // entry instead of showing the fetch day's numbers as
+                // today's.
                 WidgetView(
                     design: design,
                     size: size,
                     now: entry.date,
                     timeZone: .current,
                     weather: entry.weather?.weatherData,
+                    health: entry.health?.healthData(at: entry.date, calendar: Calendar.current),
                     colorScheme: colorScheme
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -274,6 +294,24 @@ extension WeatherSnapshotValues {
             condition: condition,
             symbol: symbol,
             hourly: hourly.map { HourlyWeather(hour: $0.hour, temp: $0.temp, symbol: $0.symbol) }
+        )
+    }
+}
+
+// Duplicated from App/HealthKitFetcher.swift, which this extension target
+// cannot import. Keep the two copies in sync. No HealthKit import here.
+// Delegates to SharedStore displayValues(at:calendar:): nil when there are
+// no metrics, no fetch time, or the snapshot is over 48 hours old; steps and
+// distance are dropped once the fetch day has passed, sleep is kept.
+extension WidgetHealthSnapshot {
+    func healthData(at now: Date, calendar: Calendar) -> HealthData? {
+        guard let values = displayValues(at: now, calendar: calendar) else { return nil }
+        return HealthData(
+            steps: values.steps,
+            distance: values.distance,
+            sleepMinutes: values.sleepMinutes,
+            sleepAverageMinutes: values.sleepAverageMinutes,
+            sleepLabel: values.sleepLabel
         )
     }
 }

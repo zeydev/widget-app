@@ -13,6 +13,7 @@ import TelemetryKit
 struct TemplateApp: App {
     private let library: WidgetLibrary?
     private let weatherFetcher: WeatherFetcher?
+    private let healthFetcher: HealthFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -46,23 +47,31 @@ struct TemplateApp: App {
         if !testOptions.enabled {
             if let store {
                 let fetcher = WeatherFetcher(store: store, appGroup: appGroup)
+                let healthFetcher = HealthFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
+                self.healthFetcher = healthFetcher
                 let lib = library
                 library?.onPublish = { [weak lib] in
                     Task {
-                        if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                        let weatherReport = await fetcher.refreshAll()
+                        let healthReport = await healthFetcher.refreshAll()
+                        let weatherSucceeded = weatherReport.map { !$0.succeededWidgetIDs.isEmpty } ?? false
+                        let healthSucceeded = healthReport.map { !$0.succeededWidgetIDs.isEmpty } ?? false
+                        if weatherSucceeded || healthSucceeded {
                             lib?.refreshPublishedPreviews()
                         }
                     }
                 }
-                WeatherBackgroundRefresh.register(fetcher: fetcher)
+                WeatherBackgroundRefresh.register(fetcher: fetcher, healthFetcher: healthFetcher)
             } else {
                 weatherFetcher = nil
-                WeatherBackgroundRefresh.register(fetcher: nil)
+                healthFetcher = nil
+                WeatherBackgroundRefresh.register(fetcher: nil, healthFetcher: nil)
             }
             WeatherBackgroundRefresh.schedule()
         } else {
             weatherFetcher = nil
+            healthFetcher = nil
         }
 
         if !testOptions.enabled, let config = try? AppConfig.load() {
@@ -88,8 +97,19 @@ struct TemplateApp: App {
                     .tint(SillTheme().accent)
                     .onOpenURL { url in handleOpenURL(url) }
                     .onChange(of: scenePhase) { _, phase in
-                        if phase == .active, let weatherFetcher {
-                            Task { await weatherFetcher.refreshAll() }
+                        if phase == .active {
+                            Task {
+                                await weatherFetcher?.refreshAll()
+                                await healthFetcher?.refreshAll()
+                            }
+                        }
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: .sillHealthRefreshRequested)) { _ in
+                        Task { @MainActor in
+                            let report = await healthFetcher?.refreshAll()
+                            if report.map({ !$0.succeededWidgetIDs.isEmpty }) ?? false {
+                                library.refreshPublishedPreviews()
+                            }
                         }
                     }
             } else {

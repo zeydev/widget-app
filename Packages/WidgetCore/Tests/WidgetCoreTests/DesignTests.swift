@@ -249,4 +249,68 @@ final class DesignTests: XCTestCase {
         let weather = try XCTUnwrap(design.bindings?.weather)
         XCTAssertEqual(weather.place, place)
     }
+
+    func designDataWithHealth(_ health: String) -> Data {
+        let json = """
+        {"version":1,"name":"X","bindings":{"health":\(health)},"layouts":{"small":{"type":"spacer"}}}
+        """
+        return Data(json.utf8)
+    }
+
+    func testHealthBindingDecodes() throws {
+        let data = designDataWithHealth(#"{"metrics":["steps","distance","sleep"]}"#)
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        let health = try XCTUnwrap(design.bindings?.health)
+        XCTAssertEqual(health.metrics, [.steps, .distance, .sleep])
+        let encoded = try JSONEncoder().encode(design)
+        let again = try JSONDecoder().decode(WidgetDesign.self, from: encoded)
+        XCTAssertEqual(again.bindings, design.bindings)
+    }
+
+    func testHealthBindingDecodesSingleMetric() throws {
+        let data = designDataWithHealth(#"{"metrics":["sleep"]}"#)
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        let health = try XCTUnwrap(design.bindings?.health)
+        XCTAssertEqual(health.metrics, [.sleep])
+    }
+
+    func testHealthBindingRejectsUnknownKey() {
+        let data = designDataWithHealth(#"{"metrics":["steps"],"source":"test"}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsMissingMetrics() {
+        let data = designDataWithHealth(#"{}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsEmptyMetrics() {
+        let data = designDataWithHealth(#"{"metrics":[]}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsDuplicateMetric() {
+        let data = designDataWithHealth(#"{"metrics":["steps","steps"]}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsUnknownMetric() {
+        let data = designDataWithHealth(#"{"metrics":["heartRate"]}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsNonStringMetric() {
+        let data = designDataWithHealth(#"{"metrics":[1]}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsMetricsAsString() {
+        let data = designDataWithHealth(#"{"metrics":"steps"}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsHealthAsString() {
+        let data = designDataWithHealth(#""steps""#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
 }

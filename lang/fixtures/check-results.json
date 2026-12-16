@@ -20,9 +20,32 @@
     ]
   },
   {
+    "file": "examples/coast-time.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "symbol-contrast-low",
+        "path": "layouts.small.children[3].children[1]"
+      },
+      {
+        "code": "symbol-contrast-low",
+        "path": "layouts.medium.children[3].children[1]"
+      },
+      {
+        "code": "symbol-contrast-low",
+        "path": "layouts.large.children[4].children[1]"
+      }
+    ]
+  },
+  {
     "file": "examples/countdown.json",
     "errors": [],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "examples/date-tile.json",
@@ -38,6 +61,11 @@
         "path": "layouts.medium.children[2].children[1]"
       }
     ]
+  },
+  {
+    "file": "examples/flashcard.json",
+    "errors": [],
+    "warnings": []
   },
   {
     "file": "examples/focus.json",
@@ -67,7 +95,12 @@
   {
     "file": "examples/light.json",
     "errors": [],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[0].children[2]"
+      }
+    ]
   },
   {
     "file": "examples/moon.json",
@@ -76,6 +109,10 @@
       {
         "code": "text-overflow",
         "path": "layouts.medium.children[1].children[1]"
+      },
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
       }
     ]
   },
@@ -89,8 +126,52 @@
     "errors": [],
     "warnings": [
       {
+        "code": "contrast-low",
+        "path": "layouts.small.children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[2]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[4].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[4].children[2]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[1]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[2]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[4].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[4].children[2]"
+      },
+      {
         "code": "text-overflow",
         "path": "layouts.small.children[1]"
+      },
+      {
+        "code": "symbol-contrast-low",
+        "path": "layouts.medium.children[0].overlay"
+      },
+      {
+        "code": "symbol-contrast-low",
+        "path": "layouts.large.children[1].overlay"
       }
     ]
   },
@@ -124,6 +205,26 @@
       },
       {
         "code": "contrast-low",
+        "path": "layouts.small.children[0].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[2]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[3]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[0].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.small.children[2]"
+      },
+      {
+        "code": "contrast-low",
         "path": "layouts.small.children[3]"
       },
       {
@@ -133,6 +234,26 @@
       {
         "code": "contrast-gradient",
         "path": "layouts.medium.background"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[0].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[0].children[1]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[0].children[2]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[0].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.medium.children[0].children[1]"
       },
       {
         "code": "contrast-low",
@@ -148,11 +269,39 @@
       },
       {
         "code": "contrast-low",
+        "path": "layouts.large.children[0].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.large.children[0].children[2]"
+      },
+      {
+        "code": "contrast-low",
         "path": "layouts.large.children[3]"
       },
       {
         "code": "contrast-low",
         "path": "layouts.large.children[4]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.large.children[0].children[0]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.large.children[0].children[2]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.large.children[3]"
+      },
+      {
+        "code": "contrast-low",
+        "path": "layouts.large.children[4]"
+      },
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
       }
     ]
   },
@@ -199,7 +348,12 @@
         "path": "bogus"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/02-bad-version.json",
@@ -209,7 +363,12 @@
         "path": "version"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/03-missing-name.json",
@@ -219,7 +378,12 @@
         "path": "name"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/04-empty-layouts.json",
@@ -239,7 +403,12 @@
         "path": "layouts.small.children[0].bogus"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/06-wrong-type-font-size.json",
@@ -249,7 +418,12 @@
         "path": "layouts.small.children[0].font.size"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/07-bad-enum-alignment.json",
@@ -259,7 +433,12 @@
         "path": "layouts.small.alignment"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/08-bad-color.json",
@@ -269,7 +448,12 @@
         "path": "layouts.small.children[0].color"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/09-unknown-palette-color.json",
@@ -279,7 +463,12 @@
         "path": "layouts.small.children[0].color"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/10-text-too-small.json",
@@ -289,7 +478,12 @@
         "path": "layouts.small.children[0].font.size"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/11-text-too-large.json",
@@ -299,7 +493,12 @@
         "path": "layouts.small.children[0].font.size"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/12-expr-syntax.json",
@@ -309,7 +508,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/13-unknown-function.json",
@@ -319,7 +523,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/14-wrong-arity.json",
@@ -329,7 +538,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/15-unknown-identifier.json",
@@ -339,7 +553,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/16-unknown-date-field.json",
@@ -349,7 +568,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/17-unknown-weather-field.json",
@@ -359,7 +583,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/18-unknown-data-key.json",
@@ -369,7 +598,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/19-item-outside-foreach.json",
@@ -379,7 +613,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/20-countdown-without-binding.json",
@@ -389,7 +628,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/21-foreach-non-array.json",
@@ -403,6 +647,10 @@
       {
         "code": "contrast-low",
         "path": "layouts.small.children[0].child"
+      },
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
       }
     ]
   },
@@ -414,7 +662,12 @@
         "path": "layouts.small.children"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/23-limit-nodes.json",
@@ -424,7 +677,12 @@
         "path": "layouts"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/24-limit-depth.json",
@@ -438,6 +696,10 @@
       {
         "code": "contrast-low",
         "path": "layouts.small.children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0].children[0]"
+      },
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
       }
     ]
   },
@@ -449,7 +711,12 @@
         "path": "palette"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/26-limit-data-keys.json",
@@ -459,7 +726,12 @@
         "path": "data"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/27-limit-data-items.json",
@@ -469,7 +741,12 @@
         "path": "data.big"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/28-limit-gradient-stops.json",
@@ -479,7 +756,12 @@
         "path": "layouts.small.background.stops"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/29-limit-path-commands.json",
@@ -493,6 +775,10 @@
       {
         "code": "path-jagged",
         "path": "layouts.small.children[0]"
+      },
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
       }
     ]
   },
@@ -504,7 +790,12 @@
         "path": "name"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/31-expr-too-long.json",
@@ -514,7 +805,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/32-image-no-source.json",
@@ -524,7 +820,12 @@
         "path": "layouts.small.children[0]"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/33-unknown-asset.json",
@@ -534,7 +835,12 @@
         "path": "layouts.small.children[0].asset"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/34-bad-format-pattern.json",
@@ -544,7 +850,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/35-limit-list-items.json",
@@ -558,6 +869,10 @@
       {
         "code": "contrast-low",
         "path": "layouts.small.children[0].child"
+      },
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
       }
     ]
   },
@@ -569,7 +884,12 @@
         "path": "layouts.small.children[0].font"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/37-calendar-without-binding.json",
@@ -579,7 +899,42 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
+  },
+  {
+    "file": "fixtures/invalid/37-gradient-stroke-bad-stop.json",
+    "errors": [
+      {
+        "code": "palette-unknown-color",
+        "path": "layouts.small.children[0].stroke.stops[1].color"
+      }
+    ],
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
+  },
+  {
+    "file": "fixtures/invalid/38-limit-gradient-stroke-stops.json",
+    "errors": [
+      {
+        "code": "limit-gradient-stops",
+        "path": "layouts.small.children[0].stroke.stops"
+      }
+    ],
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/38-reminders-without-binding.json",
@@ -589,7 +944,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/39-health-without-binding.json",
@@ -599,7 +959,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/39-web-non-https.json",
@@ -609,7 +974,12 @@
         "path": "bindings.web.url"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/40-unknown-health-field.json",
@@ -619,7 +989,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/40-web-sub15-refresh.json",
@@ -629,7 +1004,12 @@
         "path": "bindings.web.refreshMinutes"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/41-web-bad-mapping.json",
@@ -639,7 +1019,12 @@
         "path": "bindings.web.mappings.price"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/42-web-without-binding.json",
@@ -649,7 +1034,12 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "fixtures/invalid/43-unknown-web-field.json",
@@ -659,6 +1049,11 @@
         "path": "layouts.small.children[0].value"
       }
     ],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "appearance-same-both-modes",
+        "path": "layouts.small"
+      }
+    ]
   }
 ]

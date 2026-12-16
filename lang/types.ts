@@ -89,12 +89,110 @@ export type Node =
   | SymbolNode
   | ShapeNode
   | PathNode
+  | ArcNode
   | GradientNode
   | SpacerNode
   | RingNode
   | BarsNode
   | DividerNode
-  | ButtonNode;
+  | ButtonNode
+  | SceneNode;
+
+export type ScenePoint = [number, number];
+
+export type SceneRidge = {
+  color: Fill;
+  points: ScenePoint[];
+};
+
+export type SceneSun = {
+  x: number;
+  y: number;
+  r: number;
+  color: ColorValue;
+};
+
+export type SceneWater = {
+  y: number;
+  color: Fill;
+  reflectSun?: boolean;
+};
+
+export type SceneSubject =
+  | {
+      kind: "boat";
+      x: number;
+      baseY: number;
+      height: number;
+      hull: ColorValue;
+      sail?: ColorValue;
+    }
+  | {
+      kind: "plant";
+      x: number;
+      baseY: number;
+      height: number;
+      fruit?: number;
+      fruitColor?: ColorValue;
+      leafColor?: ColorValue;
+      stemColor?: ColorValue;
+    }
+  | {
+      kind: "tree";
+      x: number;
+      baseY: number;
+      height: number;
+      canopy: ColorValue;
+      trunk?: ColorValue;
+      fruit?: number;
+      fruitColor?: ColorValue;
+    }
+  | {
+      kind: "mound";
+      x: number;
+      baseY: number;
+      height: number;
+      color: ColorValue;
+      shade?: ColorValue;
+    }
+  | {
+      kind: "lantern";
+      x: number;
+      baseY: number;
+      height: number;
+      color?: ColorValue;
+      post?: ColorValue;
+    }
+  | {
+      kind: "bush";
+      x: number;
+      baseY: number;
+      height: number;
+      canopy: ColorValue;
+      shade?: ColorValue;
+      fruit?: number;
+      fruitColor?: ColorValue;
+    }
+  | {
+      kind: "vine";
+      x: number;
+      baseY: number;
+      height: number;
+      fruit?: number;
+      fruitColor?: ColorValue;
+      leafColor?: ColorValue;
+      stemColor?: ColorValue;
+      trellis?: ColorValue;
+    };
+
+export type SceneNode = CommonModifiers & {
+  type: "scene";
+  sky?: Fill;
+  sun?: SceneSun;
+  ridges?: SceneRidge[];
+  water?: SceneWater;
+  subjects?: SceneSubject[];
+};
 
 export type VStackNode = CommonModifiers & {
   type: "vstack";
@@ -168,7 +266,7 @@ export type ShapeNode = CommonModifiers & {
   type: "shape";
   shape: "rect" | "roundedRect" | "capsule" | "circle";
   fill?: Fill;
-  stroke?: ColorValue;
+  stroke?: Fill;
   strokeWidth?: number;
   radius?: number;
 };
@@ -184,8 +282,33 @@ export type PathNode = CommonModifiers & {
   type: "path";
   commands: PathCommand[];
   fill?: Fill;
-  stroke?: ColorValue;
+  stroke?: Fill;
   strokeWidth?: number;
+};
+
+// An elliptical arc in frame fractions. The marker sits on the curve by
+// construction: its fraction along the arc (a number 0 to 1 or an expression
+// such as "sun.progress") is evaluated by the renderer, so position encodes
+// progress with no hand-placed offsets.
+export type ArcMarker = {
+  at: string | number;
+  size?: number;
+  fill?: ColorValue;
+  halo?: number;
+  haloColor?: ColorValue;
+  rays?: boolean;
+  lift?: number;
+};
+
+export type ArcNode = CommonModifiers & {
+  type: "arc";
+  center: { x: number; y: number };
+  radius: number;
+  start?: number;
+  end?: number;
+  stroke?: Fill;
+  strokeWidth?: number;
+  marker?: ArcMarker;
 };
 
 export type GradientNode = CommonModifiers & {
@@ -275,6 +398,11 @@ export type WebBinding = {
   refreshMinutes: number;
 };
 
+export type SunBinding = {
+  lat: number;
+  lon: number;
+};
+
 export type Bindings = {
   countdown?: CountdownBinding;
   weather?: WeatherBinding;
@@ -282,6 +410,7 @@ export type Bindings = {
   reminders?: RemindersBinding;
   health?: HealthBinding;
   web?: WebBinding;
+  sun?: SunBinding;
 };
 
 export type Layouts = {

@@ -242,6 +242,9 @@ test("the report contains prompts, intents, widgets, issues, and score inputs", 
   assert.equal(pageCount(run), 1);
   const markdown = summaryMarkdown(run);
   assert.match(markdown, /Valid on the first try: 1\/2/);
+  assert.match(markdown, /## Per prompt/);
+  assert.match(markdown, /\| countdown-one \| pass \| 1 \| - \|/);
+  assert.match(markdown, /\| week-two \| pass \| 2 \| - \|/);
   assert.match(markdown, /## First look/);
 });
 

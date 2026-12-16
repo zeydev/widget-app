@@ -718,6 +718,27 @@ extension RemindersBinding {
     }
 }
 
+public struct SunBinding: Codable, Sendable, Equatable {
+    public var lat: Double
+    public var lon: Double
+
+    public init(lat: Double, lon: Double) {
+        self.lat = lat
+        self.lon = lon
+    }
+
+    enum CodingKeys: String, CodingKey { case lat, lon }
+}
+
+extension SunBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder, allowed: ["lat", "lon"], context: "sun binding")
+        lat = try container.decode(Double.self, forKey: .lat)
+        lon = try container.decode(Double.self, forKey: .lon)
+    }
+}
+
 public struct Bindings: Codable, Sendable, Equatable {
     public var countdown: CountdownBinding?
     public var weather: WeatherBinding?
@@ -725,6 +746,7 @@ public struct Bindings: Codable, Sendable, Equatable {
     public var reminders: RemindersBinding?
     public var health: HealthBinding?
     public var web: WebBinding?
+    public var sun: SunBinding?
 
     public init(
         countdown: CountdownBinding? = nil,
@@ -732,7 +754,8 @@ public struct Bindings: Codable, Sendable, Equatable {
         calendar: CalendarBinding? = nil,
         reminders: RemindersBinding? = nil,
         health: HealthBinding? = nil,
-        web: WebBinding? = nil
+        web: WebBinding? = nil,
+        sun: SunBinding? = nil
     ) {
         self.countdown = countdown
         self.weather = weather
@@ -740,16 +763,17 @@ public struct Bindings: Codable, Sendable, Equatable {
         self.reminders = reminders
         self.health = health
         self.web = web
+        self.sun = sun
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web }
+    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web"],
+            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun"],
             context: "bindings"
         )
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
@@ -758,6 +782,7 @@ extension Bindings {
         reminders = try container.decodeIfPresent(RemindersBinding.self, forKey: .reminders)
         health = try container.decodeIfPresent(HealthBinding.self, forKey: .health)
         web = try container.decodeIfPresent(WebBinding.self, forKey: .web)
+        sun = try container.decodeIfPresent(SunBinding.self, forKey: .sun)
     }
 }
 
@@ -981,12 +1006,12 @@ public struct SymbolFields: Codable, Sendable, Equatable {
 public struct ShapeFields: Codable, Sendable, Equatable {
     public var shape: ShapeKind
     public var fill: Fill?
-    public var stroke: String?
+    public var stroke: Fill?
     public var strokeWidth: Double?
     public var radius: Double?
 
     public init(
-        shape: ShapeKind, fill: Fill? = nil, stroke: String? = nil,
+        shape: ShapeKind, fill: Fill? = nil, stroke: Fill? = nil,
         strokeWidth: Double? = nil, radius: Double? = nil
     ) {
         self.shape = shape
@@ -1000,17 +1025,101 @@ public struct ShapeFields: Codable, Sendable, Equatable {
 public struct PathFields: Codable, Sendable, Equatable {
     public var commands: [PathCommand]
     public var fill: Fill?
-    public var stroke: String?
+    public var stroke: Fill?
     public var strokeWidth: Double?
 
     public init(
-        commands: [PathCommand], fill: Fill? = nil, stroke: String? = nil,
+        commands: [PathCommand], fill: Fill? = nil, stroke: Fill? = nil,
         strokeWidth: Double? = nil
     ) {
         self.commands = commands
         self.fill = fill
         self.stroke = stroke
         self.strokeWidth = strokeWidth
+    }
+}
+
+/// Arc marker fraction: a literal number or an expression string.
+public enum ArcFraction: Codable, Sendable, Equatable {
+    case number(Double)
+    case expression(String)
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .expression(value)
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: container, debugDescription: "Expected a number or an expression string."
+            )
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case let .number(value): try container.encode(value)
+        case let .expression(value): try container.encode(value)
+        }
+    }
+}
+
+public struct ArcCenterFields: Codable, Sendable, Equatable {
+    public var x: Double
+    public var y: Double
+
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+}
+
+public struct ArcMarkerFields: Codable, Sendable, Equatable {
+    public var at: ArcFraction
+    public var size: Double?
+    public var fill: String?
+    public var halo: Double?
+    public var haloColor: String?
+    public var rays: Bool?
+    public var lift: Double?
+
+    public init(
+        at: ArcFraction, size: Double? = nil, fill: String? = nil,
+        halo: Double? = nil, haloColor: String? = nil,
+        rays: Bool? = nil, lift: Double? = nil
+    ) {
+        self.at = at
+        self.size = size
+        self.fill = fill
+        self.halo = halo
+        self.haloColor = haloColor
+        self.rays = rays
+        self.lift = lift
+    }
+}
+
+public struct ArcFields: Codable, Sendable, Equatable {
+    public var center: ArcCenterFields
+    public var radius: Double
+    public var start: Double?
+    public var end: Double?
+    public var stroke: Fill?
+    public var strokeWidth: Double?
+    public var marker: ArcMarkerFields?
+
+    public init(
+        center: ArcCenterFields, radius: Double, start: Double? = nil, end: Double? = nil,
+        stroke: Fill? = nil, strokeWidth: Double? = nil, marker: ArcMarkerFields? = nil
+    ) {
+        self.center = center
+        self.radius = radius
+        self.start = start
+        self.end = end
+        self.stroke = stroke
+        self.strokeWidth = strokeWidth
+        self.marker = marker
     }
 }
 
@@ -1228,6 +1337,104 @@ extension ButtonFields {
     }
 }
 
+public struct SceneSunFields: Codable, Sendable, Equatable {
+    public var x: Double
+    public var y: Double
+    public var r: Double
+    public var color: String
+
+    public init(x: Double, y: Double, r: Double, color: String) {
+        self.x = x
+        self.y = y
+        self.r = r
+        self.color = color
+    }
+}
+
+public struct SceneRidgeFields: Codable, Sendable, Equatable {
+    public var color: Fill
+    public var points: [[Double]]
+
+    public init(color: Fill, points: [[Double]]) {
+        self.color = color
+        self.points = points
+    }
+}
+
+public struct SceneWaterFields: Codable, Sendable, Equatable {
+    public var y: Double
+    public var color: Fill
+    public var reflectSun: Bool?
+
+    public init(y: Double, color: Fill, reflectSun: Bool? = nil) {
+        self.y = y
+        self.color = color
+        self.reflectSun = reflectSun
+    }
+}
+
+public struct SceneSubjectFields: Codable, Sendable, Equatable {
+    public var kind: String
+    public var x: Double
+    public var baseY: Double
+    public var height: Double
+    public var hull: String?
+    public var sail: String?
+    public var canopy: String?
+    public var trunk: String?
+    public var fruit: Double?
+    public var fruitColor: String?
+    public var leafColor: String?
+    public var stemColor: String?
+    public var color: String?
+    public var shade: String?
+    public var post: String?
+
+    public init(
+        kind: String, x: Double, baseY: Double, height: Double,
+        hull: String? = nil, sail: String? = nil, canopy: String? = nil,
+        trunk: String? = nil, fruit: Double? = nil, fruitColor: String? = nil,
+        leafColor: String? = nil, stemColor: String? = nil,
+        color: String? = nil, shade: String? = nil, post: String? = nil
+    ) {
+        self.kind = kind
+        self.x = x
+        self.baseY = baseY
+        self.height = height
+        self.hull = hull
+        self.sail = sail
+        self.canopy = canopy
+        self.trunk = trunk
+        self.fruit = fruit
+        self.fruitColor = fruitColor
+        self.leafColor = leafColor
+        self.stemColor = stemColor
+        self.color = color
+        self.shade = shade
+        self.post = post
+    }
+}
+
+public struct SceneFields: Codable, Sendable, Equatable {
+    public var sky: Fill?
+    public var sun: SceneSunFields?
+    public var ridges: [SceneRidgeFields]?
+    public var water: SceneWaterFields?
+    public var subjects: [SceneSubjectFields]?
+
+    public init(
+        sky: Fill? = nil, sun: SceneSunFields? = nil,
+        ridges: [SceneRidgeFields]? = nil, water: SceneWaterFields? = nil,
+        subjects: [SceneSubjectFields]? = nil
+    ) {
+        self.sky = sky
+        self.sun = sun
+        self.ridges = ridges
+        self.water = water
+        self.subjects = subjects
+    }
+}
+
 // MARK: - Node
 
 enum NodeKeys: String, CodingKey {
@@ -1240,11 +1447,13 @@ enum NodeKeys: String, CodingKey {
     case name, fontSize
     case shape, fill, stroke, strokeWidth, radius
     case commands
+    case center, start, end, marker, rays, lift
     case gradient
     case minLength
     case progress, lineWidth, track
     case values, highlightIndex, gap
     case label, symbol, action, stateKey, amount
+    case sky, sun, ridges, water, subjects
     case padding, frame, offset, rotation, opacity, blur, cornerRadius, clip
     case background, overlay
     case ifExpr = "if"
@@ -1260,19 +1469,21 @@ public indirect enum Node: Sendable, Equatable {
     case symbol(SymbolFields, Modifiers)
     case shape(ShapeFields, Modifiers)
     case path(PathFields, Modifiers)
+    case arc(ArcFields, Modifiers)
     case gradient(GradientNodeFields, Modifiers)
     case spacer(SpacerFields, Modifiers)
     case ring(RingFields, Modifiers)
     case bars(BarsFields, Modifiers)
     case divider(DividerFields, Modifiers)
     case button(ButtonFields, Modifiers)
+    case scene(SceneFields, Modifiers)
 
     public var modifiers: Modifiers {
         switch self {
         case let .vstack(_, m), let .hstack(_, m), let .zstack(_, m), let .foreach(_, m),
              let .text(_, m), let .image(_, m), let .symbol(_, m), let .shape(_, m),
-             let .path(_, m), let .gradient(_, m), let .spacer(_, m), let .ring(_, m),
-             let .bars(_, m), let .divider(_, m), let .button(_, m):
+             let .path(_, m), let .arc(_, m), let .gradient(_, m), let .spacer(_, m), let .ring(_, m),
+             let .bars(_, m), let .divider(_, m), let .button(_, m), let .scene(_, m):
             m
         }
     }
@@ -1288,12 +1499,14 @@ public indirect enum Node: Sendable, Equatable {
         case .symbol: "symbol"
         case .shape: "shape"
         case .path: "path"
+        case .arc: "arc"
         case .gradient: "gradient"
         case .spacer: "spacer"
         case .ring: "ring"
         case .bars: "bars"
         case .divider: "divider"
         case .button: "button"
+        case .scene: "scene"
         }
     }
 }
@@ -1386,7 +1599,7 @@ extension Node: Codable {
             self = .shape(ShapeFields(
                 shape: try container.decode(ShapeKind.self, forKey: .shape),
                 fill: try container.decodeIfPresent(Fill.self, forKey: .fill),
-                stroke: try container.decodeIfPresent(String.self, forKey: .stroke),
+                stroke: try container.decodeIfPresent(Fill.self, forKey: .stroke),
                 strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth),
                 radius: try container.decodeIfPresent(Double.self, forKey: .radius)
             ), try Modifiers.decode(from: container))
@@ -1398,8 +1611,22 @@ extension Node: Codable {
             self = .path(PathFields(
                 commands: try container.decode([PathCommand].self, forKey: .commands),
                 fill: try container.decodeIfPresent(Fill.self, forKey: .fill),
-                stroke: try container.decodeIfPresent(String.self, forKey: .stroke),
+                stroke: try container.decodeIfPresent(Fill.self, forKey: .stroke),
                 strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth)
+            ), try Modifiers.decode(from: container))
+        case "arc":
+            try rejectUnknownKeys(decoder,
+                allowed: allowed(["center", "radius", "start", "end", "stroke", "strokeWidth", "marker"]),
+                context: "arc node"
+            )
+            self = .arc(ArcFields(
+                center: try container.decode(ArcCenterFields.self, forKey: .center),
+                radius: try container.decode(Double.self, forKey: .radius),
+                start: try container.decodeIfPresent(Double.self, forKey: .start),
+                end: try container.decodeIfPresent(Double.self, forKey: .end),
+                stroke: try container.decodeIfPresent(Fill.self, forKey: .stroke),
+                strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth),
+                marker: try container.decodeIfPresent(ArcMarkerFields.self, forKey: .marker)
             ), try Modifiers.decode(from: container))
         case "gradient":
             try rejectUnknownKeys(decoder, allowed: allowed(["gradient"]), context: "gradient node"
@@ -1467,6 +1694,18 @@ extension Node: Codable {
                 throw corruptedError(container, message)
             }
             self = .button(fields, try Modifiers.decode(from: container))
+        case "scene":
+            try rejectUnknownKeys(decoder,
+                allowed: allowed(["sky", "sun", "ridges", "water", "subjects"]),
+                context: "scene node"
+            )
+            self = .scene(SceneFields(
+                sky: try container.decodeIfPresent(Fill.self, forKey: .sky),
+                sun: try container.decodeIfPresent(SceneSunFields.self, forKey: .sun),
+                ridges: try container.decodeIfPresent([SceneRidgeFields].self, forKey: .ridges),
+                water: try container.decodeIfPresent(SceneWaterFields.self, forKey: .water),
+                subjects: try container.decodeIfPresent([SceneSubjectFields].self, forKey: .subjects)
+            ), try Modifiers.decode(from: container))
         default:
             throw corruptedError(container, "Unknown node type '\(type)'.")
         }
@@ -1528,6 +1767,15 @@ extension Node: Codable {
             try container.encodeIfPresent(f.stroke, forKey: .stroke)
             try container.encodeIfPresent(f.strokeWidth, forKey: .strokeWidth)
             try m.encode(into: &container)
+        case let .arc(f, m):
+            try container.encode(f.center, forKey: .center)
+            try container.encode(f.radius, forKey: .radius)
+            try container.encodeIfPresent(f.start, forKey: .start)
+            try container.encodeIfPresent(f.end, forKey: .end)
+            try container.encodeIfPresent(f.stroke, forKey: .stroke)
+            try container.encodeIfPresent(f.strokeWidth, forKey: .strokeWidth)
+            try container.encodeIfPresent(f.marker, forKey: .marker)
+            try m.encode(into: &container)
         case let .gradient(f, m):
             try container.encode(f.gradient, forKey: .gradient)
             try m.encode(into: &container)
@@ -1557,6 +1805,13 @@ extension Node: Codable {
             try container.encode(f.stateKey, forKey: .stateKey)
             try container.encodeIfPresent(f.amount, forKey: .amount)
             try container.encodeIfPresent(f.value, forKey: .value)
+            try m.encode(into: &container)
+        case let .scene(f, m):
+            try container.encodeIfPresent(f.sky, forKey: .sky)
+            try container.encodeIfPresent(f.sun, forKey: .sun)
+            try container.encodeIfPresent(f.ridges, forKey: .ridges)
+            try container.encodeIfPresent(f.water, forKey: .water)
+            try container.encodeIfPresent(f.subjects, forKey: .subjects)
             try m.encode(into: &container)
         }
     }

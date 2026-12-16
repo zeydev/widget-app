@@ -179,6 +179,11 @@ export function summaryMarkdown(run: EvalRun): string {
     lines.push("| Code | Count |", "|---|---|");
     for (const row of summary.warningCodes) lines.push(`| ${row.code} | ${row.count} |`);
   }
+  lines.push("", "## Per prompt", "", "| Prompt | Final | Attempts | Warnings |", "|---|---|---|---|");
+  for (const item of run.items) {
+    const warningCodes = [...new Set(item.warnings.map((issue) => issue.code))];
+    lines.push(`| ${item.id} | ${item.finalOk ? "pass" : "fail"} | ${item.attempts} | ${warningCodes.length > 0 ? warningCodes.join(", ") : "-"} |`);
+  }
   lines.push("", "## First look", "", "Pending review of the report screenshots.", "");
   return lines.join("\n");
 }

@@ -254,6 +254,25 @@ test("a button renders inert label and symbol content", () => {
   assert.ok(!html.includes("#FF3B30"), html);
 });
 
+test("text line-height leaves room for descenders under overflow hidden", () => {
+  const design = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [
+      {
+        type: "text",
+        value: "Vegetable",
+        font: { size: 19, weight: "regular" },
+        color: "ink",
+        lineLimit: 1,
+        frame: { width: 280, height: 42 },
+      },
+    ],
+  });
+  const html = render(design, "small");
+  assert.ok(html.includes("line-height:1.35"), html);
+});
+
 test("button tracker renders state glasses count", () => {
   const design = loadJson(join(here, "examples", "button-tracker.json"));
   const ctx = buildContext(design, {
@@ -287,6 +306,165 @@ test("a button label uses adaptive primary in dark mode", () => {
   const dark = render(design, "small", true);
   assert.ok(light.includes("font-weight:600;line-height:1.2;color:#000000"), light);
   assert.ok(dark.includes("font-weight:600;line-height:1.2;color:#FFFFFF"), dark);
+});
+
+test("path gradient stroke paints a linear gradient", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "path", commands: [{ move: [0.05, 0.7] }, { quad: [0.4, 0.1, 0.95, 0.5] }],
+      stroke: { kind: "linear", stops: [{ color: "accent" }, { color: "#FFFFFF" }] }, strokeWidth: 4 },
+  ]});
+  const html = render(design, "small");
+  assert.ok(html.includes("<linearGradient"), html);
+  assert.ok(html.includes('stroke="url(#sill-paint-'), html);
+  assert.ok(!html.includes("[object Object]") && !html.includes("undefined") && !html.includes("NaN"), html);
+});
+
+test("path gradient fill and gradient stroke get distinct paints", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "path", commands: [{ move: [0.05, 0.7] }, { quad: [0.4, 0.1, 0.95, 0.5] }, { line: [0.95, 1] }, { line: [0.05, 1] }, { close: true }],
+      fill: { kind: "linear", stops: [{ color: "accent" }, { color: "#FFFFFF" }] },
+      stroke: { kind: "linear", stops: [{ color: "#000000" }, { color: "accent" }] }, strokeWidth: 3,
+      frame: { height: 60, maxWidth: "infinity" } },
+  ]});
+  const html = render(design, "small");
+  const ids = [...html.matchAll(/linearGradient id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, 2, html);
+});
+
+test("string path stroke output is unchanged", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "path", commands: [{ move: [0.05, 0.7] }, { quad: [0.4, 0.1, 0.95, 0.5] }],
+      stroke: "accent", strokeWidth: 4 },
+  ]});
+  const html = render(design, "small");
+  assert.ok(html.includes('stroke="#2447F9"'), html);
+  assert.ok(!html.includes("<linearGradient"), html);
+});
+
+test("shape gradient stroke paints a gradient ring, not a black border", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "shape", shape: "circle", fill: "#FFFFFF",
+      stroke: { kind: "linear", stops: [{ color: "accent" }, { color: "#000000" }] }, strokeWidth: 3,
+      frame: { width: 40, height: 40 } },
+  ]});
+  const html = render(design, "small");
+  assert.ok(html.includes("linear-gradient("), html);
+  assert.ok(!html.includes("solid #000000"), html);
+});
+
+test("gradient stroke stop colors resolve from the dark palette", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "path", commands: [{ move: [0.05, 0.7] }, { quad: [0.4, 0.1, 0.95, 0.5] }],
+      stroke: { kind: "linear", stops: [{ color: "accent" }, { color: "ink" }] }, strokeWidth: 4 },
+  ]}, { paletteDark: { ground: "#000000", ink: "#EEEEEE", accent: "#FF0000" } });
+  const dark = render(design, "small", true);
+  assert.ok(dark.includes('stop-color="#FF0000"'), dark);
+  assert.ok(dark.includes('stop-color="#EEEEEE"'), dark);
+});
+
+test("scene node renders sky, sun, seated boat and plant", () => {
+  const design = {
+    version: 1,
+    name: "scene test",
+    data: {},
+    palette: { ground: "#FFFFFF", ink: "#111111" },
+    layouts: {
+      small: {
+        type: "zstack",
+        alignment: "center",
+        children: [
+          {
+            type: "scene",
+            frame: { width: 140, height: 120 },
+            sky: { kind: "linear", angle: 180, stops: [{ color: "#F7B267", at: 0 }, { color: "#5B4B8A", at: 1 }] },
+            sun: { x: 0.7, y: 0.35, r: 0.12, color: "#FFD9A0" },
+            ridges: [{ color: "#3E3A63", points: [[0, 0.7], [0.5, 0.62], [1, 0.72]] }],
+            water: { y: 0.78, color: "#2E2A4F", reflectSun: true },
+            subjects: [
+              { kind: "boat", x: 0.4, baseY: 0.82, height: 0.3, hull: "#17122B", sail: "#EDE7DA" },
+              { kind: "plant", x: 0.8, baseY: 0.95, height: 0.4, fruit: 3, fruitColor: "#D64541", leafColor: "#3E7C4F", stemColor: "#2F5D3A" },
+              { kind: "mound", x: 0.2, baseY: 0.97, height: 0.16, color: "#4A7A52", shade: "#356040" },
+              { kind: "lantern", x: 0.62, baseY: 0.96, height: 0.32, color: "#FFC46B", post: "#2A2018" },
+              { kind: "bush", x: 0.52, baseY: 0.94, height: 0.36, canopy: "#2F6136", shade: "#21402A", fruit: 5, fruitColor: "#C93A22" },
+            ],
+          },
+        ],
+      },
+    },
+  };
+  const html = renderWidget(design, "small", { scale: 1 });
+  assert.ok(html.includes("<svg"), html.slice(0, 400));
+  assert.ok(html.includes('viewBox="0 0 140 120"'), html.slice(0, 400));
+  assert.ok(html.includes('fill="#17122B"'), "boat hull painted");
+  assert.ok(html.includes('fill="#D64541"'), "plant fruit painted");
+  assert.ok(html.includes('fill="#356040"'), "mound shade painted");
+  assert.ok(html.includes('fill="#FFC46B"'), "lantern glow painted");
+  assert.ok(html.includes('fill="#2F6136"'), "bush canopy painted");
+  assert.ok(html.includes('fill="#21402A"'), "bush shade painted");
+  assert.ok(html.includes('fill="#C93A22"'), "bush fruit painted");
+});
+
+test("scene vine subject renders trellis, leaves and hanging fruit", () => {
+  const design = {
+    version: 1,
+    name: "vine test",
+    data: {},
+    palette: { ground: "#FFFFFF", ink: "#111111" },
+    layouts: {
+      small: {
+        type: "scene",
+        frame: { width: 140, height: 120 },
+        sky: "#BFD9E8",
+        subjects: [
+          { kind: "vine", x: 0.5, baseY: 0.95, height: 0.5, fruit: 4, fruitColor: "#C93A22", leafColor: "#2F6136", stemColor: "#21402A", trellis: "#7A5230" },
+        ],
+      },
+    },
+  };
+  const html = renderWidget(design, "small", { scale: 1 });
+  assert.ok(html.includes('fill="#7A5230"'), "trellis posts painted");
+  assert.ok(html.includes('fill="#2F6136"'), "vine leaves painted");
+  assert.ok(html.includes('fill="#C93A22"'), "vine fruit painted");
+});
+
+test("arc node seats the marker on the curve at the fraction", () => {
+  const design = minimal({
+    type: "arc",
+    center: { x: 0.5, y: 1.35 },
+    radius: 1.2,
+    start: 238,
+    end: 302,
+    stroke: { kind: "linear", stops: [{ color: "#6FA8D8", at: 0 }, { color: "#F59A3C", at: 1 }] },
+    strokeWidth: 5,
+    marker: { at: 0.5, size: 0.22, fill: "accent", halo: 0.5, haloColor: "#F59A3C" },
+    frame: { width: 142, height: 56 },
+  });
+  const html = render(design, "small");
+  // Mid-angle is 270 degrees (the top): x is the frame centre, y is cy - ry
+  // = 1.35*56 - 1.2*56 = 8.4. The marker centre sits exactly on the curve.
+  assert.ok(html.includes('cx="71.00" cy="8.40"'), html.slice(0, 600));
+  assert.ok(html.includes('fill="#2447F9"'), "marker fill from palette accent");
+  assert.ok(html.includes('opacity="0.35"'), "halo disc painted behind the marker");
+  assert.ok(!html.includes("NaN"), html.slice(0, 400));
+});
+
+test("arc marker lift moves the glyph above the line and rays draw around it", () => {
+  const design = minimal({
+    type: "arc",
+    center: { x: 0.5, y: 1.35 },
+    radius: 1.2,
+    start: 238,
+    end: 302,
+    stroke: "accent",
+    strokeWidth: 3,
+    marker: { at: 0.5, size: 0.22, fill: "accent", rays: true, lift: 0.1 },
+    frame: { width: 142, height: 56 },
+  });
+  const html = render(design, "small");
+  // On-curve point at fraction 0.5 is (71, 8.4); lift 0.1 of height (5.6px)
+  // outward (straight up at the top) moves the centre to (71, 2.8).
+  assert.ok(html.includes('cx="71.00" cy="2.80"'), html.slice(0, 600));
+  assert.ok(html.split("<line").length - 1 >= 8, "eight rays stroked around the marker");
 });
 
 test("widgetCss returns shared scoped styles", () => {

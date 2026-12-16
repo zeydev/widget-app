@@ -268,6 +268,142 @@ test("a second generation gets 409 while one is running", async () => {
   }
 });
 
+function bridgeImage(): { size: string; dark: boolean; mediaType: string; data: string } {
+  return {
+    size: "small",
+    dark: false,
+    mediaType: "image/png",
+    data: Buffer.from("fake-png-bytes").toString("base64"),
+  };
+}
+
+const TEST_TOKEN = "bridge-test" + "-secret";
+
+async function startBridge(provider: Provider): Promise<Running> {
+  const outDir = await mkdtemp(join(tmpdir(), "sill-bridge-test-"));
+  const studio = createStudioServer({
+    provider,
+    outDir,
+    bridge: { token: TEST_TOKEN, host: "127.0.0.1", visionRounds: 1, judgeRounds: 1, renderTimeoutMs: 2000 },
+  });
+  const handle = await studio.listen(0);
+  return { studio, url: handle.url, port: handle.port, outDir };
+}
+
+type StreamReader = {
+  next: () => Promise<{ event: unknown; done: boolean }>;
+  cancel: () => Promise<void>;
+};
+
+function streamReader(response: Response): StreamReader {
+  const reader = response.body?.getReader();
+  if (reader === null || reader === undefined) throw new Error("the stream has no body");
+  const decoder = new TextDecoder();
+  let buffer = "";
+  return {
+    async next() {
+      let split = buffer.indexOf("\n\n");
+      while (split < 0) {
+        const chunk = await reader.read();
+        if (chunk.done) return { event: undefined, done: true };
+        buffer += decoder.decode(chunk.value, { stream: true });
+        split = buffer.indexOf("\n\n");
+      }
+      const block = buffer.slice(0, split);
+      buffer = buffer.slice(split + 2);
+      const data = block
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trim())
+        .join("");
+      if (data.length === 0) return this.next();
+      return { event: JSON.parse(data) as unknown, done: false };
+    },
+    async cancel() {
+      await reader.cancel().catch(() => undefined);
+    },
+  };
+}
+
+test("the bridge asks the app to render, accepts the post-back, and finishes", async () => {
+  const design = smallDesign();
+  const provider: Provider = {
+    name: "fake",
+    async *stream() {
+      yield JSON.stringify(design);
+    },
+  };
+  const running = await startBridge(provider);
+  try {
+    const response = await fetch(`${running.url}/api/generate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
+    });
+    assert.equal(response.status, 200);
+    const reader = streamReader(response);
+    const seen: string[] = [];
+    let renderID: string | undefined;
+    let done: { type: string; ok?: boolean } | undefined;
+    for (;;) {
+      const step = await reader.next();
+      if (step.done) break;
+      const event = step.event as { type: string; id?: string };
+      seen.push(event.type);
+      if (event.type === "render-request") {
+        renderID = event.id;
+        const posted = await fetch(`${running.url}/api/render-back`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${TEST_TOKEN}`,
+          },
+          body: JSON.stringify({ id: renderID, images: [bridgeImage()] }),
+        });
+        assert.equal(posted.status, 200);
+      }
+      if (event.type === "done") {
+        done = event as { type: string; ok?: boolean };
+        break;
+      }
+    }
+    await reader.cancel();
+    assert.ok(seen.includes("render-request"), "the bridge must ask for renders");
+    assert.ok(renderID !== undefined);
+    assert.ok(done !== undefined && done.ok === true, "generation must finish after the render-back");
+  } finally {
+    await stop(running);
+  }
+});
+
+test("the bridge rejects a render-back without the token", async () => {
+  const running = await startBridge(textProvider("{}"));
+  try {
+    const response = await fetch(`${running.url}/api/render-back`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: "r1", images: [bridgeImage()] }),
+    });
+    assert.equal(response.status, 401);
+  } finally {
+    await stop(running);
+  }
+});
+
+test("the studio without a bridge has no render-back endpoint", async () => {
+  const running = await start(textProvider("{}"));
+  try {
+    const response = await fetch(`${running.url}/api/render-back`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer anything" },
+      body: JSON.stringify({ id: "r1", images: [bridgeImage()] }),
+    });
+    assert.equal(response.status, 404);
+  } finally {
+    await stop(running);
+  }
+});
+
 test("an edit request without a current design is a 400", async () => {
   const running = await start(textProvider("{}"));
   try {

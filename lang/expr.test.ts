@@ -426,3 +426,24 @@ test("calendar splits survive the 25-hour fall-back day in New York", () => {
   assert.equal(evaluate("calendar.events[0].title", ctx), "First 1:30");
   assert.equal(evaluate("calendar.events[1].title", ctx), "Second 1:30");
 });
+
+test("context builder computes sun times for a bound place", () => {
+  const design = {
+    version: 1,
+    name: "Bergen sunset",
+    bindings: { sun: { lat: 60.39, lon: 5.32 } },
+    layouts: {},
+  };
+  const ctx = buildContext(design, { now: new Date("2026-12-10T09:30:00Z"), timeZone: "Europe/Oslo" });
+  // Bergen sunset on 2026-12-10 falls mid-afternoon Oslo time (about 15:32 CET).
+  assert.match(String(evaluate("sun.sunsetLabel", ctx)), /^3:[23][0-9] PM$/);
+  const inMin = evaluate("sun.sunsetInMinutes", ctx) as number;
+  assert.ok(inMin > 280 && inMin < 400, `sunsetInMinutes=${inMin}`);
+  assert.equal(evaluate("sun.isDay", ctx), true);
+  const progress = evaluate("sun.progress", ctx) as number;
+  assert.ok(progress > 0.05 && progress < 0.4, `progress=${progress}`);
+  const night = buildContext(design, { now: new Date("2026-12-10T20:00:00Z"), timeZone: "Europe/Oslo" });
+  assert.equal(evaluate("sun.isDay", night), false);
+  assert.equal(evaluate("sun.progress", night), 1);
+  assert.ok((evaluate("sun.sunsetInMinutes", night) as number) < 0);
+});

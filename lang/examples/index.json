@@ -267,5 +267,35 @@
       "interactive",
       "buttons"
     ]
+  },
+  {
+    "file": "coast-time.json",
+    "title": "Coast time",
+    "prompt": "a coastal path on a bright morning with the time",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "scene",
+      "ladder",
+      "clock"
+    ]
+  },
+  {
+    "file": "flashcard.json",
+    "title": "Puerto flashcard",
+    "prompt": "a Spanish flashcard for the word harbour",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "flashcard",
+      "ladder",
+      "language"
+    ]
   }
 ]

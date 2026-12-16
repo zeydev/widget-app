@@ -219,7 +219,7 @@ function fillsWidth(node: Node, depth = 0): boolean {
     const child = node["child"];
     return isObj(child) ? fillsWidth(child as Node, depth + 1) : false;
   }
-  return type === "shape" || type === "gradient" || type === "path" ||
+  return type === "shape" || type === "gradient" || type === "path" || type === "arc" ||
     type === "bars" || type === "image" || type === "ring";
 }
 
@@ -237,7 +237,7 @@ function fillsHeight(node: Node, depth = 0): boolean {
     const child = node["child"];
     return isObj(child) ? fillsHeight(child as Node, depth + 1) : false;
   }
-  return type === "shape" || type === "gradient" || type === "path" ||
+  return type === "shape" || type === "gradient" || type === "path" || type === "arc" ||
     type === "bars" || type === "image" || type === "ring";
 }
 
@@ -431,7 +431,7 @@ function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | nul
     fontFamily: design === "rounded" ? ROUNDED_FONT : design === "serif" ? SERIF_FONT : design === "monospaced" ? MONO_FONT : DEFAULT_FONT,
     fontSize: `${Number(size.toFixed(2))}px`,
     fontWeight: weight,
-    lineHeight: 1.2,
+    lineHeight: 1.35,
     letterSpacing: `${tracking}em`,
     color: resolveColor(state, node["color"]),
     textAlign: node["align"] === "center" ? "center" : node["align"] === "trailing" ? "right" : "left",
@@ -498,6 +498,21 @@ function baseShape(node: Node, state: RenderState): Box {
   const fill = node["fill"];
   if (typeof fill === "string") style["backgroundColor"] = resolveColor(state, fill);
   else if (isObj(fill)) Object.assign(style, fillStyle(state, fill));
+  if (isObj(node["stroke"])) {
+    const w = Math.max(0, numOr(node["strokeWidth"], 1));
+    Object.assign(style, fillStyle(state, node["stroke"]));
+    style["padding"] = `${w}px`;
+    if (shape === "circle") style["borderRadius"] = "50%";
+    else if (shape === "capsule") style["borderRadius"] = "9999px";
+    else if (shape === "roundedRect") style["borderRadius"] = `${radius}px`;
+    const inner: Style = { width: "100%", height: "100%" };
+    if (typeof fill === "string") inner["backgroundColor"] = resolveColor(state, fill);
+    else if (isObj(fill)) Object.assign(inner, fillStyle(state, fill));
+    if (shape === "circle") inner["borderRadius"] = "50%";
+    else if (shape === "capsule") inner["borderRadius"] = "9999px";
+    else if (shape === "roundedRect") inner["borderRadius"] = `${Math.max(0, radius - w)}px`;
+    return { style, html: div({ style: inner, html: "" }) };
+  }
   if (node["stroke"] !== undefined) {
     style["border"] = `${Math.max(0, numOr(node["strokeWidth"], 1))}px solid ${resolveColor(state, node["stroke"])}`;
   }
@@ -570,23 +585,102 @@ function basePath(node: Node, state: RenderState): Box {
   const d = pathData(node["commands"]);
   let defs = "";
   let fill = "none";
-  if (node["fill"] !== undefined) {
+  let strokePaint: string | null = null;
+  const paint = (value: unknown): string => {
     const id = `sill-paint-${state.uid++}`;
-    const value = svgFill(state, node["fill"], id);
-    if (value.startsWith("<defs>")) {
-      const end = value.indexOf("</defs>") + 7;
-      defs = value.slice(0, end);
-      fill = value.slice(end);
-    } else {
-      fill = value;
+    const rendered = svgFill(state, value, id);
+    if (rendered.startsWith("<defs>")) {
+      const end = rendered.indexOf("</defs>") + 7;
+      defs += rendered.slice(0, end);
+      return rendered.slice(end);
     }
-  }
-  const stroke = node["stroke"] !== undefined ? resolveColor(state, node["stroke"]) : null;
+    return rendered;
+  };
+  if (node["fill"] !== undefined) fill = paint(node["fill"]);
+  if (node["stroke"] !== undefined) strokePaint = paint(node["stroke"]);
   const strokeWidth = Math.max(0, numOr(node["strokeWidth"], 1));
-  const strokeAttr = stroke === null
+  const strokeAttr = strokePaint === null
     ? ""
-    : ` stroke="${stroke}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"`;
+    : ` stroke="${strokePaint}" stroke-width="${strokeWidth}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"`;
   const svg = `<svg viewBox="0 0 1 1" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${defs}<path d="${d}" fill="${fill}"${strokeAttr}/></svg>`;
+  return { style: { width: "100%", height: "100%" }, html: svg };
+}
+
+function baseArc(node: Node, ctx: Ctx, state: RenderState): Box {
+  const f = frameOf(node);
+  const W = Math.max(1, numOr(f?.["width"], 100));
+  const H = Math.max(1, numOr(f?.["height"], 100));
+  let defs = "";
+  const paint = (value: unknown): string => {
+    const id = `sill-paint-${state.uid++}`;
+    const rendered = svgFill(state, value, id);
+    if (rendered.startsWith("<defs>")) {
+      const end = rendered.indexOf("</defs>") + 7;
+      defs += rendered.slice(0, end);
+      return rendered.slice(end);
+    }
+    return rendered;
+  };
+  const center = isObj(node["center"]) ? node["center"] : {};
+  const cx = numOr(center["x"], 0.5) * W;
+  const cy = numOr(center["y"], 0.5) * H;
+  const radius = clamp(numOr(node["radius"], 0.5), 0.001, 4);
+  const rx = radius * W;
+  const ry = radius * H;
+  const start = numOr(node["start"], 180);
+  const end = numOr(node["end"], 360);
+  const pointAt = (fraction: number): [number, number] => {
+    const a = ((start + (end - start) * fraction) * Math.PI) / 180;
+    return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
+  };
+  const parts: string[] = [];
+  if (node["stroke"] !== undefined) {
+    const steps = 48;
+    let d = "";
+    for (let i = 0; i <= steps; i++) {
+      const [px, py] = pointAt(i / steps);
+      d += `${i === 0 ? "M" : "L"}${px.toFixed(2)} ${py.toFixed(2)}`;
+    }
+    const strokeWidth = Math.max(0, numOr(node["strokeWidth"], 3));
+    parts.push(
+      `<path d="${d}" fill="none" stroke="${paint(node["stroke"])}" stroke-width="${strokeWidth}" stroke-linecap="round"/>`,
+    );
+  }
+  const marker = isObj(node["marker"]) ? node["marker"] : null;
+  if (marker) {
+    const atRaw = marker["at"];
+    const atValue = typeof atRaw === "string" ? evaluate(atRaw, ctx) : atRaw;
+    const fraction = isNum(atValue) ? clamp(atValue as number, 0, 1) : 0;
+    const [px, py] = pointAt(fraction);
+    // Lift moves the glyph outward from the arc centre, just above the
+    // stroke, which is where a sun glyph sits on a sun path.
+    const liftPx = clamp(numOr(marker["lift"], 0), 0, 0.5) * H;
+    const dx = px - cx;
+    const dy = py - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    const mx = px + (dx / len) * liftPx;
+    const my = py + (dy / len) * liftPx;
+    const fill = typeof marker["fill"] === "string" ? resolveColor(state, marker["fill"]) : "#F5A83C";
+    const haloColor = typeof marker["haloColor"] === "string" ? resolveColor(state, marker["haloColor"]) : fill;
+    if (isNum(marker["halo"])) {
+      const hr = (clamp(marker["halo"] as number, 0.01, 1.5) * H) / 2;
+      parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${hr.toFixed(2)}" fill="${haloColor}" opacity="0.35"/>`);
+    }
+    const mr = (clamp(numOr(marker["size"], 0.09), 0.01, 0.6) * H) / 2;
+    if (marker["rays"] === true) {
+      const rayW = Math.max(0.8, mr * 0.32);
+      for (let k = 0; k < 8; k++) {
+        const ra = ((k * 45 + 22.5) * Math.PI) / 180;
+        const x1 = mx + Math.cos(ra) * mr * 1.3;
+        const y1 = my + Math.sin(ra) * mr * 1.3;
+        const x2 = mx + Math.cos(ra) * mr * 2.1;
+        const y2 = my + Math.sin(ra) * mr * 2.1;
+        parts.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${fill}" stroke-width="${rayW.toFixed(2)}" stroke-linecap="round"/>`);
+      }
+    }
+    parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${mr.toFixed(2)}" fill="${fill}"/>`);
+  }
+  const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${defs}${parts.join("")}</svg>`;
   return { style: { width: "100%", height: "100%" }, html: svg };
 }
 
@@ -595,6 +689,271 @@ function baseGradient(node: Node, state: RenderState): Box {
   const style: Style = { width: "100%", height: "100%" };
   if (isObj(gradient)) Object.assign(style, fillStyle(state, gradient));
   return { style, html: "" };
+}
+
+function quadPoint(p0: number, p1: number, p2: number, t: number): number {
+  const u = 1 - t;
+  return u * u * p0 + 2 * u * t * p1 + t * t * p2;
+}
+
+function baseScene(node: Node, state: RenderState): Box {
+  const f = frameOf(node);
+  const W = Math.max(1, numOr(f?.["width"], 100));
+  const H = Math.max(1, numOr(f?.["height"], 100));
+  let defs = "";
+  const paint = (value: unknown): string => {
+    const id = `sill-paint-${state.uid++}`;
+    const rendered = svgFill(state, value, id);
+    if (rendered.startsWith("<defs>")) {
+      const end = rendered.indexOf("</defs>") + 7;
+      defs += rendered.slice(0, end);
+      return rendered.slice(end);
+    }
+    return rendered;
+  };
+  const col = (v: unknown, fallback = "#000000"): string =>
+    typeof v === "string" ? resolveColor(state, v) : fallback;
+  const X = (v: unknown): number => clamp(numOr(v, 0), -0.2, 1.2) * W;
+  const Y = (v: unknown): number => clamp(numOr(v, 0), -0.2, 1.2) * H;
+  const parts: string[] = [];
+
+  if (node["sky"] !== undefined) {
+    parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${paint(node["sky"])}"/>`);
+  }
+
+  const sun = isObj(node["sun"]) ? node["sun"] : null;
+  const sunX = sun ? X(sun["x"]) : 0;
+  const sunY = sun ? Y(sun["y"]) : 0;
+  const sunR = sun ? Math.max(0.5, clamp(numOr(sun["r"], 0.1), 0.01, 0.6) * H) : 0;
+  const sunColor = sun ? col(sun["color"], "#F5A83C") : "#F5A83C";
+  if (sun) {
+    parts.push(`<circle cx="${sunX}" cy="${sunY}" r="${sunR}" fill="${sunColor}"/>`);
+  }
+
+  const ridges = Array.isArray(node["ridges"]) ? node["ridges"] : [];
+  for (const ridge of ridges) {
+    if (!isObj(ridge)) continue;
+    const pts = (Array.isArray(ridge["points"]) ? ridge["points"] : [])
+      .filter((p): p is unknown[] => Array.isArray(p) && p.length >= 2)
+      .map((p) => [X(p[0]), Y(p[1])] as [number, number]);
+    if (pts.length === 0) continue;
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [px, py] = pts[i - 1];
+      const [cx, cy] = pts[i];
+      const mx = (px + cx) / 2;
+      const my = (py + cy) / 2;
+      d += ` Q${px} ${py} ${mx} ${my}`;
+    }
+    const last = pts[pts.length - 1];
+    d += ` L${last[0]} ${last[1]} L${W} ${H} L0 ${H} Z`;
+    parts.push(`<path d="${d}" fill="${paint(ridge["color"])}"/>`);
+  }
+
+  const water = isObj(node["water"]) ? node["water"] : null;
+  if (water) {
+    const wy = Y(water["y"]);
+    parts.push(`<rect x="0" y="${wy}" width="${W}" height="${H - wy}" fill="${paint(water["color"])}"/>`);
+    if (water["reflectSun"] === true && sun) {
+      // Water glints under the sun: short rounded dashes, never a solid
+      // trapezoid slab (reviewers read the slab as an orphan shape).
+      const len = (H - wy) * 0.45;
+      const rw = sunR * 0.5;
+      const gh = Math.max(1.2, sunR * 0.14);
+      for (let i = 0; i < 3; i++) {
+        const gy = wy + gh + (i * len) / 2.6;
+        const gw = rw * (1.7 - i * 0.45);
+        const off = (i % 2 === 0 ? -1 : 1) * rw * 0.18 * i;
+        parts.push(
+          `<rect x="${sunX - gw / 2 + off}" y="${gy}" width="${gw}" height="${gh}" rx="${gh / 2}" fill="${sunColor}" opacity="${0.5 - i * 0.13}"/>`,
+        );
+      }
+    }
+  }
+
+  const subjects = Array.isArray(node["subjects"]) ? node["subjects"] : [];
+  for (const subject of subjects) {
+    if (!isObj(subject)) continue;
+    const bx = X(subject["x"]);
+    const baseY = Y(subject["baseY"]);
+    const hh = Math.max(2, clamp(numOr(subject["height"], 0.3), 0.02, 1) * H);
+    if (subject["kind"] === "boat") {
+      const hullW = hh * 1.6;
+      const hullColor = col(subject["hull"], "#2A1E17");
+      const sailColor = col(subject["sail"], hullColor);
+      const deck = baseY - hh * 0.18;
+      const top = baseY - hh;
+      parts.push(
+        `<path d="M${bx - hullW / 2} ${deck} L${bx + hullW / 2} ${deck} L${bx + hullW * 0.32} ${baseY} L${bx - hullW * 0.32} ${baseY} Z" fill="${hullColor}"/>`,
+      );
+      parts.push(`<line x1="${bx}" y1="${deck}" x2="${bx}" y2="${top}" stroke="${hullColor}" stroke-width="${Math.max(1, hh * 0.045)}"/>`);
+      const sailBase = baseY - hh * 0.3;
+      parts.push(`<path d="M${bx} ${top + hh * 0.06} L${bx} ${sailBase} L${bx + hh * 0.55} ${sailBase} Z" fill="${sailColor}"/>`);
+      parts.push(`<path d="M${bx} ${top + hh * 0.22} L${bx} ${sailBase} L${bx - hh * 0.42} ${sailBase} Z" fill="${sailColor}" opacity="0.85"/>`);
+    } else if (subject["kind"] === "plant") {
+      const fruitCount = Math.max(0, Math.min(8, Math.round(numOr(subject["fruit"], 3))));
+      const fruitColor = col(subject["fruitColor"], "#D64541");
+      const leafColor = col(subject["leafColor"], "#3E7C4F");
+      const stemColor = col(subject["stemColor"], "#2F5D3A");
+      const lean = hh * 0.12;
+      const topX = bx + lean * 1.7;
+      const topY = baseY - hh;
+      const cxp = bx + lean;
+      const cyp = baseY - hh * 0.55;
+      parts.push(`<path d="M${bx} ${baseY} Q${cxp} ${cyp} ${topX} ${topY}" fill="none" stroke="${stemColor}" stroke-width="${Math.max(1, hh * 0.035)}"/>`);
+      const leafRx = hh * 0.17;
+      const leafRy = leafRx * 0.45;
+      for (const t of [0.3, 0.5, 0.7, 0.88]) {
+        const px = quadPoint(bx, cxp, topX, t);
+        const py = quadPoint(baseY, cyp, topY, t);
+        const side = t < 0.6 ? -1 : 1;
+        const lx = px + side * leafRx * 0.9;
+        const ly = py - leafRy * 0.4;
+        parts.push(`<ellipse cx="${lx}" cy="${ly}" rx="${leafRx}" ry="${leafRy}" fill="${leafColor}" transform="rotate(${side * -32} ${lx} ${ly})"/>`);
+      }
+      const fr = hh * 0.075;
+      for (let i = 0; i < fruitCount; i++) {
+        const t = 0.32 + (0.6 * i) / Math.max(1, fruitCount);
+        const px = quadPoint(bx, cxp, topX, t);
+        const py = quadPoint(baseY, cyp, topY, t);
+        const side = i % 2 === 0 ? -1 : 1;
+        const fx = px + side * fr * 1.5;
+        const fy = py + fr * 1.4;
+        parts.push(`<line x1="${px}" y1="${py}" x2="${fx}" y2="${fy - fr * 0.4}" stroke="${stemColor}" stroke-width="${Math.max(1, hh * 0.02)}"/>`);
+        parts.push(`<circle cx="${fx}" cy="${fy}" r="${fr}" fill="${fruitColor}"/>`);
+      }
+    } else if (subject["kind"] === "mound") {
+      const color = col(subject["color"], "#4A7A52");
+      const shade = col(subject["shade"], color);
+      const mw = hh * 2.4;
+      // Shaded dome sitting on baseY, with a lighter crown offset up-left.
+      parts.push(
+        `<path d="M${bx - mw / 2} ${baseY} Q${bx} ${baseY - hh * 2} ${bx + mw / 2} ${baseY} Z" fill="${shade}"/>`,
+      );
+      parts.push(
+        `<path d="M${bx - mw / 2} ${baseY} Q${bx - mw * 0.08} ${baseY - hh * 1.82} ${bx + mw * 0.18} ${baseY - hh * 0.72} Q${bx + mw * 0.3} ${baseY - hh * 0.3} ${bx + mw / 2} ${baseY} Z" fill="${color}"/>`,
+      );
+    } else if (subject["kind"] === "lantern") {
+      const glowColor = col(subject["color"], "#FFC46B");
+      const postColor = col(subject["post"], "#2A2018");
+      const pw = Math.max(1.5, hh * 0.055);
+      const headY = baseY - hh;
+      const headR = hh * 0.16;
+      parts.push(`<rect x="${bx - pw / 2}" y="${headY + headR * 0.6}" width="${pw}" height="${baseY - headY - headR * 0.6}" fill="${postColor}"/>`);
+      parts.push(`<path d="M${bx - pw * 2.2} ${baseY} L${bx + pw * 2.2} ${baseY} L${bx + pw * 1.2} ${baseY - hh * 0.05} L${bx - pw * 1.2} ${baseY - hh * 0.05} Z" fill="${postColor}"/>`);
+      parts.push(`<circle cx="${bx}" cy="${headY}" r="${headR * 2.1}" fill="${glowColor}" opacity="0.3"/>`);
+      parts.push(`<circle cx="${bx}" cy="${headY}" r="${headR}" fill="${glowColor}"/>`);
+      parts.push(`<path d="M${bx - headR * 1.25} ${headY - headR * 0.55} L${bx + headR * 1.25} ${headY - headR * 0.55} L${bx} ${headY - headR * 1.45} Z" fill="${postColor}"/>`);
+    } else if (subject["kind"] === "vine") {
+      const stemColor = col(subject["stemColor"], "#2F5D3A");
+      const leafColor = col(subject["leafColor"], "#3E7C4F");
+      const fruitColor = col(subject["fruitColor"], "#D64541");
+      const trellisColor = col(subject["trellis"], "#6B4A2F");
+      const fruitCount = Math.max(0, Math.min(10, Math.round(numOr(subject["fruit"], 4))));
+      // A trellised vine: two posts and rails, a near-straight stem wired to
+      // them, leaves at the nodes, fruit hanging in clusters below the
+      // nodes. Reads as a tomato vine on a support, never as fruit in a
+      // tree canopy.
+      const vw = hh * 0.85;
+      const topY = baseY - hh;
+      const pw = Math.max(1.2, hh * 0.045);
+      parts.push(`<rect x="${(bx - vw / 2 - pw / 2).toFixed(2)}" y="${topY.toFixed(2)}" width="${pw.toFixed(2)}" height="${hh.toFixed(2)}" fill="${trellisColor}"/>`);
+      parts.push(`<rect x="${(bx + vw / 2 - pw / 2).toFixed(2)}" y="${topY.toFixed(2)}" width="${pw.toFixed(2)}" height="${hh.toFixed(2)}" fill="${trellisColor}"/>`);
+      for (const rf of [0.18, 0.48, 0.78]) {
+        const ry2 = baseY - hh * rf;
+        parts.push(`<line x1="${(bx - vw / 2).toFixed(2)}" y1="${ry2.toFixed(2)}" x2="${(bx + vw / 2).toFixed(2)}" y2="${ry2.toFixed(2)}" stroke="${trellisColor}" stroke-width="${Math.max(0.8, hh * 0.022)}"/>`);
+      }
+      const nodeFracs = [0.16, 0.38, 0.6, 0.82, 1];
+      let stemD = `M${bx} ${baseY}`;
+      nodeFracs.forEach((nf, i) => {
+        const nx = bx + (i % 2 === 0 ? -1 : 1) * hh * 0.05;
+        stemD += ` L${nx.toFixed(2)} ${(baseY - hh * nf).toFixed(2)}`;
+      });
+      parts.push(`<path d="${stemD}" fill="none" stroke="${stemColor}" stroke-width="${Math.max(1, hh * 0.035)}" stroke-linejoin="round"/>`);
+      const leafRx = hh * 0.14;
+      const leafRy = leafRx * 0.45;
+      nodeFracs.forEach((nf, i) => {
+        const side = i % 2 === 0 ? -1 : 1;
+        const nx = bx + (i % 2 === 0 ? -1 : 1) * hh * 0.05;
+        const ny = baseY - hh * nf;
+        parts.push(`<ellipse cx="${(nx + side * leafRx * 0.95).toFixed(2)}" cy="${(ny - leafRy * 0.3).toFixed(2)}" rx="${leafRx.toFixed(2)}" ry="${leafRy.toFixed(2)}" fill="${leafColor}" transform="rotate(${side * -35} ${(nx + side * leafRx * 0.95).toFixed(2)} ${(ny - leafRy * 0.3).toFixed(2)})"/>`);
+      });
+      const fr = hh * 0.06;
+      for (let i = 0; i < fruitCount; i++) {
+        const nf = 0.14 + (0.72 * i) / Math.max(1, fruitCount);
+        const side = i % 2 === 0 ? -1 : 1;
+        const sx2 = bx + side * hh * 0.03;
+        const sy2 = baseY - hh * nf;
+        const fx = bx + side * hh * 0.17;
+        const fy = sy2 + hh * 0.09;
+        parts.push(`<line x1="${sx2.toFixed(2)}" y1="${sy2.toFixed(2)}" x2="${fx.toFixed(2)}" y2="${(fy - fr * 0.5).toFixed(2)}" stroke="${stemColor}" stroke-width="${Math.max(0.8, hh * 0.02)}"/>`);
+        parts.push(`<circle cx="${fx.toFixed(2)}" cy="${fy.toFixed(2)}" r="${fr.toFixed(2)}" fill="${fruitColor}"/>`);
+        if (i % 3 === 1) {
+          parts.push(`<circle cx="${(fx + side * fr * 1.5).toFixed(2)}" cy="${(fy + fr * 0.7).toFixed(2)}" r="${(fr * 0.8).toFixed(2)}" fill="${fruitColor}"/>`);
+        }
+      }
+    } else if (subject["kind"] === "bush") {
+      const canopyColor = col(subject["canopy"], "#2F6136");
+      const shadeColor = col(subject["shade"], canopyColor);
+      const fruitColor = col(subject["fruitColor"], "#D64541");
+      const fruitCount = Math.max(0, Math.min(10, Math.round(numOr(subject["fruit"], 0))));
+      // Golden-angle lobe spiral rotated by an x seed, so bushes vary
+      // instead of repeating one pictogram. Fruit sits on the canopy.
+      const seed = Math.round(numOr(subject["x"], 0.5) * 997);
+      const a0 = ((seed * 47) % 360) * (Math.PI / 180);
+      const cyB = baseY - hh * 0.52;
+      const trunkTop = baseY - hh * 0.3;
+      const tw = hh * 0.045;
+      parts.push(`<rect x="${bx - tw}" y="${trunkTop}" width="${tw * 2}" height="${baseY - trunkTop}" fill="${col(subject["stemColor"], "#4A3628")}"/>`);
+      for (let i = 1; i < 6; i += 2) {
+        const ang = a0 + i * 2.399963;
+        const dist = hh * (0.06 + 0.05 * i);
+        const lx = bx + Math.cos(ang) * dist;
+        const ly = cyB + Math.sin(ang) * dist * 0.72;
+        parts.push(`<circle cx="${lx}" cy="${ly}" r="${hh * (0.3 - 0.032 * i)}" fill="${shadeColor}"/>`);
+      }
+      parts.push(`<circle cx="${bx}" cy="${cyB}" r="${hh * 0.32}" fill="${canopyColor}"/>`);
+      for (let i = 0; i < 6; i += 2) {
+        const ang = a0 + i * 2.399963;
+        const dist = hh * (0.06 + 0.05 * i);
+        const lx = bx + Math.cos(ang) * dist;
+        const ly = cyB + Math.sin(ang) * dist * 0.72;
+        parts.push(`<circle cx="${lx}" cy="${ly}" r="${hh * (0.3 - 0.032 * i)}" fill="${canopyColor}"/>`);
+      }
+      const fr = Math.max(1.2, hh * 0.05);
+      for (let i = 0; i < fruitCount; i++) {
+        const ang = a0 + i * 2.2;
+        const dist = hh * (0.14 + 0.06 * (i % 3));
+        const fx = bx + Math.cos(ang) * dist * 1.2;
+        const fy = cyB + Math.sin(ang) * dist * 0.9;
+        parts.push(`<circle cx="${fx}" cy="${fy}" r="${fr}" fill="${fruitColor}"/>`);
+      }
+    } else if (subject["kind"] === "tree") {
+      const canopyColor = col(subject["canopy"], "#3E7C4F");
+      const trunkColor = col(subject["trunk"], "#4A3628");
+      const fruitColor = col(subject["fruitColor"], "#D64541");
+      const fruitCount = Math.max(0, Math.min(10, Math.round(numOr(subject["fruit"], 0))));
+      const trunkTop = baseY - hh * 0.42;
+      const tw = hh * 0.07;
+      parts.push(`<path d="M${bx - tw} ${baseY} L${bx - tw * 0.5} ${trunkTop} L${bx + tw * 0.5} ${trunkTop} L${bx + tw} ${baseY} Z" fill="${trunkColor}"/>`);
+      const cyC = baseY - hh * 0.72;
+      const cr = hh * 0.3;
+      parts.push(`<circle cx="${bx - cr * 0.55}" cy="${cyC + cr * 0.25}" r="${cr * 0.72}" fill="${canopyColor}"/>`);
+      parts.push(`<circle cx="${bx + cr * 0.55}" cy="${cyC + cr * 0.25}" r="${cr * 0.72}" fill="${canopyColor}"/>`);
+      parts.push(`<circle cx="${bx}" cy="${cyC}" r="${cr}" fill="${canopyColor}"/>`);
+      for (let i = 0; i < fruitCount; i++) {
+        const a = Math.PI * (0.35 + (1.3 * i) / Math.max(1, fruitCount)) ;
+        const fx = bx + Math.cos(a) * cr * 0.95;
+        const fy = cyC + Math.sin(a) * cr * 0.95;
+        parts.push(`<circle cx="${fx}" cy="${fy}" r="${Math.max(1.2, hh * 0.045)}" fill="${fruitColor}"/>`);
+      }
+    }
+  }
+
+  return {
+    style: { width: "100%", height: "100%" },
+    html: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${defs}${parts.join("")}</svg>`,
+  };
 }
 
 function baseRing(node: Node, ctx: Ctx, state: RenderState): Box {
@@ -734,11 +1093,13 @@ function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | n
     case "symbol": return baseSymbol(node, state);
     case "shape": return baseShape(node, state);
     case "path": return basePath(node, state);
+    case "arc": return baseArc(node, ctx, state);
     case "gradient": return baseGradient(node, state);
     case "ring": return baseRing(node, ctx, state);
     case "bars": return baseBars(node, ctx, state);
     case "divider": return baseDivider(node, state, axis);
     case "button": return baseButton(node, ctx, state);
+    case "scene": return baseScene(node, state);
     case "image": return baseImage(node, state);
     case "spacer": return baseSpacer(node, axis);
     default: return null;
@@ -994,7 +1355,7 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
     overflow: "hidden",
     boxSizing: "border-box",
     fontFamily: DEFAULT_FONT,
-    lineHeight: 1.2,
+    lineHeight: 1.35,
     color: "#000000",
     ...rootFill,
   };

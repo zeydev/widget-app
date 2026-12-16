@@ -125,6 +125,13 @@ public struct WidgetChatState {
         turns[index].reply = reply
     }
 
+    /// Shows a checker-passing partial design while generation continues.
+    /// `complete` still owns the final design; this only previews progress.
+    public mutating func setPartialDesign(_ design: WidgetDesign) {
+        guard isGenerating else { return }
+        self.design = design
+    }
+
     public mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result) {
         // `inFlightTurnID` must still name this turn: `fail` leaves it set,
         // so a success landing after a failure still completes the turn,
@@ -165,6 +172,155 @@ public protocol WidgetGenerating: Sendable {
         prompt: String, sizes: [WidgetSize], existing: WidgetDesign?,
         now: Date, calendar: Calendar
     ) -> SampleWidgetGeneration.Result?
+}
+
+/// Async generation for live services. The chat session drives it so it can
+/// stream replies and answer vision render requests while the model works.
+public protocol AsyncWidgetGenerating: Sendable {
+    func generate(
+        prompt: String, sizes: [WidgetSize], existing: WidgetDesign?,
+        onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
+    ) async throws -> SampleWidgetGeneration.Result
+}
+
+/// The local personal bridge client. It streams the pipeline's events,
+/// renders each design the bridge asks about with the injected renderer,
+/// and posts the PNGs back. DEBUG-only config gates it in the app target.
+public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
+    public typealias RenderHandler = @Sendable (_ design: Data, _ sizes: [WidgetSize]) async -> [RemoteRenderImage]
+
+    private let baseURL: URL
+    private let token: String
+    private let model: String?
+    private let renderHandler: RenderHandler
+
+    public init(
+        baseURL: URL, token: String, model: String? = nil,
+        renderHandler: @escaping RenderHandler
+    ) {
+        self.baseURL = baseURL
+        self.token = token
+        self.model = model
+        self.renderHandler = renderHandler
+    }
+
+    public func generate(
+        prompt: String, sizes: [WidgetSize], existing: WidgetDesign?,
+        onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
+    ) async throws -> SampleWidgetGeneration.Result {
+        let mode = existing == nil ? "create" : "edit"
+        let payload = try encodeBody(mode: mode, prompt: prompt, sizes: sizes, existing: existing)
+        var request = URLRequest(url: baseURL.appendingPathComponent("api/generate"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = payload
+        request.timeoutInterval = 600
+
+        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw BridgeGenerationError.badResponse
+        }
+        guard http.statusCode == 200 else {
+            throw BridgeGenerationError.httpStatus(http.statusCode)
+        }
+
+        let decoder = JSONDecoder()
+        var splitter = SSEEventSplitter()
+        var finalDesign: WidgetDesign?
+        var failure: Error?
+
+        for try await chunk in bytes {
+            try Task.checkCancellation()
+            let payloads = splitter.append(chunk)
+            for text in payloads {
+                guard let event = RemoteGenerationEvent.parse(text) else { continue }
+                switch event {
+                case .renderRequest(let id, let designData, let renderSizes):
+                    await onEvent(event)
+                    let images = await renderHandler(designData, renderSizes)
+                    try await postRenderBack(id: id, images: images)
+                case .done(let designData, let ok):
+                    if ok, let design = try? decoder.decode(WidgetDesign.self, from: designData) {
+                        finalDesign = design
+                    }
+                case .error(let message):
+                    failure = BridgeGenerationError.remote(message)
+                default:
+                    break
+                }
+                await onEvent(event)
+            }
+        }
+
+        if let failure { throw failure }
+        guard let design = finalDesign else {
+            throw BridgeGenerationError.missingDesign
+        }
+        return SampleWidgetGeneration.Result(
+            design: design,
+            reply: reply(for: existing)
+        )
+    }
+
+    private func reply(for existing: WidgetDesign?) -> String {
+        existing == nil
+            ? "Here's your widget, built from your sentence."
+            : "Done — your widget has been updated."
+    }
+
+    private func encodeBody(
+        mode: String, prompt: String, sizes: [WidgetSize], existing: WidgetDesign?
+    ) throws -> Data {
+        var object: [String: Any] = [
+            "mode": mode,
+            "prompt": prompt,
+            "sizes": sizes.map(\.rawValue),
+        ]
+        if let model, !model.isEmpty { object["model"] = model }
+        if let existing {
+            let data = try JSONEncoder().encode(existing)
+            object["current"] = try JSONSerialization.jsonObject(with: data)
+        }
+        return try JSONSerialization.data(withJSONObject: object)
+    }
+
+    private func postRenderBack(id: String, images: [RemoteRenderImage]) async throws {
+        var request = URLRequest(url: baseURL.appendingPathComponent("api/render-back"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !token.isEmpty {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        request.httpBody = try JSONEncoder().encode(RemoteRenderBack(id: id, images: images))
+        request.timeoutInterval = 30
+        let (_, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw BridgeGenerationError.renderBackFailed((response as? HTTPURLResponse)?.statusCode)
+        }
+    }
+}
+
+public enum BridgeGenerationError: Error, LocalizedError, Equatable, Sendable {
+    case badResponse
+    case httpStatus(Int)
+    case remote(String)
+    case missingDesign
+    case renderBackFailed(Int?)
+
+    public var errorDescription: String? {
+        switch self {
+        case .badResponse:
+            return "The bridge did not answer. Is it running?"
+        case .httpStatus(let status):
+            return "The bridge returned an error (\(status))."
+        case .remote(let message):
+            return message
+        case .missingDesign:
+            return "The bridge finished without a design. Try again."
+        case .renderBackFailed:
+            return "The bridge could not accept the render. Try again."
+        }
+    }
 }
 
 public struct SampleGenerationService: WidgetGenerating {

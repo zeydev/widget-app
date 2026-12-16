@@ -14,6 +14,8 @@ final class AppConfigTests: XCTestCase {
         "PRIVACY_POLICY_URL": "https://example.com/privacy",
         "TERMS_OF_SERVICE_URL": "https://example.com/terms",
         "APP_STORE_URL": "",
+        "SILL_GENERATION_URL": "",
+        "SILL_GENERATION_TOKEN": "",
     ]
 
     private func config(
@@ -144,6 +146,30 @@ final class AppConfigTests: XCTestCase {
                 return XCTFail("unexpected error \($0)")
             }
         }
+    }
+
+    func testLocalBridgeDefaultsOff() throws {
+        let config = try config()
+        XCTAssertNil(config.generationBaseURL)
+        XCTAssertEqual(config.generationBridgeToken, "")
+    }
+
+    func testLocalBridgeReadsAFullSettingsURL() throws {
+        let config = try config([
+            "SILL_GENERATION_URL": "http://100.64.0.2:5199",
+            "SILL_GENERATION_TOKEN": "test-token",
+        ])
+        XCTAssertEqual(config.generationBaseURL?.absoluteString, "http://100.64.0.2:5199")
+        XCTAssertEqual(config.generationBridgeToken, "test-token")
+    }
+
+    func testMalformedBridgeValuesReadAsOff() throws {
+        for raw in ["not a url", "ftp://host", "http://", "your-bridge"] {
+            let config = try config(["SILL_GENERATION_URL": raw])
+            XCTAssertNil(config.generationBaseURL, raw)
+        }
+        let placeholder = try config(["SILL_GENERATION_TOKEN": "$(TOKEN)"])
+        XCTAssertEqual(placeholder.generationBridgeToken, "")
     }
 
     func testErrorMessagesAreReadable() {

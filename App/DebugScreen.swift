@@ -186,8 +186,11 @@ struct WidgetDetailScreen: View {
                 size: size,
                 now: .now,
                 timeZone: .current,
+                weather: widgetID.flatMap { id in WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values?.weatherData },
+                health: widgetID.flatMap { id in HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.healthData(at: .now, calendar: .current) },
                 colorScheme: dark ? .dark : .light,
-                imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID)
+                imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID),
+                state: widgetID.flatMap { id in WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: id) }
             )
             .frame(width: width, height: CGFloat(size.referenceHeight) * scale)
             .border(Color.secondary.opacity(0.4))

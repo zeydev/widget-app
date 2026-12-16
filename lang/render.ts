@@ -652,6 +652,38 @@ function baseDivider(node: Node, state: RenderState, axis: Axis): Box {
   return { style: { height: "1px", alignSelf: "stretch", backgroundColor: color, flexShrink: 0 }, html: "" };
 }
 
+function baseButton(node: Node, ctx: Ctx, state: RenderState): Box {
+  const parts: string[] = [];
+  if (typeof node["symbol"] === "string") {
+    const size = 13;
+    const inner = symbolSvg(node["symbol"]);
+    parts.push(inner === null
+      ? `<div style="width:${(size * 0.78).toFixed(2)}px;height:${(size * 0.78).toFixed(2)}px;border-radius:24%;background:currentColor;opacity:.4"></div>`
+      : `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${inner}</svg>`);
+  }
+  if (typeof node["label"] === "string") {
+    parts.push(`<span>${escapeHtml(interpolate(node["label"] as string, ctx))}</span>`);
+  }
+  // Buttons carry no color field, so node["color"] is always absent here.
+  // Fall back to the adaptive primary the Swift button label uses.
+  const buttonColor = typeof node["color"] === "string"
+    ? resolveColor(state, node["color"])
+    : (state.dark ? "#FFFFFF" : "#000000");
+  return {
+    style: {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "4px",
+      fontFamily: DEFAULT_FONT,
+      fontSize: "13px",
+      fontWeight: 600,
+      lineHeight: 1.2,
+      color: buttonColor,
+    },
+    html: parts.join(""),
+  };
+}
+
 function baseImage(node: Node, state: RenderState): Box {
   const fit = node["contentMode"] !== "fill" ? "contain" : "cover";
   let url: string | null = null;
@@ -706,6 +738,7 @@ function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | n
     case "ring": return baseRing(node, ctx, state);
     case "bars": return baseBars(node, ctx, state);
     case "divider": return baseDivider(node, state, axis);
+    case "button": return baseButton(node, ctx, state);
     case "image": return baseImage(node, state);
     case "spacer": return baseSpacer(node, axis);
     default: return null;

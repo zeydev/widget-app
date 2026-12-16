@@ -1,4 +1,5 @@
 import DesignKit
+import SharedStore
 import SwiftUI
 import WidgetCore
 
@@ -9,19 +10,21 @@ struct SillInstallSheet: View {
     var weather: WeatherData? = nil
     var health: HealthData? = nil
     var web: [String: JSONValue]? = nil
+    var state: WidgetInteractionState? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var showingGuide: Bool
 
-    init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, web: [String: JSONValue]? = nil) {
+    init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, web: [String: JSONValue]? = nil, state: WidgetInteractionState? = nil) {
         self.design = design
         self.size = size
         self.isNew = isNew
         self.weather = weather
         self.health = health
         self.web = web
+        self.state = state
         _showingGuide = State(initialValue: !showsSaved)
     }
 
@@ -92,7 +95,7 @@ struct SillInstallSheet: View {
                 .foregroundStyle(theme.textMuted)
                 .multilineTextAlignment(.center)
                 .padding(.bottom, 6)
-            SillWidgetTile(design: design, size: size, weather: weather, health: health, web: web)
+            SillWidgetTile(design: design, size: size, weather: weather, health: health, web: web, state: state)
                 .frame(maxWidth: size == .small ? 170 : .infinity)
         }
         .frame(maxWidth: .infinity)

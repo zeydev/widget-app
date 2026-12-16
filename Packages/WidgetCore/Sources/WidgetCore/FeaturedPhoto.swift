@@ -148,6 +148,10 @@ fileprivate extension Node {
             var mods = original
             mods.background = nil
             return .divider(fields, mods)
+        case let .button(fields, original):
+            var mods = original
+            mods.background = nil
+            return .button(fields, mods)
         }
     }
 }

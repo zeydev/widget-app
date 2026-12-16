@@ -1,5 +1,7 @@
 import Foundation
+import SharedStore
 import SwiftUI
+import UIKit
 import XCTest
 @testable import WidgetCore
 
@@ -60,5 +62,43 @@ final class RendererTests: XCTestCase {
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
         XCTAssertNotNil(renderer.cgImage)
+    }
+
+    @MainActor
+    func testButtonTrackerRendersDifferentlyWithState() throws {
+        let designs = try fixtureDesigns()
+        let design = try XCTUnwrap(
+            designs.first { $0.containsButton },
+            "button-tracker fixture must load"
+        )
+        let state = WidgetInteractionState(
+            values: ["glasses": .number(3)],
+            changedAt: ["glasses": now]
+        )
+        for size in WidgetSize.allCases {
+            let withState = try pngData(design: design, size: size, state: state)
+            let withoutState = try pngData(design: design, size: size, state: nil)
+            XCTAssertNotEqual(withState, withoutState, "\(design.name) \(size)")
+        }
+    }
+
+    @MainActor
+    private func pngData(
+        design: WidgetDesign, size: WidgetSize, state: WidgetInteractionState?
+    ) throws -> Data {
+        let context = WidgetContext.make(
+            design: design, now: now, timeZone: utc, state: state
+        )
+        let view = WidgetView(
+            design: design, size: size, context: context, colorScheme: .light
+        )
+        .frame(
+            width: CGFloat(size.referenceWidth),
+            height: CGFloat(size.referenceHeight)
+        )
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        let image = try XCTUnwrap(renderer.cgImage)
+        return try XCTUnwrap(UIImage(cgImage: image).pngData())
     }
 }

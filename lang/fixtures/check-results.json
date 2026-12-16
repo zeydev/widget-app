@@ -10,6 +10,16 @@
     ]
   },
   {
+    "file": "examples/button-tracker.json",
+    "errors": [],
+    "warnings": [
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
+      }
+    ]
+  },
+  {
     "file": "examples/countdown.json",
     "errors": [],
     "warnings": []

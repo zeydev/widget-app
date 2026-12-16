@@ -103,6 +103,12 @@ test("staticCheck checks data keys against the design data", () => {
   assert.match(staticCheck("data.habits[0].size", scope)[0], /Unknown data key "size"/);
 });
 
+test("staticCheck allows any state field", () => {
+  assert.deepEqual(staticCheck("state.glasses + 1", {}), []);
+  assert.deepEqual(staticCheck("state.glassesChangedAt", {}), []);
+  assert.deepEqual(staticCheck("state.anything.at.all", {}), []);
+});
+
 test("staticCheck flags bad format and date patterns", () => {
   assert.match(staticCheck('format(1, "0.000")', {})[0], /Unknown format pattern/);
   assert.match(staticCheck('dateFormat(date.now, "YYYY")', {})[0], /Unknown date pattern/);

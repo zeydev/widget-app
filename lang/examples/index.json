@@ -252,5 +252,20 @@
       "sunset",
       "scene"
     ]
+  },
+  {
+    "file": "button-tracker.json",
+    "title": "Water, tap to add",
+    "prompt": "water tracker I can tap to add a glass",
+    "sizes": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "tags": [
+      "water",
+      "interactive",
+      "buttons"
+    ]
   }
 ]

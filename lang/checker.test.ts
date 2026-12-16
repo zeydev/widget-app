@@ -107,6 +107,19 @@ test("a weather binding with an exactly 400 character place passes", () => {
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
 
+test("valid buttons pass for every action kind", () => {
+  const d = validDesign();
+  d.layouts.small.children = [
+    { type: "button", label: "+1", symbol: "plus", action: "increment", stateKey: "glasses", amount: 1, background: "accent", cornerRadius: 10, padding: { horizontal: 12, vertical: 8 } },
+    { type: "button", label: "-1", action: "decrement", stateKey: "glasses", amount: 1 },
+    { type: "button", symbol: "checkmark.circle", action: "toggle", stateKey: "goalMet" },
+    { type: "button", label: "Reset", action: "set", stateKey: "glasses", value: 0 },
+    { type: "button", label: "{{ state.glasses == null ? \"0\" : state.glasses }}", action: "set", stateKey: "note", value: "hi" },
+  ];
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
 test("image ref with a per-user photo asset id passes", () => {
   const d = validDesign();
   d.layouts.small.children[0] = { type: "image", ref: "photo-abc-123" };
@@ -127,6 +140,15 @@ test("a valid health binding passes", () => {
   const d = validDesign();
   d.bindings.health = { metrics: ["steps", "distance", "sleep"] };
   firstText(d).value = "{{ health.steps }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("a button with an exactly 400 character label passes", () => {
+  const d = validDesign();
+  d.layouts.small.children = [
+    { type: "button", label: "x".repeat(400), action: "increment", stateKey: "glasses", amount: 1 },
+  ];
   const result = check(d);
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
@@ -534,6 +556,132 @@ const VARIANTS: Variant[] = [
   {
     name: "unknown bindings field", code: "schema-unknown-field", path: "bindings.bogus",
     mutate: (d) => { d.bindings.bogus = 1; },
+  },
+  {
+    name: "button missing stateKey", code: "schema-missing-field", path: "layouts.small.children[0].stateKey",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", action: "increment", amount: 1 };
+    },
+  },
+  {
+    name: "button invalid action", code: "schema-bad-value", path: "layouts.small.children[0].action",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", action: "bogus", stateKey: "glasses" };
+    },
+  },
+  {
+    name: "button with no label or symbol", code: "schema-bad-value", path: "layouts.small.children[0]",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", action: "toggle", stateKey: "goalMet" };
+    },
+  },
+  {
+    name: "button amount on toggle", code: "schema-bad-value", path: "layouts.small.children[0].amount",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "Mark", action: "toggle", stateKey: "goalMet", amount: 1 };
+    },
+  },
+  {
+    name: "button value on increment", code: "schema-bad-value", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", action: "increment", stateKey: "glasses", amount: 1, value: 1 };
+    },
+  },
+  {
+    name: "button set without value", code: "schema-missing-field", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "Reset", action: "set", stateKey: "glasses" };
+    },
+  },
+  {
+    name: "button bad stateKey pattern", code: "schema-bad-value", path: "layouts.small.children[0].stateKey",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", action: "increment", stateKey: "9lives" };
+    },
+  },
+  {
+    name: "button unknown field", code: "schema-unknown-field", path: "layouts.small.children[0].bogus",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", action: "increment", stateKey: "glasses", bogus: 1 };
+    },
+  },
+  {
+    name: "button stateKey wrong type", code: "schema-wrong-type", path: "layouts.small.children[0].stateKey",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", action: "increment", stateKey: 42 };
+    },
+  },
+  {
+    name: "button amount on set", code: "schema-bad-value", path: "layouts.small.children[0].amount",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "Reset", action: "set", stateKey: "glasses", amount: 1, value: 0 };
+    },
+  },
+  {
+    name: "button value on decrement", code: "schema-bad-value", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "-1", action: "decrement", stateKey: "glasses", amount: 1, value: 1 };
+    },
+  },
+  {
+    name: "button value on toggle", code: "schema-bad-value", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "Mark", action: "toggle", stateKey: "goalMet", value: true };
+    },
+  },
+  {
+    name: "button amount wrong type", code: "schema-wrong-type", path: "layouts.small.children[0].amount",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", action: "increment", stateKey: "glasses", amount: "1" };
+    },
+  },
+  {
+    name: "button value object wrong type", code: "schema-wrong-type", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "Reset", action: "set", stateKey: "glasses", value: {} };
+    },
+  },
+  {
+    name: "button value array wrong type", code: "schema-wrong-type", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "Reset", action: "set", stateKey: "glasses", value: [] };
+    },
+  },
+  {
+    name: "button whitespace label with no symbol", code: "schema-bad-value", path: "layouts.small.children[0]",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "   ", action: "toggle", stateKey: "goalMet" };
+    },
+  },
+  {
+    name: "button bad symbol pattern", code: "schema-bad-value", path: "layouts.small.children[0].symbol",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", symbol: "PLUS", action: "increment", stateKey: "glasses" };
+    },
+  },
+  {
+    name: "button unclosed interpolation in label", code: "expr-syntax", path: "layouts.small.children[0].label",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "{{ state.x", action: "increment", stateKey: "glasses", amount: 1 };
+    },
+  },
+  {
+    name: "button set with long string value", code: "limit-string", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "Reset", action: "set", stateKey: "glasses", value: "x".repeat(401) };
+    },
+  },
+  {
+    name: "button blank symbol with valid label", code: "schema-bad-value", path: "layouts.small.children[0].symbol",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", symbol: "", action: "increment", stateKey: "glasses" };
+    },
+  },
+  {
+    name: "button null amount", code: "schema-wrong-type", path: "layouts.small.children[0].amount",
+    mutate: (d) => {
+      d.layouts.small.children[0] = { type: "button", label: "+1", action: "increment", stateKey: "glasses", amount: null };
+    },
   },
   {
     name: "unknown health binding field", code: "schema-unknown-field", path: "bindings.health.bogus",

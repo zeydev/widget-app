@@ -431,6 +431,9 @@
         },
         {
           "$ref": "#/$defs/divider"
+        },
+        {
+          "$ref": "#/$defs/button"
         }
       ]
     },
@@ -1513,6 +1516,178 @@
         },
         "color": {
           "$ref": "#/$defs/color"
+        }
+      }
+    },
+    "button": {
+      "type": "object",
+      "required": [
+        "type",
+        "action",
+        "stateKey"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "label"
+          ]
+        },
+        {
+          "required": [
+            "symbol"
+          ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "toggle",
+                  "set"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "amount"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "set"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "increment",
+                  "decrement",
+                  "toggle"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            }
+          }
+        }
+      ],
+      "properties": {
+        "padding": {
+          "$ref": "#/$defs/padding"
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        },
+        "offset": {
+          "$ref": "#/$defs/offset"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "cornerRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "clip": {
+          "type": "boolean"
+        },
+        "background": {
+          "$ref": "#/$defs/fill"
+        },
+        "overlay": {
+          "$ref": "#/$defs/node"
+        },
+        "if": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "type": {
+          "const": "button"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "pattern": "^[a-z0-9][a-z0-9.]*$"
+        },
+        "action": {
+          "enum": [
+            "increment",
+            "decrement",
+            "toggle",
+            "set"
+          ]
+        },
+        "stateKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "maxLength": 400
+            }
+          ]
         }
       }
     },

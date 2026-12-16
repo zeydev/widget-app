@@ -93,7 +93,8 @@ export type Node =
   | SpacerNode
   | RingNode
   | BarsNode
-  | DividerNode;
+  | DividerNode
+  | ButtonNode;
 
 export type VStackNode = CommonModifiers & {
   type: "vstack";
@@ -217,6 +218,25 @@ export type BarsNode = CommonModifiers & {
 export type DividerNode = CommonModifiers & {
   type: "divider";
   color?: ColorValue;
+};
+
+export type ButtonActionKind = "increment" | "decrement" | "toggle" | "set";
+
+export type ButtonValue = number | boolean | string;
+
+export type ButtonNode = CommonModifiers & {
+  type: "button";
+  label?: string;
+  symbol?: string;
+  action: ButtonActionKind;
+  stateKey: string;
+  amount?: number;
+  value?: ButtonValue;
+};
+
+export type WidgetStateInput = {
+  values: { [key: string]: ButtonValue };
+  changedAt?: { [key: string]: Date };
 };
 
 export type Palette = {

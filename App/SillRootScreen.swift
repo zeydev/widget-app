@@ -25,6 +25,7 @@ struct SillRootScreen: View {
         var weather: WeatherData? = nil
         var health: HealthData? = nil
         var web: [String: JSONValue]? = nil
+        var state: WidgetInteractionState? = nil
     }
 
     // B1 is local-only with no account switching, so one device-wide flag
@@ -100,7 +101,8 @@ struct SillRootScreen: View {
                 showsSaved: item.showsSaved,
                 weather: item.weather,
                 health: item.health,
-                web: item.web
+                web: item.web,
+                state: item.state
             )
         }
         .alert("Something went wrong", isPresented: Binding(
@@ -132,7 +134,8 @@ struct SillRootScreen: View {
                     onRevert: { revert(widget, to: $0) },
                     onCountdownChange: { setCountdown(widget, target: $0) },
                     onSaveWeather: { saveWeather($0, widget: widget) },
-                    onSaveWeb: { saveWeb($0, widget: widget) }
+                    onSaveWeb: { saveWeb($0, widget: widget) },
+                    onResetState: { library.resetState(id: widget.id) }
                 )
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
@@ -154,7 +157,8 @@ struct SillRootScreen: View {
                     actionEnabled: isDraft ? session.canSave : !session.isGenerating,
                     weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
                     health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
-                    web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil
+                    web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil,
+                    state: session.widgetID.map { snapshotState(id: $0) } ?? nil
                 ) { size in
                     if isDraft {
                         save(session, size: size)
@@ -163,7 +167,8 @@ struct SillRootScreen: View {
                             design: design, size: size, isNew: false, showsSaved: false,
                             weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
                             health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
-                            web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil
+                            web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil,
+                            state: session.widgetID.map { snapshotState(id: $0) } ?? nil
                         )
                     }
                 }
@@ -174,13 +179,15 @@ struct SillRootScreen: View {
                     design: design, initialSize: size, actionTitle: "Add to Home Screen",
                     weather: snapshotWeather(id: widget.id),
                     health: snapshotHealth(id: widget.id),
-                    web: snapshotWeb(id: widget.id)
+                    web: snapshotWeb(id: widget.id),
+                    state: snapshotState(id: widget.id)
                 ) {
                     install = Install(
                         design: design, size: $0, isNew: false, showsSaved: false,
                         weather: snapshotWeather(id: widget.id),
                         health: snapshotHealth(id: widget.id),
-                        web: snapshotWeb(id: widget.id)
+                        web: snapshotWeb(id: widget.id),
+                        state: snapshotState(id: widget.id)
                     )
                 }
             }
@@ -224,6 +231,10 @@ struct SillRootScreen: View {
         WebSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.values?.widgetCoreFields
     }
 
+    private func snapshotState(id: String) -> WidgetInteractionState? {
+        WidgetStateStore(appGroup: library.appGroup)?.read(id: id)
+    }
+
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
         guard let design = decoded(widget) else {
             failure = "This design couldn't be opened for editing."
@@ -242,7 +253,8 @@ struct SillRootScreen: View {
             design: design, size: size, isNew: false, showsSaved: false,
             weather: snapshotWeather(id: widget.id),
             health: snapshotHealth(id: widget.id),
-            web: snapshotWeb(id: widget.id)
+            web: snapshotWeb(id: widget.id),
+            state: snapshotState(id: widget.id)
         )
     }
 
@@ -264,7 +276,8 @@ struct SillRootScreen: View {
                 design: design, size: size, isNew: !session.isEditing, showsSaved: true,
                 weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
                 health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
-                web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil
+                web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil,
+                state: session.widgetID.map { snapshotState(id: $0) } ?? nil
             )
         } catch {
             failure = "Your widget couldn't be saved. Your draft is still open."

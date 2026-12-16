@@ -92,6 +92,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 7
@@ -189,6 +190,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 9
@@ -286,6 +288,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 3
@@ -383,6 +386,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -480,6 +484,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -2
@@ -577,6 +582,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 3.5
@@ -674,6 +680,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -771,6 +778,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -868,6 +876,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 6
@@ -965,6 +974,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": false
@@ -1062,6 +1072,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -1159,6 +1170,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -1256,6 +1268,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 1
@@ -1353,6 +1366,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -1450,6 +1464,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -1547,6 +1562,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "ab"
@@ -1644,6 +1660,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -1741,6 +1758,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -1838,6 +1856,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -1935,6 +1954,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": false
@@ -2032,6 +2052,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -2129,6 +2150,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": false
@@ -2226,6 +2248,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -2323,6 +2346,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": false
@@ -2420,6 +2444,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -2517,6 +2542,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -2614,6 +2640,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": false
@@ -2711,6 +2738,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -2808,6 +2836,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -2905,6 +2934,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Warm"
@@ -3002,6 +3032,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Cool"
@@ -3099,6 +3130,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -3196,6 +3228,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -3293,6 +3326,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -3390,6 +3424,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -3487,6 +3522,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -3584,6 +3620,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -3681,6 +3718,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2026
@@ -3778,6 +3816,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 12
@@ -3875,6 +3914,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 10
@@ -3972,6 +4012,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 5
@@ -4069,6 +4110,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 9
@@ -4166,6 +4208,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 30
@@ -4263,6 +4306,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "December"
@@ -4360,6 +4404,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Thursday"
@@ -4457,6 +4502,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 344
@@ -4554,6 +4600,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": false
@@ -4651,6 +4698,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 15
@@ -4748,6 +4796,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 5
@@ -4845,6 +4894,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 0
@@ -4942,6 +4992,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 365
@@ -5039,6 +5090,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": false
@@ -5136,6 +5188,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Dec 25, 2026"
@@ -5233,6 +5286,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 21
@@ -5330,6 +5384,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 24
@@ -5427,6 +5482,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 15
@@ -5524,6 +5580,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Clear"
@@ -5621,6 +5678,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Lisbon"
@@ -5718,6 +5776,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "sun.max.fill"
@@ -5815,6 +5874,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 21
@@ -5912,6 +5972,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "15:00"
@@ -6009,6 +6070,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -6106,6 +6168,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Kyoto"
@@ -6203,6 +6266,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Read"
@@ -6300,6 +6364,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": false
@@ -6397,6 +6462,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -6494,6 +6560,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -6591,6 +6658,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Zey"
@@ -6688,6 +6756,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -6785,6 +6854,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "item": {
         "name": "Read",
@@ -6886,6 +6956,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "index": 2
     },
@@ -6984,6 +7055,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 3
@@ -7081,6 +7153,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -3
@@ -7178,6 +7251,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -7275,6 +7349,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -7372,6 +7447,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -3
@@ -7469,6 +7545,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 3
@@ -7566,6 +7643,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -2
@@ -7663,6 +7741,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 7
@@ -7760,6 +7839,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 3
@@ -7857,6 +7937,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 7
@@ -7954,6 +8035,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 0.6666666666666666
@@ -8051,6 +8133,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "KYOTO"
@@ -8148,6 +8231,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "kyoto"
@@ -8245,6 +8329,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -8342,6 +8427,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 3
@@ -8439,6 +8525,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 5
@@ -8536,6 +8623,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -8633,6 +8721,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -8730,6 +8819,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 0
@@ -8827,6 +8917,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -8924,6 +9015,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "1,235"
@@ -9021,6 +9113,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-1,235"
@@ -9118,6 +9211,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "2.3"
@@ -9215,6 +9309,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "0.13"
@@ -9312,6 +9407,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "3"
@@ -9409,6 +9505,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-3"
@@ -9506,6 +9603,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "12,345.7"
@@ -9603,6 +9701,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -9700,6 +9799,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -9797,6 +9897,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "05"
@@ -9894,6 +9995,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "00"
@@ -9991,6 +10093,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "123"
@@ -10088,6 +10191,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-05"
@@ -10185,6 +10289,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-5"
@@ -10282,6 +10387,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "09"
@@ -10379,6 +10485,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "09"
@@ -10476,6 +10583,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "day"
@@ -10573,6 +10681,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "days"
@@ -10670,6 +10779,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "days"
@@ -10767,6 +10877,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 15
@@ -10864,6 +10975,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -9
@@ -10961,6 +11073,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 0
@@ -11058,6 +11171,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -11155,6 +11269,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Thu"
@@ -11252,6 +11367,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Dec 10"
@@ -11349,6 +11465,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "December 10"
@@ -11446,6 +11563,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "09:30"
@@ -11543,6 +11661,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "9:30 AM"
@@ -11640,6 +11759,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Thu, Dec 10"
@@ -11737,6 +11857,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Thu 09:30"
@@ -11834,6 +11955,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -11931,6 +12053,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "a\nb"
@@ -12028,6 +12151,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "A"
@@ -12125,6 +12249,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "quote: \""
@@ -12222,6 +12347,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 40
@@ -12319,6 +12445,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -12416,6 +12543,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "yes"
@@ -12513,6 +12641,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -12610,6 +12739,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 6
@@ -12707,6 +12837,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "health": {
         "steps": 8420,
@@ -12811,6 +12942,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "health": {
         "steps": 8420,
@@ -12915,6 +13047,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "health": {
         "steps": 8420,
@@ -13019,6 +13152,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "health": {
         "steps": 8420,
@@ -13123,6 +13257,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "health": {
         "steps": 8420,
@@ -13227,6 +13362,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "health": {
         "steps": 8420,
@@ -13331,6 +13467,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "health": {
         "steps": 8420,
@@ -13435,6 +13572,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "health": {
         "steps": 8420,
@@ -13539,6 +13677,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "health": {
         "steps": 3200
@@ -13639,6 +13778,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "web": {
         "price": 232.14,
@@ -13740,6 +13880,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "web": {
         "price": 232.14,
@@ -13841,6 +13982,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "web": {
         "price": 232.14,
@@ -13848,5 +13990,704 @@
       }
     },
     "expected": null
+  },
+  {
+    "expr": "state.glasses + 1",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {
+        "glasses": 2
+      },
+      "__timeZone": "UTC"
+    },
+    "expected": 3
+  },
+  {
+    "expr": "state.missing == null",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {
+        "glasses": 2
+      },
+      "__timeZone": "UTC"
+    },
+    "expected": true
+  },
+  {
+    "expr": "state.missing == null",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {},
+      "__timeZone": "UTC"
+    },
+    "expected": true
+  },
+  {
+    "expr": "state.goalMet ? \"done\" : \"tap\"",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {
+        "goalMet": true
+      },
+      "__timeZone": "UTC"
+    },
+    "expected": "done"
+  },
+  {
+    "expr": "state.note + \"!\"",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {
+        "note": "hi"
+      },
+      "__timeZone": "UTC"
+    },
+    "expected": "hi!"
+  },
+  {
+    "expr": "dateFormat(state.glassesChangedAt, \"HH:mm\")",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {
+        "glasses": 2,
+        "glassesChangedAt": "2026-12-10T09:30:00.000Z"
+      },
+      "__timeZone": "UTC"
+    },
+    "expected": "09:30"
+  },
+  {
+    "expr": "state.glassesChangedAt == null ? \"none\" : \"tapped\"",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {
+        "glassesChangedAt": "2026-12-10T09:30:00.000Z"
+      },
+      "__timeZone": "UTC"
+    },
+    "expected": "tapped"
   }
 ]

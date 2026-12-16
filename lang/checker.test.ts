@@ -305,6 +305,38 @@ const VARIANTS: Variant[] = [
     mutate: (d) => { d.layouts.small.children[0] = { type: "image", asset: "hero.png" }; },
   },
   {
+    name: "image ref with path traversal", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "../escape" }; },
+  },
+  {
+    name: "image ref with a dot", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "photo.abc" }; },
+  },
+  {
+    name: "image ref too long", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "a".repeat(65) }; },
+  },
+  {
+    name: "empty image ref", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "" }; },
+  },
+  {
+    name: "image ref with a leading dash", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "-lead" }; },
+  },
+  {
+    name: "image ref with a leading underscore", code: "schema-bad-value", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: "_lead" }; },
+  },
+  {
+    name: "image with both asset and ref", code: "image-source", path: "layouts.small.children[0]",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", asset: "hero", ref: "photo-1" }; },
+  },
+  {
+    name: "non-string image ref", code: "schema-wrong-type", path: "layouts.small.children[0].ref",
+    mutate: (d) => { d.layouts.small.children[0] = { type: "image", ref: 42 }; },
+  },
+  {
     name: "too many palette colors", code: "limit-palette", path: "palette",
     mutate: (d) => {
       for (let i = 0; i < 13; i++) d.palette[`extra${i}`] = "#123456";

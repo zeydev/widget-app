@@ -68,8 +68,8 @@ public struct WebURLValidator: Sendable {
         guard url.port == nil || url.port == 443 else { return false }
         guard WebAddressPolicy.hostRejection(host) == nil else { return false }
         do {
-            let addresses = try await WebTimeoutRace.run(timeout: 5) {
-                try await addresses(forHost: host)
+            let addresses: [String] = try await WebTimeoutRace.run(timeout: 5) {
+                try await self.addresses(forHost: host)
             }
             return WebAddressPolicy.allPublic(addresses)
         } catch {

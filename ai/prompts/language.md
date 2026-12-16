@@ -21,7 +21,7 @@ A design is one JSON object. Unknown fields are rejected at every level. This re
 | `version` | Yes | Must be `1`. |
 | `name` | Yes | Human name, 1 to 400 characters. |
 | `data` | No | Constants for the design. Read as `data.*`. Objects have at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | The only key is `countdown`. |
+| `bindings` | No | The keys are `countdown` and `sun`. |
 | `palette` | No | Light mode colors. At most 16 entries. |
 | `paletteDark` | No | Dark mode colors. At most 16 entries. |
 | `layouts` | Yes | Keys are `small`, `medium`, `large`. At least one. Each value is a root node. |
@@ -219,6 +219,10 @@ Failure rule: unknown identifiers, member access on null, out of range indexes, 
 ### countdown
 
 Requires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 23), `countdown.minutes` (0 to 59), `countdown.totalHours`, `countdown.isPast`, `countdown.targetLabel` (for example `Jun 6, 2027`).
+
+### sun
+
+Requires `bindings.sun` with `lat` and `lon` in degrees (lat -66 to 66, lon -180 to 180): `sun.sunrise` and `sun.sunset` (dates computed for the entry date and place), `sun.sunriseLabel` and `sun.sunsetLabel` (clock times such as `7:58 PM`), `sun.isDay`, `sun.progress` (fraction of the day between sunrise and sunset, 0 to 1), `sun.sunsetInMinutes` and `sun.sunriseInMinutes` (whole minutes, negative once past), `sun.dayLengthMinutes`. For a sunset countdown headline bind the place and write the remaining time from the numbers, for example `in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m`. Computed sun values are true values and need no Sample tag.
 
 ### weather
 

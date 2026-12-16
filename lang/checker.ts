@@ -235,7 +235,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown exists.`);
+      if (key !== "countdown" && key !== "sun") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown and sun exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -253,6 +253,24 @@ class Checker {
       } else if ((c["target"] as string).length === 0) {
         this.error("bindings.countdown.target", "schema-bad-value", "countdown target must not be empty.");
       }
+    }
+    if ("sun" in v && v["sun"] !== undefined) {
+      const s = v["sun"];
+      if (!isObj(s)) {
+        this.error("bindings.sun", "schema-wrong-type", "bindings.sun must be an object.");
+        return;
+      }
+      for (const key of Object.keys(s)) {
+        if (key !== "lat" && key !== "lon") this.error(`bindings.sun.${key}`, "schema-unknown-field", `Unknown sun binding field "${key}".`);
+      }
+      const lat = s["lat"];
+      const lon = s["lon"];
+      if (lat === undefined) this.error("bindings.sun.lat", "schema-missing-field", "bindings.sun.lat is required.");
+      else if (!isNum(lat)) this.error("bindings.sun.lat", "schema-wrong-type", "sun lat must be a number.");
+      else if (lat < -66 || lat > 66) this.error("bindings.sun.lat", "schema-bad-value", "sun lat must be between -66 and 66.");
+      if (lon === undefined) this.error("bindings.sun.lon", "schema-missing-field", "bindings.sun.lon is required.");
+      else if (!isNum(lon)) this.error("bindings.sun.lon", "schema-wrong-type", "sun lon must be a number.");
+      else if (lon < -180 || lon > 180) this.error("bindings.sun.lon", "schema-bad-value", "sun lon must be between -180 and 180.");
     }
   }
 
@@ -811,6 +829,12 @@ class Checker {
     if (!isObj(b) || !isObj(b["countdown"])) return false;
     const t = b["countdown"]["target"];
     return typeof t === "string" && t.length > 0;
+  }
+
+  hasSun(): boolean {
+    const b = this.design["bindings"];
+    if (!isObj(b) || !isObj(b["sun"])) return false;
+    return isNum(b["sun"]["lat"]) && isNum(b["sun"]["lon"]);
   }
 
   checkExpr(src: string, path: string, scope: Scope): void {
@@ -1390,6 +1414,7 @@ class Checker {
       data: isObj(this.design["data"]) ? this.design["data"] : {},
       inForeach: false,
       hasCountdown: this.hasCountdown(),
+      hasSun: this.hasSun(),
       itemFields: null,
     };
     for (const size of SIZES) {

@@ -39,6 +39,26 @@
               "maxLength": 400
             }
           }
+        },
+        "sun": {
+          "type": "object",
+          "required": [
+            "lat",
+            "lon"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -66,
+              "maximum": 66
+            },
+            "lon": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
         }
       }
     },

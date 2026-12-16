@@ -598,21 +598,45 @@ extension CountdownBinding {
     }
 }
 
-public struct Bindings: Codable, Sendable, Equatable {
-    public var countdown: CountdownBinding?
+public struct SunBinding: Codable, Sendable, Equatable {
+    public var lat: Double
+    public var lon: Double
 
-    public init(countdown: CountdownBinding? = nil) {
-        self.countdown = countdown
+    public init(lat: Double, lon: Double) {
+        self.lat = lat
+        self.lon = lon
     }
 
-    enum CodingKeys: String, CodingKey { case countdown }
+    enum CodingKeys: String, CodingKey { case lat, lon }
+}
+
+extension SunBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder, allowed: ["lat", "lon"], context: "sun binding")
+        lat = try container.decode(Double.self, forKey: .lat)
+        lon = try container.decode(Double.self, forKey: .lon)
+    }
+}
+
+public struct Bindings: Codable, Sendable, Equatable {
+    public var countdown: CountdownBinding?
+    public var sun: SunBinding?
+
+    public init(countdown: CountdownBinding? = nil, sun: SunBinding? = nil) {
+        self.countdown = countdown
+        self.sun = sun
+    }
+
+    enum CodingKeys: String, CodingKey { case countdown, sun }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(decoder, allowed: ["countdown"], context: "bindings")
+        try rejectUnknownKeys(decoder, allowed: ["countdown", "sun"], context: "bindings")
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
+        sun = try container.decodeIfPresent(SunBinding.self, forKey: .sun)
     }
 }
 

@@ -162,6 +162,10 @@ const VARIANTS: Variant[] = [
     mutate: (d) => { delete d.bindings; },
   },
   {
+    name: "sun without binding", code: "sun-missing-binding", path: "layouts.small.children[0].value",
+    mutate: (d) => { d.bindings = { countdown: { target: "2027-03-14T09:00:00Z" } }; firstText(d).value = "{{ sun.progress }}"; },
+  },
+  {
     name: "foreach over a string", code: "foreach-non-array", path: "layouts.small.children[0].items",
     mutate: (d) => {
       d.layouts.small.children[0] = {
@@ -841,6 +845,15 @@ test("scene bush subject passes; bush requires canopy", () => {
   const bad = sceneDesign({
     subjects: [{ kind: "bush", x: 0.5, baseY: 0.95, height: 0.35 }],
   });
+  assert.ok(!check(bad).ok);
+});
+
+test("sun binding requires in-range lat and lon", () => {
+  const ok = validDesign() as { bindings?: unknown };
+  ok.bindings = { countdown: { target: "2027-03-14T09:00:00Z" }, sun: { lat: 60.39, lon: 5.32 } };
+  assert.ok(check(ok).ok, JSON.stringify(check(ok).errors));
+  const bad = validDesign() as { bindings?: unknown };
+  bad.bindings = { countdown: { target: "2027-03-14T09:00:00Z" }, sun: { lat: 91, lon: 5.32 } };
   assert.ok(!check(bad).ok);
 });
 

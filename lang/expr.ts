@@ -748,6 +748,7 @@ export type Scope = {
   data?: unknown;
   inForeach?: boolean;
   hasCountdown?: boolean;
+  hasSun?: boolean;
   itemFields?: string[] | null;
   itemValue?: unknown;
 };
@@ -757,9 +758,10 @@ export type StaticIssue = { code: string; message: string };
 export const DATE_FIELDS = ["now", "year", "month", "day", "weekday", "hour", "minute", "monthName", "weekdayName", "dayOfYear", "isWeekend"];
 export const COUNTDOWN_FIELDS = ["days", "hours", "minutes", "totalHours", "isPast", "targetLabel"];
 export const WEATHER_FIELDS = ["temp", "high", "low", "condition", "symbol", "place", "hourly"];
+export const SUN_FIELDS = ["sunrise", "sunset", "sunriseLabel", "sunsetLabel", "isDay", "progress", "sunsetInMinutes", "sunriseInMinutes", "dayLengthMinutes"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "weather", "data"];
+  const roots = ["date", "countdown", "sun", "weather", "data"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -796,12 +798,23 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "sun" && scope.hasSun === false) {
+    issues.push({
+      code: "sun-missing-binding",
+      message: "sun needs bindings.sun {lat, lon}. Add sun coordinates or remove sun expressions.",
+    });
+    return;
+  }
   if (name === "date" && first?.type === "field" && !DATE_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown date field "${first.field}". Known: ${DATE_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "countdown" && first?.type === "field" && !COUNTDOWN_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown countdown field "${first.field}". Known: ${COUNTDOWN_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "sun" && first?.type === "field" && !SUN_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown sun field "${first.field}". Known: ${SUN_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "weather" && first?.type === "field" && !WEATHER_FIELDS.includes(first.field)) {
@@ -881,6 +894,10 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "countdown" && scope.hasCountdown === false) {
         issues.push({ code: "countdown-missing-binding", message: "countdown needs bindings.countdown.target. Add a countdown target or remove countdown expressions." });
+        return;
+      }
+      if (name === "sun" && scope.hasSun === false) {
+        issues.push({ code: "sun-missing-binding", message: "sun needs bindings.sun {lat, lon}. Add sun coordinates or remove sun expressions." });
         return;
       }
       if (!knownRoots(scope).includes(name)) {

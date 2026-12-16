@@ -29,7 +29,7 @@ A design is one JSON object.
 | `version` | Yes | `1` | The only valid value in this version. Unknown values are rejected. |
 | `name` | Yes | string | Human name. At most `MAX_STRING` characters. |
 | `data` | No | object | The design's own constants. Read as `data.*`. Keys and arrays are capped. See limits. |
-| `bindings` | No | object | Inputs the app fills per widget. The only key now is `countdown.target`. |
+| `bindings` | No | object | Inputs the app fills per widget. The keys are `countdown.target` and `sun.lat`/`sun.lon`. |
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
 | `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
@@ -308,6 +308,22 @@ Bindings are filled each time the widget refreshes. The expression context is bu
 | `countdown.isPast` | boolean | True once the target has passed. |
 | `countdown.targetLabel` | string | Short label such as `Mar 14, 2027`. |
 
+### Sun
+
+`sun.*` requires `bindings.sun` with `lat` and `lon` in degrees (lat between -66 and 66, lon between -180 and 180). Sunrise and sunset for the entry date and place are computed with the NOAA solar calculator. Without that binding the fields below are `null` and the checker errors.
+
+| Field | Type | Notes |
+|---|---|---|
+| `sun.sunrise` | date | Sunrise instant for the entry date at the bound place. |
+| `sun.sunset` | date | Sunset instant for the entry date at the bound place. |
+| `sun.sunriseLabel` | string | Sunrise clock time such as `7:58 AM`. |
+| `sun.sunsetLabel` | string | Sunset clock time such as `7:58 PM`. |
+| `sun.isDay` | boolean | True between sunrise and sunset. |
+| `sun.progress` | number | Fraction of the day elapsed between sunrise and sunset, clamped to 0 to 1. |
+| `sun.sunsetInMinutes` | number | Whole minutes until sunset; negative once past. |
+| `sun.sunriseInMinutes` | number | Whole minutes until sunrise; negative once past. |
+| `sun.dayLengthMinutes` | number | Minutes between sunrise and sunset. |
+
 ### Weather
 
 Weather ships after the Doop gate. The language reserves the namespace now so designs can refer to it and the checker can type it. Dev renderers fill fixed sample data: Lisbon, 21 degrees, clear.
@@ -375,7 +391,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error.
+8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error.
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` ids must exist in the saved asset store at save time. In dev they resolve to sample art.
 
@@ -413,6 +429,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
 | `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
 | `countdown-missing-binding` | `countdown.*` is used without `bindings.countdown.target` (rule 8). |
+| `sun-missing-binding` | `sun.*` is used without `bindings.sun` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |
 | `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |
 | `unknown-asset` | An image `asset` is not in `KNOWN_ASSETS` (rule 10). |

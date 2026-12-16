@@ -313,8 +313,14 @@ export type CountdownBinding = {
   target: string;
 };
 
+export type SunBinding = {
+  lat: number;
+  lon: number;
+};
+
 export type Bindings = {
   countdown?: CountdownBinding;
+  sun?: SunBinding;
 };
 
 export type Layouts = {

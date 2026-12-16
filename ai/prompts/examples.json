@@ -1888,8 +1888,13 @@
       "name": "Harbour sunset full bleed",
       "data": {
         "place": "Harbour",
-        "time": "8:17 PM",
         "note": "Calm water"
+      },
+      "bindings": {
+        "sun": {
+          "lat": 50.68,
+          "lon": 1.61
+        }
       },
       "palette": {
         "skyTop": "#33244A",
@@ -2083,7 +2088,7 @@
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.note }} · {{ data.time }}",
+                  "value": "in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m · {{ sun.sunsetLabel }}",
                   "font": {
                     "size": 12
                   },
@@ -4016,9 +4021,11 @@
     "design": {
       "version": 1,
       "name": "Sunset arc",
-      "data": {
-        "left": "2h 14m",
-        "sets": "7:58 PM"
+      "bindings": {
+        "sun": {
+          "lat": 59.91,
+          "lon": 10.75
+        }
       },
       "palette": {
         "ground": "#F6E9D8",
@@ -4063,7 +4070,7 @@
             },
             {
               "type": "text",
-              "value": "{{ data.left }}",
+              "value": "{{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m",
               "font": {
                 "size": 32,
                 "weight": "light"
@@ -4139,7 +4146,7 @@
             },
             {
               "type": "text",
-              "value": "{{ data.sets }} · Sample",
+              "value": "Sets {{ sun.sunsetLabel }}",
               "font": {
                 "size": 11,
                 "weight": "regular"

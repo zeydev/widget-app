@@ -100,3 +100,24 @@ test("context builder honours the time zone", () => {
   assert.equal(evaluate("date.hour", late), 18);
   assert.equal(evaluate("date.day", late), 10);
 });
+
+test("context builder computes sun times for a bound place", () => {
+  const design = {
+    version: 1,
+    name: "Bergen sunset",
+    bindings: { sun: { lat: 60.39, lon: 5.32 } },
+    layouts: {},
+  };
+  const ctx = buildContext(design, { now: new Date("2026-12-10T09:30:00Z"), timeZone: "Europe/Oslo" });
+  // Bergen sunset on 2026-12-10 falls mid-afternoon Oslo time (about 15:32 CET).
+  assert.match(String(evaluate("sun.sunsetLabel", ctx)), /^3:[23][0-9] PM$/);
+  const inMin = evaluate("sun.sunsetInMinutes", ctx) as number;
+  assert.ok(inMin > 280 && inMin < 400, `sunsetInMinutes=${inMin}`);
+  assert.equal(evaluate("sun.isDay", ctx), true);
+  const progress = evaluate("sun.progress", ctx) as number;
+  assert.ok(progress > 0.05 && progress < 0.4, `progress=${progress}`);
+  const night = buildContext(design, { now: new Date("2026-12-10T20:00:00Z"), timeZone: "Europe/Oslo" });
+  assert.equal(evaluate("sun.isDay", night), false);
+  assert.equal(evaluate("sun.progress", night), 1);
+  assert.ok((evaluate("sun.sunsetInMinutes", night) as number) < 0);
+});

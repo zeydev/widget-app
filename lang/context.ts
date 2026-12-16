@@ -86,6 +86,64 @@ function defaultHourly(nowParts: Parts, temp: number, symbol: string): WeatherHo
   return out;
 }
 
+function clamp01(v: number): number {
+  return Math.min(1, Math.max(0, v));
+}
+
+/**
+ * Sunrise/sunset for one date and place via the NOAA solar calculator
+ * (fractional-year series, accurate to a couple of minutes). `lat` and
+ * `lon` are degrees; the result instants are absolute, so the caller's
+ * time zone only affects which calendar date the computation uses.
+ */
+export function solarTimes(
+  year: number,
+  month: number,
+  day: number,
+  dayOfYear: number,
+  hour: number,
+  latDeg: number,
+  lonDeg: number,
+): { sunrise: Date; sunset: Date } {
+  const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1 + (hour - 12) / 24);
+  const eqtime =
+    229.18 *
+    (0.000075 +
+      0.001868 * Math.cos(gamma) -
+      0.032077 * Math.sin(gamma) -
+      0.014615 * Math.cos(2 * gamma) -
+      0.040849 * Math.sin(2 * gamma));
+  const decl =
+    0.006918 -
+    0.399912 * Math.cos(gamma) +
+    0.070257 * Math.sin(gamma) -
+    0.006758 * Math.cos(2 * gamma) +
+    0.000907 * Math.sin(2 * gamma) -
+    0.002697 * Math.cos(3 * gamma) +
+    0.00148 * Math.sin(3 * gamma);
+  const latRad = (latDeg * Math.PI) / 180;
+  const cosHA =
+    Math.cos((90.833 * Math.PI) / 180) / (Math.cos(latRad) * Math.cos(decl)) -
+    Math.tan(latRad) * Math.tan(decl);
+  const clamped = Math.min(1, Math.max(-1, cosHA));
+  const haDeg = (Math.acos(clamped) * 180) / Math.PI;
+  const solarNoonMin = 720 - 4 * lonDeg - eqtime;
+  const base = Date.UTC(year, month - 1, day);
+  return {
+    sunrise: new Date(base + (solarNoonMin - 4 * haDeg) * 60000),
+    sunset: new Date(base + (solarNoonMin + 4 * haDeg) * 60000),
+  };
+}
+
+function clockLabel(date: Date, tz: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date);
+}
+
 export function buildContext(
   design: unknown,
   opts: { now: Date; timeZone?: string; weather?: WeatherSample },
@@ -117,12 +175,22 @@ export function buildContext(
 
   let dataObj: { [k: string]: Value } = {};
   let countdownTarget: string | null = null;
+  let sunLat: number | null = null;
+  let sunLon: number | null = null;
   if (isPlainObject(design)) {
     if (isPlainObject(design["data"])) dataObj = design["data"] as { [k: string]: Value };
     const bindings = design["bindings"];
     if (isPlainObject(bindings) && isPlainObject(bindings["countdown"])) {
       const target = bindings["countdown"]["target"];
       if (typeof target === "string" && target.length > 0) countdownTarget = target;
+    }
+    if (isPlainObject(bindings) && isPlainObject(bindings["sun"])) {
+      const lat = bindings["sun"]["lat"];
+      const lon = bindings["sun"]["lon"];
+      if (typeof lat === "number" && typeof lon === "number") {
+        sunLat = lat;
+        sunLon = lon;
+      }
     }
   }
 
@@ -146,6 +214,22 @@ export function buildContext(
         targetLabel: `${MONTHS_SHORT[tp.month - 1]} ${tp.day}, ${tp.year}`,
       };
     }
+  }
+
+  if (sunLat !== null && sunLon !== null) {
+    const { sunrise, sunset } = solarTimes(p.year, p.month, p.day, dayOfYear, p.hour, sunLat, sunLon);
+    const spanMs = sunset.getTime() - sunrise.getTime();
+    ctx["sun"] = {
+      sunrise,
+      sunset,
+      sunriseLabel: clockLabel(sunrise, tz),
+      sunsetLabel: clockLabel(sunset, tz),
+      isDay: now.getTime() >= sunrise.getTime() && now.getTime() <= sunset.getTime(),
+      progress: spanMs > 0 ? clamp01((now.getTime() - sunrise.getTime()) / spanMs) : 0,
+      sunsetInMinutes: Math.trunc((sunset.getTime() - now.getTime()) / 60000),
+      sunriseInMinutes: Math.trunc((sunrise.getTime() - now.getTime()) / 60000),
+      dayLengthMinutes: Math.trunc(spanMs / 60000),
+    };
   }
 
   const weather = opts.weather ?? SAMPLE_WEATHER;

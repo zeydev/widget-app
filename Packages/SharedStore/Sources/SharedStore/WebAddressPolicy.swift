@@ -235,10 +235,16 @@ public enum WebAddressPolicy {
            groups[4] == 0, groups[5] == 0 {
             return isPrivateIPv4(embeddedIPv4(groups))
         }
-        // IPv4-mapped ::ffff:0:0/96: classified by the embedded address,
-        // including the translated ::ffff:x form in hex groups.
+        // IPv4-mapped (groups 0-4 zero, group 5 0xffff): classified by
+        // the embedded address.
         if groups[0] == 0, groups[1] == 0, groups[2] == 0, groups[3] == 0,
            groups[4] == 0, groups[5] == 0xFFFF {
+            return isPrivateIPv4(embeddedIPv4(groups))
+        }
+        // IPv4-translated ::ffff:0:0/96 (groups 0-3 zero, group 4
+        // 0xffff, group 5 zero): classified by the embedded address.
+        if groups[0] == 0, groups[1] == 0, groups[2] == 0, groups[3] == 0,
+           groups[4] == 0xFFFF, groups[5] == 0 {
             return isPrivateIPv4(embeddedIPv4(groups))
         }
         // Local-use NAT64 64:ff9b:1::/48 is rejected outright.

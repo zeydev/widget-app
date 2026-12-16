@@ -145,6 +145,9 @@ function isPrivateIPv6Groups(g: number[]): boolean {
   const embedded = [g[6] >> 8, g[6] & 0xff, g[7] >> 8, g[7] & 0xff];
   if (g.slice(0, 6).every((v) => v === 0)) return isPrivateIPv4Parts(embedded);
   if (g.slice(0, 5).every((v) => v === 0) && g[5] === 0xffff) return isPrivateIPv4Parts(embedded);
+  // IPv4-translated ::ffff:0:0/96 (g[4] is 0xffff, g[5] is 0): classified
+  // by the embedded address, like the mapped form above.
+  if (g.slice(0, 4).every((v) => v === 0) && g[4] === 0xffff && g[5] === 0) return isPrivateIPv4Parts(embedded);
   if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0x0001) return true;
   if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0) {
     return isPrivateIPv4Parts(embedded);

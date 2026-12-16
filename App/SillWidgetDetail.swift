@@ -58,6 +58,7 @@ struct SillWidgetDetail: View {
     @State private var webSnapshot: WidgetWebSnapshot?
     @State private var webURLText = ""
     @State private var webRefreshMinutes = 30
+    @State private var webRefreshUpperBound = 10080
     @State private var webMappingRows: [WebMappingRow] = []
     @State private var isSavingWeb = false
     @State private var isTestingWeb = false
@@ -685,7 +686,7 @@ struct SillWidgetDetail: View {
                 .textInputAutocapitalization(.never)
                 .disabled(isSavingWeb || isTestingWeb)
                 .accessibilityIdentifier("web-url")
-            Stepper("Refresh every \(webRefreshMinutes) minutes", value: $webRefreshMinutes, in: 15...10080, step: 15)
+            Stepper("Refresh every \(webRefreshMinutes) minutes", value: $webRefreshMinutes, in: 15...webRefreshUpperBound, step: 15)
                 .font(theme.body(size: 16))
                 .foregroundStyle(theme.text)
                 .disabled(isSavingWeb || isTestingWeb)
@@ -1087,12 +1088,18 @@ struct SillWidgetDetail: View {
             if let binding = webBinding {
                 webURLText = binding.url
                 webRefreshMinutes = binding.refreshMinutes
+                // A seeded binding may legally exceed the stepper's usual
+                // 10080 cap (there is no spec maximum); raise the bound to
+                // include it so the seeded value is in range and an
+                // untouched save preserves it.
+                webRefreshUpperBound = max(10080, binding.refreshMinutes)
                 webMappingRows = binding.mappings
                     .sorted { $0.key < $1.key }
                     .map { WebMappingRow(alias: $0.key, path: $0.value) }
             } else {
                 webURLText = ""
                 webRefreshMinutes = 30
+                webRefreshUpperBound = 10080
                 webMappingRows = []
             }
         }

@@ -12,6 +12,10 @@ public enum WebJSONValue: Codable, Sendable, Equatable {
     case array([WebJSONValue])
     case object([String: WebJSONValue])
 
+    // Decode recursion is bounded in practice because snapshot files are
+    // app-written from ingestion-capped trees (depth <= 64 at
+    // `WebJSONValue(jsonObject:)` ingestion), so no depth parameter is
+    // carried in Codable.
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         if container.decodeNil() {

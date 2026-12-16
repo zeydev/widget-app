@@ -168,13 +168,16 @@ test("schema bindings.web has the documented shape", () => {
   assert.equal(web.properties.url.type, "string");
   assert.equal(web.properties.url.minLength, 1);
   assert.equal(web.properties.url.maxLength, 400);
-  assert.equal(web.properties.url.pattern, "^[Hh][Tt][Tt][Pp][Ss]://[^/\\s@]+");
+  assert.equal(web.properties.url.pattern, "^[Hh][Tt][Tt][Pp][Ss]://[^\\s@\\\\]+$");
   const urlPattern = new RegExp(web.properties.url.pattern);
   assert.ok(urlPattern.test("https://example.com/feed.json"));
   assert.ok(urlPattern.test("HTTPS://example.com/feed.json"));
   assert.ok(!urlPattern.test("http://example.com/feed.json"));
   assert.ok(!urlPattern.test("https://@example.com/feed.json"));
   assert.ok(!urlPattern.test("https:example.com/feed.json"));
+  assert.ok(!urlPattern.test("https://user@host.example/x"));
+  assert.ok(!urlPattern.test("https://host.example/a b"));
+  assert.ok(!urlPattern.test("https://host.example\\back"));
   const mappings = web.properties.mappings;
   assert.equal(mappings.type, "object");
   assert.equal(mappings.minProperties, 1);

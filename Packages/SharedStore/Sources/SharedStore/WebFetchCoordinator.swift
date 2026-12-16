@@ -90,7 +90,9 @@ private final class WebResumeOnce<T>: @unchecked Sendable {
 /// awaited. Abandonment is the point: a non-cooperative inner operation
 /// (a stuck DNS lookup, a client that ignores cancellation) must not
 /// hold the caller past the deadline. Such an operation may still finish
-/// later in the background; its result is discarded here.
+/// later in the background; its result is discarded here. Caller
+/// cancellation is not propagated to the detached operation: it runs to
+/// its own completion or timeout and its result is discarded.
 enum WebTimeoutRace {
     static func run<T: Sendable>(
         timeout: TimeInterval,

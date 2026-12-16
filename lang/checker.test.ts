@@ -207,7 +207,7 @@ test("web boundary values at the limits pass", () => {
 });
 
 test("web url with a public literal and the default port passes", () => {
-  for (const url of ["https://8.8.8.8/feed.json", "https://example.com:443/feed.json"]) {
+  for (const url of ["https://8.8.8.8/feed.json", "https://example.com:443/feed.json", "https://[::ffff:0:808:808]/feed.json"]) {
     const d = validDesign();
     d.bindings.web = { url, mappings: { price: "data.price" }, refreshMinutes: 30 };
     firstText(d).value = "{{ web.price }}";
@@ -666,6 +666,10 @@ const VARIANTS: Variant[] = [
   {
     name: "web url with a private IPv4 literal", code: "schema-bad-value", path: "bindings.web.url",
     mutate: (d) => { d.bindings.web = { url: "https://192.168.1.1/feed.json", mappings: { price: "data.price" }, refreshMinutes: 30 }; },
+  },
+  {
+    name: "web url with an IPv4-translated loopback literal", code: "schema-bad-value", path: "bindings.web.url",
+    mutate: (d) => { d.bindings.web = { url: "https://[::ffff:0:7f00:1]/feed.json", mappings: { price: "data.price" }, refreshMinutes: 30 }; },
   },
   {
     name: "web url with an integer-encoded loopback literal", code: "schema-bad-value", path: "bindings.web.url",

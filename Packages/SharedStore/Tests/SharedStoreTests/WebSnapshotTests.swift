@@ -339,7 +339,7 @@ final class WebAddressPolicyTests: XCTestCase {
             "::", "::1", "fe80::1", "febf::1", "fc00::1", "fd00::1", "ff02::1",
             "2001:db8::1", "2001::1", "2001:10::1", "2001:1f::1", "100::1",
             "::ffff:192.168.0.1", "::ffff:10.0.0.1", "64:ff9b::a9fe:1",
-            "64:ff9b:1::1",
+            "64:ff9b:1::1", "::ffff:0:127.0.0.1", "::ffff:0:7f00:1",
         ]
         for ip in addresses {
             XCTAssertFalse(WebAddressPolicy.isPublicAddress(ip), ip)
@@ -350,7 +350,8 @@ final class WebAddressPolicyTests: XCTestCase {
     func testPublicIPv6ControlsArePublic() {
         let addresses = [
             "2606:4700:4700::1111", "2001:4860:4860::8888", "::ffff:8.8.8.8",
-            "64:ff9b::808:808", "64:ff9b::8.8.8.8",
+            "64:ff9b::808:808", "64:ff9b::8.8.8.8", "::ffff:0:808:808",
+            "::ffff:0:8.8.8.8",
         ]
         for ip in addresses {
             XCTAssertTrue(WebAddressPolicy.isPublicAddress(ip), ip)
@@ -379,13 +380,13 @@ final class WebAddressPolicyTests: XCTestCase {
     }
 
     func testHostRejectionRejectsPrivateIPHosts() {
-        for host in ["192.168.1.1", "10.0.0.1", "127.0.0.1", "::1", "[::1]", "fe80::1"] {
+        for host in ["192.168.1.1", "10.0.0.1", "127.0.0.1", "::1", "[::1]", "fe80::1", "::ffff:0:7f00:1"] {
             XCTAssertNotNil(WebAddressPolicy.hostRejection(host), host)
         }
     }
 
     func testHostRejectionAllowsPublicHosts() {
-        for host in ["8.8.8.8", "example.com", "sub.example.co.uk", "2606:4700:4700::1111", "::ffff:8.8.8.8"] {
+        for host in ["8.8.8.8", "example.com", "sub.example.co.uk", "2606:4700:4700::1111", "::ffff:8.8.8.8", "::ffff:0:808:808"] {
             XCTAssertNil(WebAddressPolicy.hostRejection(host), host)
         }
     }

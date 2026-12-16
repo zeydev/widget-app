@@ -112,7 +112,7 @@ Example of `foreach` over design data:
 
 #### Image
 
-`asset` names an image from the bundled asset list that ships with the app. `ref` names a pre-rendered PNG id stored at save time. The widget extension has about 30 MB of memory, so heavy art is pre-rendered to PNG at save time and the design stores only the id. A `ref` image must pass `MAX_IMAGE_BYTES` and `MAX_IMAGE_DIMENSION`. `contentMode` is `fit` (keep aspect, letterbox) or `fill` (cover the frame, crop overflow).
+`asset` names an image from the bundled asset list that ships with the app. `ref` is a per-user photo asset id: the app downsizes a picked photo to JPEG at most 1600px on its longest side and at most `MAX_IMAGE_BYTES` (2MB), stores it in the App Group asset store, and the design stores only the id. The checker validates the id form (1 to 64 characters, starting with a letter or digit, then letters, digits, underscore, or hyphen; no dots, slashes, or spaces); the size caps are enforced by the app when it stores the photo, and the extension never decodes the full-size original. If the asset is missing at render time the image renders the design ground/background color. `contentMode` is `fit` (keep aspect, letterbox) or `fill` (cover the frame, crop overflow).
 
 #### Symbol
 
@@ -272,7 +272,7 @@ Checker lint defaults that the spec leaves open:
 - Palette resolution reads `palette` first, then `paletteDark`. Contrast lint runs on the light palette only.
 - A gradient background warns when the contrast ratio between its first and last stops is over 3 to 1.
 - The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, and 0.62 em for monospaced and serif designs, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
-- Rule 10 checks only that `ref` is a non-empty string and that `asset` appears in `KNOWN_ASSETS`, which is empty until the bundled asset catalog lands.
+- Rule 10 checks that `ref` matches the per-user photo asset id form (see Image) and that `asset` appears in `KNOWN_ASSETS`, which is empty until the bundled asset catalog lands. Photo size caps are enforced by the app at store time, not by the checker.
 
 ## Data bindings
 
@@ -388,8 +388,8 @@ All limits live in `lang/limits.ts`. The checker in A2 enforces them. The Swift 
 | `MAX_PALETTE_COLORS` | 16 | Entries per palette. More colors mean no system. |
 | `MAX_GRADIENT_STOPS` | 6 | Stops per gradient. |
 | `MAX_PATH_COMMANDS` | 32 | Commands per path. |
-| `MAX_IMAGE_BYTES` | 2097152 | Bytes per pre-rendered PNG. The extension has about 30 MB total, shared across widgets. |
-| `MAX_IMAGE_DIMENSION` | 1024 | Pixels per side for a pre-rendered PNG. |
+| `MAX_IMAGE_BYTES` | 2097152 | Bytes per stored photo JPEG. The extension has about 30 MB total, shared across widgets. |
+| `MAX_IMAGE_DIMENSION` | 1600 | Pixels on the longest side of a stored photo JPEG. |
 | `MAX_BLUR` | 24 | Points. Large blur is costly on the extension. |
 | `MAX_PADDING` | 64 | Points per side. |
 | `MAX_CORNER_RADIUS` | 60 | Points. |
@@ -411,7 +411,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
 8. `countdown.*` used without `bindings.countdown.target` is an error. `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`).
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
-10. Image `ref` ids must exist in the saved asset store at save time. In dev they resolve to sample art.
+10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
 Each error carries the node path, for example `layouts.small.children[2]`, so the AI repair loop in A3 can fix one spot.
 

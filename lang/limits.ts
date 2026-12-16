@@ -42,7 +42,7 @@ export const MAX_PATH_COMMANDS = 32;
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 /** Largest width or height of a pre-rendered image in pixels. */
-export const MAX_IMAGE_DIMENSION = 1024;
+export const MAX_IMAGE_DIMENSION = 1600;
 
 /** Largest blur radius in points. Large blur is costly on the widget extension. */
 export const MAX_BLUR = 24;

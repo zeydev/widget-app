@@ -77,7 +77,7 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 | `divider` | `color` |
 | `image` | `asset` or `ref`, `contentMode` |
 
-Do not use `image`. The bundled asset catalog is empty, so `asset` fails the checker.
+Do not use `asset`: the bundled asset catalog is empty, so `asset` fails the checker. Use `image` with `ref` only when the app supplies a featured photo asset id for it; never invent a `ref` value.
 
 #### text
 

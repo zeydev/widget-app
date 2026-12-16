@@ -1,4 +1,5 @@
 import DesignKit
+import SharedStore
 import SwiftUI
 import UIKit
 import WidgetCore
@@ -222,7 +223,7 @@ struct SillWidgetTile: View {
     var body: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
-            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, health: health, colorScheme: appearance ?? colorScheme)
+            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, health: health, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID))
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {
                     if showsChrome {

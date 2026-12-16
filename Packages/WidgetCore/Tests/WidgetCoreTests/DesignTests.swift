@@ -250,6 +250,13 @@ final class DesignTests: XCTestCase {
         XCTAssertEqual(weather.place, place)
     }
 
+    func designDataWithCalendar(_ calendar: String) -> Data {
+        let json = """
+        {"version":1,"name":"X","bindings":{"calendar":\(calendar)},"layouts":{"small":{"type":"spacer"}}}
+        """
+        return Data(json.utf8)
+    }
+
     // MARK: - Buttons
 
     func designDataWithButton(_ button: String) -> Data {
@@ -264,6 +271,24 @@ final class DesignTests: XCTestCase {
         {"version":1,"name":"X","bindings":{"health":\(health)},"layouts":{"small":{"type":"spacer"}}}
         """
         return Data(json.utf8)
+    }
+
+    func designDataWithReminders(_ reminders: String) -> Data {
+        let json = """
+        {"version":1,"name":"X","bindings":{"reminders":\(reminders)},"layouts":{"small":{"type":"spacer"}}}
+        """
+        return Data(json.utf8)
+    }
+
+    func testCalendarBindingDecodes() throws {
+        let data = designDataWithCalendar(#"{"calendarID":"cal-1","lookaheadDays":7}"#)
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        let calendar = try XCTUnwrap(design.bindings?.calendar)
+        XCTAssertEqual(calendar.calendarID, "cal-1")
+        XCTAssertEqual(calendar.lookaheadDays, 7)
+        let encoded = try JSONEncoder().encode(design)
+        let again = try JSONDecoder().decode(WidgetDesign.self, from: encoded)
+        XCTAssertEqual(again.bindings, design.bindings)
     }
 
     func buttonFields(in design: WidgetDesign) throws -> ButtonFields {
@@ -515,6 +540,68 @@ final class DesignTests: XCTestCase {
         let encoded = try JSONEncoder().encode(design)
         let again = try JSONDecoder().decode(WidgetDesign.self, from: encoded)
         XCTAssertEqual(again.bindings, design.bindings)
+    }
+
+    func testCalendarBindingAcceptsLookaheadBoundaries() throws {
+        for days in [1, 30] {
+            let data = designDataWithCalendar(#"{"calendarID":"cal-1","lookaheadDays":\#(days)}"#)
+            let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+            XCTAssertEqual(design.bindings?.calendar?.lookaheadDays, days)
+        }
+        let maxID = String(repeating: "x", count: 400)
+        let data = designDataWithCalendar(#"{"calendarID":"\#(maxID)","lookaheadDays":7}"#)
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        XCTAssertEqual(design.bindings?.calendar?.calendarID, maxID)
+    }
+
+    func testCalendarBindingRejectsUnknownKey() {
+        let data = designDataWithCalendar(#"{"calendarID":"cal-1","lookaheadDays":7,"source":"test"}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testCalendarBindingRejectsLookaheadOutOfRange() {
+        let zero = designDataWithCalendar(#"{"calendarID":"cal-1","lookaheadDays":0}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: zero))
+        let tooFar = designDataWithCalendar(#"{"calendarID":"cal-1","lookaheadDays":31}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: tooFar))
+    }
+
+    func testCalendarBindingRejectsEmptyCalendarID() {
+        let empty = designDataWithCalendar(#"{"calendarID":"","lookaheadDays":7}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: empty))
+        let whitespace = designDataWithCalendar(#"{"calendarID":"   ","lookaheadDays":7}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: whitespace))
+        let longID = String(repeating: "x", count: 401)
+        let tooLong = designDataWithCalendar(#"{"calendarID":"\#(longID)","lookaheadDays":7}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: tooLong))
+    }
+
+    func testCalendarBindingRejectsMissingFields() {
+        let noID = designDataWithCalendar(#"{"lookaheadDays":7}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: noID))
+        let noLookahead = designDataWithCalendar(#"{"calendarID":"cal-1"}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: noLookahead))
+    }
+
+    func testRemindersBindingDecodesEmptyObject() throws {
+        let data = designDataWithReminders("{}")
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        XCTAssertNotNil(design.bindings?.reminders)
+        let encoded = try JSONEncoder().encode(design)
+        let again = try JSONDecoder().decode(WidgetDesign.self, from: encoded)
+        XCTAssertEqual(again.bindings, design.bindings)
+    }
+
+    func testRemindersBindingRejectsAnyKey() {
+        let data = designDataWithReminders(#"{"x":1}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testBindingsRejectUnknownKey() {
+        let json = """
+        {"version":1,"name":"X","bindings":{"calendar":{"calendarID":"cal-1","lookaheadDays":7},"bogus":1},"layouts":{"small":{"type":"spacer"}}}
+        """
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8)))
     }
 
     func testHealthBindingDecodesSingleMetric() throws {

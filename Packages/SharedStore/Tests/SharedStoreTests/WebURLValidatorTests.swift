@@ -57,7 +57,8 @@ final class WebURLValidatorTests: XCTestCase {
 
         let url = try XCTUnwrap(URL(string: "https://example.com/feed.json"))
 
-        XCTAssertFalse(await validator.validatePublicHTTPS(url))
+        let allowed = await validator.validatePublicHTTPS(url)
+        XCTAssertFalse(allowed)
     }
 
     func testThrowingResolverFailsClosed() async throws {
@@ -77,7 +78,8 @@ final class WebURLValidatorTests: XCTestCase {
         }
 
         let url = try XCTUnwrap(URL(string: "https://example.com/feed.json"))
-        XCTAssertFalse(await validator.validatePublicHTTPS(url))
+        let allowed = await validator.validatePublicHTTPS(url)
+        XCTAssertFalse(allowed)
     }
 
     func testHTTPURLDoesNotValidate() async throws {
@@ -86,7 +88,8 @@ final class WebURLValidatorTests: XCTestCase {
 
         let url = try XCTUnwrap(URL(string: "http://example.com/feed.json"))
 
-        XCTAssertFalse(await validator.validatePublicHTTPS(url))
+        let allowed = await validator.validatePublicHTTPS(url)
+        XCTAssertFalse(allowed)
         XCTAssertEqual(resolver.callCount, 0)
     }
 
@@ -95,10 +98,12 @@ final class WebURLValidatorTests: XCTestCase {
         let validator = WebURLValidator(resolver: resolver)
 
         let withUser = try XCTUnwrap(URL(string: "https://user:pass@example.com/feed.json"))
-        XCTAssertFalse(await validator.validatePublicHTTPS(withUser))
+        let userAllowed = await validator.validatePublicHTTPS(withUser)
+        XCTAssertFalse(userAllowed)
 
         let emptyUser = try XCTUnwrap(URL(string: "https://@example.com/feed.json"))
-        XCTAssertFalse(await validator.validatePublicHTTPS(emptyUser))
+        let emptyAllowed = await validator.validatePublicHTTPS(emptyUser)
+        XCTAssertFalse(emptyAllowed)
         XCTAssertEqual(resolver.callCount, 0)
     }
 
@@ -108,7 +113,8 @@ final class WebURLValidatorTests: XCTestCase {
 
         let url = try XCTUnwrap(URL(string: "https://example.com:8443/feed.json"))
 
-        XCTAssertFalse(await validator.validatePublicHTTPS(url))
+        let allowed = await validator.validatePublicHTTPS(url)
+        XCTAssertFalse(allowed)
         XCTAssertEqual(resolver.callCount, 0)
     }
 
@@ -118,7 +124,8 @@ final class WebURLValidatorTests: XCTestCase {
 
         let url = try XCTUnwrap(URL(string: "https://example.com:443/feed.json"))
 
-        XCTAssertTrue(await validator.validatePublicHTTPS(url))
+        let allowed = await validator.validatePublicHTTPS(url)
+        XCTAssertTrue(allowed)
         XCTAssertEqual(resolver.callCount, 1)
     }
 
@@ -128,7 +135,8 @@ final class WebURLValidatorTests: XCTestCase {
 
         let url = try XCTUnwrap(URL(string: "https://192.168.1.1/feed.json"))
 
-        XCTAssertFalse(await validator.validatePublicHTTPS(url))
+        let allowed = await validator.validatePublicHTTPS(url)
+        XCTAssertFalse(allowed)
         XCTAssertEqual(resolver.callCount, 0)
     }
 
@@ -138,9 +146,11 @@ final class WebURLValidatorTests: XCTestCase {
 
         let url = try XCTUnwrap(URL(string: "https://8.8.8.8./feed.json"))
 
-        XCTAssertTrue(await validator.validatePublicHTTPS(url))
+        let allowed = await validator.validatePublicHTTPS(url)
+        XCTAssertTrue(allowed)
         XCTAssertEqual(resolver.callCount, 0)
-        XCTAssertEqual(try await validator.addresses(forHost: "8.8.8.8."), ["8.8.8.8"])
+        let addresses = try await validator.addresses(forHost: "8.8.8.8.")
+        XCTAssertEqual(addresses, ["8.8.8.8"])
     }
 
     func testResolverReceivesTrimmedHost() async throws {

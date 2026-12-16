@@ -29,6 +29,8 @@ struct DesignEntry: TimelineEntry {
     /// Latest web snapshot for the design, when one exists. Carried only
     /// on `.design` entries, like weather.
     let web: WidgetWebSnapshot?
+    /// Latest calendar snapshot for the design, when one exists.
+    let calendar: WidgetCalendarSnapshot?
     /// Latest button interaction state for the design, when one exists.
     let state: WidgetInteractionState?
 
@@ -62,6 +64,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             weather: nil,
             health: nil,
             web: nil,
+            calendar: nil,
             state: nil
         )
     }
@@ -88,6 +91,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let weather = weatherValues(designID: configuration.design?.id)
         let health = healthSnapshot(designID: configuration.design?.id)
         let web = webSnapshot(designID: configuration.design?.id)
+        let calendar = calendarValues(designID: configuration.design?.id)
         let state = stateValues(designID: configuration.design?.id)
         let entries = dates.map { item in
             DesignEntry(
@@ -98,6 +102,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 weather: weather,
                 health: health,
                 web: web,
+                calendar: calendar,
                 state: state
             )
         }
@@ -118,6 +123,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let weather = weatherValues(designID: configuration.design?.id)
         let health = healthSnapshot(designID: configuration.design?.id)
         let web = webSnapshot(designID: configuration.design?.id)
+        let calendar = calendarValues(designID: configuration.design?.id)
         let state = stateValues(designID: configuration.design?.id)
         let noSelectionEntry = DesignEntry(
             date: date,
@@ -127,6 +133,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             weather: nil,
             health: nil,
             web: nil,
+            calendar: nil,
             state: nil
         )
         guard let store, let entity = configuration.design else { return noSelectionEntry }
@@ -139,6 +146,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 weather: nil,
                 health: nil,
                 web: nil,
+                calendar: nil,
                 state: nil
             )
         }
@@ -154,6 +162,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             weather: weather,
             health: health,
             web: web,
+            calendar: calendar,
             state: state
         )
     }
@@ -171,6 +180,10 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func webSnapshot(designID: String?) -> WidgetWebSnapshot? {
         guard let designID else { return nil }
         return WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+    private func calendarValues(designID: String?) -> WidgetCalendarSnapshot? {
+        guard let designID else { return nil }
+        return CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
     private func stateValues(designID: String?) -> WidgetInteractionState? {
@@ -284,6 +297,7 @@ struct SillWidgetView: View {
                     weather: entry.weather?.weatherData,
                     health: entry.health?.healthData(at: entry.date, calendar: Calendar.current),
                     web: entry.web?.values?.widgetCoreFields,
+                    calendarData: entry.calendar?.contextData,
                     colorScheme: colorScheme,
                     imageResolver: { resolvedImage(id: $0) },
                     designID: entry.designID,
@@ -361,6 +375,27 @@ private extension WebJSONValue {
         case let .array(value): .array(value.map(\.widgetCoreValue))
         case let .object(value): .object(value.mapValues(\.widgetCoreValue))
         }
+    }
+}
+
+extension WidgetCalendarSnapshot {
+    var contextData: CalendarContextData {
+        CalendarContextData(
+            events: (events ?? []).map {
+                CalendarEventData(
+                    title: $0.title,
+                    start: $0.start,
+                    end: $0.end,
+                    location: $0.location,
+                    isAllDay: $0.isAllDay
+                )
+            },
+            openReminders: (openReminders ?? []).map {
+                ReminderContextData(title: $0.title, dueDate: $0.dueDate)
+            },
+            calendarStatus: calendarStatus.rawValue,
+            remindersStatus: remindersStatus.rawValue
+        )
     }
 }
 

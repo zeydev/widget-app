@@ -146,12 +146,12 @@ struct SettingsScreen: View {
                             // write the deleted account's rows back into the store
                             // after they are removed.
                             do {
-                                // Health, web, and widget-state files first:
-                                // non-throwing, so a failed store cleanup
-                                // below cannot strand them now that the
-                                // account (and retry path) is gone.
+                                // Health, web, calendar, and widget-state files first:
+                                // non-throwing, so a failed store cleanup below cannot strand
+                                // them now that the account (and retry path) is gone.
                                 HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 WidgetStateStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 try await sync?.ownerChanged(nil)
                                 if let owner {

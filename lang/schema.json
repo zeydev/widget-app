@@ -73,6 +73,32 @@
             }
           }
         },
+        "calendar": {
+          "type": "object",
+          "required": [
+            "calendarID",
+            "lookaheadDays"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "calendarID": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
+              "pattern": "\\S"
+            },
+            "lookaheadDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          }
+        },
+        "reminders": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
         "health": {
           "type": "object",
           "required": [

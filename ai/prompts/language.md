@@ -21,7 +21,7 @@ A design is one JSON object. Unknown fields are rejected at every level. This re
 | `version` | Yes | Must be `1`. |
 | `name` | Yes | Human name, 1 to 400 characters. |
 | `data` | No | Constants for the design. Read as `data.*`. Objects have at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys are `countdown`, `weather`, and `health`. All are app-owned: designs do not write them. |
+| `bindings` | No | Keys are `countdown`, `weather`, `health`, `calendar`, and `reminders`. All are app-owned: designs do not write them. |
 | `palette` | No | Light mode colors. At most 16 entries. |
 | `paletteDark` | No | Dark mode colors. At most 16 entries. |
 | `layouts` | Yes | Keys are `small`, `medium`, `large`. At least one. Each value is a root node. |
@@ -234,6 +234,14 @@ Requires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 
 
 Requires `bindings.health.metrics`, a non-empty list with no duplicates, each item `steps`, `distance`, or `sleep`. `health.steps` is the step count today. `health.distance` is meters today. `health.sleepMinutes` is last night's sleep in minutes. `health.sleepAverageMinutes` is the average over the last 7 nights with data, in minutes. `health.sleepLabel` is a night range label such as `Dec 9 - Dec 10`. `health.*` without that binding is a checker error. When health data is missing, or permission is denied, the whole `health` namespace is absent, so expressions read `null` and render empty. Never invent zeros or sample values for health, and never fake health values through `data`.
 
+### calendar
+
+Requires `bindings.calendar` (`calendarID` plus `lookaheadDays`, 1 to 30). Fields: `calendar.events` (today's events in the context time zone, items with `title`, `start`, `end`, `location`, `isAllDay`), `calendar.next` (the next upcoming event, or null fields when there is none), `calendar.todayCount`, `calendar.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `calendar.hasAccess`. Calendar data stays on the device. Branch on `calendar.hasAccess` or `calendar.status`: without access, events are empty and the counts are 0. With a binding but no snapshot yet, the status is `unavailable`; there is no sample calendar to design against. `calendar.*` without the binding is a checker error.
+
+### reminders
+
+Requires `bindings.reminders` (`{}` with no fields; its presence is the opt-in). Fields: `reminders.openCount`, `reminders.dueTodayCount`, `reminders.overdueCount`, `reminders.dueToday` and `reminders.overdue` (items with `title`, `dueDate`), `reminders.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `reminders.hasAccess`. Reminders are read on-device. Branch on `reminders.hasAccess` or `reminders.status` the same way. `reminders.*` without the binding is a checker error.
+
 ### data
 
 Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside a `foreach`, use `item.field` and `index`.
@@ -264,7 +272,7 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 Errors block a design. Warnings do not.
 
-Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 points or over 96, too many nodes or children, expressions with unknown identifiers or bad patterns, `countdown.*` without a binding, `health.*` without a binding, a `foreach` over a non-array, and node depth over 12.
+Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 points or over 96, too many nodes or children, expressions with unknown identifiers or bad patterns, `countdown.*`, `health.*`, `calendar.*`, or `reminders.*` without its binding, a `foreach` over a non-array, and node depth over 12.
 
 Warnings include low text contrast, estimated text overflow, a shape with no fill or stroke, an unknown SF Symbol, and a gradient whose stops differ widely. Aim to avoid warnings too.
 

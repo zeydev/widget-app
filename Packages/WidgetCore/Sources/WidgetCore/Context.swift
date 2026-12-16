@@ -116,6 +116,68 @@ public struct WeatherData: Sendable, Equatable {
     }
 }
 
+public struct CalendarEventData: Sendable, Equatable {
+    public var title: String
+    public var start: Date
+    public var end: Date
+    public var location: String?
+    public var isAllDay: Bool
+
+    public init(title: String, start: Date, end: Date, location: String?, isAllDay: Bool) {
+        self.title = title
+        self.start = start
+        self.end = end
+        self.location = location
+        self.isAllDay = isAllDay
+    }
+
+    public var evalValue: EvalValue {
+        .object([
+            "title": .string(title),
+            "start": .date(start),
+            "end": .date(end),
+            "location": location.map(EvalValue.string) ?? .null,
+            "isAllDay": .bool(isAllDay),
+        ])
+    }
+}
+
+public struct ReminderContextData: Sendable, Equatable {
+    public var title: String
+    public var dueDate: Date?
+
+    public init(title: String, dueDate: Date?) {
+        self.title = title
+        self.dueDate = dueDate
+    }
+
+    public var evalValue: EvalValue {
+        .object([
+            "title": .string(title),
+            "dueDate": dueDate.map(EvalValue.date) ?? .null,
+        ])
+    }
+}
+
+public struct CalendarContextData: Sendable, Equatable {
+    public var events: [CalendarEventData]
+    public var openReminders: [ReminderContextData]
+    public var calendarStatus: String
+    public var remindersStatus: String
+
+    public init(
+        events: [CalendarEventData],
+        openReminders: [ReminderContextData],
+        calendarStatus: String,
+        remindersStatus: String
+    ) {
+        self.events = events
+        self.openReminders = openReminders
+        self.calendarStatus = calendarStatus
+        self.remindersStatus = remindersStatus
+    }
+}
+
 public struct HealthData: Sendable, Equatable {
     public var steps: Double?
     public var distance: Double?
@@ -182,6 +244,7 @@ public struct WidgetContext: Sendable {
         weather: WeatherData? = nil,
         health: HealthData? = nil,
         web: [String: JSONValue]? = nil,
+        calendarData: CalendarContextData? = nil,
         state: WidgetInteractionState? = nil
     ) -> WidgetContext {
         let resolvedWeather = weather ?? WeatherData.sample(now: now, timeZone: timeZone)
@@ -199,6 +262,41 @@ public struct WidgetContext: Sendable {
             values["countdown"] = countdownFields(
                 target: target, now: now, timeZone: timeZone
             )
+        }
+        if design.bindings?.calendar != nil {
+            let status = calendarData?.calendarStatus ?? "unavailable"
+            // Without access the namespace is empty even if the input still
+            // carries events: never show data the OS no longer grants.
+            let events = status == "ok" ? (calendarData?.events ?? []) : []
+            let today = todayEvents(events: events, now: now, timeZone: timeZone)
+            let next = nextEvent(events: events, now: now, timeZone: timeZone)
+            values["calendar"] = .object([
+                "events": .array(today.map(\.evalValue)),
+                "next": next?.evalValue ?? .object([
+                    "title": .null,
+                    "start": .null,
+                    "end": .null,
+                    "location": .null,
+                    "isAllDay": .null,
+                ]),
+                "todayCount": .number(Double(today.count)),
+                "status": .string(status),
+                "hasAccess": .bool(status == "ok"),
+            ])
+        }
+        if design.bindings?.reminders != nil {
+            let status = calendarData?.remindersStatus ?? "unavailable"
+            let open = status == "ok" ? (calendarData?.openReminders ?? []) : []
+            let split = remindersSplit(openReminders: open, now: now, timeZone: timeZone)
+            values["reminders"] = .object([
+                "openCount": .number(Double(open.count)),
+                "dueTodayCount": .number(Double(split.dueToday.count)),
+                "overdueCount": .number(Double(split.overdue.count)),
+                "dueToday": .array(split.dueToday.map(\.evalValue)),
+                "overdue": .array(split.overdue.map(\.evalValue)),
+                "status": .string(status),
+                "hasAccess": .bool(status == "ok"),
+            ])
         }
         if let binding = design.bindings?.health, let health {
             // Only fields whose metric the binding asks for reach the
@@ -288,6 +386,104 @@ public struct WidgetContext: Sendable {
             "isPast": .bool(target < now),
             "targetLabel": .string(label),
         ])
+    }
+
+    /// The local day containing `now` as `[startOfDay, startOfDay + 1 day)`.
+    /// The end comes from Calendar day arithmetic, never a fixed 86400
+    /// seconds, so a spring-forward day is 23 hours and a fall-back day 25.
+    static func localDayWindow(now: Date, timeZone: TimeZone) -> (start: Date, end: Date)? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let start = calendar.startOfDay(for: now)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
+        return (start: start, end: end)
+    }
+
+    /// An all-day event occupies `[startOfDay(start), startOfDay(end))` in
+    /// the context time zone, so a multi-day all-day event covers every day
+    /// it spans. An end at or before the start day counts as a single day
+    /// from the start. A timed event keeps its own instants.
+    static func normalizedInterval(
+        for event: CalendarEventData, timeZone: TimeZone
+    ) -> (start: Date, end: Date) {
+        guard event.isAllDay else { return (start: event.start, end: event.end) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let start = calendar.startOfDay(for: event.start)
+        var end = calendar.startOfDay(for: event.end)
+        if end <= start {
+            end = calendar.date(byAdding: .day, value: 1, to: start) ?? event.end
+        }
+        return (start: start, end: end)
+    }
+
+    static func eventSortKey(
+        _ event: CalendarEventData, timeZone: TimeZone
+    ) -> (Date, Date, String) {
+        let normalized = normalizedInterval(for: event, timeZone: timeZone)
+        return (normalized.start, normalized.end, event.title)
+    }
+
+    /// Tuples support `==` but not `<`, so compare sort keys component-wise:
+    /// start, then end, then title.
+    static func eventLess(
+        _ lhs: CalendarEventData, _ rhs: CalendarEventData, timeZone: TimeZone
+    ) -> Bool {
+        let a = eventSortKey(lhs, timeZone: timeZone)
+        let b = eventSortKey(rhs, timeZone: timeZone)
+        if a.0 != b.0 { return a.0 < b.0 }
+        if a.1 != b.1 { return a.1 < b.1 }
+        return a.2 < b.2
+    }
+
+    /// Events overlapping today's local day, sorted by normalized
+    /// (start, end, title).
+    static func todayEvents(
+        events: [CalendarEventData], now: Date, timeZone: TimeZone
+    ) -> [CalendarEventData] {
+        guard let window = localDayWindow(now: now, timeZone: timeZone) else { return [] }
+        return events
+            .filter { event in
+                let normalized = normalizedInterval(for: event, timeZone: timeZone)
+                return normalized.start < window.end && normalized.end > window.start
+            }
+            .sorted {
+                eventLess($0, $1, timeZone: timeZone)
+            }
+    }
+
+    /// The soonest event whose normalized start is at or after `now`.
+    /// Ongoing timed events have already started, so they are not next.
+    static func nextEvent(
+        events: [CalendarEventData], now: Date, timeZone: TimeZone
+    ) -> CalendarEventData? {
+        events
+            .filter { normalizedInterval(for: $0, timeZone: timeZone).start >= now }
+            .min {
+                eventLess($0, $1, timeZone: timeZone)
+            }
+    }
+
+    /// Open reminders split by their due date against today's local day.
+    /// Undated and future reminders land in neither list; input order is
+    /// preserved inside each list.
+    static func remindersSplit(
+        openReminders: [ReminderContextData], now: Date, timeZone: TimeZone
+    ) -> (dueToday: [ReminderContextData], overdue: [ReminderContextData]) {
+        guard let window = localDayWindow(now: now, timeZone: timeZone) else {
+            return (dueToday: [], overdue: [])
+        }
+        var dueToday: [ReminderContextData] = []
+        var overdue: [ReminderContextData] = []
+        for reminder in openReminders {
+            guard let dueDate = reminder.dueDate else { continue }
+            if dueDate < window.start {
+                overdue.append(reminder)
+            } else if dueDate < window.end {
+                dueToday.append(reminder)
+            }
+        }
+        return (dueToday: dueToday, overdue: overdue)
     }
 
     static func formatted(_ date: Date, pattern: String, timeZone: TimeZone) -> String {

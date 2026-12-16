@@ -7,6 +7,22 @@ import { check } from "../../../lang/checker.ts";
 import { createGenerationHandler } from "./generation.ts";
 import type { Caller, CreditResult, GenerationKind, GenerationStore } from "./generation.ts";
 import { fakeDesign } from "./providers.ts";
+import streamContract from "./fixtures/stream-contract.json" with { type: "json" };
+
+// Committed stream-event contract (see fixtures/stream-contract.json).
+// Pinned clock keeps the checked result deterministic.
+type SequenceName = "success" | "failureBeforeOutput" | "error";
+
+type StreamContract = {
+  description: string;
+  eventShapes: Record<string, string[]>;
+  checkedResultShape: string[];
+  issueShape: string[];
+  sequences: Record<SequenceName, GenerateEvent[]>;
+};
+
+const contract = streamContract as unknown as StreamContract;
+const CONTRACT_NOW = () => new Date("2026-01-15T12:00:00.000Z");
 
 const USER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const DEFAULT_CALLER: Caller = { id: USER_ID, isAnonymous: false };
@@ -79,6 +95,18 @@ function failingProvider(): Provider {
   };
 }
 
+function chunkProvider(chunks: string[]): Provider {
+  return {
+    name: "chunks",
+    async *stream(request) {
+      for (const chunk of chunks) {
+        if (request.signal?.aborted) return;
+        yield chunk;
+      }
+    },
+  };
+}
+
 function makeRequest(body: unknown, token: string | null = "valid"): Request {
   const headers = new Headers({ "Content-Type": "application/json" });
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -101,6 +129,37 @@ function parseSse(text: string): SseEvent[] {
       const data = lines.find((line) => line.startsWith("data: "))?.slice(6) ?? "{}";
       return { event, data: JSON.parse(data) as GenerateEvent };
     });
+}
+
+/**
+ * Asserts the emitted SSE blocks match one contract sequence exactly:
+ * payloads and ordering (deepEqual, so no extra fields or events), the
+ * SSE event name mirroring each payload type, and the field names of
+ * every event and nested checked/repair shape in the fixture.
+ */
+function assertStreamContract(events: SseEvent[], expected: GenerateEvent[]): void {
+  assert.deepEqual(events.map((item) => item.data), expected);
+  assert.deepEqual(events.map((item) => item.event), expected.map((item) => item.type));
+
+  for (const { event, data } of events) {
+    assert.equal(event, data.type);
+    assert.deepEqual(
+      Object.keys(data).sort(),
+      [...(contract.eventShapes[data.type] ?? [])].sort(),
+      `fields of ${data.type}`,
+    );
+    if (data.type === "checked") {
+      assert.deepEqual(Object.keys(data.result).sort(), [...contract.checkedResultShape].sort());
+      for (const issue of [...data.result.errors, ...data.result.warnings]) {
+        assert.deepEqual(Object.keys(issue).sort(), [...contract.issueShape].sort());
+      }
+    }
+    if (data.type === "repair") {
+      for (const issue of data.errors) {
+        assert.deepEqual(Object.keys(issue).sort(), [...contract.issueShape].sort());
+      }
+    }
+  }
 }
 
 type Handler = ReturnType<typeof createGenerationHandler>;
@@ -245,4 +304,83 @@ Deno.test("edit mode sends the current design to the provider", async () => {
   assert.match(message, /Fake widget/);
   assert.match(message, /make it darker/);
   assert.deepEqual(store.consumeCalls, [{ userId: USER_ID, kind: "edit" }]);
+});
+
+Deno.test("stream contract: success sequence ends in done", async () => {
+  const designText = JSON.stringify(fakeDesign(["small"]));
+  const third = Math.ceil(designText.length / 3);
+  const provider = chunkProvider([
+    designText.slice(0, third),
+    designText.slice(third, third * 2),
+    designText.slice(third * 2),
+  ]);
+  const store = new FakeStore();
+  const handler = createGenerationHandler("generate", { store, provider, now: CONTRACT_NOW });
+
+  const response = await handler(makeRequest({ prompt: "a widget", sizes: ["small"] }));
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Content-Type") ?? "", /text\/event-stream/);
+
+  const events = parseSse(await response.text());
+  assertStreamContract(events, contract.sequences.success);
+  assert.deepEqual(
+    events.map((item) => item.event),
+    ["delta", "partial", "delta", "partial", "delta", "partial", "checked", "done"],
+  );
+  assert.equal(events.at(-1)?.data.type, "done");
+
+  assert.deepEqual(store.consumeCalls, [{ userId: USER_ID, kind: "generate" }]);
+  assert.deepEqual(store.usageMarks, [{ usageId: 1, ok: true }]);
+  assert.equal(store.refunds.length, 0);
+});
+
+Deno.test("stream contract: failure before output is a single error event", async () => {
+  const store = new FakeStore();
+  const handler = createGenerationHandler("generate", {
+    store,
+    provider: failingProvider(),
+    now: CONTRACT_NOW,
+  });
+
+  const response = await handler(makeRequest({ prompt: "a widget", sizes: ["small"] }));
+  assert.equal(response.status, 200);
+
+  const events = parseSse(await response.text());
+  assertStreamContract(events, contract.sequences.failureBeforeOutput);
+  assert.equal(events.length, 1);
+  assert.equal(events.at(-1)?.event, "error");
+  assert.equal(events.at(-1)?.data.type, "error");
+
+  assert.deepEqual(store.refunds, [USER_ID]);
+  assert.deepEqual(store.usageMarks, [{ usageId: 1, ok: false }]);
+});
+
+Deno.test("stream contract: non-JSON output ends in error after repair attempts", async () => {
+  const store = new FakeStore();
+  const handler = createGenerationHandler("generate", {
+    store,
+    provider: recordingProvider("nope"),
+    now: CONTRACT_NOW,
+  });
+
+  const response = await handler(makeRequest({ prompt: "a widget", sizes: ["small"] }));
+  assert.equal(response.status, 200);
+
+  const events = parseSse(await response.text());
+  assertStreamContract(events, contract.sequences.error);
+  assert.deepEqual(events.map((item) => item.event), [
+    "delta",
+    "repair",
+    "delta",
+    "repair",
+    "delta",
+    "repair",
+    "delta",
+    "error",
+  ]);
+  assert.equal(events.at(-1)?.data.type, "error");
+
+  // Output was produced, so the credit is not refunded.
+  assert.equal(store.refunds.length, 0);
+  assert.deepEqual(store.usageMarks, [{ usageId: 1, ok: false }]);
 });

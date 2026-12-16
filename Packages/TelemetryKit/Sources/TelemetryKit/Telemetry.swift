@@ -1,24 +1,34 @@
 import Foundation
 import PostHog
 
-/// PostHog wrapper. Opted out until the user consents.
+/// Every PostHog call `Telemetry` makes, behind one type so tests can record
+/// calls without touching the SDK.
 ///
-/// Call order does not matter: `setConsent` and `identify` may run before
-/// `configure`, and the stored values are applied once the SDK is set up.
+/// `@MainActor`, like `Telemetry` itself: the sink is only ever called from
+/// there, so it needs no `Sendable` conformance and no
+/// `MainActor.assumeIsolated` wrappers around the calls. The `[String: Any]`
+/// properties stay on the main actor with the call.
+///
+/// VERIFY: the `PostHogSDK.shared` signatures in `PostHogTelemetrySink` against
+/// the pinned PostHog 4.x (`Package.swift` allows 4.0.0..<5.0.0). They are the
+/// calls `Telemetry` made directly before the seam existed.
 @MainActor
-public enum Telemetry {
-    private static var configured = false
-    private static var consent = false
-    private static var userId: String?
+protocol TelemetrySink {
+    func setup(apiKey: String, host: String)
+    func optIn()
+    func optOut()
+    func reset()
+    func identify(_ userId: String)
+    func capture(_ name: String, properties: [String: Any])
+    func captureException(_ error: Error, properties: [String: Any]?)
+}
 
-    /// True when an event would actually leave the device.
-    public static var isEnabled: Bool { configured && consent }
+/// The production sink: a straight pass-through to PostHog.
+@MainActor
+struct PostHogTelemetrySink: TelemetrySink {
+    public init() {}
 
-    /// Call once at launch. Empty key or host leaves telemetry off.
-    public static func configure(apiKey: String, host: String) {
-        let apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        let host = host.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !configured, !apiKey.isEmpty, !host.isEmpty else { return }
+    public func setup(apiKey: String, host: String) {
         let config = PostHogConfig(projectToken: apiKey, host: host)
         config.optOut = true                          // nothing leaves the device before consent
         config.personProfiles = .identifiedOnly       // no anonymous person profiles
@@ -28,11 +38,50 @@ public enum Telemetry {
         config.sessionReplay = false                  // turning on needs a privacy review
         config.preloadFeatureFlags = false
         PostHogSDK.shared.setup(config)
+    }
+
+    public func optIn() { PostHogSDK.shared.optIn() }
+
+    public func optOut() { PostHogSDK.shared.optOut() }
+
+    public func reset() { PostHogSDK.shared.reset() }
+
+    public func identify(_ userId: String) { PostHogSDK.shared.identify(userId) }
+
+    public func capture(_ name: String, properties: [String: Any]) {
+        PostHogSDK.shared.capture(name, properties: properties)
+    }
+
+    public func captureException(_ error: Error, properties: [String: Any]?) {
+        PostHogSDK.shared.captureException(error, properties: properties)
+    }
+}
+
+/// PostHog wrapper. Opted out until the user consents.
+///
+/// Call order does not matter: `setConsent` and `identify` may run before
+/// `configure`, and the stored values are applied once the SDK is set up.
+@MainActor
+public enum Telemetry {
+    private static var configured = false
+    private static var consent = false
+    private static var userId: String?
+    private static var sink: TelemetrySink = PostHogTelemetrySink()
+
+    /// True when an event would actually leave the device.
+    public static var isEnabled: Bool { configured && consent }
+
+    /// Call once at launch. Empty key or host leaves telemetry off.
+    public static func configure(apiKey: String, host: String) {
+        let apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let host = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !configured, !apiKey.isEmpty, !host.isEmpty else { return }
+        sink.setup(apiKey: apiKey, host: host)
         // A persisted opt-in from an earlier launch wins over config.optOut, so
         // restore the app's stored choice instead of forcing opt-out.
-        if consent { PostHogSDK.shared.optIn() } else { PostHogSDK.shared.optOut() }
+        if consent { sink.optIn() } else { sink.optOut() }
         configured = true
-        if consent, let userId { PostHogSDK.shared.identify(userId) }
+        if consent, let userId { sink.identify(userId) }
     }
 
     /// Mirror the user's in-app analytics choice. Persist the choice in the app
@@ -41,10 +90,10 @@ public enum Telemetry {
         consent = granted
         guard configured else { return }
         if granted {
-            PostHogSDK.shared.optIn()
-            if let userId { PostHogSDK.shared.identify(userId) }
+            sink.optIn()
+            if let userId { sink.identify(userId) }
         } else {
-            PostHogSDK.shared.optOut()
+            sink.optOut()
         }
     }
 
@@ -55,25 +104,36 @@ public enum Telemetry {
         self.userId = userId
         guard configured else { return }
         if userId == nil {
-            PostHogSDK.shared.reset()
+            sink.reset()
             // reset() clears the persisted opt-out state; reapply the current choice.
-            if consent { PostHogSDK.shared.optIn() } else { PostHogSDK.shared.optOut() }
+            if consent { sink.optIn() } else { sink.optOut() }
             return
         }
         guard consent, let userId else { return }
         // No user properties: only the id. The backend maps it in posthog_identity_mappings.
-        PostHogSDK.shared.identify(userId)
+        sink.identify(userId)
     }
 
     public static func capture(_ event: TelemetryEvent) {
         guard configured, consent else { return }
-        PostHogSDK.shared.capture(event.name, properties: event.properties.mapValues(\.raw))
+        sink.capture(event.name, properties: event.properties.mapValues(\.raw))
     }
 
     /// Reports a non-fatal error, subject to the same consent gate as events.
     /// Call it from a `do/catch` where the app would otherwise swallow the error.
     public static func capture(error: Error, properties: [String: Any]? = nil) {
         guard configured, consent else { return }
-        PostHogSDK.shared.captureException(error, properties: properties)
+        sink.captureException(error, properties: properties)
+    }
+
+    /// Test-only: install a sink and put the gate back to its pre-launch state
+    /// (unconfigured, no consent, no user), so each test drives `configure`,
+    /// `setConsent` and `identify` itself instead of inheriting another test's
+    /// state. Pair with restoring `PostHogTelemetrySink()` in `tearDown`.
+    static func resetForTesting(sink: TelemetrySink) {
+        self.sink = sink
+        configured = false
+        consent = false
+        userId = nil
     }
 }

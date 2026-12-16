@@ -625,11 +625,13 @@ struct Evaluator {
             if steps > Self.maxSteps { return .null }
             guard case let .array(items) = target, case let .number(number) = index,
                   number.isFinite else { return .null }
-            let position = Int(number.rounded(.towardZero))
-            guard number == Double(position), items.indices.contains(position) else {
+            // Int(...) traps outside Int range, so check bounds as Double first.
+            let truncated = number.rounded(.towardZero)
+            guard truncated >= 0, truncated == number,
+                  truncated < Double(items.count) else {
                 return .null
             }
-            return items[position]
+            return items[Int(truncated)]
         case let .unary(op, operand):
             let value = eval(operand)
             if steps > Self.maxSteps { return .null }

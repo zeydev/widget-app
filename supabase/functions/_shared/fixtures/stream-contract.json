@@ -1,0 +1,237 @@
+{
+  "description": "Committed SSE stream-event contract for the generation handler. Each sequence lists the exact JSON data payloads the handler must emit, in order. The SSE event: line of every block must equal its payload type. Sequences are terminal: success ends in exactly one done event, failureBeforeOutput and error end in exactly one error event, and no event follows a terminal event. Update this file only when the event contract intentionally changes. Scenarios: success = provider yields the fake small design as three chunks; failureBeforeOutput = provider throws before yielding any text; error = provider yields non-JSON text, generation emits one repair, retries once, then ends in error.",
+  "eventShapes": {
+    "delta": [
+      "type",
+      "text"
+    ],
+    "partial": [
+      "type",
+      "design"
+    ],
+    "checked": [
+      "type",
+      "result"
+    ],
+    "repair": [
+      "type",
+      "errors"
+    ],
+    "done": [
+      "type",
+      "design",
+      "attempts",
+      "ok"
+    ],
+    "error": [
+      "type",
+      "message"
+    ]
+  },
+  "checkedResultShape": [
+    "ok",
+    "errors",
+    "warnings"
+  ],
+  "issueShape": [
+    "path",
+    "code",
+    "message"
+  ],
+  "sequences": {
+    "success": [
+      {
+        "type": "delta",
+        "text": "{\"version\":1,\"name\":\"Fake widget\",\"palette\":{\"ground\":\"#0A0A0B\",\"ink\":\"#FFFFFF\"},\"layouts\":{\"small\":{\"type\":\"vstack\",\"spaci"
+      },
+      {
+        "type": "partial",
+        "design": {
+          "version": 1,
+          "name": "Fake widget",
+          "palette": {
+            "ground": "#0A0A0B",
+            "ink": "#FFFFFF"
+          },
+          "layouts": {
+            "small": {
+              "type": "vstack"
+            }
+          }
+        }
+      },
+      {
+        "type": "delta",
+        "text": "ng\":6,\"alignment\":\"leading\",\"background\":\"ground\",\"padding\":16,\"frame\":{\"maxWidth\":\"infinity\",\"maxHeight\":\"infinity\",\"align"
+      },
+      {
+        "type": "partial",
+        "design": {
+          "version": 1,
+          "name": "Fake widget",
+          "palette": {
+            "ground": "#0A0A0B",
+            "ink": "#FFFFFF"
+          },
+          "layouts": {
+            "small": {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "background": "ground",
+              "padding": 16,
+              "frame": {
+                "maxWidth": "infinity",
+                "maxHeight": "infinity"
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "delta",
+        "text": "ment\":\"leading\"},\"children\":[{\"type\":\"text\",\"value\":\"Fake widget\",\"font\":{\"size\":15,\"weight\":\"semibold\"},\"color\":\"ink\"}]}}}"
+      },
+      {
+        "type": "partial",
+        "design": {
+          "version": 1,
+          "name": "Fake widget",
+          "palette": {
+            "ground": "#0A0A0B",
+            "ink": "#FFFFFF"
+          },
+          "layouts": {
+            "small": {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "background": "ground",
+              "padding": 16,
+              "frame": {
+                "maxWidth": "infinity",
+                "maxHeight": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Fake widget",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "checked",
+        "result": {
+          "ok": true,
+          "errors": [],
+          "warnings": []
+        }
+      },
+      {
+        "type": "done",
+        "design": {
+          "version": 1,
+          "name": "Fake widget",
+          "palette": {
+            "ground": "#0A0A0B",
+            "ink": "#FFFFFF"
+          },
+          "layouts": {
+            "small": {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "background": "ground",
+              "padding": 16,
+              "frame": {
+                "maxWidth": "infinity",
+                "maxHeight": "infinity",
+                "alignment": "leading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Fake widget",
+                  "font": {
+                    "size": 15,
+                    "weight": "semibold"
+                  },
+                  "color": "ink"
+                }
+              ]
+            }
+          }
+        },
+        "attempts": 1,
+        "ok": true
+      }
+    ],
+    "failureBeforeOutput": [
+      {
+        "type": "error",
+        "message": "provider failed"
+      }
+    ],
+    "error": [
+      {
+        "type": "delta",
+        "text": "nope"
+      },
+      {
+        "type": "repair",
+        "errors": [
+          {
+            "path": "$",
+            "code": "output-not-json",
+            "message": "Return exactly one complete JSON object with no prose or fences."
+          }
+        ]
+      },
+      {
+        "type": "delta",
+        "text": "nope"
+      },
+      {
+        "type": "repair",
+        "errors": [
+          {
+            "path": "$",
+            "code": "output-not-json",
+            "message": "Return exactly one complete JSON object with no prose or fences."
+          }
+        ]
+      },
+      {
+        "type": "delta",
+        "text": "nope"
+      },
+      {
+        "type": "repair",
+        "errors": [
+          {
+            "path": "$",
+            "code": "output-not-json",
+            "message": "Return exactly one complete JSON object with no prose or fences."
+          }
+        ]
+      },
+      {
+        "type": "delta",
+        "text": "nope"
+      },
+      {
+        "type": "error",
+        "message": "The model did not return a complete JSON object."
+      }
+    ]
+  }
+}

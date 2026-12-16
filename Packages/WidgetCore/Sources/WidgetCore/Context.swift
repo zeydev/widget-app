@@ -350,25 +350,30 @@ public struct WidgetContext: Sendable {
         ])
     }
 
-    /// Countdown fields from the remaining interval:
-    /// days is whole days, hours and minutes are the remainders inside the
-    /// current day and hour, totalHours is whole hours in total.
-    /// Hours and minutes stay in 0 to 23 and 0 to 59 even once past, because
-    /// the decomposition floors: a target 1.5 hours past reads as days -1
-    /// with 22 hours and 30 minutes of remainder.
+    /// Countdown fields for the interval from now to the target.
+    /// days, hours, and minutes are the calendar decomposition in the
+    /// context time zone, so a day spanning a DST transition still counts
+    /// as one day even though it lasts 23 or 25 elapsed hours.
+    /// totalHours is instead whole elapsed hours (the floored interval
+    /// in seconds divided by 3600), so 2 calendar days over spring
+    /// forward reads as 47 and over fall back as 49.
+    /// For a past target the calendar components carry the negative
+    /// interval back from now rather than a floored positive remainder
+    /// within the previous day; isPast flags that case.
     static func countdownFields(target: Date, now: Date, timeZone: TimeZone) -> EvalValue {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        // VERIFY: past-target component signs are not asserted by tests
+        // (only days/isPast/label are); future decomposition is the
+        // documented dateComponents(_:from:to:) behavior.
+        let parts = calendar.dateComponents([.day, .hour, .minute], from: now, to: target)
         let totalSeconds = target.timeIntervalSince(now).rounded(.down)
-        let daysValue = (totalSeconds / 86_400).rounded(.down)
-        let remainderAfterDays = totalSeconds - daysValue * 86_400
-        let hoursValue = (remainderAfterDays / 3_600).rounded(.down)
-        let remainderAfterHours = remainderAfterDays - hoursValue * 3_600
-        let minutesValue = (remainderAfterHours / 60).rounded(.down)
         let totalHoursValue = (totalSeconds / 3_600).rounded(.down)
         let label = formatted(target, pattern: "MMM d, yyyy", timeZone: timeZone)
         return .object([
-            "days": .number(daysValue == 0 ? 0 : daysValue),
-            "hours": .number(hoursValue),
-            "minutes": .number(minutesValue),
+            "days": .number(Double(parts.day ?? 0)),
+            "hours": .number(Double(parts.hour ?? 0)),
+            "minutes": .number(Double(parts.minute ?? 0)),
             "totalHours": .number(totalHoursValue == 0 ? 0 : totalHoursValue),
             "isPast": .bool(target < now),
             "targetLabel": .string(label),

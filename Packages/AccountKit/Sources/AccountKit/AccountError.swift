@@ -51,6 +51,17 @@ public enum AccountError: LocalizedError, Equatable, Sendable {
   }
 }
 
+extension URLComponents {
+  /// Query items carried in the fragment, built from the percent-encoded fragment.
+  /// Starting from the decoded `fragment` would decode twice: an encoded separator
+  /// inside a value (`%26`, `%3D`) would be re-split into a manufactured parameter.
+  // VERIFY: `percentEncodedFragment` requires an iOS 17 SDK (this package targets iOS 17).
+  var fragmentQueryItems: [URLQueryItem] {
+    guard let fragment = percentEncodedFragment, !fragment.isEmpty else { return [] }
+    return URLComponents(string: "?" + fragment)?.queryItems ?? []
+  }
+}
+
 /// Which auth deep link an incoming URL is, or nil if it is not one of ours.
 public enum AuthCallbackKind: Equatable, Sendable {
   case confirmation  // <scheme>://auth/callback (email confirm, email change, OAuth)
@@ -67,18 +78,20 @@ public enum AuthCallbackKind: Equatable, Sendable {
     let isCallbackRoute = host == "auth" && (path == "/callback" || path == "/callback/")
     guard isRecoveryRoute || isCallbackRoute else { return nil }
 
-    let queryType = parts.queryItems?.first { $0.name == "type" }?.value
-    let fragmentType = URLComponents(string: "?" + (parts.fragment ?? ""))?.queryItems?.first { $0.name == "type" }?.value
-    if isRecoveryRoute || (queryType ?? fragmentType)?.lowercased() == "recovery" { return .recovery }
+    // The first `type` item is authoritative by presence, not by value: a
+    // valueless query `type` shadows a fragment `type` instead of falling through to it.
+    let typeItem = parts.queryItems?.first { $0.name == "type" }
+      ?? parts.fragmentQueryItems.first { $0.name == "type" }
+    if isRecoveryRoute || typeItem?.value?.lowercased() == "recovery" { return .recovery }
     return .confirmation
   }
 
-  /// Links that carry raw access or refresh tokens in the URL are refused; only PKCE codes and token hashes are accepted.
+  /// Links that carry raw access, refresh or ID tokens in the URL are refused; only PKCE codes and token hashes are accepted.
   static func carriesRawTokens(_ url: URL) -> Bool {
     guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
-    let names = Set((parts.queryItems ?? []).map(\.name)
-      + (URLComponents(string: "?" + (parts.fragment ?? ""))?.queryItems ?? []).map(\.name))
-    return !names.isDisjoint(with: ["access_token", "refresh_token", "token_type"])
+    let names = Set((parts.queryItems ?? []).map { $0.name.lowercased() }
+      + parts.fragmentQueryItems.map { $0.name.lowercased() })
+    return !names.isDisjoint(with: ["access_token", "refresh_token", "token_type", "id_token"])
   }
 }
 
@@ -94,10 +107,11 @@ public enum AuthLinkType: Equatable, Sendable {
   /// Reads `type` from the query or the fragment. nil means the link did not say.
   static func detect(_ url: URL) -> AuthLinkType? {
     guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
-    let query = parts.queryItems?.first { $0.name == "type" }?.value
-    let fragment = URLComponents(string: "?" + (parts.fragment ?? ""))?
-      .queryItems?.first { $0.name == "type" }?.value
-    switch (query ?? fragment)?.lowercased() {
+    // The first `type` item is authoritative by presence, not by value: a
+    // valueless query `type` shadows a fragment `type` instead of falling through to it.
+    let typeItem = parts.queryItems?.first { $0.name == "type" }
+      ?? parts.fragmentQueryItems.first { $0.name == "type" }
+    switch typeItem?.value?.lowercased() {
     case "signup": return .signup
     case "invite": return .invite
     case "magiclink": return .magicLink
@@ -124,16 +138,24 @@ public enum DeletionOutcome: Equatable, Sendable {
           let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
           let outcome = json["outcome"] as? String
     else { return .unknown }
-    // The contract does not require an echo, but a mismatched echo is never authoritative.
-    if let echoed = json["operationId"] as? String, echoed != operationId { return .unknown }
+    // The server does not echo `operationId` (CONTRACT.md), so a missing echo is
+    // accepted. An echo that is present but is not this operation's id (or is
+    // not a string at all) is never authoritative.
+    if let echoedValue = json["operationId"] {
+      guard let echoed = echoedValue as? String, echoed == operationId else { return .unknown }
+    }
     switch outcome {
     case "deleted":
-      // Only a 2xx reply may claim the account is gone.
-      return (200..<300).contains(status) ? .deleted : .unknown
+      // Only an exact 200 reply may claim the account is gone.
+      return status == 200 ? .deleted : .unknown
     case "not_deleted":
       // A retried operation replays the stored outcome with status 200, so the
-      // body is authoritative here and the status is not.
-      return .notDeleted(json["message"] as? String ?? defaultNotDeletedMessage)
+      // body is authoritative here and the status is not. An empty message
+      // carries no information, so fall back to the default.
+      if let message = json["message"] as? String, !message.isEmpty {
+        return .notDeleted(message)
+      }
+      return .notDeleted(defaultNotDeletedMessage)
     default:
       return .unknown
     }

@@ -35,7 +35,9 @@
 //   pad(-5, 2) is "-5". Width must be an integer from 0 to 100.
 // - daysUntil counts whole calendar days in the context time zone
 //   (ctx.__timeZone, default UTC) from date.now in the context to the
-//   given ISO date. It is negative for past dates.
+//   given ISO date. It is negative for past dates. A zone-less
+//   YYYY-MM-DD target is that calendar date (midnight in the context
+//   time zone), matching Swift parseISODate.
 // - dateFormat accepts the fixed patterns from the spec plus any
 //   composite built from the same tokens (EEE, MMM, MMMM, d, HH, mm, h, a)
 //   joined by spaces, commas, colons, slashes, or dashes, for example
@@ -504,8 +506,6 @@ function dateFormatValue(v: Value, pattern: string, tz: string): Value {
 
 function daysUntilValue(iso: Value, ctx: Ctx): Value {
   if (typeof iso !== "string") return null;
-  const target = parseDateValue(iso);
-  if (!target) return null;
   const dateObj = ctx["date"];
   if (!dateObj || typeof dateObj !== "object" || Array.isArray(dateObj) || dateObj instanceof Date) return null;
   const nowVal = (dateObj as { [k: string]: Value })["now"];
@@ -513,8 +513,32 @@ function daysUntilValue(iso: Value, ctx: Ctx): Value {
   if (!now) return null;
   const tz = ctxTimeZone(ctx);
   const a = datePartsInTz(now, tz);
-  const b = datePartsInTz(target, tz);
-  if (!a || !b) return null;
+  if (!a) return null;
+  let b: DateParts | null;
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (dateOnly) {
+    // Zone-less YYYY-MM-DD is midnight in the context time zone (Swift
+    // parseISODate), so its calendar date is the written date itself.
+    // new Date(iso) would read it as UTC midnight instead, which rolls
+    // back a day west of UTC when read back in the context zone.
+    const year = Number(dateOnly[1]);
+    const month = Number(dateOnly[2]);
+    const day = Number(dateOnly[3]);
+    const check = new Date(0);
+    check.setUTCHours(0, 0, 0, 0);
+    check.setUTCFullYear(year, month - 1, day);
+    if (
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() !== month - 1 ||
+      check.getUTCDate() !== day
+    ) return null;
+    b = { year, month, day, hour: 0, minute: 0, weekday: check.getUTCDay() };
+  } else {
+    const target = parseDateValue(iso);
+    if (!target) return null;
+    b = datePartsInTz(target, tz);
+  }
+  if (!b) return null;
   const dayA = Date.UTC(a.year, a.month - 1, a.day) / 86400000;
   const dayB = Date.UTC(b.year, b.month - 1, b.day) / 86400000;
   return Math.round(dayB - dayA);

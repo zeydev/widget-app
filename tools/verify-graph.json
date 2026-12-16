@@ -1,0 +1,243 @@
+{
+  "dependencies": {
+    "AccountKit": [],
+    "App": [
+      "AccountKit",
+      "AppConfigKit",
+      "BillingKit",
+      "DataKit",
+      "DesignKit",
+      "NotifyKit",
+      "SharedStore",
+      "ShellKit",
+      "TelemetryKit",
+      "UXKit",
+      "WidgetCore",
+      "WidgetExtension"
+    ],
+    "AppConfigKit": [],
+    "BillingKit": [],
+    "DataKit": [],
+    "DesignKit": [],
+    "NotifyKit": [],
+    "SharedStore": [],
+    "ShellKit": [],
+    "SillUITests": [
+      "App"
+    ],
+    "TelemetryKit": [],
+    "UXKit": [
+      "DesignKit",
+      "NotifyKit"
+    ],
+    "WidgetCore": [],
+    "WidgetExtension": [
+      "SharedStore",
+      "WidgetCore"
+    ]
+  },
+  "dependents": {
+    "AccountKit": [
+      "App"
+    ],
+    "App": [
+      "SillUITests"
+    ],
+    "AppConfigKit": [
+      "App"
+    ],
+    "BillingKit": [
+      "App"
+    ],
+    "DataKit": [
+      "App"
+    ],
+    "DesignKit": [
+      "App",
+      "UXKit"
+    ],
+    "NotifyKit": [
+      "App",
+      "UXKit"
+    ],
+    "SharedStore": [
+      "App",
+      "WidgetExtension"
+    ],
+    "ShellKit": [
+      "App"
+    ],
+    "SillUITests": [],
+    "TelemetryKit": [
+      "App"
+    ],
+    "UXKit": [
+      "App"
+    ],
+    "WidgetCore": [
+      "App",
+      "WidgetExtension"
+    ],
+    "WidgetExtension": [
+      "App"
+    ]
+  },
+  "generatedBy": "tools/verify_graph.py",
+  "packages": {
+    "AccountKit": {
+      "dependencies": [],
+      "dependents": [
+        "App"
+      ],
+      "externalDependencies": [
+        "https://github.com/supabase/supabase-swift.git"
+      ],
+      "path": "Packages/AccountKit"
+    },
+    "AppConfigKit": {
+      "dependencies": [],
+      "dependents": [
+        "App"
+      ],
+      "externalDependencies": [],
+      "path": "Packages/AppConfigKit"
+    },
+    "BillingKit": {
+      "dependencies": [],
+      "dependents": [
+        "App"
+      ],
+      "externalDependencies": [
+        "https://github.com/RevenueCat/purchases-ios-spm.git"
+      ],
+      "path": "Packages/BillingKit"
+    },
+    "DataKit": {
+      "dependencies": [],
+      "dependents": [
+        "App"
+      ],
+      "externalDependencies": [
+        "https://github.com/groue/GRDB.swift.git",
+        "https://github.com/supabase/supabase-swift.git"
+      ],
+      "path": "Packages/DataKit"
+    },
+    "DesignKit": {
+      "dependencies": [],
+      "dependents": [
+        "App",
+        "UXKit"
+      ],
+      "externalDependencies": [],
+      "path": "Packages/DesignKit"
+    },
+    "NotifyKit": {
+      "dependencies": [],
+      "dependents": [
+        "App",
+        "UXKit"
+      ],
+      "externalDependencies": [],
+      "path": "Packages/NotifyKit"
+    },
+    "SharedStore": {
+      "dependencies": [],
+      "dependents": [
+        "App",
+        "WidgetExtension"
+      ],
+      "externalDependencies": [],
+      "path": "Packages/SharedStore"
+    },
+    "ShellKit": {
+      "dependencies": [],
+      "dependents": [
+        "App"
+      ],
+      "externalDependencies": [],
+      "path": "Packages/ShellKit"
+    },
+    "TelemetryKit": {
+      "dependencies": [],
+      "dependents": [
+        "App"
+      ],
+      "externalDependencies": [
+        "https://github.com/PostHog/posthog-ios.git"
+      ],
+      "path": "Packages/TelemetryKit"
+    },
+    "UXKit": {
+      "dependencies": [
+        "DesignKit",
+        "NotifyKit"
+      ],
+      "dependents": [
+        "App"
+      ],
+      "externalDependencies": [],
+      "path": "Packages/UXKit"
+    },
+    "WidgetCore": {
+      "dependencies": [],
+      "dependents": [
+        "App",
+        "WidgetExtension"
+      ],
+      "externalDependencies": [],
+      "path": "Packages/WidgetCore"
+    }
+  },
+  "sources": [
+    "Packages/*/Package.swift",
+    "project.yml"
+  ],
+  "targets": {
+    "App": {
+      "dependencies": [
+        "AccountKit",
+        "AppConfigKit",
+        "BillingKit",
+        "DataKit",
+        "DesignKit",
+        "NotifyKit",
+        "SharedStore",
+        "ShellKit",
+        "TelemetryKit",
+        "UXKit",
+        "WidgetCore",
+        "WidgetExtension"
+      ],
+      "dependents": [
+        "SillUITests"
+      ],
+      "sources": [
+        "App",
+        "App/Examples"
+      ]
+    },
+    "SillUITests": {
+      "dependencies": [
+        "App"
+      ],
+      "dependents": [],
+      "sources": [
+        "SillUITests"
+      ]
+    },
+    "WidgetExtension": {
+      "dependencies": [
+        "SharedStore",
+        "WidgetCore"
+      ],
+      "dependents": [
+        "App"
+      ],
+      "sources": [
+        "Widget"
+      ]
+    }
+  },
+  "version": 1
+}

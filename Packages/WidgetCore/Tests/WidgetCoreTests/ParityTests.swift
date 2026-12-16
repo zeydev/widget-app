@@ -108,7 +108,7 @@ final class ParityTests: XCTestCase {
 
     func testEveryFixtureCaseMatches() throws {
         let cases = try loadCases()
-        XCTAssertGreaterThanOrEqual(cases.count, 169, "expression fixture shrank")
+        XCTAssertGreaterThanOrEqual(cases.count, 304, "expression fixture shrank")
         let calendarCases = cases.filter {
             $0.expr.contains("calendar.") || $0.expr.contains("reminders.")
         }

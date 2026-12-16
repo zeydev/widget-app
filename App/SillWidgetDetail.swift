@@ -22,6 +22,7 @@ struct SillWidgetDetail: View {
     let onRevert: (String) -> Void
     let onCountdownChange: (Date) -> Void
     let onSaveWeather: (WeatherBinding) -> Void
+    let onResetState: () -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
@@ -39,6 +40,7 @@ struct SillWidgetDetail: View {
     @State private var placeText = ""
     @State private var unitsIsImperial = false
     @State private var weatherSnapshot: WidgetWeatherSnapshot?
+    @State private var widgetState: WidgetInteractionState?
     @State private var healthSnapshot: WidgetHealthSnapshot?
     @State private var healthStatuses: [HealthPermissionMetric: PermissionAuthorization] = [:]
     @State private var showHealthPrimer = false
@@ -203,7 +205,7 @@ struct SillWidgetDetail: View {
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
-            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current))
+            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), state: widgetState)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
@@ -271,6 +273,17 @@ struct SillWidgetDetail: View {
                 title: "Add to Home Screen",
                 identifier: "add-to-home-screen"
             ) { onGuide(size) }
+            if design?.containsButton == true {
+                divider
+                actionRow(
+                    symbol: "arrow.counterclockwise",
+                    title: "Reset widget state",
+                    identifier: "reset-widget-state"
+                ) {
+                    onResetState()
+                    widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+                }
+            }
             divider
             actionRow(
                 symbol: "pencil.line",
@@ -789,6 +802,7 @@ struct SillWidgetDetail: View {
             WidgetDesign.self, from: Data(widget.designJSON.utf8)
         )
         weatherSnapshot = WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         healthSnapshot = HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         // Status-only read (never prompts) for the binding's metrics, so the
         // connect flow can hide once every metric is authorized. A result

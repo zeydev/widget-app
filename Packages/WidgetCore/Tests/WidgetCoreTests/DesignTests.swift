@@ -250,11 +250,261 @@ final class DesignTests: XCTestCase {
         XCTAssertEqual(weather.place, place)
     }
 
+    // MARK: - Buttons
+
+    func designDataWithButton(_ button: String) -> Data {
+        let json = """
+        {"version":1,"name":"X","layouts":{"small":\(button)}}
+        """
+        return Data(json.utf8)
+    }
+
     func designDataWithHealth(_ health: String) -> Data {
         let json = """
         {"version":1,"name":"X","bindings":{"health":\(health)},"layouts":{"small":{"type":"spacer"}}}
         """
         return Data(json.utf8)
+    }
+
+    func buttonFields(in design: WidgetDesign) throws -> ButtonFields {
+        let node = try XCTUnwrap(design.layouts[.small])
+        guard case let .button(fields, _) = node else {
+            XCTFail("expected a button node, got \(node.typeName)")
+            throw NSError(domain: "DesignTests", code: 1)
+        }
+        return fields
+    }
+
+    func testButtonDecodesEveryActionKind() throws {
+        let increment = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            #"{"type":"button","label":"+1","symbol":"plus","action":"increment","stateKey":"glasses","amount":2}"#
+        ))
+        let inc = try buttonFields(in: increment)
+        XCTAssertEqual(inc.label, "+1")
+        XCTAssertEqual(inc.symbol, "plus")
+        XCTAssertEqual(inc.action, .increment)
+        XCTAssertEqual(inc.stateKey, "glasses")
+        XCTAssertEqual(inc.amount, 2)
+        XCTAssertNil(inc.value)
+        XCTAssertTrue(increment.containsButton)
+
+        let decrement = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            #"{"type":"button","label":"-1","action":"decrement","stateKey":"glasses"}"#
+        ))
+        let dec = try buttonFields(in: decrement)
+        XCTAssertEqual(dec.action, .decrement)
+        XCTAssertNil(dec.symbol)
+        XCTAssertNil(dec.amount)
+
+        let toggle = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            #"{"type":"button","symbol":"checkmark.circle","action":"toggle","stateKey":"goalMet"}"#
+        ))
+        let tog = try buttonFields(in: toggle)
+        XCTAssertEqual(tog.action, .toggle)
+        XCTAssertEqual(tog.stateKey, "goalMet")
+        XCTAssertNil(tog.amount)
+        XCTAssertNil(tog.value)
+
+        let setNumber = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            #"{"type":"button","label":"Reset","action":"set","stateKey":"glasses","value":0}"#
+        ))
+        XCTAssertEqual(try buttonFields(in: setNumber).value, .number(0))
+
+        let setBool = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            #"{"type":"button","label":"Mark","action":"set","stateKey":"goalMet","value":true}"#
+        ))
+        XCTAssertEqual(try buttonFields(in: setBool).value, .bool(true))
+
+        let setString = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            #"{"type":"button","label":"Note","action":"set","stateKey":"note","value":"hi"}"#
+        ))
+        XCTAssertEqual(try buttonFields(in: setString).value, .string("hi"))
+    }
+
+    func testButtonRoundTrip() throws {
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            #"{"type":"button","label":"+1","symbol":"plus","action":"set","stateKey":"note","value":"hi","background":"accent","cornerRadius":10}"#
+        ))
+        let encoded = try JSONEncoder().encode(design)
+        let again = try JSONDecoder().decode(WidgetDesign.self, from: encoded)
+        XCTAssertEqual(again, design)
+        XCTAssertEqual(try buttonFields(in: again), try buttonFields(in: design))
+    }
+
+    func testButtonRejectsMissingStateKey() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"+1","action":"increment","amount":1}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsBadStateKeyPattern() {
+        for key in ["9lives", "my-key", "", "_glasses", "has space"] {
+            let data = designDataWithButton(
+                "{\"type\":\"button\",\"label\":\"+1\",\"action\":\"increment\",\"stateKey\":\"\(key)\"}"
+            )
+            XCTAssertThrowsError(
+                try JSONDecoder().decode(WidgetDesign.self, from: data), "\(key)"
+            )
+        }
+    }
+
+    func testButtonRejectsBadAction() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"+1","action":"bogus","stateKey":"glasses"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsNeitherLabelNorSymbol() {
+        let missing = designDataWithButton(
+            #"{"type":"button","action":"toggle","stateKey":"goalMet"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: missing))
+        let blank = designDataWithButton(
+            #"{"type":"button","label":"   ","action":"toggle","stateKey":"goalMet"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: blank))
+    }
+
+    func testButtonRejectsAmountOnToggle() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"Mark","action":"toggle","stateKey":"goalMet","amount":1}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsAmountOnSet() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"Reset","action":"set","stateKey":"glasses","amount":1,"value":0}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsValueOnIncrement() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"+1","action":"increment","stateKey":"glasses","amount":1,"value":1}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsSetWithoutValue() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"Reset","action":"set","stateKey":"glasses"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsUnknownField() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"+1","action":"increment","stateKey":"glasses","bogus":1}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsBadSymbolPatternWithValidLabel() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"+1","symbol":"PLUS","action":"increment","stateKey":"glasses"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsOverLengthLabel() {
+        let longLabel = String(repeating: "x", count: 401)
+        let data = designDataWithButton(
+            "{\"type\":\"button\",\"label\":\"\(longLabel)\",\"action\":\"increment\",\"stateKey\":\"glasses\"}"
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsExplicitNullAmount() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"+1","action":"increment","stateKey":"glasses","amount":null}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsBlankSymbolWithValidLabel() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"+1","symbol":"","action":"increment","stateKey":"glasses"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsExplicitNullValueOnToggle() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"Mark","action":"toggle","stateKey":"goalMet","value":null}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsStringValueOver400Characters() {
+        let longValue = String(repeating: "x", count: 401)
+        let data = designDataWithButton(
+            "{\"type\":\"button\",\"label\":\"Reset\",\"action\":\"set\",\"stateKey\":\"glasses\",\"value\":\"\(longValue)\"}"
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonAcceptsLabelExactly400Characters() throws {
+        let label = String(repeating: "x", count: 400)
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            "{\"type\":\"button\",\"label\":\"\(label)\",\"action\":\"increment\",\"stateKey\":\"glasses\"}"
+        ))
+        XCTAssertEqual(try buttonFields(in: design).label, label)
+    }
+
+    func testButtonSymbolOnlyDecodes() throws {
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            #"{"type":"button","symbol":"plus","action":"increment","stateKey":"glasses"}"#
+        ))
+        let fields = try buttonFields(in: design)
+        XCTAssertNil(fields.label)
+        XCTAssertEqual(fields.symbol, "plus")
+        XCTAssertEqual(fields.action, .increment)
+    }
+
+    func testButtonRejectsValueOnToggle() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"Mark","action":"toggle","stateKey":"goalMet","value":true}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonRejectsValueOnDecrement() {
+        let data = designDataWithButton(
+            #"{"type":"button","label":"-1","action":"decrement","stateKey":"glasses","amount":1,"value":1}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testButtonDecrementWithAmountDecodes() throws {
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: designDataWithButton(
+            #"{"type":"button","label":"-1","action":"decrement","stateKey":"glasses","amount":2}"#
+        ))
+        let fields = try buttonFields(in: design)
+        XCTAssertEqual(fields.action, .decrement)
+        XCTAssertEqual(fields.amount, 2)
+    }
+
+    func testContainsButtonForButtonTrackerFixture() throws {
+        let url = try XCTUnwrap(fixtureURLs().first {
+            $0.lastPathComponent == "button-tracker.json"
+        })
+        let design = try JSONDecoder().decode(
+            WidgetDesign.self, from: Data(contentsOf: url)
+        )
+        XCTAssertTrue(design.containsButton)
+    }
+
+    func testContainsButtonFalseForNonButtonFixture() throws {
+        let url = try XCTUnwrap(fixtureURLs().first {
+            $0.lastPathComponent == "quote.json"
+        })
+        let design = try JSONDecoder().decode(
+            WidgetDesign.self, from: Data(contentsOf: url)
+        )
+        XCTAssertFalse(design.containsButton)
     }
 
     func testHealthBindingDecodes() throws {

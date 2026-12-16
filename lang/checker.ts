@@ -58,13 +58,14 @@ const NODE_FIELDS: { [k: string]: string[] } = {
   ring: ["progress", "lineWidth", "color", "track"],
   bars: ["values", "color", "highlightIndex", "gap", "radius"],
   divider: ["color"],
+  button: ["label", "symbol", "action", "stateKey", "amount", "value"],
 };
 const NODE_REQUIRED: { [k: string]: string[] } = {
   vstack: ["children"], hstack: ["children"], zstack: ["children"],
   foreach: ["items", "child"], text: ["value", "font"], image: [],
   symbol: ["name"], shape: ["shape"], path: ["commands"],
   gradient: ["gradient"], spacer: [], ring: ["progress"],
-  bars: ["values"], divider: [],
+  bars: ["values"], divider: [], button: ["action", "stateKey"],
 };
 
 const FRAME_ALIGNMENTS = ["leading", "center", "trailing", "top", "bottom", "topLeading", "topTrailing", "bottomLeading", "bottomTrailing"];
@@ -75,6 +76,8 @@ const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const ASSET_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const REF_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const SYMBOL_RE = /^[a-z0-9][a-z0-9.]*$/;
+const BUTTON_ACTIONS = ["increment", "decrement", "toggle", "set"];
+const STATE_KEY_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
 
 function isObj(v: unknown): v is { [k: string]: unknown } {
   return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -820,6 +823,59 @@ class Checker {
         if (node["color"] !== undefined) this.checkColorValue(node["color"], `${path}.color`);
         break;
       }
+      case "button": {
+        const label = node["label"];
+        const symbol = node["symbol"];
+        const hasLabel = typeof label === "string" && label.trim().length > 0;
+        const hasSymbol = typeof symbol === "string" && symbol.trim().length > 0;
+        if (label !== undefined && typeof label !== "string") {
+          this.error(`${path}.label`, "schema-wrong-type", "button label must be a string.");
+        }
+        if (symbol !== undefined) {
+          if (typeof symbol !== "string") {
+            this.error(`${path}.symbol`, "schema-wrong-type", "button symbol must be a string.");
+          } else if (!SYMBOL_RE.test(symbol)) {
+            this.error(`${path}.symbol`, "schema-bad-value", `Symbol name "${symbol}" must match lowercase letters, digits, and dots.`);
+          } else if (!KNOWN_SYMBOLS.includes(symbol)) {
+            this.warn(`${path}.symbol`, "symbol-unknown", `Symbol "${symbol}" is not in the known fallback map. The Swift renderer may still find it.`);
+          }
+        }
+        if (!hasLabel && !hasSymbol) {
+          this.error(path, "schema-bad-value", "A button needs at least one of label and symbol.");
+        }
+        this.enumField(node, "action", path, BUTTON_ACTIONS);
+        const stateKey = node["stateKey"];
+        if (stateKey !== undefined) {
+          if (typeof stateKey !== "string") {
+            this.error(`${path}.stateKey`, "schema-wrong-type", "stateKey must be a string.");
+          } else if (!STATE_KEY_RE.test(stateKey)) {
+            this.error(`${path}.stateKey`, "schema-bad-value", `stateKey "${stateKey}" must match [A-Za-z][A-Za-z0-9_]*.`);
+          }
+        }
+        const action = node["action"];
+        const isAmountAction = action === "increment" || action === "decrement";
+        const isValueAction = action === "set";
+        const isKnownAction = isAmountAction || isValueAction || action === "toggle";
+        if (node["amount"] !== undefined) {
+          if (!isNum(node["amount"])) {
+            this.error(`${path}.amount`, "schema-wrong-type", "amount must be a finite number.");
+          } else if (isKnownAction && !isAmountAction) {
+            this.error(`${path}.amount`, "schema-bad-value", "amount is only allowed with increment and decrement.");
+          }
+        }
+        const hasValue = node["value"] !== undefined;
+        if (isValueAction && !hasValue) {
+          this.error(`${path}.value`, "schema-missing-field", "A set button requires value.");
+        } else if (hasValue && isKnownAction && !isValueAction) {
+          this.error(`${path}.value`, "schema-bad-value", "value is only allowed with set.");
+        } else if (hasValue) {
+          const v = node["value"];
+          const ok = typeof v === "boolean" || typeof v === "string" ||
+            (typeof v === "number" && Number.isFinite(v));
+          if (!ok) this.error(`${path}.value`, "schema-wrong-type", "value must be a number, boolean, or string.");
+        }
+        break;
+      }
     }
 
     if (node["overlay"] !== undefined) {
@@ -919,6 +975,20 @@ class Checker {
           continue;
         }
         this.checkExpr(inner, `${path}.value`, scope);
+      }
+    }
+    if (type === "button" && typeof node["label"] === "string") {
+      for (const part of extractInterpolations(node["label"] as string)) {
+        if (part.unclosed) {
+          this.error(`${path}.label`, "expr-syntax", "Unclosed {{ interpolation in button label.");
+          break;
+        }
+        const inner = part.expr.trim();
+        if (inner.length === 0) {
+          this.error(`${path}.label`, "expr-syntax", "Empty {{ }} interpolation in button label.");
+          continue;
+        }
+        this.checkExpr(inner, `${path}.label`, scope);
       }
     }
     if (type === "ring" && typeof node["progress"] === "string") {

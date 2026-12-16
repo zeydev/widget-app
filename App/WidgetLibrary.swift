@@ -147,8 +147,17 @@ final class WidgetLibrary {
             try? designStore.writeRemoved(Array(removed.prefix(100)))
         }
         WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        WidgetStateStore(appGroup: appGroup)?.reset(id: id)
         HealthSnapshotStore(appGroup: appGroup)?.remove(id: id)
         publish()
+    }
+
+    func resetState(id: String) {
+        WidgetStateStore(appGroup: appGroup)?.reset(id: id)
+        // Re-render previews with the cleared state. refreshPublishedPreviews
+        // suppresses the onPublish hook (weather and health fetches), which
+        // would fetch again and loop.
+        refreshPublishedPreviews()
     }
 
     // MARK: App Group publish
@@ -196,7 +205,8 @@ final class WidgetLibrary {
             ))
             let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData
             let healthData = HealthSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.healthData(at: .now, calendar: .current)
-            renderPreviews(design: design, id: widget.id, weather: weatherData, health: healthData, into: designStore)
+            let state = WidgetStateStore(appGroup: appGroup)?.read(id: widget.id)
+            renderPreviews(design: design, id: widget.id, weather: weatherData, health: healthData, state: state, into: designStore)
         }
 
         // Version rows retain photos for revert, so their refs keep assets
@@ -236,13 +246,14 @@ final class WidgetLibrary {
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)
         WeatherSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        WidgetStateStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        HealthSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         // Shared assets survive because referencedAssetIDs is the union over all published designs.
         // Skipped only on decode failure: the design orphan sweep above is
         // unchanged, but photos are never swept on an unknown reference set.
         if !decodeFailed {
             assetStore?.removeOrphans(keeping: referencedAssetIDs)
         }
-        HealthSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetBridge.reload()
         if fireHook {
             onPublish?()
@@ -252,7 +263,7 @@ final class WidgetLibrary {
 
     /// Renders the gallery and placeholder image for each size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
-    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, health: HealthData?, into designStore: DesignStore) {
+    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, health: HealthData?, state: WidgetInteractionState?, into designStore: DesignStore) {
         for size in WidgetSize.allCases where design.layout(for: size) != nil {
             let view = WidgetView(
                 design: design,
@@ -262,7 +273,8 @@ final class WidgetLibrary {
                 weather: weather,
                 health: health,
                 colorScheme: .light,
-                imageResolver: assetImageResolver(appGroup: appGroup)
+                imageResolver: assetImageResolver(appGroup: appGroup),
+                state: state
             )
             .frame(width: size.referenceWidth, height: size.referenceHeight)
             let renderer = ImageRenderer(content: view)

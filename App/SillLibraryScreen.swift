@@ -252,7 +252,7 @@ struct SillLibraryScreen: View {
         Button { onOpen(widget.id) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 if let design = designsByID[widget.id], let size = displaySize(for: widget) {
-                    SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), showsChrome: true)
+                    SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
                 } else {
                     // The design did not decode. Keep the row tappable so the
                     // detail screen can say what is wrong.
@@ -463,7 +463,8 @@ private struct FlowLayout: Layout {
             onRename: { _ in },
             onRevert: { _ in },
             onCountdownChange: { _ in },
-            onSaveWeather: { _ in }
+            onSaveWeather: { _ in },
+            onResetState: {}
         )
     }
 }

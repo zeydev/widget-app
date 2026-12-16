@@ -236,9 +236,16 @@ export type WeatherBinding = {
   units: WeatherUnits;
 };
 
+export type HealthMetric = "steps" | "distance" | "sleep";
+
+export type HealthBinding = {
+  metrics: HealthMetric[];
+};
+
 export type Bindings = {
   countdown?: CountdownBinding;
   weather?: WeatherBinding;
+  health?: HealthBinding;
 };
 
 export type Layouts = {

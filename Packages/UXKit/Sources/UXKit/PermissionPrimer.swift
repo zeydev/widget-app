@@ -1,4 +1,5 @@
 import AVFoundation
+import HealthKit
 import Photos
 import SwiftUI
 import UserNotifications
@@ -9,12 +10,14 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case camera
     case photos
     case notifications
+    case health
 
     public var title: String {
         switch self {
         case .camera: return "Use the camera"
         case .photos: return "Use your photos"
         case .notifications: return "Send notifications"
+        case .health: return "Use your health data"
         }
     }
 
@@ -26,6 +29,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Choose photos from your library. You can share selected photos only."
         case .notifications:
             return "Get a reminder when it matters. You can change this later in Settings."
+        case .health:
+            return "Show today's steps, distance, and sleep on your widgets. Your health data stays on this device."
         }
     }
 
@@ -35,17 +40,28 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .camera: return "camera"
         case .photos: return "photo.on.rectangle"
         case .notifications: return "bell"
+        case .health: return "heart.fill"
         }
     }
 }
 
 /// The OS answer, collapsed to the four states a primer needs to act on.
-/// Photos can return `.limited`; nothing else does.
+/// Photos can return `.limited` from the OS; the health primer also
+/// reports `.limited` for a partial per-metric authorization.
 public enum PermissionAuthorization: Sendable, Equatable {
     case notDetermined
     case authorized
     case limited
     case denied
+}
+
+/// One HealthKit metric a widget can ask to show. Raw values match the
+/// `HealthMetric` raw values in WidgetCore / SharedStore, so callers map
+/// between the two by `rawValue`.
+public enum HealthPermissionMetric: String, CaseIterable, Sendable {
+    case steps
+    case distance
+    case sleep
 }
 
 /// Reads and requests the system permission. No prompt is shown unless the OS
@@ -59,6 +75,8 @@ public enum PermissionCenter {
             return map(PHPhotoLibrary.authorizationStatus(for: .readWrite))
         case .notifications:
             return await notificationStatus()
+        case .health:
+            return healthStatus()
         }
     }
 
@@ -78,8 +96,107 @@ public enum PermissionCenter {
         case .notifications:
             _ = try? await UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .sound, .badge])
+        case .health:
+            // Privacy: the primer requests the three v1 read types; the App
+            // fetcher queries only the metrics each widget asked for and
+            // never prompts itself.
+            _ = await requestHealth(metrics: Set(HealthPermissionMetric.allCases))
         }
         return await status(for: kind)
+    }
+
+    /// Requests read access for exactly `metrics` with one system call, then
+    /// reports the per-metric answer. This is the prompt path the primer
+    /// uses for a widget's own binding; the background fetcher only reads
+    /// status. Unavailable HealthKit or unresolvable types answer `.denied`
+    /// for every requested metric.
+    public static func requestHealth(
+        metrics: Set<HealthPermissionMetric>
+    ) async -> [HealthPermissionMetric: PermissionAuthorization] {
+        guard !metrics.isEmpty else { return [:] }
+        guard HKHealthStore.isHealthDataAvailable(),
+              let typesByMetric = healthTypes(for: metrics) else {
+            return Dictionary(
+                uniqueKeysWithValues: metrics.map { ($0, PermissionAuthorization.denied) }
+            )
+        }
+        // VERIFY: async requestAuthorization(toShare:read:) exists iOS 15+.
+        _ = try? await HKHealthStore().requestAuthorization(
+            toShare: [], read: Set(typesByMetric.values)
+        )
+        return await healthStatuses(metrics: metrics)
+    }
+
+    /// Per-metric HealthKit status without prompting. Same mapping as
+    /// `requestHealth` reports after its one prompt.
+    public static func healthStatuses(
+        metrics: Set<HealthPermissionMetric>
+    ) async -> [HealthPermissionMetric: PermissionAuthorization] {
+        guard !metrics.isEmpty else { return [:] }
+        guard HKHealthStore.isHealthDataAvailable(),
+              let typesByMetric = healthTypes(for: metrics) else {
+            return Dictionary(
+                uniqueKeysWithValues: metrics.map { ($0, PermissionAuthorization.denied) }
+            )
+        }
+        let store = HKHealthStore()
+        var statuses: [HealthPermissionMetric: PermissionAuthorization] = [:]
+        for metric in metrics {
+            guard let type = typesByMetric[metric] else {
+                statuses[metric] = .denied
+                continue
+            }
+            statuses[metric] = mapAuthorization(store.authorizationStatus(for: type))
+        }
+        return statuses
+    }
+
+    // HealthKit authorization is per-type; stepCount is the proxy status
+    // type for the generic primer path.
+    // VERIFY: HKHealthStore.authorizationStatus(for:) API +
+    // HKAuthorizationStatus cases on iOS 17.
+    private static func healthStatus() -> PermissionAuthorization {
+        guard HKHealthStore.isHealthDataAvailable(),
+              let types = healthReadTypes() else { return .denied }
+        return mapAuthorization(HKHealthStore().authorizationStatus(for: types.stepCount))
+    }
+
+    private static func mapAuthorization(_ status: HKAuthorizationStatus) -> PermissionAuthorization {
+        switch status {
+        case .sharingAuthorized: return .authorized
+        case .notDetermined: return .notDetermined
+        case .sharingDenied: return .denied
+        @unknown default: return .denied
+        }
+    }
+
+    /// The HealthKit object type for each requested metric, or nil when any
+    /// requested type cannot be resolved.
+    private static func healthTypes(
+        for metrics: Set<HealthPermissionMetric>
+    ) -> [HealthPermissionMetric: HKObjectType]? {
+        guard let types = healthReadTypes() else { return nil }
+        var result: [HealthPermissionMetric: HKObjectType] = [:]
+        for metric in metrics {
+            switch metric {
+            case .steps: result[metric] = types.stepCount
+            case .distance: result[metric] = types.distance
+            case .sleep: result[metric] = types.sleep
+            }
+        }
+        return result
+    }
+
+    private static func healthReadTypes()
+        -> (stepCount: HKQuantityType, distance: HKQuantityType, sleep: HKCategoryType)? {
+        // VERIFY: quantityType(forIdentifier:) / categoryType(forIdentifier:)
+        // return non-nil for .stepCount, .distanceWalkingRunning, and
+        // .sleepAnalysis on iOS 17. Guarded either way: no force-unwrap.
+        guard let stepCount = HKQuantityType.quantityType(forIdentifier: .stepCount),
+              let distance = HKQuantityType.quantityType(forIdentifier: .distanceWalkingRunning),
+              let sleep = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis)
+        else { return nil }
+        return (stepCount, distance, sleep)
     }
 
     private static func notificationStatus() async -> PermissionAuthorization {
@@ -120,6 +237,7 @@ public struct PermissionPrimer: View {
     private let kind: PermissionKind
     private let title: String
     private let message: String
+    private let healthMetrics: Set<HealthPermissionMetric>?
     private let onResult: (PermissionAuthorization?) -> Void   // nil = declined in the primer
 
     @Environment(\.theme) private var theme
@@ -128,10 +246,12 @@ public struct PermissionPrimer: View {
     @State private var denied = false
 
     public init(kind: PermissionKind, title: String? = nil, message: String? = nil,
+                healthMetrics: Set<HealthPermissionMetric>? = nil,
                 onResult: @escaping (PermissionAuthorization?) -> Void) {
         self.kind = kind
         self.title = title ?? kind.title
         self.message = message ?? kind.message
+        self.healthMetrics = healthMetrics
         self.onResult = onResult
     }
 
@@ -184,7 +304,25 @@ public struct PermissionPrimer: View {
         guard !busy else { return }
         busy = true
         defer { busy = false }
-        let result = await PermissionCenter.request(kind)
+        let result: PermissionAuthorization
+        if kind == .health, let healthMetrics {
+            // Metrics-aware path: one prompt for exactly the binding's
+            // metrics, collapsed to a single primer answer. Partial
+            // authorization reports `.limited`.
+            let statuses = await PermissionCenter.requestHealth(metrics: healthMetrics)
+            let values = Array(statuses.values)
+            if !values.isEmpty, values.allSatisfy({ $0 == .authorized }) {
+                result = .authorized
+            } else if !values.isEmpty, values.allSatisfy({ $0 == .notDetermined }) {
+                result = .notDetermined
+            } else if values.contains(.authorized) {
+                result = .limited
+            } else {
+                result = .denied
+            }
+        } else {
+            result = await PermissionCenter.request(kind)
+        }
         denied = result == .denied
         onResult(result)
     }

@@ -91,7 +91,7 @@ Reasoning for the template rows:
 - PostHog rows are linked because the template identifies with the Supabase user id, and they are not tracking because events never feed advertising and no advertising id is collected. Disable GeoIP and discard IP in the PostHog project, or add Coarse Location.
 - Crash Data is linked because the PostHog person is identified. It is only sent after consent, and only exception type, signal and a shortened termination reason leave the device.
 - If analytics is off in the shipping build (consent UI hidden, no capture), do not declare the analytics rows. Add them before the build that turns analytics on, and update the policy first.
-- Health: if any user content can reveal health (mood, symptoms), decide whether to declare Health & Fitness: Health. This is your decision; write it down here.
+- Health: facts for the decision. The app reads steps, distance, and sleep through HealthKit with the user's permission, and that data stays on the device only (App Group snapshot files); it is never uploaded, sold, or shared. If any user content can reveal health (mood, symptoms), decide whether to declare Health & Fitness: Health. This is your decision; write it down here, including whether the on-device HealthKit processing above is declared on the label.
 - Server request logs (Supabase, edge functions) can hold IP addresses. If you keep or derive location from them, declare Coarse Location.
 
 Open items before publishing: `{{PRIVACY_OPEN_ITEMS}}`

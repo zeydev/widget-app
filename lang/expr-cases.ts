@@ -5,6 +5,7 @@
 // that full context into each fixture entry.
 
 import { buildContext } from "./context.ts";
+import type { CalendarEventSample, CalendarSample, RemindersSample } from "./context.ts";
 import type { Ctx, Value } from "./expr.ts";
 
 export const BASE_NOW = new Date("2026-12-10T09:30:00Z");
@@ -24,7 +25,11 @@ export const BASE_DESIGN = {
     owner: { name: "Zey" },
     empty: [],
   },
-  bindings: { countdown: { target: "2026-12-25T14:30:00Z" } },
+  bindings: {
+    countdown: { target: "2026-12-25T14:30:00Z" },
+    calendar: { calendarID: "fixture-calendar", lookaheadDays: 7 },
+    reminders: {},
+  },
   palette: { ground: "#0A0A0B", ink: "#FFFFFF", accent: "#C9653E", muted: "#A2A6AF" },
   layouts: {
     small: {
@@ -35,14 +40,54 @@ export const BASE_DESIGN = {
   },
 };
 
+// Sample calendar events for BASE_NOW (2026-12-10T09:30:00Z, UTC),
+// deliberately unsorted. Today holds All hands, Standup, Review, Dentist;
+// the next event is Review at 11:00. Standup started at 09:00, so it is
+// today but not next; the all-day All hands normalizes to local midnight.
+const SAMPLE_CALENDAR: CalendarSample = {
+  calendarStatus: "ok",
+  events: [
+    { title: "Dentist", start: new Date("2026-12-10T14:00:00Z"), end: new Date("2026-12-10T15:00:00Z"), location: null, isAllDay: false },
+    { title: "Standup", start: new Date("2026-12-10T09:00:00Z"), end: new Date("2026-12-10T09:30:00Z"), location: "Office", isAllDay: false },
+    { title: "Flight", start: new Date("2026-12-11T08:00:00Z"), end: new Date("2026-12-11T10:00:00Z"), location: "Airport", isAllDay: false },
+    { title: "All hands", start: new Date("2026-12-10T00:00:00Z"), end: new Date("2026-12-11T00:00:00Z"), location: "Hall", isAllDay: true },
+    { title: "Gym", start: new Date("2026-12-09T18:00:00Z"), end: new Date("2026-12-09T19:00:00Z"), location: null, isAllDay: false },
+    { title: "Review", start: new Date("2026-12-10T11:00:00Z"), end: new Date("2026-12-10T12:00:00Z"), location: "Office", isAllDay: false },
+    { title: "Holiday prep", start: new Date("2026-12-11T00:00:00Z"), end: new Date("2026-12-12T00:00:00Z"), location: null, isAllDay: true },
+  ],
+};
+
+const SAMPLE_REMINDERS: RemindersSample = {
+  remindersStatus: "ok",
+  openReminders: [
+    { title: "Buy gifts", dueDate: new Date("2026-12-10T17:00:00Z") },
+    { title: "Pay rent", dueDate: new Date("2026-12-09T23:00:00Z") },
+    { title: "Call mom", dueDate: null },
+    { title: "Submit report", dueDate: new Date("2026-12-10T00:00:00Z") },
+    { title: "Book flight", dueDate: new Date("2026-12-12T09:00:00Z") },
+  ],
+};
+
 export function baseCtx(): Ctx {
-  return buildContext(BASE_DESIGN, { now: new Date(BASE_NOW.getTime()), timeZone: "UTC" });
+  return buildContext(BASE_DESIGN, {
+    now: new Date(BASE_NOW.getTime()),
+    timeZone: "UTC",
+    calendar: SAMPLE_CALENDAR,
+    reminders: SAMPLE_REMINDERS,
+  });
 }
 
-export type ExprCase = { expr: string; ctx?: { [k: string]: Value }; expected: Value };
-
-const longOk = Array.from({ length: 40 }, () => "1").join("+");
-const longOver = Array.from({ length: 55 }, () => "1").join("+");
+// Built calendar root for per-case ctx overrides: runs the real context
+// builder over a variant event list at BASE_NOW (UTC) so parity fixtures
+// pin the builder's sort/split output, not a hand-written object.
+function calendarValue(events: CalendarEventSample[]): Value {
+  const ctx = buildContext(BASE_DESIGN, {
+    now: new Date(BASE_NOW.getTime()),
+    timeZone: "UTC",
+    calendar: { events, calendarStatus: "ok" },
+  });
+  return ctx["calendar"] ?? null;
+}
 
 const HEALTH_CTX = {
   health: {
@@ -53,6 +98,11 @@ const HEALTH_CTX = {
     sleepLabel: "Dec 9 – Dec 10",
   },
 };
+
+export type ExprCase = { expr: string; ctx?: { [k: string]: Value }; expected: Value };
+
+const longOk = Array.from({ length: 40 }, () => "1").join("+");
+const longOver = Array.from({ length: 55 }, () => "1").join("+");
 
 export const EXPR_CASES: ExprCase[] = [
   { expr: "1 + 2 * 3", expected: 7 },
@@ -185,6 +235,72 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: "1 + 2 == 3 && 4 > 3 ? \"yes\" : \"no\"", expected: "yes" },
   { expr: "!countdown.isPast", expected: true },
   { expr: "weather.temp - weather.low", expected: 6 },
+  { expr: "calendar.todayCount", expected: 4 },
+  { expr: "calendar.next.title", expected: "Review" },
+  { expr: "calendar.next.isAllDay", expected: false },
+  { expr: "calendar.next.location", expected: "Office" },
+  { expr: "calendar.status", expected: "ok" },
+  { expr: "calendar.hasAccess", expected: true },
+  { expr: "calendar.events[0].title", expected: "All hands" },
+  { expr: "calendar.events[2].title", expected: "Review" },
+  { expr: "len(calendar.events)", expected: 4 },
+  { expr: 'dateFormat(calendar.next.start, "HH:mm")', expected: "11:00" },
+  { expr: "calendar.events[9]", expected: null },
+  { expr: "reminders.openCount", expected: 5 },
+  { expr: "reminders.dueTodayCount", expected: 2 },
+  { expr: "reminders.overdueCount", expected: 1 },
+  { expr: "reminders.dueToday[0].title", expected: "Buy gifts" },
+  { expr: "reminders.dueToday[1].title", expected: "Submit report" },
+  { expr: "reminders.overdue[0].title", expected: "Pay rent" },
+  { expr: "reminders.status", expected: "ok" },
+  { expr: "reminders.hasAccess", expected: true },
+  // Normalized sort: the all-day event's raw start (15:00Z) is after the
+  // timed 06:00 event, but its normalized start (local midnight) is
+  // earlier, so it sorts first in today.
+  {
+    expr: "calendar.events[0].title",
+    ctx: {
+      calendar: calendarValue([
+        { title: "Early shift", start: new Date("2026-12-10T06:00:00Z"), end: new Date("2026-12-10T07:00:00Z"), location: null, isAllDay: false },
+        { title: "All-day retreat", start: new Date("2026-12-10T15:00:00Z"), end: new Date("2026-12-11T00:00:00Z"), location: null, isAllDay: true },
+      ]),
+    },
+    expected: "All-day retreat",
+  },
+  {
+    expr: "calendar.events[1].title",
+    ctx: {
+      calendar: calendarValue([
+        { title: "Early shift", start: new Date("2026-12-10T06:00:00Z"), end: new Date("2026-12-10T07:00:00Z"), location: null, isAllDay: false },
+        { title: "All-day retreat", start: new Date("2026-12-10T15:00:00Z"), end: new Date("2026-12-11T00:00:00Z"), location: null, isAllDay: true },
+      ]),
+    },
+    expected: "Early shift",
+  },
+  // Next-event pick uses normalized keys: the all-day event normalizes to
+  // Dec 11 local midnight with a Dec 12 normalized end, ahead of the long
+  // timed event that runs to Dec 13.
+  {
+    expr: "calendar.next.title",
+    ctx: {
+      calendar: calendarValue([
+        { title: "Long haul", start: new Date("2026-12-11T05:00:00Z"), end: new Date("2026-12-13T00:00:00Z"), location: null, isAllDay: false },
+        { title: "All-day summit", start: new Date("2026-12-11T12:00:00Z"), end: new Date("2026-12-12T00:00:00Z"), location: null, isAllDay: true },
+      ]),
+    },
+    expected: "All-day summit",
+  },
+  // A multi-day all-day event covers each day of its window, so Dec 10
+  // (BASE_NOW) is inside a Dec 10 to Dec 13 all-day event.
+  {
+    expr: "calendar.todayCount",
+    ctx: {
+      calendar: calendarValue([
+        { title: "Conference", start: new Date("2026-12-10T00:00:00Z"), end: new Date("2026-12-13T00:00:00Z"), location: "Center", isAllDay: true },
+      ]),
+    },
+    expected: 1,
+  },
   { expr: "health.steps", ctx: HEALTH_CTX, expected: 8420 },
   { expr: "health.distance", ctx: HEALTH_CTX, expected: 6100 },
   { expr: "health.sleepMinutes", ctx: HEALTH_CTX, expected: 452 },

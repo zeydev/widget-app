@@ -572,7 +572,27 @@
     "warnings": []
   },
   {
-    "file": "fixtures/invalid/37-health-without-binding.json",
+    "file": "fixtures/invalid/37-calendar-without-binding.json",
+    "errors": [
+      {
+        "code": "calendar-missing-binding",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/38-reminders-without-binding.json",
+    "errors": [
+      {
+        "code": "reminders-missing-binding",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/39-health-without-binding.json",
     "errors": [
       {
         "code": "health-missing-binding",
@@ -582,7 +602,7 @@
     "warnings": []
   },
   {
-    "file": "fixtures/invalid/38-unknown-health-field.json",
+    "file": "fixtures/invalid/40-unknown-health-field.json",
     "errors": [
       {
         "code": "expr-unknown-field",

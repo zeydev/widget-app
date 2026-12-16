@@ -1,5 +1,6 @@
 import Foundation
 import NotifyKit
+import SharedStore
 import WidgetCore
 
 /// Schedules and reconciles the local notifications a saved widget asked for.
@@ -69,12 +70,22 @@ final class WidgetNotificationScheduler {
             from: Data(designJSON.utf8)
         )
         let countdownTarget = design?.bindings?.countdown?.target
-        // ponytail: calendar source lands with #46; nil schedules no calendar alert until then
+        // Calendar lead source (#46 snapshot): soonest event starting at or
+        // after now, mirroring WidgetContext's next-event rule. No calendar
+        // binding or no snapshot means no calendar alert is planned.
+        let nextEventStart: Date? = (design?.bindings?.calendar != nil)
+            ? CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?
+                .read(id: widgetID)?
+                .events?
+                .filter { $0.start >= .now }
+                .min(by: { $0.start < $1.start })?
+                .start
+            : nil
         return WidgetNotificationPlanner.plannedNotifications(
             widgetID: widgetID,
             widgetName: widgetName,
             countdownTarget: countdownTarget,
-            nextEventStart: nil,
+            nextEventStart: nextEventStart,
             prefs: prefs(for: widgetID),
             now: .now,
             timeZone: .current

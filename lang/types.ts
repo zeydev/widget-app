@@ -256,6 +256,13 @@ export type WeatherBinding = {
   units: WeatherUnits;
 };
 
+export type CalendarBinding = {
+  calendarID: string;
+  lookaheadDays: number;
+};
+
+export type RemindersBinding = Record<string, never>;
+
 export type HealthMetric = "steps" | "distance" | "sleep";
 
 export type HealthBinding = {
@@ -265,6 +272,8 @@ export type HealthBinding = {
 export type Bindings = {
   countdown?: CountdownBinding;
   weather?: WeatherBinding;
+  calendar?: CalendarBinding;
+  reminders?: RemindersBinding;
   health?: HealthBinding;
 };
 

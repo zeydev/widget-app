@@ -213,102 +213,140 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather and health exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "calendar" && key !== "reminders" && key !== "health") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, calendar, reminders and health exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
       if (!isObj(c)) {
         this.error("bindings.countdown", "schema-wrong-type", "bindings.countdown must be an object.");
-        return;
-      }
-      for (const key of Object.keys(c)) {
-        if (key !== "target") this.error(`bindings.countdown.${key}`, "schema-unknown-field", `Unknown countdown binding field "${key}".`);
-      }
-      if (!("target" in c)) {
-        this.error("bindings.countdown.target", "schema-missing-field", "bindings.countdown.target is required.");
-      } else if (typeof c["target"] !== "string") {
-        this.error("bindings.countdown.target", "schema-wrong-type", "countdown target must be a string.");
-      } else if ((c["target"] as string).length === 0) {
-        this.error("bindings.countdown.target", "schema-bad-value", "countdown target must not be empty.");
+      } else {
+        for (const key of Object.keys(c)) {
+          if (key !== "target") this.error(`bindings.countdown.${key}`, "schema-unknown-field", `Unknown countdown binding field "${key}".`);
+        }
+        if (!("target" in c)) {
+          this.error("bindings.countdown.target", "schema-missing-field", "bindings.countdown.target is required.");
+        } else if (typeof c["target"] !== "string") {
+          this.error("bindings.countdown.target", "schema-wrong-type", "countdown target must be a string.");
+        } else if ((c["target"] as string).length === 0) {
+          this.error("bindings.countdown.target", "schema-bad-value", "countdown target must not be empty.");
+        }
       }
     }
     if ("weather" in v && v["weather"] !== undefined) {
       const w = v["weather"];
       if (!isObj(w)) {
         this.error("bindings.weather", "schema-wrong-type", "bindings.weather must be an object.");
-        return;
-      }
-      for (const key of Object.keys(w)) {
-        if (key !== "place" && key !== "latitude" && key !== "longitude" && key !== "units") {
-          this.error(`bindings.weather.${key}`, "schema-unknown-field", `Unknown weather binding field "${key}".`);
+      } else {
+        for (const key of Object.keys(w)) {
+          if (key !== "place" && key !== "latitude" && key !== "longitude" && key !== "units") {
+            this.error(`bindings.weather.${key}`, "schema-unknown-field", `Unknown weather binding field "${key}".`);
+          }
+        }
+        if (!("place" in w)) {
+          this.error("bindings.weather.place", "schema-missing-field", "bindings.weather.place is required.");
+        } else if (typeof w["place"] !== "string") {
+          this.error("bindings.weather.place", "schema-wrong-type", "weather place must be a string.");
+        } else if ((w["place"] as string).trim().length === 0) {
+          this.error("bindings.weather.place", "schema-bad-value", "weather place must not be empty.");
+        } else if ((w["place"] as string).length > 400) {
+          this.error("bindings.weather.place", "schema-bad-value", "weather place must be at most 400 characters.");
+        }
+        if (!("latitude" in w)) {
+          this.error("bindings.weather.latitude", "schema-missing-field", "bindings.weather.latitude is required.");
+        } else if (typeof w["latitude"] !== "number" || !Number.isFinite(w["latitude"])) {
+          this.error("bindings.weather.latitude", "schema-wrong-type", "weather latitude must be a number.");
+        } else if ((w["latitude"] as number) < -90 || (w["latitude"] as number) > 90) {
+          this.error("bindings.weather.latitude", "schema-bad-value", "weather latitude must be between -90 and 90.");
+        }
+        if (!("longitude" in w)) {
+          this.error("bindings.weather.longitude", "schema-missing-field", "bindings.weather.longitude is required.");
+        } else if (typeof w["longitude"] !== "number" || !Number.isFinite(w["longitude"])) {
+          this.error("bindings.weather.longitude", "schema-wrong-type", "weather longitude must be a number.");
+        } else if ((w["longitude"] as number) < -180 || (w["longitude"] as number) > 180) {
+          this.error("bindings.weather.longitude", "schema-bad-value", "weather longitude must be between -180 and 180.");
+        }
+        if (!("units" in w)) {
+          this.error("bindings.weather.units", "schema-missing-field", "bindings.weather.units is required.");
+        } else if (typeof w["units"] !== "string") {
+          this.error("bindings.weather.units", "schema-wrong-type", "weather units must be a string.");
+        } else if (w["units"] !== "metric" && w["units"] !== "imperial") {
+          this.error("bindings.weather.units", "schema-bad-value", `weather units must be "metric" or "imperial".`);
         }
       }
-      if (!("place" in w)) {
-        this.error("bindings.weather.place", "schema-missing-field", "bindings.weather.place is required.");
-      } else if (typeof w["place"] !== "string") {
-        this.error("bindings.weather.place", "schema-wrong-type", "weather place must be a string.");
-      } else if ((w["place"] as string).trim().length === 0) {
-        this.error("bindings.weather.place", "schema-bad-value", "weather place must not be empty.");
-      } else if ((w["place"] as string).length > 400) {
-        this.error("bindings.weather.place", "schema-bad-value", "weather place must be at most 400 characters.");
+    }
+    if ("calendar" in v && v["calendar"] !== undefined) {
+      const cal = v["calendar"];
+      if (!isObj(cal)) {
+        this.error("bindings.calendar", "schema-wrong-type", "bindings.calendar must be an object.");
+      } else {
+        for (const key of Object.keys(cal)) {
+          if (key !== "calendarID" && key !== "lookaheadDays") {
+            this.error(`bindings.calendar.${key}`, "schema-unknown-field", `Unknown calendar binding field "${key}".`);
+          }
+        }
+        if (!("calendarID" in cal)) {
+          this.error("bindings.calendar.calendarID", "schema-missing-field", "bindings.calendar.calendarID is required.");
+        } else if (typeof cal["calendarID"] !== "string") {
+          this.error("bindings.calendar.calendarID", "schema-wrong-type", "calendar calendarID must be a string.");
+        } else if ((cal["calendarID"] as string).trim().length === 0) {
+          this.error("bindings.calendar.calendarID", "schema-bad-value", "calendar calendarID must not be empty.");
+        } else if ((cal["calendarID"] as string).length > 400) {
+          this.error("bindings.calendar.calendarID", "schema-bad-value", "calendar calendarID must be at most 400 characters.");
+        }
+        if (!("lookaheadDays" in cal)) {
+          this.error("bindings.calendar.lookaheadDays", "schema-missing-field", "bindings.calendar.lookaheadDays is required.");
+        } else if (typeof cal["lookaheadDays"] !== "number" || !Number.isFinite(cal["lookaheadDays"])) {
+          this.error("bindings.calendar.lookaheadDays", "schema-wrong-type", "calendar lookaheadDays must be a number.");
+        } else if (!Number.isInteger(cal["lookaheadDays"]) || (cal["lookaheadDays"] as number) < 1 || (cal["lookaheadDays"] as number) > 30) {
+          this.error("bindings.calendar.lookaheadDays", "schema-bad-value", "calendar lookaheadDays must be an integer between 1 and 30.");
+        }
       }
-      if (!("latitude" in w)) {
-        this.error("bindings.weather.latitude", "schema-missing-field", "bindings.weather.latitude is required.");
-      } else if (typeof w["latitude"] !== "number" || !Number.isFinite(w["latitude"])) {
-        this.error("bindings.weather.latitude", "schema-wrong-type", "weather latitude must be a number.");
-      } else if ((w["latitude"] as number) < -90 || (w["latitude"] as number) > 90) {
-        this.error("bindings.weather.latitude", "schema-bad-value", "weather latitude must be between -90 and 90.");
-      }
-      if (!("longitude" in w)) {
-        this.error("bindings.weather.longitude", "schema-missing-field", "bindings.weather.longitude is required.");
-      } else if (typeof w["longitude"] !== "number" || !Number.isFinite(w["longitude"])) {
-        this.error("bindings.weather.longitude", "schema-wrong-type", "weather longitude must be a number.");
-      } else if ((w["longitude"] as number) < -180 || (w["longitude"] as number) > 180) {
-        this.error("bindings.weather.longitude", "schema-bad-value", "weather longitude must be between -180 and 180.");
-      }
-      if (!("units" in w)) {
-        this.error("bindings.weather.units", "schema-missing-field", "bindings.weather.units is required.");
-      } else if (typeof w["units"] !== "string") {
-        this.error("bindings.weather.units", "schema-wrong-type", "weather units must be a string.");
-      } else if (w["units"] !== "metric" && w["units"] !== "imperial") {
-        this.error("bindings.weather.units", "schema-bad-value", `weather units must be "metric" or "imperial".`);
+    }
+    if ("reminders" in v && v["reminders"] !== undefined) {
+      const r = v["reminders"];
+      if (!isObj(r)) {
+        this.error("bindings.reminders", "schema-wrong-type", "bindings.reminders must be an object.");
+      } else {
+        for (const key of Object.keys(r)) {
+          this.error(`bindings.reminders.${key}`, "schema-unknown-field", `Unknown reminders binding field "${key}".`);
+        }
       }
     }
     if ("health" in v && v["health"] !== undefined) {
       const h = v["health"];
       if (!isObj(h)) {
         this.error("bindings.health", "schema-wrong-type", "bindings.health must be an object.");
-        return;
-      }
-      for (const key of Object.keys(h)) {
-        if (key !== "metrics") {
-          this.error(`bindings.health.${key}`, "schema-unknown-field", `Unknown health binding field "${key}".`);
-        }
-      }
-      if (!("metrics" in h)) {
-        this.error("bindings.health.metrics", "schema-missing-field", "bindings.health.metrics is required.");
-      } else if (!Array.isArray(h["metrics"])) {
-        this.error("bindings.health.metrics", "schema-wrong-type", "health metrics must be an array.");
       } else {
-        const metrics = h["metrics"] as unknown[];
-        if (metrics.length === 0) {
-          this.error("bindings.health.metrics", "schema-bad-value", "health metrics must not be empty.");
+        for (const key of Object.keys(h)) {
+          if (key !== "metrics") {
+            this.error(`bindings.health.${key}`, "schema-unknown-field", `Unknown health binding field "${key}".`);
+          }
         }
-        const seen = new Set<string>();
-        for (const item of metrics) {
-          if (typeof item !== "string") {
-            this.error("bindings.health.metrics", "schema-wrong-type", "health metrics must be strings.");
-            continue;
+        if (!("metrics" in h)) {
+          this.error("bindings.health.metrics", "schema-missing-field", "bindings.health.metrics is required.");
+        } else if (!Array.isArray(h["metrics"])) {
+          this.error("bindings.health.metrics", "schema-wrong-type", "health metrics must be an array.");
+        } else {
+          const metrics = h["metrics"] as unknown[];
+          if (metrics.length === 0) {
+            this.error("bindings.health.metrics", "schema-bad-value", "health metrics must not be empty.");
           }
-          if (item !== "steps" && item !== "distance" && item !== "sleep") {
-            this.error("bindings.health.metrics", "schema-bad-value", `health metrics value "${item}" is not valid. Known: steps, distance, sleep.`);
-            continue;
+          const seen = new Set<string>();
+          for (const item of metrics) {
+            if (typeof item !== "string") {
+              this.error("bindings.health.metrics", "schema-wrong-type", "health metrics must be strings.");
+              continue;
+            }
+            if (item !== "steps" && item !== "distance" && item !== "sleep") {
+              this.error("bindings.health.metrics", "schema-bad-value", `health metrics value "${item}" is not valid. Known: steps, distance, sleep.`);
+              continue;
+            }
+            if (seen.has(item)) {
+              this.error("bindings.health.metrics", "schema-bad-value", `health metrics value "${item}" is duplicated.`);
+              continue;
+            }
+            seen.add(item);
           }
-          if (seen.has(item)) {
-            this.error("bindings.health.metrics", "schema-bad-value", `health metrics value "${item}" is duplicated.`);
-            continue;
-          }
-          seen.add(item);
         }
       }
     }
@@ -929,6 +967,16 @@ class Checker {
     return Array.isArray(m) && m.length > 0;
   }
 
+  hasCalendar(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["calendar"]);
+  }
+
+  hasReminders(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["reminders"]);
+  }
+
   checkExpr(src: string, path: string, scope: Scope): void {
     for (const issue of staticCheckDetailed(src, scope)) {
       this.error(path, issue.code, issue.message);
@@ -936,6 +984,13 @@ class Checker {
   }
 
   itemFieldsFor(itemsSrc: string, scope: Scope): { fields: string[] | null; nonArray: boolean; count: number; sampleItem: unknown } {
+    // Binding arrays are empty in the sample context (no sample events or
+    // reminders), so their item fields come from this static table.
+    const compact = itemsSrc.replace(/\s+/g, "");
+    const staticFields: string[] | null =
+      compact === "calendar.events" ? ["end", "isAllDay", "location", "start", "title"]
+      : compact === "reminders.dueToday" || compact === "reminders.overdue" ? ["dueDate", "title"]
+      : null;
     let value: unknown = null;
     try {
       const before = this.sampleCtx;
@@ -944,18 +999,18 @@ class Checker {
         : before;
       value = evaluate(itemsSrc.trim(), ctx);
     } catch {
-      return { fields: null, nonArray: false, count: 0, sampleItem: undefined };
+      return { fields: staticFields, nonArray: false, count: 0, sampleItem: undefined };
     }
-    if (value === null || value === undefined) return { fields: null, nonArray: false, count: 0, sampleItem: undefined };
+    if (value === null || value === undefined) return { fields: staticFields, nonArray: false, count: 0, sampleItem: undefined };
     if (!Array.isArray(value)) return { fields: null, nonArray: true, count: 0, sampleItem: undefined };
-    if (value.length === 0) return { fields: null, nonArray: false, count: 0, sampleItem: undefined };
+    if (value.length === 0) return { fields: staticFields, nonArray: false, count: 0, sampleItem: undefined };
     const keys = new Set<string>();
     let allObjects = true;
     for (const item of value as unknown[]) {
       if (isObj(item)) for (const k of Object.keys(item)) keys.add(k);
       else allObjects = false;
     }
-    return { fields: allObjects ? [...keys].sort() : [], nonArray: false, count: (value as unknown[]).length, sampleItem: (value as unknown[])[0] };
+    return { fields: allObjects ? (staticFields ?? [...keys].sort()) : [], nonArray: false, count: (value as unknown[]).length, sampleItem: (value as unknown[])[0] };
   }
 
   walkExpressions(node: unknown, path: string, scope: Scope): void {
@@ -1242,6 +1297,8 @@ class Checker {
       inForeach: false,
       hasCountdown: this.hasCountdown(),
       hasHealth: this.hasHealth(),
+      hasCalendar: this.hasCalendar(),
+      hasReminders: this.hasReminders(),
       itemFields: null,
     };
     for (const size of SIZES) {

@@ -29,7 +29,7 @@ A design is one JSON object.
 | `version` | Yes | `1` | The only valid value in this version. Unknown values are rejected. |
 | `name` | Yes | string | Human name. At most `MAX_STRING` characters. |
 | `data` | No | object | The design's own constants. Read as `data.*`. Keys and arrays are capped. See limits. |
-| `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target`, `weather`, and `health.metrics`. |
+| `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target`, `weather`, `health.metrics`, `calendar`, and `reminders`. |
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
 | `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
@@ -277,6 +277,7 @@ The TypeScript engine in `lang/expr.ts` fixes the points the grammar above leave
 - `daysUntil` counts whole calendar days in the context time zone from the context date to the given ISO date. It is negative for past dates.
 - Countdown components come from the remaining seconds truncated toward zero. `days`, `hours`, `minutes`, and `totalHours` therefore share the sign of the remaining time, with `hours` in 0 to 23 while the target is still ahead. `isPast` is true once the remaining time is zero or less.
 - The sample weather hourly list starts at the next whole hour in the context time zone and carries temps 21, 22, 23, 22, 20, 18 for the default sample.
+- Calendar today and next split per entry from the bound calendar's raw events in the context time zone, sorted by normalized start, then normalized end, then title. An all-day event normalizes to the window from local start-of-day of its start to local start-of-day of its end, so a multi-day all-day event covers each day it spans (an end at or before the start day counts as one day); timed events keep their raw start and end. An event already under way is today but not next. There is no sample calendar: a binding with no snapshot reads as `unavailable` with empty lists and zero counts.
 - Linear gradient angles follow the common SwiftUI angle helper: 0 degrees runs from leading to trailing, 90 degrees runs from top to bottom, and the angle grows clockwise. The web renderer adds 90 degrees to get the CSS `linear-gradient` angle. A radial gradient `radius` is a unit fraction of the painted box on each axis.
 - A `bars` node with `highlightIndex` paints that bar in `color` at full opacity. Every other bar paints in `color` at 35 percent opacity, so the highlighted value reads as the one that matters.
 - `minimumScaleFactor` is best effort in the web renderer. It shrinks the font using the checker's average advance estimate only when the node has a `lineLimit` and a known frame width. Otherwise the font size is left unchanged.
@@ -348,6 +349,45 @@ Live weather is a snapshot the app fetches from Open-Meteo (no API key) and writ
 
 Snapshot values replace the sample when present. With no snapshot (fresh install, offline, corrupt snapshot) the renderer falls back to the sample above and the widget still draws. A failed fetch keeps the last snapshot values and records the failed attempt; widget detail shows the freshness and a stale state. Fetches coalesce by coordinates and units: widgets sharing both share one request per cycle. Refresh runs when the app comes to the foreground, after a save or edit, and from a background refresh task targeting every 30 minutes (best effort). After a fetch the app reloads timelines once, and only when at least one fetch succeeded.
 
+### Calendar
+
+Calendar data stays on the device. The app reads the bound calendar on-device and writes a snapshot the widget reads; nothing about the calendar leaves the device. `calendar.*` requires `bindings.calendar`. Without that binding the fields below are absent and the checker errors with `calendar-missing-binding`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `calendar.events` | array | Events overlapping local today in the context time zone, sorted by normalized start, then normalized end, then title. Items have `title`, `start`, `end`, `location` (string or null), and `isAllDay`. |
+| `calendar.next` | object | The next upcoming event, or an object whose fields are all null when there is none. |
+| `calendar.todayCount` | number | Count of `calendar.events`. |
+| `calendar.status` | string | One of `ok`, `notDetermined`, `denied`, or `unavailable`. |
+| `calendar.hasAccess` | boolean | True when `calendar.status` is `ok`. |
+
+`bindings.calendar` is the per widget config. The strict decoder and the TypeScript checker accept exactly this shape, and the app owns it (designs do not write it):
+
+| Field | Type | Notes |
+|---|---|---|
+| `bindings.calendar.calendarID` | string | EventKit calendar identifier. Non-empty, at most 400 characters. |
+| `bindings.calendar.lookaheadDays` | integer | Snapshot window in days, 1 to 30. |
+
+Today and next are computed per timeline entry in the context time zone. Each event has a normalized window: a timed event keeps `[start, end)`, and an all-day event snaps to `[startOfDay(start), startOfDay(end))` in the context time zone, so a multi-day all-day event spans each day in between and an end at or before the start day counts as a single day. An event is in today when its normalized window overlaps the local day. Sorting uses normalized start, then normalized end, then title, and the next event is the first by that order whose normalized start is at or after the entry time, so an event already under way is in today but is not next. When access is not determined, denied, or unavailable, `events` is empty, the `next` fields are null, and `todayCount` is 0, with `status` saying which. Branch on `calendar.hasAccess` or `calendar.status` to draw a permission state instead of blank content. With a binding but no snapshot yet, the status is `unavailable` and the lists are empty; there is no sample fallback.
+
+### Reminders
+
+Reminder data stays on the device, read on-device like the calendar. `reminders.*` requires `bindings.reminders`. Without that binding the fields below are absent and the checker errors with `reminders-missing-binding`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `reminders.openCount` | number | Count of all open reminders, whatever their due date. |
+| `reminders.dueTodayCount` | number | Count due within local today. |
+| `reminders.overdueCount` | number | Count due before local today starts. |
+| `reminders.dueToday` | array | Reminders due within local today. Items have `title` and `dueDate`. |
+| `reminders.overdue` | array | Reminders due before local today starts. Items have `title` and `dueDate`. |
+| `reminders.status` | string | One of `ok`, `notDetermined`, `denied`, or `unavailable`. |
+| `reminders.hasAccess` | boolean | True when `reminders.status` is `ok`. |
+
+`bindings.reminders` carries no fields. Its presence is the opt-in: `{}`. Any key inside it is a schema error.
+
+Due-today and overdue are computed per timeline entry in the context time zone: due today means the due date falls inside the local day, overdue means it falls before local midnight at the start of today, and a reminder with no due date is in neither list (it still counts in `openCount`, which counts every open reminder regardless of due date). When access is not determined, denied, or unavailable, the counts are 0 and the lists are empty, with `status` saying which. Branch on `reminders.hasAccess` or `reminders.status`. With a binding but no snapshot yet, the status is `unavailable`; there is no sample fallback.
+
 ### Health
 
 Health is the user's own HealthKit data, read by the app and handed to the renderer as a snapshot. Unlike weather there is no sample: missing health data is never replaced with invented values.
@@ -390,6 +430,7 @@ WidgetKit asks for a timeline of entries at chosen times. The app picks those ti
 2. If the design uses date fields that change by the minute (such as `date.minute`), entries are one per minute for one hour.
 3. Otherwise, including a countdown one hour or more away, entries are one every fifteen minutes for twelve hours.
 4. Weather bindings do not change entry spacing. The app fetches on a 30 minute target and reloads timelines after a fetch in which at least one widget succeeded.
+5. Calendar and reminders bindings do not change entry spacing either (entries follow the rules above). The app refreshes the snapshots when it comes to the foreground and from background refresh, and reloads timelines after a save or edit. The calendar snapshot window is `lookaheadDays`, and the today/next and due splits are recomputed per entry date from that snapshot, so they roll over at the next entry.
 
 The next timeline is requested one step past the last entry.
 
@@ -433,7 +474,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error. `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`).
+8. `countdown.*` used without `bindings.countdown.target` is an error. `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `calendar.*` without `bindings.calendar` (`calendar-missing-binding`) and `reminders.*` without `bindings.reminders` (`reminders-missing-binding`) are errors the same way.
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
@@ -466,12 +507,14 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `expr-unknown-function` | A call names a function outside the whitelist. |
 | `expr-arity` | A whitelisted function got the wrong number of arguments. |
 | `expr-unknown-identifier` | An expression root is not a known binding name. |
-| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, or `item` field does not exist. |
+| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `calendar`, `reminders`, or `item` field does not exist. |
 | `expr-unknown-data-key` | A `data.*` key or index does not exist in the design data. |
 | `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
 | `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
 | `countdown-missing-binding` | `countdown.*` is used without `bindings.countdown.target` (rule 8). |
 | `health-missing-binding` | `health.*` is used without `bindings.health.metrics` (rule 8). |
+| `calendar-missing-binding` | `calendar.*` is used without `bindings.calendar` (rule 8). |
+| `reminders-missing-binding` | `reminders.*` is used without `bindings.reminders` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |
 | `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |
 | `unknown-asset` | An image `asset` is not in `KNOWN_ASSETS` (rule 10). |
@@ -570,6 +613,6 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `lang/examples/button-tracker.json` | Small, medium, and large water design with tappable buttons. |
 | `lang/schema.test.ts` | Structural tests for the schema and the examples. |
 | `lang/expr.ts` | Expression parser, evaluator, interpolator, and static checker. |
-| `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, health, data, state). |
+| `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, health, calendar, reminders, data, state). |
 | `lang/checker.ts` | The design checker for rules 1 to 9 plus contrast and overflow lints. |
 | `lang/fixtures/` | Parity fixtures the Swift tests in A4 replay. Regenerate with `node scripts/gen-fixtures.ts`. |

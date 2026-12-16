@@ -9,6 +9,7 @@ struct SillInstallSheet: View {
     let isNew: Bool
     var weather: WeatherData? = nil
     var health: HealthData? = nil
+    var calendar: CalendarContextData? = nil
     var state: WidgetInteractionState? = nil
 
     @Environment(\.dismiss) private var dismiss
@@ -16,12 +17,13 @@ struct SillInstallSheet: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var showingGuide: Bool
 
-    init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, state: WidgetInteractionState? = nil) {
+    init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, calendar: CalendarContextData? = nil, state: WidgetInteractionState? = nil) {
         self.design = design
         self.size = size
         self.isNew = isNew
         self.weather = weather
         self.health = health
+        self.calendar = calendar
         self.state = state
         _showingGuide = State(initialValue: !showsSaved)
     }
@@ -93,7 +95,7 @@ struct SillInstallSheet: View {
                 .foregroundStyle(theme.textMuted)
                 .multilineTextAlignment(.center)
                 .padding(.bottom, 6)
-            SillWidgetTile(design: design, size: size, weather: weather, health: health, state: state)
+            SillWidgetTile(design: design, size: size, weather: weather, health: health, calendar: calendar, state: state)
                 .frame(maxWidth: size == .small ? 170 : .infinity)
         }
         .frame(maxWidth: .infinity)

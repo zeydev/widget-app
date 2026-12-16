@@ -1,4 +1,5 @@
 import AVFoundation
+import EventKit
 import HealthKit
 import Photos
 import SwiftUI
@@ -10,6 +11,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case camera
     case photos
     case notifications
+    case calendar
+    case reminders
     case health
 
     public var title: String {
@@ -17,6 +20,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .camera: return "Use the camera"
         case .photos: return "Use your photos"
         case .notifications: return "Send notifications"
+        case .calendar: return "Use your calendar"
+        case .reminders: return "Use your reminders"
         case .health: return "Use your health data"
         }
     }
@@ -29,6 +34,10 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Choose photos from your library. You can share selected photos only."
         case .notifications:
             return "Get a reminder when it matters. You can change this later in Settings."
+        case .calendar:
+            return "Show events from a calendar you pick. Nothing is requested until you enable this."
+        case .reminders:
+            return "Show open tasks from your Reminders list, like what's due today."
         case .health:
             return "Show today's steps, distance, and sleep on your widgets. Your health data stays on this device."
         }
@@ -40,14 +49,17 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .camera: return "camera"
         case .photos: return "photo.on.rectangle"
         case .notifications: return "bell"
+        case .calendar: return "calendar"
+        case .reminders: return "checklist"
         case .health: return "heart.fill"
         }
     }
 }
 
 /// The OS answer, collapsed to the four states a primer needs to act on.
-/// Photos can return `.limited` from the OS; the health primer also
-/// reports `.limited` for a partial per-metric authorization.
+/// Photos (selected photos) and EventKit (write-only access) can return
+/// `.limited`; the health primer also reports `.limited` for a partial
+/// per-metric authorization.
 public enum PermissionAuthorization: Sendable, Equatable {
     case notDetermined
     case authorized
@@ -75,6 +87,10 @@ public enum PermissionCenter {
             return map(PHPhotoLibrary.authorizationStatus(for: .readWrite))
         case .notifications:
             return await notificationStatus()
+        case .calendar:
+            return map(EKEventStore.authorizationStatus(for: .event))
+        case .reminders:
+            return map(EKEventStore.authorizationStatus(for: .reminder))
         case .health:
             return healthStatus()
         }
@@ -96,6 +112,12 @@ public enum PermissionCenter {
         case .notifications:
             _ = try? await UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .sound, .badge])
+        case .calendar:
+            // VERIFY: iOS 17 async full-access request on EKEventStore.
+            _ = try? await EKEventStore().requestFullAccessToEvents()
+        case .reminders:
+            // VERIFY: iOS 17 async full-access request on EKEventStore.
+            _ = try? await EKEventStore().requestFullAccessToReminders()
         case .health:
             // Privacy: the primer requests the three v1 read types; the App
             // fetcher queries only the metrics each widget asked for and
@@ -220,6 +242,19 @@ public enum PermissionCenter {
         }
     }
 
+    private static func map(_ status: EKAuthorizationStatus) -> PermissionAuthorization {
+        switch status {
+        case .notDetermined: return .notDetermined
+        // VERIFY: iOS 17 renamed the pre-17 `.authorized` case to `.fullAccess`.
+        case .fullAccess: return .authorized
+        case .writeOnly: return .limited
+        case .denied, .restricted: return .denied
+        // Denied is the fail-closed answer: do not let the app rely on a status
+        // this version does not understand.
+        @unknown default: return .denied
+        }
+    }
+
     private static func map(_ status: PHAuthorizationStatus) -> PermissionAuthorization {
         switch status {
         case .notDetermined: return .notDetermined
@@ -306,9 +341,11 @@ public struct PermissionPrimer: View {
         defer { busy = false }
         let result: PermissionAuthorization
         if kind == .health, let healthMetrics {
-            // Metrics-aware path: one prompt for exactly the binding's
+            // Metrics-aware path first: one prompt for exactly the binding's
             // metrics, collapsed to a single primer answer. Partial
-            // authorization reports `.limited`.
+            // authorization reports `.limited`. This must run before the
+            // generic denied pre-check below, whose `.health` status is only
+            // a stepCount proxy and would mis-short-circuit other metrics.
             let statuses = await PermissionCenter.requestHealth(metrics: healthMetrics)
             let values = Array(statuses.values)
             if !values.isEmpty, values.allSatisfy({ $0 == .authorized }) {
@@ -321,6 +358,15 @@ public struct PermissionPrimer: View {
                 result = .denied
             }
         } else {
+            // Already denied: the system prompt will not show again, so
+            // report the denial without calling `request` and let the
+            // Settings copy show.
+            let current = await PermissionCenter.status(for: kind)
+            if current == .denied {
+                denied = true
+                onResult(.denied)
+                return
+            }
             result = await PermissionCenter.request(kind)
         }
         denied = result == .denied

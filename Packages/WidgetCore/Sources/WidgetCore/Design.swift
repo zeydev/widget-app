@@ -936,16 +936,21 @@ public struct ArcMarkerFields: Codable, Sendable, Equatable {
     public var fill: String?
     public var halo: Double?
     public var haloColor: String?
+    public var rays: Bool?
+    public var lift: Double?
 
     public init(
         at: ArcFraction, size: Double? = nil, fill: String? = nil,
-        halo: Double? = nil, haloColor: String? = nil
+        halo: Double? = nil, haloColor: String? = nil,
+        rays: Bool? = nil, lift: Double? = nil
     ) {
         self.at = at
         self.size = size
         self.fill = fill
         self.halo = halo
         self.haloColor = haloColor
+        self.rays = rays
+        self.lift = lift
     }
 }
 
@@ -1141,7 +1146,7 @@ enum NodeKeys: String, CodingKey {
     case name, fontSize
     case shape, fill, stroke, strokeWidth, radius
     case commands
-    case center, start, end, marker
+    case center, start, end, marker, rays, lift
     case gradient
     case minLength
     case progress, lineWidth, track

@@ -295,6 +295,8 @@ export type ArcMarker = {
   fill?: ColorValue;
   halo?: number;
   haloColor?: ColorValue;
+  rays?: boolean;
+  lift?: number;
 };
 
 export type ArcNode = CommonModifiers & {

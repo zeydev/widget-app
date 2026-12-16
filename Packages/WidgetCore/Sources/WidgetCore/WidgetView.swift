@@ -624,10 +624,35 @@ struct NodeView: View {
                         }
                     }
                     let clamped = min(1.0, max(0.0, fraction))
-                    let p = point(clamped)
+                    let onCurve = point(clamped)
+                    let liftPx = CGFloat(marker.lift ?? 0) * size.height
+                    let outX = onCurve.x - cx
+                    let outY = onCurve.y - cy
+                    let outLen = max(0.001, hypot(outX, outY))
+                    let p = CGPoint(
+                        x: onCurve.x + outX / outLen * liftPx,
+                        y: onCurve.y + outY / outLen * liftPx
+                    )
                     let markerColor = marker.fill.map { resolver.color($0) }
                         ?? resolver.color("#F5A83C")
                     let markerDiameter = CGFloat(marker.size ?? 0.09) * size.height
+                    let markerR = markerDiameter / 2
+                    if marker.rays == true {
+                        ForEach(0..<8, id: \.self) { k in
+                            let ra = (Double(k) * 45 + 22.5) * Double.pi / 180
+                            Path { path in
+                                path.move(to: CGPoint(
+                                    x: p.x + CGFloat(cos(ra)) * markerR * 1.3,
+                                    y: p.y + CGFloat(sin(ra)) * markerR * 1.3
+                                ))
+                                path.addLine(to: CGPoint(
+                                    x: p.x + CGFloat(cos(ra)) * markerR * 2.1,
+                                    y: p.y + CGFloat(sin(ra)) * markerR * 2.1
+                                ))
+                            }
+                            .stroke(markerColor, lineWidth: max(0.8, markerR * 0.32))
+                        }
+                    }
                     ZStack {
                         if let halo = marker.halo {
                             let haloDiameter = CGFloat(halo) * size.height

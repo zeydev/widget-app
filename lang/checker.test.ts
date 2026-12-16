@@ -914,6 +914,14 @@ test("arc with neither stroke nor marker warns, and a hairline stroke warns", ()
   assert.ok(thin.warnings.some((w) => w.code === "arc-hairline"), JSON.stringify(thin.warnings));
 });
 
+test("arc marker rays and lift pass; bad types and ranges error", () => {
+  assert.ok(check(arcDesign({ marker: { at: 0.5, rays: true, lift: 0.05 } })).ok, JSON.stringify(check(arcDesign({ marker: { at: 0.5, rays: true, lift: 0.05 } })).errors));
+  const badRays = check(arcDesign({ marker: { at: 0.5, rays: "yes" } }));
+  assert.ok(badRays.errors.some((e) => e.code === "schema-wrong-type" && e.path === "layouts.small.children[0].marker.rays"), JSON.stringify(badRays.errors));
+  const badLift = check(arcDesign({ marker: { at: 0.5, lift: 0.9 } }));
+  assert.ok(!badLift.ok, JSON.stringify(badLift.errors));
+});
+
 test("sun binding requires in-range lat and lon", () => {
   const ok = validDesign() as { bindings?: unknown };
   ok.bindings = { countdown: { target: "2027-03-14T09:00:00Z" }, sun: { lat: 60.39, lon: 5.32 } };

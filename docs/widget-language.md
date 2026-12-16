@@ -144,18 +144,18 @@ Example of `foreach` over design data:
 
 #### Arc
 
-`center` (`{x, y}`) and `radius` are required, in frame fractions. The arc is an ellipse with radii `radius` times the frame width and height, so a wide frame gives a shallow arc and a square frame a round one. `center` may sit outside 0 to 1: a center below the frame with a large radius makes a shallow arc. For a sun path keep both endpoints inside the frame (a contained arc whose feet land inside the card); a stroke that runs off an edge without a visible end reads as truncated. `start` and `end` are angles in degrees (0 is east, increasing clockwise, so the top of the arc is 270), defaulting to 180 and 360 for the top semicircle from left to right; the sweep from `start` to `end` must be positive and at most 360. `stroke` is a color or gradient fill and `strokeWidth` is in points. `marker` is `{at, size, fill, halo, haloColor}`: `at` is the fraction along the arc from `start` to `end`, either a number from 0 to 1 or an expression such as `sun.progress` evaluated at render time, and the marker centre sits exactly on the curve at that fraction. `size` and `halo` are diameters as fractions of frame height; `halo` draws a soft disc behind the marker at 35 percent opacity, the glow around a sun. Keep the marker small (about 0.07 of frame height for a sun) and the halo at most twice the marker, or an oversized disc straddling the stroke obscures the gradient. Give the arc an explicit numeric frame, like `scene`. Use it for a sun path (sunset, sunrise, day progress, a harbour sky) instead of a hand-drawn path plus a symbol placed by offset, which is how markers end up floating off the line:
+`center` (`{x, y}`) and `radius` are required, in frame fractions. The arc is an ellipse with radii `radius` times the frame width and height, so a wide frame gives a shallow arc and a square frame a round one. `center` may sit outside 0 to 1: a center below the frame with a large radius makes a shallow arc. For a sun path keep both endpoints inside the frame (a contained arc whose feet land inside the card); a stroke that runs off an edge without a visible end reads as truncated. `start` and `end` are angles in degrees (0 is east, increasing clockwise, so the top of the arc is 270), defaulting to 180 and 360 for the top semicircle from left to right; the sweep from `start` to `end` must be positive and at most 360. `stroke` is a color or gradient fill and `strokeWidth` is in points. `marker` is `{at, size, fill, halo, haloColor}`: `at` is the fraction along the arc from `start` to `end`, either a number from 0 to 1 or an expression such as `sun.progress` evaluated at render time, and the marker centre sits exactly on the curve at that fraction. `size` and `halo` are diameters as fractions of frame height; `halo` draws a soft disc behind the marker at 35 percent opacity, the glow around a sun. Keep the marker small (about 0.07 of frame height for a sun) and the halo at most twice the marker, or an oversized disc straddling the stroke obscures the gradient. `rays` (boolean) draws eight short rays around the marker so it reads as a sun glyph. `lift` (0 to 0.5, a fraction of frame height) offsets the marker outward from the arc centre so the glyph sits just above the stroke instead of straddling it. Give the arc an explicit numeric frame, like `scene`. Use it for a sun path (sunset, sunrise, day progress, a harbour sky) instead of a hand-drawn path plus a symbol placed by offset, which is how markers end up floating off the line:
 
 ```json
 {
   "type": "arc",
-  "center": { "x": 0.5, "y": 1.05 },
-  "radius": 0.72,
-  "start": 228,
+  "center": { "x": 0.5, "y": 0.95 },
+  "radius": 0.66,
+  "start": 240,
   "end": 312,
   "stroke": { "kind": "linear", "stops": [{ "color": "#6FA8D8", "at": 0 }, { "color": "#F59A3C", "at": 1 }] },
   "strokeWidth": 3.5,
-  "marker": { "at": "sun.progress", "size": 0.14, "fill": "accent" },
+  "marker": { "at": "sun.progress", "size": 0.16, "fill": "accent", "rays": true, "lift": 0.05 },
   "frame": { "width": 142, "height": 72 }
 }
 ```

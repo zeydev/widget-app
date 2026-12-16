@@ -1210,6 +1210,14 @@
             },
             "haloColor": {
               "$ref": "#/$defs/color"
+            },
+            "rays": {
+              "type": "boolean"
+            },
+            "lift": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
             }
           }
         }

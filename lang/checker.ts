@@ -840,10 +840,14 @@ class Checker {
         this.error(`${path}.marker`, "schema-wrong-type", "marker must be an object with at least at.");
       } else {
         for (const key of Object.keys(marker)) {
-          if (!["at", "size", "fill", "halo", "haloColor"].includes(key)) {
+          if (!["at", "size", "fill", "halo", "haloColor", "rays", "lift"].includes(key)) {
             this.error(`${path}.marker.${key}`, "schema-unknown-field", `Unknown marker field "${key}".`);
           }
         }
+        if (marker["rays"] !== undefined && typeof marker["rays"] !== "boolean") {
+          this.error(`${path}.marker.rays`, "schema-wrong-type", "marker.rays must be a boolean.");
+        }
+        this.numField(marker, "lift", `${path}.marker`, 0, 0.5);
         const at = marker["at"];
         if (isNum(at)) {
           if (at < 0 || at > 1) this.error(`${path}.marker.at`, "schema-bad-value", "marker.at as a number must be the fraction along the arc, from 0 to 1.");

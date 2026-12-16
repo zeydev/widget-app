@@ -389,6 +389,25 @@ test("arc node seats the marker on the curve at the fraction", () => {
   assert.ok(!html.includes("NaN"), html.slice(0, 400));
 });
 
+test("arc marker lift moves the glyph above the line and rays draw around it", () => {
+  const design = minimal({
+    type: "arc",
+    center: { x: 0.5, y: 1.35 },
+    radius: 1.2,
+    start: 238,
+    end: 302,
+    stroke: "accent",
+    strokeWidth: 3,
+    marker: { at: 0.5, size: 0.22, fill: "accent", rays: true, lift: 0.1 },
+    frame: { width: 142, height: 56 },
+  });
+  const html = render(design, "small");
+  // On-curve point at fraction 0.5 is (71, 8.4); lift 0.1 of height (5.6px)
+  // outward (straight up at the top) moves the centre to (71, 2.8).
+  assert.ok(html.includes('cx="71.00" cy="2.80"'), html.slice(0, 600));
+  assert.ok(html.split("<line").length - 1 >= 8, "eight rays stroked around the marker");
+});
+
 test("widgetCss returns shared scoped styles", () => {
   const css = widgetCss();
   assert.ok(css.includes(".sill-widget"));

@@ -651,7 +651,15 @@ function baseArc(node: Node, ctx: Ctx, state: RenderState): Box {
     const atRaw = marker["at"];
     const atValue = typeof atRaw === "string" ? evaluate(atRaw, ctx) : atRaw;
     const fraction = isNum(atValue) ? clamp(atValue as number, 0, 1) : 0;
-    const [mx, my] = pointAt(fraction);
+    const [px, py] = pointAt(fraction);
+    // Lift moves the glyph outward from the arc centre, just above the
+    // stroke, which is where a sun glyph sits on a sun path.
+    const liftPx = clamp(numOr(marker["lift"], 0), 0, 0.5) * H;
+    const dx = px - cx;
+    const dy = py - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    const mx = px + (dx / len) * liftPx;
+    const my = py + (dy / len) * liftPx;
     const fill = typeof marker["fill"] === "string" ? resolveColor(state, marker["fill"]) : "#F5A83C";
     const haloColor = typeof marker["haloColor"] === "string" ? resolveColor(state, marker["haloColor"]) : fill;
     if (isNum(marker["halo"])) {
@@ -659,6 +667,17 @@ function baseArc(node: Node, ctx: Ctx, state: RenderState): Box {
       parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${hr.toFixed(2)}" fill="${haloColor}" opacity="0.35"/>`);
     }
     const mr = (clamp(numOr(marker["size"], 0.09), 0.01, 0.6) * H) / 2;
+    if (marker["rays"] === true) {
+      const rayW = Math.max(0.8, mr * 0.32);
+      for (let k = 0; k < 8; k++) {
+        const ra = ((k * 45 + 22.5) * Math.PI) / 180;
+        const x1 = mx + Math.cos(ra) * mr * 1.3;
+        const y1 = my + Math.sin(ra) * mr * 1.3;
+        const x2 = mx + Math.cos(ra) * mr * 2.1;
+        const y2 = my + Math.sin(ra) * mr * 2.1;
+        parts.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${fill}" stroke-width="${rayW.toFixed(2)}" stroke-linecap="round"/>`);
+      }
+    }
     parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${mr.toFixed(2)}" fill="${fill}"/>`);
   }
   const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${defs}${parts.join("")}</svg>`;

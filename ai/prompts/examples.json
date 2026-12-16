@@ -2019,10 +2019,10 @@
               "type": "arc",
               "center": {
                 "x": 0.5,
-                "y": 0.78
+                "y": 0.82
               },
-              "radius": 0.58,
-              "start": 218,
+              "radius": 0.62,
+              "start": 232,
               "end": 322,
               "stroke": {
                 "kind": "linear",
@@ -2043,7 +2043,9 @@
                 "size": 0.07,
                 "fill": "sun",
                 "halo": 0.13,
-                "haloColor": "glow"
+                "haloColor": "glow",
+                "rays": true,
+                "lift": 0.03
               },
               "frame": {
                 "width": 170,
@@ -2065,7 +2067,7 @@
                   "type": "text",
                   "value": "{{ data.place }}",
                   "font": {
-                    "size": 21,
+                    "size": 17,
                     "weight": "semibold"
                   },
                   "color": "ink"
@@ -2074,8 +2076,8 @@
                   "type": "text",
                   "value": "in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m · {{ sun.sunsetLabel }}",
                   "font": {
-                    "size": 15,
-                    "weight": "semibold"
+                    "size": 13,
+                    "weight": "regular"
                   },
                   "color": "ink"
                 }
@@ -4033,35 +4035,51 @@
         "small": {
           "type": "vstack",
           "spacing": 5,
-          "alignment": "leading",
-          "background": "ground",
+          "alignment": "center",
+          "background": {
+            "kind": "radial",
+            "center": {
+              "x": 0.5,
+              "y": 0.62
+            },
+            "stops": [
+              {
+                "color": "#F7D9A8",
+                "at": 0
+              },
+              {
+                "color": "ground",
+                "at": 1
+              }
+            ]
+          },
           "padding": 14,
           "frame": {
             "maxWidth": "infinity",
             "maxHeight": "infinity",
-            "alignment": "leading"
+            "alignment": "center"
           },
           "children": [
             {
               "type": "text",
-              "value": "SUNSET TODAY",
+              "value": "Sunset",
               "font": {
-                "size": 11,
-                "weight": "semibold"
+                "size": 20,
+                "weight": "medium"
               },
-              "color": "accent",
-              "tracking": 0.12,
-              "uppercase": true,
+              "color": "ink",
+              "align": "center",
               "lineLimit": 1
             },
             {
               "type": "text",
-              "value": "{{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m",
+              "value": "in {{ floor(sun.sunsetInMinutes / 60) }} hr, {{ pad(sun.sunsetInMinutes % 60, 2) }} min",
               "font": {
-                "size": 26,
-                "weight": "light"
+                "size": 14,
+                "weight": "regular"
               },
-              "color": "ink",
+              "color": "muted",
+              "align": "center",
               "lineLimit": 1,
               "monospacedDigits": true
             },
@@ -4069,10 +4087,10 @@
               "type": "arc",
               "center": {
                 "x": 0.5,
-                "y": 1.05
+                "y": 0.95
               },
-              "radius": 0.72,
-              "start": 228,
+              "radius": 0.66,
+              "start": 240,
               "end": 312,
               "stroke": {
                 "kind": "linear",
@@ -4090,23 +4108,15 @@
               "strokeWidth": 3.5,
               "marker": {
                 "at": "sun.progress",
-                "size": 0.14,
-                "fill": "accent"
+                "size": 0.16,
+                "fill": "accent",
+                "rays": true,
+                "lift": 0.05
               },
               "frame": {
                 "width": 142,
                 "height": 72
               }
-            },
-            {
-              "type": "text",
-              "value": "Sets {{ sun.sunsetLabel }}",
-              "font": {
-                "size": 11,
-                "weight": "regular"
-              },
-              "color": "muted",
-              "lineLimit": 1
             }
           ]
         }

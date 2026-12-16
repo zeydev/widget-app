@@ -162,6 +162,11 @@ struct SillWidgetDetail: View {
                     calendarCard
                         .padding(.top, 16)
                 }
+                // Minimal #54 surface; generalized settings sheet is #50.
+                if design?.bindings?.countdown != nil {
+                    WidgetNotificationSettings(widgetID: widget.id, widgetName: widget.name, designJSON: widget.designJSON)
+                        .padding(.top, 16)
+                }
                 if versions.count > 1 {
                     historyCard
                         .padding(.top, 16)

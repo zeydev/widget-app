@@ -194,9 +194,9 @@ final class SharedStoreWidgetTests: XCTestCase {
 
         XCTAssertEqual(DesignTimeline.refresh(designJSON: published, now: now), .hourly)
         let entries = DesignTimeline.entries(designJSON: published, now: now)
-        XCTAssertEqual(entries.count, DesignTimeline.hourEntryCount)
-        assertStrictlyIncreasing(entries.map(\.date), step: 3_600, first: now)
-        XCTAssertEqual(entries.last?.date, now.addingTimeInterval(5 * 3_600))
+        XCTAssertEqual(entries.count, DesignTimeline.slowEntryCount)
+        assertStrictlyIncreasing(entries.map(\.date), step: 900, first: now)
+        XCTAssertEqual(entries.last?.date, now.addingTimeInterval(42_300))
     }
 
     func testTimelineEntriesFromPublishedMinuteDesignAreChronological() throws {
@@ -298,7 +298,7 @@ final class SharedStoreWidgetTests: XCTestCase {
         // sane hourly timeline from those bytes.
         let published = try XCTUnwrap(store.readDesign(id: "abc"))
         let entries = DesignTimeline.entries(designJSON: published, now: now)
-        XCTAssertEqual(entries.count, DesignTimeline.hourEntryCount)
-        assertStrictlyIncreasing(entries.map(\.date), step: 3_600, first: now)
+        XCTAssertEqual(entries.count, DesignTimeline.slowEntryCount)
+        assertStrictlyIncreasing(entries.map(\.date), step: 900, first: now)
     }
 }

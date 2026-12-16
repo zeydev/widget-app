@@ -9,6 +9,7 @@
     "gallery": "node scripts/gallery.ts",
     "screenshots": "node scripts/screenshot.ts",
     "studio": "node --disable-warning=ExperimentalWarning studio/server.ts",
+    "bridge": "node --disable-warning=ExperimentalWarning studio/server.ts --bridge",
     "studio:smoke": "node --disable-warning=ExperimentalWarning scripts/studio-smoke.ts",
     "eval": "node scripts/eval.ts",
     "eval:report": "node scripts/eval-report.ts"

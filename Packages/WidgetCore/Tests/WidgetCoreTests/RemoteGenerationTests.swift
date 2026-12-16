@@ -1,0 +1,82 @@
+import Foundation
+import XCTest
+@testable import WidgetCore
+
+final class RemoteGenerationTests: XCTestCase {
+    private func parse(_ text: String) -> RemoteGenerationEvent? {
+        RemoteGenerationEvent.parse(text)
+    }
+
+    func testDelta() {
+        XCTAssertEqual(parse(#"{"type":"delta","text":"hello"}"#), .delta("hello"))
+    }
+
+    func testCheckedReadsTheOkFlag() {
+        XCTAssertEqual(parse(#"{"type":"checked","result":{"ok":true,"errors":[]}}"#), .checked(true))
+        XCTAssertEqual(parse(#"{"type":"checked","result":{"ok":false}}"#), .checked(false))
+        XCTAssertEqual(parse(#"{"type":"checked"}"#), .checked(false))
+    }
+
+    func testRenderRequestCarriesDesignAndSizes() throws {
+        let event = try XCTUnwrap(parse(#"{"type":"render-request","id":"r1","design":{"layouts":{}},"sizes":["small"]}"#))
+        guard case .renderRequest(let id, let design, let sizes) = event else {
+            return XCTFail("expected a render request, got \(event)")
+        }
+        XCTAssertEqual(id, "r1")
+        XCTAssertEqual(sizes, [.small])
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: design) as? [String: Any])
+        XCTAssertNotNil(object["layouts"])
+    }
+
+    func testDoneAndError() {
+        guard case .done = parse(#"{"type":"done","design":{"layouts":{}},"ok":true}"#) ?? .other(type: "") else {
+            return XCTFail("expected done")
+        }
+        XCTAssertEqual(parse(#"{"type":"error","message":"boom"}"#), .error("boom"))
+        XCTAssertEqual(parse(#"{"type":"error"}"#), .error("Generation failed."))
+    }
+
+    func testMalformedPayloadsAreNil() {
+        XCTAssertNil(parse("not json"))
+        XCTAssertNil(parse(#"{"design":{}}"#))
+        XCTAssertNil(parse(#"{"type":"done"}"#))
+        XCTAssertNil(parse(#"{"type":"render-request","id":"r1","design":{"layouts":{}}}"#))
+    }
+
+    func testSplitterJoinsSplitChunks() {
+        var splitter = SSEEventSplitter()
+        let first = splitter.append(Data(#"data: {"type":"delta","text":"hi"}"#.utf8))
+        XCTAssertTrue(first.isEmpty)
+        let second = splitter.append(Data("\n\n".utf8))
+        XCTAssertEqual(second.count, 1)
+        XCTAssertEqual(parse(second[0]), .delta("hi"))
+    }
+
+    func testSplitterHandlesCRLFAndMultipleEvents() {
+        var splitter = SSEEventSplitter()
+        let events = splitter.append(Data("data: {\"type\":\"repair\"}\r\n\r\ndata: {\"type\":\"revise\",\"images\":2}\n\n".utf8))
+        XCTAssertEqual(events.count, 2)
+        XCTAssertEqual(events.compactMap(parse).count, 2)
+    }
+
+    func testRequestEncodesTheBridgeShape() throws {
+        let request = RemoteGenerationRequest(
+            mode: "create", prompt: "a countdown", sizes: [.small, .medium], model: nil
+        )
+        let data = try JSONEncoder().encode(request)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(object["mode"] as? String, "create")
+        XCTAssertEqual(object["sizes"] as? [String], ["small", "medium"])
+        XCTAssertNil(object["current"])
+    }
+
+    func testRenderImageEncodesBase64() throws {
+        let image = RemoteRenderImage(size: .small, dark: true, data: Data([1, 2, 3]))
+        let data = try JSONEncoder().encode(image)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(object["size"] as? String, "small")
+        XCTAssertEqual(object["dark"] as? Bool, true)
+        XCTAssertEqual(object["mediaType"] as? String, "image/png")
+        XCTAssertEqual(object["data"] as? String, "AQID")
+    }
+}

@@ -43,6 +43,21 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertTrue(state.canSave)
     }
 
+    func testPartialDesignPreviewsWhileGenerating() throws {
+        let fixture = try fixture("note")
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("A note"))
+        state.begin(turn)
+        state.setPartialDesign(fixture)
+        XCTAssertEqual(state.design, fixture)
+        XCTAssertTrue(state.isGenerating)
+        XCTAssertFalse(state.canSave)
+
+        state.fail("boom")
+        state.setPartialDesign(fixture)
+        XCTAssertEqual(state.design, fixture, "A partial preview must not land after failure.")
+    }
+
     func testFailRetryAndEditFailedPrompt() throws {
         var state = WidgetChatState()
         let turn = try XCTUnwrap(state.send("A countdown to the weekend"))

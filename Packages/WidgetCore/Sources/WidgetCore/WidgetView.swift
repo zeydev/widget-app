@@ -684,14 +684,16 @@ struct NodeView: View {
                         let sx = xOf(sun.x)
                         let rw = sunR * 0.5
                         let len = (h - wy) * 0.45
-                        Path { path in
-                            path.move(to: CGPoint(x: sx - rw, y: wy))
-                            path.addLine(to: CGPoint(x: sx + rw, y: wy))
-                            path.addLine(to: CGPoint(x: sx + rw * 0.6, y: wy + len))
-                            path.addLine(to: CGPoint(x: sx - rw * 0.6, y: wy + len))
-                            path.closeSubpath()
+                        let gh = max(1.2, sunR * 0.14)
+                        ForEach(0..<3, id: \.self) { i in
+                            let gy = wy + gh + CGFloat(i) * len / 2.6
+                            let gw = rw * CGFloat(1.7 - Double(i) * 0.45)
+                            let off = CGFloat(i % 2 == 0 ? -1 : 1) * rw * 0.18 * CGFloat(i)
+                            RoundedRectangle(cornerRadius: gh / 2)
+                                .fill(sunColor.opacity(0.5 - Double(i) * 0.13))
+                                .frame(width: gw, height: gh)
+                                .position(x: sx + off, y: gy + gh / 2)
                         }
-                        .fill(sunColor.opacity(0.45))
                     }
                 }
                 ForEach(Array((fields.subjects ?? []).enumerated()), id: \.offset) { _, subject in

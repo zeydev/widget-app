@@ -677,11 +677,19 @@ function baseScene(node: Node, state: RenderState): Box {
     const wy = Y(water["y"]);
     parts.push(`<rect x="0" y="${wy}" width="${W}" height="${H - wy}" fill="${paint(water["color"])}"/>`);
     if (water["reflectSun"] === true && sun) {
+      // Water glints under the sun: short rounded dashes, never a solid
+      // trapezoid slab (reviewers read the slab as an orphan shape).
       const len = (H - wy) * 0.45;
       const rw = sunR * 0.5;
-      parts.push(
-        `<path d="M${sunX - rw} ${wy} L${sunX + rw} ${wy} L${sunX + rw * 0.6} ${wy + len} L${sunX - rw * 0.6} ${wy + len} Z" fill="${sunColor}" opacity="0.45"/>`,
-      );
+      const gh = Math.max(1.2, sunR * 0.14);
+      for (let i = 0; i < 3; i++) {
+        const gy = wy + gh + (i * len) / 2.6;
+        const gw = rw * (1.7 - i * 0.45);
+        const off = (i % 2 === 0 ? -1 : 1) * rw * 0.18 * i;
+        parts.push(
+          `<rect x="${sunX - gw / 2 + off}" y="${gy}" width="${gw}" height="${gh}" rx="${gh / 2}" fill="${sunColor}" opacity="${0.5 - i * 0.13}"/>`,
+        );
+      }
     }
   }
 

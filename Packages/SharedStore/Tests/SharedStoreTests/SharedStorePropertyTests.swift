@@ -627,13 +627,13 @@ final class DesignTimelinePropertyTests: XCTestCase {
             let entries = DesignTimeline.entries(designJSON: data, now: gmtMidnight, timeZone: gmt)
             let expectedCount = expected == .perMinute
                 ? DesignTimeline.minuteEntryCount + 1
-                : DesignTimeline.hourEntryCount
+                : DesignTimeline.slowEntryCount
             XCTAssertEqual(entries.count, expectedCount, "seed=\(Self.seed) \(context)")
             guard entries.count == expectedCount else { continue }
             XCTAssertEqual(entries.first?.date, gmtMidnight, "seed=\(Self.seed) \(context) first entry")
             let lastOffset: TimeInterval = expected == .perMinute
                 ? TimeInterval(DesignTimeline.minuteEntryCount * 60)
-                : TimeInterval((DesignTimeline.hourEntryCount - 1) * 3_600)
+                : TimeInterval((DesignTimeline.slowEntryCount - 1) * 900)
             XCTAssertEqual(
                 entries.last?.date,
                 gmtMidnight.addingTimeInterval(lastOffset),
@@ -641,7 +641,7 @@ final class DesignTimelinePropertyTests: XCTestCase {
             )
             assertEntrySpacing(
                 entries,
-                step: expected == .perMinute ? 60 : 3_600,
+                step: expected == .perMinute ? 60 : 900,
                 context: context
             )
         }
@@ -784,13 +784,13 @@ final class DesignTimelinePropertyTests: XCTestCase {
         let hourlyEntries = DesignTimeline.entries(
             designJSON: hourlyData, now: gmtMidnight, timeZone: gmt
         )
-        XCTAssertEqual(hourlyEntries.count, DesignTimeline.hourEntryCount, "seed=\(Self.seed)")
+        XCTAssertEqual(hourlyEntries.count, DesignTimeline.slowEntryCount, "seed=\(Self.seed)")
         XCTAssertEqual(
             hourlyEntries.last?.date,
-            gmtMidnight.addingTimeInterval(5 * 3_600),
+            gmtMidnight.addingTimeInterval(42_300),
             "seed=\(Self.seed) hourly entries last"
         )
-        assertEntrySpacing(hourlyEntries, step: 3_600, context: "hourly entries")
+        assertEntrySpacing(hourlyEntries, step: 900, context: "hourly entries")
     }
 
     func testCountdownAcrossSpringForwardUsesAbsoluteTimeNotWallClock() {
@@ -843,7 +843,7 @@ final class DesignTimelinePropertyTests: XCTestCase {
     func testHourlyEntriesAcrossSpringForwardStepInAbsoluteTime() {
         guard let newYork = TimeZone(identifier: "America/New_York"),
               let now = absoluteDate("2026-03-08T06:30:00Z"), // 01:30 EST
-              let expectedSecond = absoluteDate("2026-03-08T07:30:00Z") // 03:30 EDT
+              let expectedAfterJump = absoluteDate("2026-03-08T07:30:00Z") // 03:30 EDT, four absolute 15-minute steps later
         else {
             XCTFail("seed=\(Self.seed) could not build the spring-forward instants")
             return
@@ -856,12 +856,12 @@ final class DesignTimelinePropertyTests: XCTestCase {
         )
         let entries = DesignTimeline.entries(designJSON: data, now: now, timeZone: newYork)
 
-        XCTAssertEqual(entries.count, DesignTimeline.hourEntryCount, "seed=\(Self.seed)")
+        XCTAssertEqual(entries.count, DesignTimeline.slowEntryCount, "seed=\(Self.seed)")
         XCTAssertEqual(
-            entries.dropFirst().first?.date, expectedSecond,
+            entries.dropFirst(4).first?.date, expectedAfterJump,
             "seed=\(Self.seed) entry after the spring-forward jump"
         )
-        assertEntrySpacing(entries, step: 3_600, context: "spring-forward hourly entries")
+        assertEntrySpacing(entries, step: 900, context: "spring-forward hourly entries")
     }
 
     // Literal anchors for TimelinePlan constants, so changing the

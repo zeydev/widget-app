@@ -29,7 +29,18 @@ extension WebBinding {
         )
         url = try container.decode(String.self, forKey: .url)
         mappings = try container.decode([String: String].self, forKey: .mappings)
-        refreshMinutes = try container.decode(Int.self, forKey: .refreshMinutes)
+        // Decode as Double so integral spellings (15.0, 1e2) match what the
+        // TS checker accepts. A string or bool still fails this decode with
+        // a type error; a non-integral or unrepresentable number fails here
+        // with the whole-number message instead of a range complaint.
+        let refreshValue = try container.decode(Double.self, forKey: .refreshMinutes)
+        guard refreshValue.isFinite,
+              refreshValue == refreshValue.rounded(.towardZero),
+              refreshValue >= Double(Int.min), refreshValue <= Double(Int.max),
+              let minutes = Int(exactly: refreshValue) else {
+            throw corruptedError(container, "Web refresh interval must be a whole number of minutes.")
+        }
+        refreshMinutes = minutes
         if let message = WebBindingRules.validationError(
             url: url, mappings: mappings, refreshMinutes: refreshMinutes
         ) {
@@ -46,6 +57,43 @@ public enum WebBindingRules {
     public static let maxPathLength = 200
     public static let maxPathSegments = 8
 
+    /// Canonical URL shape shared with the TS checker and the fetcher, or
+    /// nil when the shape is acceptable. The raw string must already be
+    /// trimmed and carry no whitespace or backslash anywhere (parsers
+    /// quietly repair those, and the repair is how a different host wins),
+    /// must open with a case-insensitive "https://", and its authority
+    /// (between "://" and the first of "/", "?", "#") must not contain "@"
+    /// at all, which rejects even an empty userinfo. What remains must
+    /// parse, use the default HTTPS port or none, and name a host.
+    public static func urlRejection(_ urlString: String) -> String? {
+        let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasWhitespace = urlString.unicodeScalars.contains {
+            CharacterSet.whitespacesAndNewlines.contains($0)
+        }
+        guard trimmed == urlString, !hasWhitespace, !urlString.contains(where: { $0 == "\\" }) else {
+            return "Web URL is not valid."
+        }
+        guard urlString.lowercased().hasPrefix("https://") else {
+            return "Web URL must use HTTPS."
+        }
+        let afterScheme = urlString.dropFirst("https://".count)
+        let authorityEnd = afterScheme.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" })
+            ?? afterScheme.endIndex
+        guard !afterScheme[..<authorityEnd].contains(where: { $0 == "@" }) else {
+            return "Web URL must not contain credentials."
+        }
+        guard let parsed = URL(string: urlString) else {
+            return "Web URL is not valid."
+        }
+        if let port = parsed.port, port != 443 {
+            return "Web URL must use the default HTTPS port (443)."
+        }
+        guard let host = parsed.host, !host.isEmpty else {
+            return "Web URL must include a host."
+        }
+        return nil
+    }
+
     /// First user-facing problem with a proposed binding, or nil when valid.
     /// Check order is part of the behavior: URL shape, then HTTPS scheme,
     /// host, credentials, then mappings, then the refresh interval.
@@ -58,17 +106,8 @@ public enum WebBindingRules {
         guard url.count <= maxURLLength else {
             return "Web URL must be at most 400 characters."
         }
-        guard let parsed = URL(string: url) else {
-            return "Web URL is not valid."
-        }
-        guard parsed.scheme?.lowercased() == "https" else {
-            return "Web URL must use HTTPS."
-        }
-        guard let host = parsed.host, !host.isEmpty else {
-            return "Web URL must include a host."
-        }
-        guard parsed.user == nil, parsed.password == nil else {
-            return "Web URL must not contain credentials."
+        if let rejection = urlRejection(url) {
+            return rejection
         }
         guard !mappings.isEmpty else {
             return "Web mappings must map at least one alias."

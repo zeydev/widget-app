@@ -55,13 +55,16 @@ public enum WebAddressPolicy {
     /// allowed. The host is lowercased and trailing dots are trimmed
     /// first. `localhost`, any `*.localhost`, and any `*.local` are
     /// rejected. An IP literal is rejected exactly when it is private or
-    /// reserved above. A host made only of numeric dot-separated labels
-    /// that fails the strict IPv4 parse (a partial form like `192.168.1`,
-    /// an octet over 255, or a leading-zero octet) is rejected as
-    /// malformed, because resolver parsers read those forms as addresses
-    /// the strict parse would wave through. Anything else is a hostname
-    /// shape: allowed here, with the DNS answer checked by the app's
-    /// resolver instead.
+    /// reserved above. Anything else must be a plain LDH hostname: only
+    /// letters, digits, hyphens and dots, every label 1 to 63 characters
+    /// and not starting or ending with a hyphen, at most 253 characters
+    /// in total, and at least one dot. A host whose every label is a
+    /// numeric token (decimal digits or a `0x` hex token) is rejected as
+    /// a malformed IP literal, because resolver parsers read those exotic
+    /// forms (a partial quad like `192.168.1`, an octet over 255, a single
+    /// integer like `2130706433`) as addresses the strict parse would
+    /// wave through. An allowed hostname shape still has its DNS answer
+    /// checked by the app's resolver instead.
     public static func hostRejection(_ host: String) -> String? {
         var normalized = host.lowercased()
         if normalized.hasPrefix("["), normalized.hasSuffix("]"), normalized.count >= 2 {
@@ -92,14 +95,46 @@ public enum WebAddressPolicy {
                 ? "Host must not be a private or reserved IP address."
                 : nil
         }
-        let labels = normalized.split(separator: ".", omittingEmptySubsequences: false)
-        let numericOnly = !labels.isEmpty && labels.allSatisfy { label in
-            !label.isEmpty && label.allSatisfy { isDigit($0) }
+        // LDH hostname rule. Normalized is already lowercased, so only
+        // [a-z0-9-.] may remain: anything else (underscore, percent,
+        // non-ASCII, controls) is not a hostname shape we will resolve.
+        guard !normalized.contains(where: { character in
+            guard let value = character.asciiValue else { return true }
+            let isLetter = value >= 97 && value <= 122
+            let isDigit = value >= 48 && value <= 57
+            return !(isLetter || isDigit || character == "-" || character == ".")
+        }) else {
+            return "Host is not a valid hostname."
         }
-        if numericOnly {
+        guard normalized.count <= 253 else {
+            return "Host is not a valid hostname."
+        }
+        guard normalized.contains(".") else {
+            return "Host is not a valid hostname."
+        }
+        let labels = normalized.split(separator: ".", omittingEmptySubsequences: false)
+        for label in labels {
+            guard !label.isEmpty, label.count <= 63,
+                  !label.hasPrefix("-"), !label.hasSuffix("-") else {
+                return "Host is not a valid hostname."
+            }
+        }
+        let numericTokenOnly = !labels.isEmpty && labels.allSatisfy(isNumericToken)
+        if numericTokenOnly {
             return "Host is not a valid IP address."
         }
         return nil
+    }
+
+    /// One label in numeric-token form: plain decimal digits, or a `0x`
+    /// hex token. A host of only such labels is an exotic IPv4 encoding
+    /// that failed the strict quad parse above.
+    private static func isNumericToken(_ label: Substring) -> Bool {
+        if label.hasPrefix("0x") {
+            let digits = label.dropFirst(2)
+            return !digits.isEmpty && digits.allSatisfy(isHexDigit)
+        }
+        return !label.isEmpty && label.allSatisfy(isDigit)
     }
 
     // MARK: - IPv4
@@ -193,7 +228,15 @@ public enum WebAddressPolicy {
            groups[4] == 0, groups[5] == 0, groups[6] == 0, groups[7] == 1 {
             return true
         }
-        // IPv4-mapped ::ffff:0:0/96: classified by the embedded address.
+        // IPv4-compatible ::/96 (deprecated): classified by the embedded
+        // address in the last 32 bits. This also covers :: and ::1, whose
+        // embedded 0.0.0.0 and 0.0.0.1 are in the 0/8 range above.
+        if groups[0] == 0, groups[1] == 0, groups[2] == 0, groups[3] == 0,
+           groups[4] == 0, groups[5] == 0 {
+            return isPrivateIPv4(embeddedIPv4(groups))
+        }
+        // IPv4-mapped ::ffff:0:0/96: classified by the embedded address,
+        // including the translated ::ffff:x form in hex groups.
         if groups[0] == 0, groups[1] == 0, groups[2] == 0, groups[3] == 0,
            groups[4] == 0, groups[5] == 0xFFFF {
             return isPrivateIPv4(embeddedIPv4(groups))
@@ -213,6 +256,11 @@ public enum WebAddressPolicy {
         if groups[0] == 0x2001, groups[1] == 0 { return true }
         if groups[0] == 0x2001, groups[1] == 0x0DB8 { return true }
         if groups[0] == 0x2001, (groups[1] >> 4) == 0x0001 { return true }
+        // ORCHIDv2 2001:20::/28, benchmarking 2001:2::/48, and the
+        // documentation range 3fff::/20.
+        if groups[0] == 0x2001, (groups[1] & 0xFFF0) == 0x0020 { return true }
+        if groups[0] == 0x2001, groups[1] == 0x0002, groups[2] == 0 { return true }
+        if groups[0] == 0x3FFF, (groups[1] & 0xF000) == 0 { return true }
         if groups[0] & 0xFE00 == 0xFC00 { return true }
         if groups[0] & 0xFFC0 == 0xFE80 { return true }
         if groups[0] & 0xFF00 == 0xFF00 { return true }

@@ -435,6 +435,118 @@ final class DesignTests: XCTestCase {
         }
     }
 
+    func testWebBindingAcceptsIntegralRefreshSpellings() throws {
+        let decimal = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"price":"price"},"refreshMinutes":15.0}"#
+        )
+        let decimalDesign = try JSONDecoder().decode(WidgetDesign.self, from: decimal)
+        XCTAssertEqual(decimalDesign.bindings?.web?.refreshMinutes, 15)
+
+        let exponent = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"price":"price"},"refreshMinutes":1e2}"#
+        )
+        let exponentDesign = try JSONDecoder().decode(WidgetDesign.self, from: exponent)
+        XCTAssertEqual(exponentDesign.bindings?.web?.refreshMinutes, 100)
+    }
+
+    func testWebBindingRejectsHugeRefreshMinutes() {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"price":"price"},"refreshMinutes":1e30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingAcceptsExactlySixteenMappings() throws {
+        let mappings = (0..<16).map { "\"f\($0)\":\"data.f\($0)\"" }.joined(separator: ",")
+        let data = designDataWithWeb(
+            "{\"url\":\"https://example.com/x.json\",\"mappings\":{\(mappings)},\"refreshMinutes\":30}"
+        )
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        XCTAssertEqual(design.bindings?.web?.mappings.count, 16)
+    }
+
+    func testWebBindingRejectsSeventeenMappings() {
+        let mappings = (0..<17).map { "\"f\($0)\":\"data.f\($0)\"" }.joined(separator: ",")
+        let data = designDataWithWeb(
+            "{\"url\":\"https://example.com/x.json\",\"mappings\":{\(mappings)},\"refreshMinutes\":30}"
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingAcceptsExactly32CharacterAlias() throws {
+        let alias = String(repeating: "a", count: 32)
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"\#(alias)":"data.price"},"refreshMinutes":30}"#
+        )
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        XCTAssertEqual(design.bindings?.web?.mappings[alias], "data.price")
+    }
+
+    func testWebBindingRejects33CharacterAlias() {
+        let alias = String(repeating: "a", count: 33)
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"\#(alias)":"data.price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingAcceptsExactly400CharacterURL() throws {
+        let prefix = "https://example.com/"
+        let url = prefix + String(repeating: "x", count: 400 - prefix.count)
+        XCTAssertEqual(url.count, 400)
+        let data = designDataWithWeb(
+            #"{"url":"\#(url)","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        XCTAssertEqual(design.bindings?.web?.url, url)
+    }
+
+    func testWebBindingRejects401CharacterURL() {
+        let prefix = "https://example.com/"
+        let url = prefix + String(repeating: "x", count: 401 - prefix.count)
+        XCTAssertEqual(url.count, 401)
+        let data = designDataWithWeb(
+            #"{"url":"\#(url)","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingAcceptsDefaultPort443() throws {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com:443/x.json","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        XCTAssertEqual(design.bindings?.web?.url, "https://example.com:443/x.json")
+    }
+
+    func testWebBindingRejectsNonDefaultPort() {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com:8443/x.json","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsEmptyUserinfoURL() {
+        let data = designDataWithWeb(
+            #"{"url":"https://@example.com/x.json","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsBackslashURL() {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com\\x.json","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsURLWithoutSlashes() {
+        let data = designDataWithWeb(
+            #"{"url":"https:example.com/x.json","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
     func testWebBindingRulesSharedMessages() {
         XCTAssertNil(WebBindingRules.validationError(
             url: "https://example.com/x.json",

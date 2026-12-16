@@ -635,14 +635,39 @@ struct SillWidgetDetail: View {
         return mappings
     }
 
+    /// True when two rows carry the same trimmed, non-empty alias. The
+    /// candidate dictionary would silently collapse the duplicate, so
+    /// the rows themselves are compared.
+    private var hasDuplicateWebAliases: Bool {
+        let aliases = webMappingRows
+            .map { $0.alias.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return Set(aliases).count != aliases.count
+    }
+
     /// The shared rules' verdict on the current fields, for display and
-    /// for disabling Save. The decoder enforces the same messages.
+    /// for disabling Save and Test fetch. The decoder enforces the same
+    /// shared messages. Two form-only gates follow, in the same path so
+    /// the card shows one message: duplicate row aliases, then a host
+    /// shape the address policy rejects (a private or local literal;
+    /// a DNS name passes here and its resolution is checked at fetch).
     private var webValidationError: String? {
-        WebBindingRules.validationError(
-            url: webURLText.trimmingCharacters(in: .whitespacesAndNewlines),
+        let url = webURLText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let message = WebBindingRules.validationError(
+            url: url,
             mappings: webCandidateMappings,
             refreshMinutes: webRefreshMinutes
-        )
+        ) {
+            return message
+        }
+        if hasDuplicateWebAliases {
+            return "Each alias can appear only once."
+        }
+        if let host = URL(string: url)?.host, !host.isEmpty,
+           let rejection = WebAddressPolicy.hostRejection(host) {
+            return rejection
+        }
+        return nil
     }
 
     private var webCard: some View {
@@ -660,7 +685,7 @@ struct SillWidgetDetail: View {
                 .textInputAutocapitalization(.never)
                 .disabled(isSavingWeb || isTestingWeb)
                 .accessibilityIdentifier("web-url")
-            Stepper("Refresh every \(webRefreshMinutes) minutes", value: $webRefreshMinutes, in: 15...1440, step: 15)
+            Stepper("Refresh every \(webRefreshMinutes) minutes", value: $webRefreshMinutes, in: 15...10080, step: 15)
                 .font(theme.body(size: 16))
                 .foregroundStyle(theme.text)
                 .disabled(isSavingWeb || isTestingWeb)
@@ -721,7 +746,7 @@ struct SillWidgetDetail: View {
                 Button("Test fetch") { runWebTest() }
                     .font(theme.body(size: 16))
                     .foregroundStyle(theme.accent)
-                    .disabled(isSavingWeb || isTestingWeb)
+                    .disabled(isSavingWeb || isTestingWeb || webValidationError != nil)
                     .accessibilityIdentifier("web-test-fetch")
                 Spacer(minLength: 8)
                 if isTestingWeb || isSavingWeb {
@@ -929,9 +954,7 @@ struct SillWidgetDetail: View {
         let url = webURLText.trimmingCharacters(in: .whitespacesAndNewlines)
         let mappings = webCandidateMappings
         guard !isSavingWeb, !isTestingWeb else { return }
-        if let message = WebBindingRules.validationError(
-            url: url, mappings: mappings, refreshMinutes: webRefreshMinutes
-        ) {
+        if let message = webValidationError {
             webSaveError = message
             return
         }
@@ -945,9 +968,7 @@ struct SillWidgetDetail: View {
         let url = webURLText.trimmingCharacters(in: .whitespacesAndNewlines)
         let mappings = webCandidateMappings
         guard !isTestingWeb, !isSavingWeb else { return }
-        if let message = WebBindingRules.validationError(
-            url: url, mappings: mappings, refreshMinutes: webRefreshMinutes
-        ) {
+        if let message = webValidationError {
             webTestResult = message
             webTestFailed = true
             return
@@ -972,18 +993,18 @@ struct SillWidgetDetail: View {
     private func webValueSummary(_ value: WebJSONValue) -> String {
         switch value {
         case .null:
-            "…"
+            return "…"
         case let .bool(value):
-            value ? "true" : "false"
+            return value ? "true" : "false"
         case let .number(value):
             if value == value.rounded(.towardZero), abs(value) <= 9_007_199_254_740_991 {
                 return String(Int64(value))
             }
             return String(value)
         case let .string(value):
-            value
+            return value
         case .array, .object:
-            "…"
+            return "…"
         }
     }
 

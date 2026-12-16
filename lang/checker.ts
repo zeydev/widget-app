@@ -90,6 +90,98 @@ function isValidWebPath(path: string): boolean {
   return segments.every((seg) => WEB_PATH_SEGMENT_RE.test(seg));
 }
 
+function isPrivateIPv4Parts(parts: number[]): boolean {
+  const [a, b, c] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 0 && c === 0) return true;
+  if (a === 192 && b === 0 && c === 2) return true;
+  if (a === 192 && b === 88 && c === 99) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+function expandIPv6(host: string): number[] | null {
+  let text = host;
+  if (text.includes(".")) {
+    const colon = text.lastIndexOf(":");
+    if (colon < 0) return null;
+    const tail = text.slice(colon + 1).split(".");
+    if (tail.length !== 4 || tail.some((p) => !/^\d+$/.test(p))) return null;
+    const octets = tail.map((p) => Number(p));
+    if (octets.some((o) => o > 255)) return null;
+    const high = ((octets[0] << 8) | octets[1]).toString(16);
+    const low = ((octets[2] << 8) | octets[3]).toString(16);
+    text = `${text.slice(0, colon)}:${high}:${low}`;
+  }
+  const parseGroups = (s: string): number[] | null => {
+    if (s === "") return [];
+    const out: number[] = [];
+    for (const part of s.split(":")) {
+      if (!/^[0-9A-Fa-f]{1,4}$/.test(part)) return null;
+      out.push(parseInt(part, 16));
+    }
+    return out;
+  };
+  if (text.includes("::")) {
+    const halves = text.split("::");
+    if (halves.length !== 2) return null;
+    const left = parseGroups(halves[0]);
+    const right = parseGroups(halves[1]);
+    if (left === null || right === null || left.length + right.length > 7) return null;
+    return [...left, ...Array.from({ length: 8 - left.length - right.length }, () => 0), ...right];
+  }
+  const groups = parseGroups(text);
+  return groups !== null && groups.length === 8 ? groups : null;
+}
+
+function isPrivateIPv6Groups(g: number[]): boolean {
+  const embedded = [g[6] >> 8, g[6] & 0xff, g[7] >> 8, g[7] & 0xff];
+  if (g.slice(0, 6).every((v) => v === 0)) return isPrivateIPv4Parts(embedded);
+  if (g.slice(0, 5).every((v) => v === 0) && g[5] === 0xffff) return isPrivateIPv4Parts(embedded);
+  if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0x0001) return true;
+  if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0) {
+    return isPrivateIPv4Parts(embedded);
+  }
+  if (g[0] === 0x0100 && g[1] === 0 && g[2] === 0 && g[3] === 0) return true;
+  if (g[0] === 0x2001 && g[1] === 0) return true;
+  if (g[0] === 0x2001 && g[1] === 0x0db8) return true;
+  if (g[0] === 0x2001 && (g[1] >> 4) === 0x0001) return true;
+  if (g[0] === 0x2001 && (g[1] & 0xfff0) === 0x0020) return true;
+  if (g[0] === 0x2001 && g[1] === 0x0002 && g[2] === 0) return true;
+  if (g[0] === 0x3fff && (g[1] & 0xf000) === 0) return true;
+  if ((g[0] & 0xfe00) === 0xfc00) return true;
+  if ((g[0] & 0xffc0) === 0xfe80) return true;
+  if ((g[0] & 0xff00) === 0xff00) return true;
+  return false;
+}
+
+// Private or reserved IP literal check for an already parsed hostname.
+// WHATWG parsing canonicalizes exotic IPv4 forms to a dotted quad and
+// IPv6 hosts to compressed form, so only those shapes reach here. DNS
+// names are not classified here: the fetcher stays authoritative for
+// those. Unparseable colon hosts fail closed.
+function isPrivateLiteralHostname(hostname: string): boolean {
+  let host = hostname;
+  if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
+  if (host.includes(":")) {
+    const groups = expandIPv6(host);
+    return groups === null ? true : isPrivateIPv6Groups(groups);
+  }
+  const quad = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (quad !== null) {
+    const parts = quad.slice(1).map((p) => Number(p));
+    if (parts.every((p) => p <= 255)) return isPrivateIPv4Parts(parts);
+  }
+  return false;
+}
+
 function isObj(v: unknown): v is { [k: string]: unknown } {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
@@ -323,7 +415,8 @@ class Checker {
         }
       }
     }
-    // No DNS or private-address check here: rejecting those is the fetcher's job.
+    // No DNS check here: private address literals are rejected below, and
+    // rejecting names that resolve to private addresses is the fetcher's job.
     if ("web" in v && v["web"] !== undefined) {
       const wb = v["web"];
       if (!isObj(wb)) {
@@ -344,20 +437,46 @@ class Checker {
       } else if ((wb["url"] as string).length > MAX_WEB_URL_LENGTH) {
         this.error("bindings.web.url", "schema-bad-value", `web url must be at most ${MAX_WEB_URL_LENGTH} characters.`);
       } else {
-        let parsed: URL | null = null;
-        try {
-          parsed = new URL(wb["url"] as string);
-        } catch {
-          parsed = null;
-        }
-        if (parsed === null) {
+        const raw = wb["url"] as string;
+        if (raw !== raw.trim() || /\s/.test(raw) || raw.includes("\\")) {
           this.error("bindings.web.url", "schema-bad-value", "web url must be a valid https URL.");
-        } else if (parsed.protocol !== "https:") {
-          this.error("bindings.web.url", "schema-bad-value", "web url must use https.");
-        } else if (parsed.hostname.length === 0) {
-          this.error("bindings.web.url", "schema-bad-value", "web url must have a hostname.");
-        } else if (parsed.username.length > 0 || parsed.password.length > 0) {
-          this.error("bindings.web.url", "schema-bad-value", "web URL must not contain credentials.");
+        } else if (!/^https:\/\//i.test(raw)) {
+          let probe: URL | null = null;
+          try {
+            probe = new URL(raw);
+          } catch {
+            probe = null;
+          }
+          if (probe !== null && probe.protocol !== "https:") {
+            this.error("bindings.web.url", "schema-bad-value", "web url must use https.");
+          } else {
+            this.error("bindings.web.url", "schema-bad-value", "web url must be a valid https URL.");
+          }
+        } else {
+          const afterScheme = raw.slice(raw.indexOf("://") + 3);
+          const authorityEnd = afterScheme.search(/[/?#]/);
+          const authority = authorityEnd >= 0 ? afterScheme.slice(0, authorityEnd) : afterScheme;
+          let parsed: URL | null = null;
+          try {
+            parsed = new URL(raw);
+          } catch {
+            parsed = null;
+          }
+          if (authority.includes("@")) {
+            this.error("bindings.web.url", "schema-bad-value", "web URL must not contain credentials.");
+          } else if (parsed === null) {
+            this.error("bindings.web.url", "schema-bad-value", "web url must be a valid https URL.");
+          } else if (parsed.protocol !== "https:") {
+            this.error("bindings.web.url", "schema-bad-value", "web url must use https.");
+          } else if (parsed.hostname.length === 0) {
+            this.error("bindings.web.url", "schema-bad-value", "web url must have a hostname.");
+          } else if (parsed.username.length > 0 || parsed.password.length > 0) {
+            this.error("bindings.web.url", "schema-bad-value", "web URL must not contain credentials.");
+          } else if (parsed.port !== "" && parsed.port !== "443") {
+            this.error("bindings.web.url", "schema-bad-value", "web url must use the default HTTPS port (443).");
+          } else if (isPrivateLiteralHostname(parsed.hostname)) {
+            this.error("bindings.web.url", "schema-bad-value", "web url must not point to a private or reserved address.");
+          }
         }
       }
       if (!("mappings" in wb)) {
@@ -963,7 +1082,8 @@ class Checker {
     if (!isObj(b) || !isObj(b["web"])) return null;
     const m = b["web"]["mappings"];
     if (!isObj(m)) return null;
-    return Object.keys(m);
+    const aliases = Object.keys(m);
+    return aliases.length === 0 ? null : aliases;
   }
 
   checkExpr(src: string, path: string, scope: Scope): void {

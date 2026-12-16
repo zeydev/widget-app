@@ -168,6 +168,13 @@ test("schema bindings.web has the documented shape", () => {
   assert.equal(web.properties.url.type, "string");
   assert.equal(web.properties.url.minLength, 1);
   assert.equal(web.properties.url.maxLength, 400);
+  assert.equal(web.properties.url.pattern, "^[Hh][Tt][Tt][Pp][Ss]://[^/\\s@]+");
+  const urlPattern = new RegExp(web.properties.url.pattern);
+  assert.ok(urlPattern.test("https://example.com/feed.json"));
+  assert.ok(urlPattern.test("HTTPS://example.com/feed.json"));
+  assert.ok(!urlPattern.test("http://example.com/feed.json"));
+  assert.ok(!urlPattern.test("https://@example.com/feed.json"));
+  assert.ok(!urlPattern.test("https:example.com/feed.json"));
   const mappings = web.properties.mappings;
   assert.equal(mappings.type, "object");
   assert.equal(mappings.minProperties, 1);
@@ -176,6 +183,17 @@ test("schema bindings.web has the documented shape", () => {
   assert.equal(mappings.additionalProperties.type, "string");
   assert.equal(mappings.additionalProperties.minLength, 1);
   assert.equal(mappings.additionalProperties.maxLength, 200);
+  assert.equal(
+    mappings.additionalProperties.pattern,
+    "^[A-Za-z_][A-Za-z0-9_]*(\\[\\d+\\])*(\\.[A-Za-z_][A-Za-z0-9_]*(\\[\\d+\\])*){0,7}$",
+  );
+  const pathPattern = new RegExp(mappings.additionalProperties.pattern);
+  assert.ok(pathPattern.test("data.price"));
+  assert.ok(pathPattern.test("items[0].bid"));
+  assert.ok(pathPattern.test("a.b.c.d.e.f.g.h"), "exactly 8 segments");
+  assert.ok(!pathPattern.test("a.b.c.d.e.f.g.h.i"), "9 segments");
+  assert.ok(!pathPattern.test("data..price"));
+  assert.ok(!pathPattern.test("[0].price"));
   assert.equal(web.properties.refreshMinutes.type, "integer");
   assert.equal(web.properties.refreshMinutes.minimum, 15);
 });

@@ -54,6 +54,13 @@ const HEALTH_CTX = {
   },
 };
 
+const WEB_CTX = {
+  web: {
+    price: 232.14,
+    changePct: 0.82,
+  },
+};
+
 export const EXPR_CASES: ExprCase[] = [
   { expr: "1 + 2 * 3", expected: 7 },
   { expr: "(1 + 2) * 3", expected: 9 },
@@ -194,4 +201,7 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: 'health.steps > 8000 ? "Goal" : "Keep going"', ctx: HEALTH_CTX, expected: "Goal" },
   { expr: 'format(health.steps, "#,##0")', ctx: HEALTH_CTX, expected: "8,420" },
   { expr: "health.distance", ctx: { health: { steps: 3200 } }, expected: null },
+  { expr: "web.price", ctx: WEB_CTX, expected: 232.14 },
+  { expr: 'web.price > web.changePct ? "Up" : "Down"', ctx: WEB_CTX, expected: "Up" },
+  { expr: "web.toString", ctx: WEB_CTX, expected: null },
 ];

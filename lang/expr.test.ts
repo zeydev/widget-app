@@ -204,6 +204,37 @@ test("context builder includes web only with a binding and values, filtered to m
   assert.equal(evaluate("web.bid", partial), null);
 });
 
+test("member access never reads the prototype chain", () => {
+  const design = {
+    ...BASE_DESIGN,
+    bindings: {
+      web: {
+        url: "https://example.com/feed.json",
+        mappings: { toString: "data.price", constructor: "data.price", valueOf: "data.price", hasOwnProperty: "data.price", price: "data.price" },
+        refreshMinutes: 30,
+      },
+    },
+  };
+  const ctx = buildContext(design, {
+    now: new Date(BASE_NOW.getTime()),
+    timeZone: "UTC",
+    web: { price: 1 },
+  });
+  for (const field of ["toString", "constructor", "valueOf", "hasOwnProperty"]) {
+    assert.equal(evaluate(`web.${field}`, ctx), null, field);
+  }
+  assert.equal(evaluate("web.price", ctx), 1);
+  assert.equal(evaluate("data.toString", ctx), null);
+  assert.equal(evaluate("web.toString", { web: { price: 1 } } as Ctx), null);
+
+  const present = buildContext(design, {
+    now: new Date(BASE_NOW.getTime()),
+    timeZone: "UTC",
+    web: { price: 1, toString: "own value" },
+  });
+  assert.equal(evaluate("web.toString", present), "own value");
+});
+
 test("context builder honours the time zone", () => {
   const ctx = ctxFor();
   assert.equal(evaluate("date.hour", ctx), 9);

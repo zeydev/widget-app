@@ -55,6 +55,16 @@ public enum WebJSONValue: Codable, Sendable, Equatable {
     /// have produced. The whole conversion is nil if any nested element is
     /// unsupported, so a partial tree never reads as a smaller value.
     public init?(jsonObject: Any) {
+        guard let converted = WebJSONValue(jsonObject: jsonObject, depth: 0) else { return nil }
+        self = converted
+    }
+
+    /// Depth-carrying conversion behind the public initializer. Arrays and
+    /// objects nested beyond depth 64 fail the whole conversion, so a
+    /// hostile or broken endpoint cannot hand the store an arbitrarily
+    /// deep tree to encode, copy and extract from.
+    init?(jsonObject: Any, depth: Int) {
+        guard depth <= 64 else { return nil }
         if jsonObject is NSNull {
             self = .null
             return
@@ -63,7 +73,7 @@ public enum WebJSONValue: Codable, Sendable, Equatable {
             var values: [WebJSONValue] = []
             values.reserveCapacity(array.count)
             for element in array {
-                guard let converted = WebJSONValue(jsonObject: element) else { return nil }
+                guard let converted = WebJSONValue(jsonObject: element, depth: depth + 1) else { return nil }
                 values.append(converted)
             }
             self = .array(values)
@@ -72,7 +82,7 @@ public enum WebJSONValue: Codable, Sendable, Equatable {
         if let object = jsonObject as? [String: Any] {
             var fields: [String: WebJSONValue] = [:]
             for (key, value) in object {
-                guard let converted = WebJSONValue(jsonObject: value) else { return nil }
+                guard let converted = WebJSONValue(jsonObject: value, depth: depth + 1) else { return nil }
                 fields[key] = converted
             }
             self = .object(fields)
@@ -188,6 +198,27 @@ public struct WidgetWebSnapshot: Codable, Equatable, Sendable {
     }
 }
 
+/// Pure "is a fetch due" rule for one widget, for the app-side refresh
+/// gate. A missing snapshot is always due. After a failed attempt the
+/// widget backs off for five minutes instead of retrying on every
+/// foreground. Otherwise a fetch is due once the refresh interval has
+/// elapsed since the last successful fetch; with no successful fetch on
+/// record it is due.
+public enum WebFetchDue {
+    public static func isDue(
+        snapshot: WidgetWebSnapshot?, refreshMinutes: Int, now: Date
+    ) -> Bool {
+        guard let snapshot else { return true }
+        if snapshot.lastAttemptSucceeded == false,
+           let lastAttemptAt = snapshot.lastAttemptAt,
+           now.timeIntervalSince(lastAttemptAt) < 300 {
+            return false
+        }
+        guard let fetchedAt = snapshot.fetchedAt else { return true }
+        return now.timeIntervalSince(fetchedAt) >= TimeInterval(refreshMinutes) * 60
+    }
+}
+
 /// File store for per-widget web snapshots inside the App Group.
 ///
 /// One file per widget id. A read failure is data, not an error: nil means
@@ -266,6 +297,21 @@ public struct WebSnapshotStore: Sendable {
 
     public func remove(id: String) {
         try? FileManager.default.removeItem(at: snapshotURL(id: id))
+    }
+
+    /// Deletes every web snapshot file. Used when the account is deleted:
+    /// web snapshots are device-local and carry no owner envelope, so
+    /// account deletion removes them all. Mirrors
+    /// `HealthSnapshotStore.removeAll`.
+    public func removeAll() {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: snapshotsDirectory, includingPropertiesForKeys: nil
+        )) ?? []
+        for file in files where file.pathExtension == "json" {
+            let stem = file.deletingPathExtension().lastPathComponent
+            guard stem.hasSuffix("-web") else { continue }
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     /// Deletes snapshot files whose ids are no longer kept. Mirrors

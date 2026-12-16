@@ -11,12 +11,8 @@ extension Notification.Name {
     static let sillWebDidRefresh = Notification.Name("sill.webDidRefresh")
 }
 
-/// Resolves a host name to IP address strings for the address policy check.
-protocol WebAddressResolving: Sendable {
-    func resolve(host: String) async throws -> [String]
-}
-
-// VERIFY: getaddrinfo and the sockaddr byte layout on Darwin (iOS 17,
+/// SharedStore's `WebAddressResolving`, backed by getaddrinfo.
+/// VERIFY: getaddrinfo and the sockaddr byte layout on Darwin (iOS 17,
 // Swift 5.10). hints.ai_family is AF_UNSPEC and ai_socktype is SOCK_STREAM
 // (written as the literal 1 because Swift imports SOCK_STREAM as a C enum
 // whose exact form varies; confirm before changing). getaddrinfo blocks, so
@@ -79,62 +75,6 @@ struct DarwinAddressResolver: WebAddressResolving {
     }
 }
 
-/// The one address-validation helper shared by the initial fetch and by
-/// every redirect hop, so the two paths cannot drift apart. A host that is
-/// already an IP literal candidate (contains ":" or is digits and dots
-/// only) is classified by the policy directly, without a DNS lookup;
-/// anything else goes through the resolver. Resolver failures throw
-/// WebFetchError.transport from `addresses(forHost:)` and read as false
-/// from `validatePublicHTTPS(_:)`, so both paths fail closed.
-struct WebURLValidator: Sendable {
-    let resolver: any WebAddressResolving
-
-    init(resolver: any WebAddressResolving = DarwinAddressResolver()) {
-        self.resolver = resolver
-    }
-
-    /// True when `host` has the shape of an IP literal: an IPv6 form
-    /// (contains ":") or an IPv4 form (digits and dots only). Malformed
-    /// literals are rejected by WebAddressPolicy.hostRejection before this
-    /// is consulted, so treating them as literals here is safe.
-    static func isIPLiteralCandidate(_ host: String) -> Bool {
-        if host.contains(":") { return true }
-        guard !host.isEmpty else { return false }
-        return host.allSatisfy { character in
-            guard let value = character.asciiValue else { return false }
-            return character == "." || (value >= 48 && value <= 57)
-        }
-    }
-
-    func addresses(forHost host: String) async throws -> [String] {
-        if Self.isIPLiteralCandidate(host) {
-            return [host]
-        }
-        do {
-            return try await resolver.resolve(host: host)
-        } catch let error as WebFetchError {
-            throw error
-        } catch {
-            throw WebFetchError.transport(error.localizedDescription)
-        }
-    }
-
-    /// True only for an HTTPS URL with no credentials, an allowed host
-    /// shape, and every resolved address public.
-    func validatePublicHTTPS(_ url: URL?) async -> Bool {
-        guard let url, let host = url.host, !host.isEmpty else { return false }
-        guard url.scheme?.lowercased() == "https" else { return false }
-        guard (url.user ?? "").isEmpty, (url.password ?? "").isEmpty else { return false }
-        guard WebAddressPolicy.hostRejection(host) == nil else { return false }
-        do {
-            let addresses = try await addresses(forHost: host)
-            return WebAddressPolicy.allPublic(addresses)
-        } catch {
-            return false
-        }
-    }
-}
-
 /// Redirect handling for one fetch. URLSession follows redirects by
 /// default; this delegate replaces that by validating every target with
 /// the shared WebURLValidator and only then handing back the proposed
@@ -147,9 +87,27 @@ final class WebRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Se
     private let validator: WebURLValidator
     private let lock = NSLock()
     private var redirectCounts: [Int: Int] = [:]
+    private var rejectedRedirect = false
 
     init(validator: WebURLValidator) {
         self.validator = validator
+    }
+
+    /// True once this delegate has refused a redirect, by answering the
+    /// completion handler with nil for a validation failure or for the
+    /// sixth redirect. The flag is set before that handler runs, so the
+    /// client can tell a rejected redirect (whose original 3xx response
+    /// URLSession then delivers) from a 3xx it simply did not follow.
+    var didRejectRedirect: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return rejectedRedirect
+    }
+
+    private func markRejected() {
+        lock.lock()
+        rejectedRedirect = true
+        lock.unlock()
     }
 
     func urlSession(
@@ -164,6 +122,7 @@ final class WebRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Se
         redirectCounts[task.taskIdentifier] = count
         lock.unlock()
         guard count <= 5 else {
+            markRejected()
             completionHandler(nil)
             return
         }
@@ -173,7 +132,12 @@ final class WebRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Se
         // the documented pattern for delegating the redirect decision.
         Task {
             let allowed = await validator.validatePublicHTTPS(request.url)
-            completionHandler(allowed ? request : nil)
+            if allowed {
+                completionHandler(request)
+            } else {
+                markRejected()
+                completionHandler(nil)
+            }
         }
     }
 }
@@ -192,25 +156,27 @@ final class WebRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Se
 /// GET.
 struct URLSessionWebClient: WebClient, @unchecked Sendable {
     let validator: WebURLValidator
-    /// Test seam only. When set, fetches run on this session as-is and
-    /// the per-fetch redirect delegate does not apply, so production
-    /// code must leave it nil.
-    let sessionOverride: URLSession?
 
-    init(
-        resolver: any WebAddressResolving = DarwinAddressResolver(),
-        sessionOverride: URLSession? = nil
-    ) {
-        self.validator = WebURLValidator(resolver: resolver)
-        self.sessionOverride = sessionOverride
+    init() {
+        self.validator = WebURLValidator(resolver: DarwinAddressResolver())
     }
 
-    init(validator: WebURLValidator, sessionOverride: URLSession? = nil) {
+    init(validator: WebURLValidator) {
         self.validator = validator
-        self.sessionOverride = sessionOverride
     }
 
     func fetchWeb(url urlString: String, mappings: [String: String]) async throws -> WebSnapshotValues {
+        // The canonical URL shape first: already trimmed, no whitespace or
+        // backslash, an "https://" prefix, no "@" in the authority, and
+        // the default HTTPS port or none. The length guard is defense in
+        // depth (`urlRejection` does not check length; the binding rules
+        // do), then the host shape and resolution checks below.
+        if let message = WebBindingRules.urlRejection(urlString) {
+            throw WebFetchError.invalidURL(message)
+        }
+        guard urlString.count <= 400 else {
+            throw WebFetchError.invalidURL("Web URL must be at most 400 characters.")
+        }
         guard let url = URL(string: urlString) else {
             throw WebFetchError.invalidURL("Web URL is not valid.")
         }
@@ -234,28 +200,19 @@ struct URLSessionWebClient: WebClient, @unchecked Sendable {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         request.httpMethod = "GET"
 
-        let session: URLSession
-        let ownsSession: Bool
-        if let sessionOverride {
-            session = sessionOverride
-            ownsSession = false
-        } else {
-            let configuration = URLSessionConfiguration.ephemeral
-            configuration.timeoutIntervalForRequest = 10
-            configuration.httpShouldHandleCookies = false
-            // The delegate must be retained by the session for the whole
-            // transfer; the session retains it until invalidated below.
-            let delegate = WebRedirectDelegate(validator: validator)
-            session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
-            ownsSession = true
-        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 10
+        configuration.httpShouldHandleCookies = false
+        // The delegate must be retained for the whole transfer: the
+        // session retains it until invalidated below, and this local
+        // holds it explicitly alongside the session so its rejection
+        // flag stays readable after the response arrives.
+        let redirectDelegate = WebRedirectDelegate(validator: validator)
+        let session = URLSession(configuration: configuration, delegate: redirectDelegate, delegateQueue: nil)
         // Function-scope defer (an inner-scope defer would fire as soon as
-        // that scope exits, before the transfer). An injected session is
-        // the caller's to finish, not ours.
+        // that scope exits, before the transfer).
         defer {
-            if ownsSession {
-                session.finishTasksAndCancel()
-            }
+            session.finishTasksAndCancel()
         }
 
         var cap = WebResponseCap()
@@ -267,6 +224,13 @@ struct URLSessionWebClient: WebClient, @unchecked Sendable {
                 throw WebFetchError.transport("The server returned a non-HTTP response.")
             }
             guard (200..<300).contains(httpResponse.statusCode) else {
+                // A refused redirect delivers the original 3xx response;
+                // report that as a rejected redirect, not as a status.
+                // A 3xx the delegate did not refuse (no Location, say)
+                // stays an ordinary httpStatus failure.
+                if (300..<400).contains(httpResponse.statusCode), redirectDelegate.didRejectRedirect {
+                    throw WebFetchError.redirectRejected("A redirect was rejected.")
+                }
                 throw WebFetchError.httpStatus(httpResponse.statusCode)
             }
             // Byte-wise cap appends are fine at the 256KB limit.
@@ -324,11 +288,20 @@ final class WebFetcher {
 
     func webRequests() -> [WebFetchRequest] {
         let widgets = (try? store.fetchAll(SavedWidget.self)) ?? []
+        // One store read per refresh: the due check per widget reads its
+        // own snapshot through this single value.
+        let snapshotStore = WebSnapshotStore(appGroup: appGroup)
+        let now = Date.now
         return widgets.compactMap { widget in
             guard let design = try? JSONDecoder().decode(
                 WidgetDesign.self, from: Data(widget.designJSON.utf8)
             ), let web = design.bindings?.web
             else { return nil }
+            guard WebFetchDue.isDue(
+                snapshot: snapshotStore?.read(id: widget.id),
+                refreshMinutes: web.refreshMinutes,
+                now: now
+            ) else { return nil }
             return WebFetchRequest(
                 widgetID: widget.id,
                 url: web.url,

@@ -368,6 +368,8 @@ A web binding points a widget at one JSON endpoint. The app fetches the endpoint
 
 An alias is a letter followed by up to 31 letters, digits, or underscores. It becomes a field you can read, for example `web.price`. A JSON path is dot-separated object fields with optional array indexes: `price`, `data.price`, `items[0].bid`, `a[0][1].b`. Paths are at most `MAX_WEB_PATH_LENGTH` characters and `MAX_WEB_PATH_SEGMENTS` segments, with no whitespace. Extraction is a fixed lookup, never code: a missing key, a wrong-type step, a `null` in the middle, or an out-of-range index makes only that alias read as `null`, and the other aliases keep their values.
 
+The decoder and the checker enforce the URL shape (no leading or trailing whitespace, no whitespace or backslash anywhere, an explicit `https://` prefix, no "@" in the authority, and port 443 only), the alias and path grammar, and the refresh minimum. A private or reserved IP literal in the URL is rejected by the checker and by settings validation when the binding is saved, and again by the fetcher at fetch time. Names that resolve to private addresses are rejected by the fetcher, which stays authoritative for DNS.
+
 Worked example. Suppose an endpoint returns a stock quote:
 
 ```json
@@ -402,14 +404,17 @@ Fetch rules are hard caps, enforced by the app fetcher and tested with a fake cl
 | Rule | Value |
 |---|---|
 | Scheme | HTTPS only. Non-HTTPS URLs are rejected at decode, in the checker, and at save. |
+| Port | 443 only (explicit default port allowed; other ports rejected). |
 | Response size | At most 256 KB, aborted while streaming. A larger body is rejected whole. |
-| Timeout | 10 seconds. |
-| Redirects | Followed only to public HTTPS hosts, at most 5. A redirect to a non-HTTPS or private-address target is rejected and no request is issued to it. |
-| Target addresses | The initial host and every resolved address must be public. Private, loopback, link-local, CGNAT, documentation, benchmarking, multicast, and unique-local addresses are rejected, whether written as an IP literal or resolved from a hostname. |
+| Timeout | 10 seconds for the fetch; DNS resolution has its own 5 second bound on redirect checks. A stuck DNS lookup can outlast the 10 second fetch deadline in the background; the widget keeps its last snapshot. |
+| Redirects | Followed only to public HTTPS hosts, at most 5. Address checks run before connecting and again on every redirect hop. A redirect to a non-HTTPS or private-address target is rejected and no request is issued to it. |
+| Target addresses | The initial host and every resolved address must be public at check time. Private, loopback, link-local, CGNAT, documentation, benchmarking, multicast, and unique-local addresses are rejected, whether written as an IP literal or resolved from a hostname. |
 | Method and body | GET only, no body. No auth headers or tokens in this version. |
 | Refresh interval | At least 15 minutes (`WEB_MIN_REFRESH_MINUTES`). Smaller values are rejected, not clamped, in the decoder, the checker, and widget settings. |
 
-Fetches coalesce by URL and mappings: widgets bound to the same endpoint with the same mappings share one request per cycle. Refresh runs when the app comes to the foreground, after a save or edit, and from the background refresh task (best effort). A failed fetch (offline, timeout, oversized or non-JSON body, rejected redirect) keeps the last snapshot and its `fetchedAt`, records the failed attempt, and widget detail shows the freshness plus a stale state. The widget keeps drawing the last values and never blanks. A corrupt snapshot file reads as no snapshot, the same degradation as weather. The app reloads timelines after a fetch in which at least one widget succeeded.
+Residual risk, stated plainly. DNS is resolved for the check and then resolved again by the system for the connection, so an attacker-controlled DNS server that flips its answers between the two lookups (DNS rebinding) is narrowed by the checks before connecting and on every hop, not eliminated. TLS certificate validation for the hostname still applies on the connection itself.
+
+Fetches coalesce by URL and mappings: widgets bound to the same endpoint with the same mappings share one request per cycle. The app fetches when a widget is due: its refresh interval has elapsed since the last successful fetch, with a short backoff after a failed attempt instead of a retry on every foreground. A save or edit, and the background refresh task (best effort), also trigger a due check. A failed fetch (offline, timeout, oversized or non-JSON body, rejected redirect) keeps the last snapshot and its `fetchedAt`, records the failed attempt, and widget detail shows the freshness plus a stale state. The widget keeps drawing the last values and never blanks. A corrupt snapshot file reads as no snapshot, the same degradation as weather. The app reloads timelines after a fetch in which at least one widget succeeded.
 
 ### Design data
 

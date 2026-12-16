@@ -223,10 +223,10 @@ final class DesignTimelineTests: XCTestCase {
         )
     }
 
-    func testWebRefreshBelowMinimumIsClampedToFifteenMinutes() {
+    func testWebRefreshBelowMinimumFallsBackToHourly() {
         let data = json(#"{"version":1,"name":"Web","bindings":{"web":{"url":"https://example.com/x.json","mappings":{"price":"data.price"},"refreshMinutes":5}},"layouts":{"small":{"type":"text","value":"{{ web.price }}"}}}"#)
 
-        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .web(interval: 900))
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .hourly)
         let entries = DesignTimeline.entries(designJSON: data, now: now)
         XCTAssertEqual(entries.count, DesignTimeline.slowEntryCount)
         XCTAssertEqual(entries[1].date.timeIntervalSince(now), 900)

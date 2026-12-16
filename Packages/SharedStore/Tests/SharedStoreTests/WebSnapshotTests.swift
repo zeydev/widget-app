@@ -118,6 +118,16 @@ final class WebSnapshotStoreTests: XCTestCase {
         XCTAssertNil(store.read(id: "w1"))
     }
 
+    func testRemoveAllDeletesEveryWebSnapshot() throws {
+        try store.recordSuccess(id: "w1", values: sampleValues(), at: now, source: "web")
+        try store.recordSuccess(id: "w2", values: sampleValues(), at: now, source: "web")
+
+        store.removeAll()
+
+        XCTAssertNil(store.read(id: "w1"))
+        XCTAssertNil(store.read(id: "w2"))
+    }
+
     func testRemoveOrphansKeepsListedIDs() throws {
         try store.recordSuccess(id: "keep", values: sampleValues(), at: now, source: "web")
         try store.recordSuccess(id: "drop", values: sampleValues(), at: now, source: "web")
@@ -166,6 +176,19 @@ final class WebSnapshotStoreTests: XCTestCase {
             "z": .null,
             "a": .array([.number(1.5), .bool(false)]),
         ]))
+    }
+
+    func testJSONValueDepthCap() {
+        func nested(_ depth: Int) -> Any {
+            var value: Any = 1
+            for _ in 0..<depth {
+                value = [value]
+            }
+            return value
+        }
+
+        XCTAssertNotNil(WebJSONValue(jsonObject: nested(10)), "depth 10 converts")
+        XCTAssertNil(WebJSONValue(jsonObject: nested(100)), "depth 100 is refused")
     }
 }
 
@@ -377,9 +400,58 @@ final class WebAddressPolicyTests: XCTestCase {
         XCTAssertNotNil(WebAddressPolicy.hostRejection(""))
         XCTAssertNotNil(WebAddressPolicy.hostRejection("."))
     }
+
+    func testHostRejectionRejectsExoticAndMalformedHostnames() {
+        let hosts = [
+            "2130706433", "127.1", "0x7f000001", "0x7f.0.0.1",
+            "under_score.example.com", "a..b.example.com", "-bad.example.com",
+            "bad-.example.com", ".example.com", "intranet",
+            "%31%32%37.0.0.1", "b\u{FC}cher.example.com",
+        ]
+        for host in hosts {
+            XCTAssertNotNil(WebAddressPolicy.hostRejection(host), host)
+        }
+    }
+
+    func testHostRejectionAllowsDottedLDHHostnames() {
+        for host in ["xn--nxasmq6b.example.com", "a-b.example.co.uk"] {
+            XCTAssertNil(WebAddressPolicy.hostRejection(host), host)
+        }
+    }
+
+    func testIPv6EdgesFailClosedOrClassifyByEmbeddedAddress() {
+        let unparseable = [
+            "1::2::3", "fe80::1:", "::ffff:999.1.1.1",
+            "1:2:3:4:5:6:7:8:9", "fe80::1%zone",
+        ]
+        for ip in unparseable {
+            XCTAssertFalse(WebAddressPolicy.isPublicAddress(ip), ip)
+            XCTAssertTrue(WebAddressPolicy.isPrivateOrReserved(ip), ip)
+            XCTAssertNotNil(WebAddressPolicy.hostRejection(ip), ip)
+        }
+
+        XCTAssertTrue(
+            WebAddressPolicy.isPublicAddress("2606:4700:4700:0:0:0:0:1111"),
+            "uncompressed public IPv6"
+        )
+        XCTAssertTrue(WebAddressPolicy.isPublicAddress("::8.8.8.8"), "compat public")
+        XCTAssertFalse(WebAddressPolicy.isPublicAddress("::192.168.0.1"), "compat private")
+        XCTAssertTrue(WebAddressPolicy.isPrivateOrReserved("::192.168.0.1"))
+        XCTAssertTrue(WebAddressPolicy.isPrivateOrReserved("2001:20::1"))
+        XCTAssertTrue(WebAddressPolicy.isPrivateOrReserved("2001:2::1"))
+        XCTAssertTrue(WebAddressPolicy.isPrivateOrReserved("3fff::1"))
+        XCTAssertNil(WebAddressPolicy.hostRejection("::8.8.8.8"))
+        XCTAssertNotNil(WebAddressPolicy.hostRejection("::192.168.0.1"))
+        XCTAssertNotNil(WebAddressPolicy.hostRejection("2001:20::1"))
+        XCTAssertNotNil(WebAddressPolicy.hostRejection("3fff::1"))
+    }
 }
 
 final class WebResponseCapTests: XCTestCase {
+    func testLimitIs256KiB() {
+        XCTAssertEqual(WebResponseCap.limit, 262144)
+    }
+
     func testCapAcceptsExactlyLimitInTwoChunks() throws {
         var cap = WebResponseCap()
 
@@ -403,6 +475,80 @@ final class WebResponseCapTests: XCTestCase {
             XCTAssertEqual(error as? WebFetchError, .tooLarge)
         }
         XCTAssertEqual(fresh.count, 0)
+    }
+}
+
+final class WebFetchDueTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+
+    private func snapshot(
+        fetchedAt: Date?, lastAttemptAt: Date?, succeeded: Bool
+    ) -> WidgetWebSnapshot {
+        WidgetWebSnapshot(
+            values: WebSnapshotValues(fields: ["price": .number(1)]),
+            fetchedAt: fetchedAt,
+            lastAttemptAt: lastAttemptAt,
+            lastAttemptSucceeded: succeeded,
+            source: "web"
+        )
+    }
+
+    func testNilSnapshotIsDue() {
+        XCTAssertTrue(WebFetchDue.isDue(snapshot: nil, refreshMinutes: 30, now: now))
+    }
+
+    func testFreshSnapshotIsNotDue() {
+        let snap = snapshot(
+            fetchedAt: now.addingTimeInterval(-60),
+            lastAttemptAt: now.addingTimeInterval(-60),
+            succeeded: true
+        )
+        XCTAssertFalse(WebFetchDue.isDue(snapshot: snap, refreshMinutes: 30, now: now))
+    }
+
+    func testSnapshotAtExactlyTheIntervalIsDue() {
+        let snap = snapshot(
+            fetchedAt: now.addingTimeInterval(-1800),
+            lastAttemptAt: now.addingTimeInterval(-1800),
+            succeeded: true
+        )
+        XCTAssertTrue(WebFetchDue.isDue(snapshot: snap, refreshMinutes: 30, now: now))
+    }
+
+    func testRecentFailureBacksOffEvenWhenStale() {
+        let snap = snapshot(
+            fetchedAt: now.addingTimeInterval(-7200),
+            lastAttemptAt: now.addingTimeInterval(-60),
+            succeeded: false
+        )
+        XCTAssertFalse(WebFetchDue.isDue(snapshot: snap, refreshMinutes: 30, now: now))
+    }
+
+    func testOldFailureWithStaleFetchIsDue() {
+        let snap = snapshot(
+            fetchedAt: now.addingTimeInterval(-7200),
+            lastAttemptAt: now.addingTimeInterval(-3600),
+            succeeded: false
+        )
+        XCTAssertTrue(WebFetchDue.isDue(snapshot: snap, refreshMinutes: 30, now: now))
+    }
+
+    func testOldFailureWithRecentFetchIsNotDue() {
+        let snap = snapshot(
+            fetchedAt: now.addingTimeInterval(-60),
+            lastAttemptAt: now.addingTimeInterval(-400),
+            succeeded: false
+        )
+        XCTAssertFalse(WebFetchDue.isDue(snapshot: snap, refreshMinutes: 30, now: now))
+    }
+
+    func testNoSuccessfulFetchIsDueOnceBackoffPasses() {
+        let snap = snapshot(
+            fetchedAt: nil,
+            lastAttemptAt: now.addingTimeInterval(-400),
+            succeeded: false
+        )
+        XCTAssertTrue(WebFetchDue.isDue(snapshot: snap, refreshMinutes: 30, now: now))
     }
 }
 
@@ -586,5 +732,48 @@ final class WebFetchCoordinatorTests: XCTestCase {
                 "got \(error)"
             )
         }
+    }
+
+    func testTimeoutAbandonsSlowInnerFetch() async {
+        let fake = FakeWebClient(result: sampleValues(), delayNanoseconds: 60_000_000_000)
+        let client = TimeoutWebClient(client: fake, timeout: 0.05)
+        let started = Date()
+
+        do {
+            _ = try await client.fetchWeb(url: "https://example.com/slow.json", mappings: [:])
+            XCTFail("an abandoned fetch must throw timedOut at the deadline")
+        } catch {
+            XCTAssertEqual(error as? WebFetchError, .timedOut, "got \(error)")
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 2)
+    }
+
+    func testDuplicateWidgetIDAppearsOnceInReport() async {
+        let client = FakeWebClient(result: sampleValues())
+        let coordinator = WebFetchCoordinator(store: store, client: client)
+
+        let report = await coordinator.refresh(requests: [
+            request("dup"),
+            request("dup"),
+        ], at: now)
+
+        XCTAssertEqual(report.succeededWidgetIDs, ["dup"])
+        XCTAssertEqual(report.failedWidgetIDs, [])
+    }
+
+    func testDuplicateWidgetIDFailureAppearsOnceInReport() async {
+        let client = FakeWebClient(
+            result: sampleValues(),
+            error: FakeWebClient.FakeError(message: "offline")
+        )
+        let coordinator = WebFetchCoordinator(store: store, client: client)
+
+        let report = await coordinator.refresh(requests: [
+            request("dup"),
+            request("dup"),
+        ], at: now)
+
+        XCTAssertEqual(report.succeededWidgetIDs, [])
+        XCTAssertEqual(report.failedWidgetIDs, ["dup"])
     }
 }

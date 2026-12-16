@@ -564,7 +564,8 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       let total = 0;
       for (const item of arr) {
         if (item !== null && typeof item === "object" && !Array.isArray(item) && !(item instanceof Date)) {
-          if (isTruthy((item as { [k: string]: Value })[field] ?? null)) total++;
+          const present = Object.prototype.hasOwnProperty.call(item, field);
+          if (present && isTruthy((item as { [k: string]: Value })[field] ?? null)) total++;
         }
       }
       return total;
@@ -601,6 +602,7 @@ function evalNode(node: ExprNode, ctx: Ctx, state: EvalState): Value {
     case "member": {
       const obj = evalNode(node.object, ctx, state);
       if (obj === null || typeof obj !== "object" || Array.isArray(obj) || obj instanceof Date) return null;
+      if (!Object.prototype.hasOwnProperty.call(obj, node.field)) return null;
       const v = (obj as { [k: string]: Value })[node.field];
       return v === undefined ? null : v;
     }

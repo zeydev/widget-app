@@ -29,8 +29,9 @@ public enum DesignTimeline {
     ///
     /// The countdown target uses the same local-time ISO forms the language
     /// accepts. A target that does not parse leaves the hourly cadence in place.
-    /// A web binding asks for its own refresh interval (clamped to fifteen
-    /// minutes); the per-minute checks above keep precedence over it.
+    /// A web binding asks for its own refresh interval (fifteen minutes or
+    /// more; a smaller raw value leaves the hourly cadence in place); the
+    /// per-minute checks above keep precedence over it.
     public static func refresh(
         designJSON: Data,
         now: Date,
@@ -104,10 +105,11 @@ public enum DesignTimeline {
         return parseLocalDate(target, timeZone: timeZone)
     }
 
-    /// The web binding's refresh interval in seconds, clamped to the
-    /// 15-minute floor the binding rules enforce (raw design JSON can
-    /// carry a smaller number than the decoder would accept). A missing
-    /// or non-integer value leaves the hourly cadence in place.
+    /// The web binding's refresh interval in seconds. Raw design JSON can
+    /// carry a smaller number than the decoder would accept, so a value
+    /// below the 15-minute floor the binding rules enforce leaves the
+    /// hourly cadence in place rather than pretending a clamped interval
+    /// was asked for. A missing or non-integer value does the same.
     static func webRefreshInterval(_ data: Data) -> TimeInterval? {
         guard
             let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -118,8 +120,8 @@ public enum DesignTimeline {
             String(cString: number.objCType) != "c"
         else { return nil }
         let minutes = number.doubleValue
-        guard minutes.isFinite, minutes == minutes.rounded(.towardZero) else { return nil }
-        return max(minutes, 15) * 60
+        guard minutes.isFinite, minutes == minutes.rounded(.towardZero), minutes >= 15 else { return nil }
+        return minutes * 60
     }
 
     /// Entries for a web interval: as many steps as fit in twelve hours,

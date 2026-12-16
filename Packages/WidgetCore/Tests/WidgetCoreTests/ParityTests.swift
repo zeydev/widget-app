@@ -67,6 +67,15 @@ final class ParityTests: XCTestCase {
         XCTAssertEqual(cases.filter { $0.expr.contains("health") }.count, 9)
     }
 
+    func testWebFixtureCaseCount() throws {
+        let cases = try loadCases()
+        let webCases = cases.filter { item in
+            guard case let .object(fields) = item.ctx else { return false }
+            return fields["web"] != nil
+        }
+        XCTAssertEqual(webCases.count, 3)
+    }
+
     func testEveryFixtureCaseMatches() throws {
         let cases = try loadCases()
         XCTAssertGreaterThanOrEqual(cases.count, 139, "expression fixture shrank")

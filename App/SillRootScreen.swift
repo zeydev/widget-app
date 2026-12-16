@@ -78,6 +78,7 @@ struct SillRootScreen: View {
             openPendingWidget()
         }
         .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reload() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillWebDidRefresh)) { _ in reload() }
         .onChange(of: path) { _, newPath in
             if !newPath.contains(.chat) {
                 session?.stop()
@@ -307,15 +308,19 @@ struct SillRootScreen: View {
             return
         }
         let oldBinding = design.bindings?.web
+        // Only a URL or mappings change invalidates fetched values; a
+        // refresh-minutes-only change keeps the snapshot.
+        let needsClear = oldBinding?.url != binding.url
+            || oldBinding?.mappings != binding.mappings
         var bindings = design.bindings ?? Bindings()
         bindings.web = binding
         design.bindings = bindings
-        if oldBinding != binding {
-            WebSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
-        }
         do {
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
             try library.update(id: widget.id, design: json, note: "Web data")
+            if needsClear {
+                WebSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
+            }
             reload()
         } catch {
             failure = "Your web data couldn't be saved. Try again."
@@ -396,7 +401,8 @@ struct SillRootScreen: View {
                 HealthSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
                 library.refreshPublishedPreviews()
             }
-            if oldWebBinding != newWebBinding {
+            if oldWebBinding?.url != newWebBinding?.url
+                || oldWebBinding?.mappings != newWebBinding?.mappings {
                 WebSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
                 library.refreshPublishedPreviews()
             }

@@ -106,7 +106,8 @@
             "url": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 400
+              "maxLength": 400,
+              "pattern": "^[Hh][Tt][Tt][Pp][Ss]://[^/\\s@]+"
             },
             "mappings": {
               "type": "object",
@@ -118,7 +119,8 @@
               "additionalProperties": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 200
+                "maxLength": 200,
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\[\\d+\\])*(\\.[A-Za-z_][A-Za-z0-9_]*(\\[\\d+\\])*){0,7}$"
               }
             },
             "refreshMinutes": {

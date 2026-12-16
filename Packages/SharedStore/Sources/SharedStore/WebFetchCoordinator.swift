@@ -61,10 +61,63 @@ public struct WebResponseCap: Sendable {
     }
 }
 
+/// Exactly-once resumption for `WebTimeoutRace`: the first result to
+/// arrive wins, every later resume is dropped. The lock guards the flag
+/// so the winning task and the timer task can race safely.
+private final class WebResumeOnce<T>: @unchecked Sendable {
+    private let continuation: CheckedContinuation<T, Error>
+    private let lock = NSLock()
+    private var resumed = false
+
+    init(_ continuation: CheckedContinuation<T, Error>) {
+        self.continuation = continuation
+    }
+
+    func resume(with result: Result<T, Error>) {
+        lock.lock()
+        if resumed {
+            lock.unlock()
+            return
+        }
+        resumed = true
+        lock.unlock()
+        continuation.resume(with: result)
+    }
+}
+
+/// Races one async operation against a clock. The first side to finish
+/// resumes the caller; the loser is abandoned, never cancelled and
+/// awaited. Abandonment is the point: a non-cooperative inner operation
+/// (a stuck DNS lookup, a client that ignores cancellation) must not
+/// hold the caller past the deadline. Such an operation may still finish
+/// later in the background; its result is discarded here.
+enum WebTimeoutRace {
+    static func run<T: Sendable>(
+        timeout: TimeInterval,
+        operation: @escaping @Sendable () async throws -> T
+    ) async throws -> T {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
+            let once = WebResumeOnce(continuation)
+            Task.detached {
+                do {
+                    once.resume(with: .success(try await operation()))
+                } catch {
+                    once.resume(with: .failure(error))
+                }
+            }
+            Task.detached {
+                let nanoseconds = UInt64(max(0, timeout) * 1_000_000_000)
+                try? await Task.sleep(nanoseconds: nanoseconds)
+                once.resume(with: .failure(WebFetchError.timedOut))
+            }
+        }
+    }
+}
+
 /// A `WebClient` wrapper that gives up after `timeout` seconds. The fetch
-/// and the clock race in a task group; whichever finishes first decides
-/// the outcome, and the loser is cancelled and drained so its error
-/// (usually the sleep's `CancellationError`) never surfaces as the result.
+/// and the clock race through `WebTimeoutRace`; whichever finishes first
+/// decides the outcome and the loser is abandoned (see that helper), so a
+/// fetch stuck in a non-cooperative call cannot outwait the deadline here.
 public struct TimeoutWebClient: WebClient, Sendable {
     public let client: any WebClient
     public let timeout: TimeInterval
@@ -78,38 +131,8 @@ public struct TimeoutWebClient: WebClient, Sendable {
         url: String, mappings: [String: String]
     ) async throws -> WebSnapshotValues {
         let client = self.client
-        let timeout = self.timeout
-        return try await withThrowingTaskGroup(of: WebSnapshotValues.self) { group in
-            group.addTask {
-                try await client.fetchWeb(url: url, mappings: mappings)
-            }
-            group.addTask {
-                let nanoseconds = UInt64(max(0, timeout) * 1_000_000_000)
-                try await Task.sleep(nanoseconds: nanoseconds)
-                throw WebFetchError.timedOut
-            }
-            let first: Result<WebSnapshotValues, Error>
-            do {
-                if let value = try await group.next() {
-                    first = .success(value)
-                } else {
-                    first = .failure(WebFetchError.timedOut)
-                }
-            } catch {
-                first = .failure(error)
-            }
-            group.cancelAll()
-            // Drain the loser: each drained error is a finished task being
-            // consumed, swallowed on purpose. The loop ends when the group
-            // reports no further results.
-            while true {
-                do {
-                    guard try await group.next() != nil else { break }
-                } catch {
-                    continue
-                }
-            }
-            return try first.get()
+        return try await WebTimeoutRace.run(timeout: timeout) {
+            try await client.fetchWeb(url: url, mappings: mappings)
         }
     }
 }
@@ -203,11 +226,11 @@ public struct WebFetchCoordinator: Sendable {
             }
         }
 
-        // Note: if the same widgetID appears twice in requests its id can
-        // appear twice in a list. Callers pass one request per widget.
+        // Deduplicate: a widgetID passed twice in requests appears once,
+        // and a success always wins over a failure for the same widget.
         return WebRefreshReport(
-            succeededWidgetIDs: succeeded.sorted(),
-            failedWidgetIDs: failed.sorted()
+            succeededWidgetIDs: Array(Set(succeeded)).sorted(),
+            failedWidgetIDs: Array(Set(failed).subtracting(Set(succeeded))).sorted()
         )
     }
 }

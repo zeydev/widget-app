@@ -30,7 +30,9 @@
       "DesignKit",
       "NotifyKit"
     ],
-    "WidgetCore": [],
+    "WidgetCore": [
+      "SharedStore"
+    ],
     "WidgetExtension": [
       "SharedStore",
       "WidgetCore"
@@ -62,6 +64,7 @@
     ],
     "SharedStore": [
       "App",
+      "WidgetCore",
       "WidgetExtension"
     ],
     "ShellKit": [
@@ -145,6 +148,7 @@
       "dependencies": [],
       "dependents": [
         "App",
+        "WidgetCore",
         "WidgetExtension"
       ],
       "externalDependencies": [],
@@ -180,7 +184,9 @@
       "path": "Packages/UXKit"
     },
     "WidgetCore": {
-      "dependencies": [],
+      "dependencies": [
+        "SharedStore"
+      ],
       "dependents": [
         "App",
         "WidgetExtension"

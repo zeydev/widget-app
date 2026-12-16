@@ -269,12 +269,19 @@ export type HealthBinding = {
   metrics: HealthMetric[];
 };
 
+export type WebBinding = {
+  url: string;
+  mappings: { [alias: string]: string };
+  refreshMinutes: number;
+};
+
 export type Bindings = {
   countdown?: CountdownBinding;
   weather?: WeatherBinding;
   calendar?: CalendarBinding;
   reminders?: RemindersBinding;
   health?: HealthBinding;
+  web?: WebBinding;
 };
 
 export type Layouts = {

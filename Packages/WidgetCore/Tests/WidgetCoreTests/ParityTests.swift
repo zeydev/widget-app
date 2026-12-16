@@ -106,14 +106,28 @@ final class ParityTests: XCTestCase {
         XCTAssertEqual(cases.filter { $0.expr.contains("health") }.count, 9)
     }
 
+    func testWebFixtureCaseCount() throws {
+        let cases = try loadCases()
+        let webCases = cases.filter { item in
+            guard case let .object(fields) = item.ctx else { return false }
+            return fields["web"] != nil
+        }
+        XCTAssertEqual(webCases.count, 3)
+    }
+
+    func testStateFixtureCaseCount() throws {
+        let cases = try loadCases()
+        XCTAssertEqual(cases.filter { $0.expr.contains("state") }.count, 7)
+    }
+
     func testEveryFixtureCaseMatches() throws {
         let cases = try loadCases()
-        XCTAssertGreaterThanOrEqual(cases.count, 304, "expression fixture shrank")
+        XCTAssertGreaterThanOrEqual(cases.count, 307, "expression fixture shrank")
         let calendarCases = cases.filter {
             $0.expr.contains("calendar.") || $0.expr.contains("reminders.")
         }
         XCTAssertGreaterThanOrEqual(
-            calendarCases.count, 15, "calendar/reminders fixture coverage shrank"
+            calendarCases.count, 23, "calendar/reminders fixture coverage shrank"
         )
         let stateCases = cases.filter { $0.expr.contains("state.") }
         XCTAssertGreaterThanOrEqual(

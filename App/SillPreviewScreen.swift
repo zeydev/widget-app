@@ -7,6 +7,7 @@ struct SillPreviewScreen: View {
     let design: WidgetDesign
     let weather: WeatherData?
     let health: HealthData?
+    let web: [String: JSONValue]?
     let calendar: CalendarContextData?
     let state: WidgetInteractionState?
     let actionTitle: String
@@ -23,13 +24,14 @@ struct SillPreviewScreen: View {
     init(
         design: WidgetDesign, initialSize: WidgetSize,
         actionTitle: String, actionEnabled: Bool = true, weather: WeatherData? = nil,
-        health: HealthData? = nil, calendar: CalendarContextData? = nil,
+        health: HealthData? = nil, web: [String: JSONValue]? = nil, calendar: CalendarContextData? = nil,
         state: WidgetInteractionState? = nil,
         action: @escaping (WidgetSize) -> Void
     ) {
         self.design = design
         self.weather = weather
         self.health = health
+        self.web = web
         self.calendar = calendar
         self.state = state
         self.actionTitle = actionTitle
@@ -45,7 +47,7 @@ struct SillPreviewScreen: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 8) {
-                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, health: health, calendar: calendar, state: state)
+                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, health: health, web: web, calendar: calendar, state: state)
                         .frame(width: min(
                             320,
                             proxy.size.width * 0.69,
@@ -168,6 +170,7 @@ private struct SillHomeScreenMock: View {
     let isDark: Bool
     var weather: WeatherData? = nil
     var health: HealthData? = nil
+    var web: [String: JSONValue]? = nil
     var calendar: CalendarContextData? = nil
     var state: WidgetInteractionState? = nil
 
@@ -187,7 +190,7 @@ private struct SillHomeScreenMock: View {
                 statusBar(width: width)
                     .padding(.horizontal, -inset)
                 VStack(alignment: .leading, spacing: width * 0.015) {
-                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather, health: health, calendar: calendar, state: state)
+                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather, health: health, web: web, calendar: calendar, state: state)
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
                     Text("Sill")
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)

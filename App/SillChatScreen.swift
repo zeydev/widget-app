@@ -87,6 +87,11 @@ struct SillChatScreen: View {
         return HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.healthData(at: .now, calendar: .current)
     }
 
+    /// Live snapshot web values for the widget being edited, if any.
+    private var sessionWeb: [String: JSONValue]? {
+        guard let id = session.widgetID else { return nil }
+        return WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values?.widgetCoreFields
+    }
     /// Live snapshot calendar data for the widget being edited, if any.
     private var sessionCalendar: CalendarContextData? {
         guard let id = session.widgetID else { return nil }
@@ -482,7 +487,7 @@ struct SillChatScreen: View {
             .padding(.top, 2)
             .padding(.bottom, 10)
 
-            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth, calendar: sessionCalendar, state: sessionState)
+            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth, web: sessionWeb, calendar: sessionCalendar, state: sessionState)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
                 .opacity(building ? 0.55 : 1)
                 .saturation(building ? 0.6 : 1)
@@ -563,7 +568,7 @@ struct SillChatScreen: View {
 
     private func pinnedDesignContent(_ design: WidgetDesign) -> some View {
         VStack(spacing: 0) {
-            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth, calendar: sessionCalendar, state: sessionState)
+            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth, web: sessionWeb, calendar: sessionCalendar, state: sessionState)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
 
             HStack(spacing: 6) {

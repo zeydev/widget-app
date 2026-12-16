@@ -184,6 +184,47 @@ test("schema bindings.health has the documented shape", () => {
   assert.deepEqual(metrics.items.enum, ["steps", "distance", "sleep"]);
 });
 
+test("schema bindings.web has the documented shape", () => {
+  const web = schema.properties.bindings.properties.web;
+  assert.ok(web, "schema must define bindings.web");
+  assert.deepEqual([...web.required].sort(), ["mappings", "refreshMinutes", "url"]);
+  assert.equal(web.additionalProperties, false);
+  assert.equal(web.properties.url.type, "string");
+  assert.equal(web.properties.url.minLength, 1);
+  assert.equal(web.properties.url.maxLength, 400);
+  assert.equal(web.properties.url.pattern, "^[Hh][Tt][Tt][Pp][Ss]://[^\\s@\\\\]+$");
+  const urlPattern = new RegExp(web.properties.url.pattern);
+  assert.ok(urlPattern.test("https://example.com/feed.json"));
+  assert.ok(urlPattern.test("HTTPS://example.com/feed.json"));
+  assert.ok(!urlPattern.test("http://example.com/feed.json"));
+  assert.ok(!urlPattern.test("https://@example.com/feed.json"));
+  assert.ok(!urlPattern.test("https:example.com/feed.json"));
+  assert.ok(!urlPattern.test("https://user@host.example/x"));
+  assert.ok(!urlPattern.test("https://host.example/a b"));
+  assert.ok(!urlPattern.test("https://host.example\\back"));
+  const mappings = web.properties.mappings;
+  assert.equal(mappings.type, "object");
+  assert.equal(mappings.minProperties, 1);
+  assert.equal(mappings.maxProperties, 16);
+  assert.equal(mappings.propertyNames.pattern, "^[A-Za-z][A-Za-z0-9_]{0,31}$");
+  assert.equal(mappings.additionalProperties.type, "string");
+  assert.equal(mappings.additionalProperties.minLength, 1);
+  assert.equal(mappings.additionalProperties.maxLength, 200);
+  assert.equal(
+    mappings.additionalProperties.pattern,
+    "^[A-Za-z_][A-Za-z0-9_]*(\\[\\d+\\])*(\\.[A-Za-z_][A-Za-z0-9_]*(\\[\\d+\\])*){0,7}$",
+  );
+  const pathPattern = new RegExp(mappings.additionalProperties.pattern);
+  assert.ok(pathPattern.test("data.price"));
+  assert.ok(pathPattern.test("items[0].bid"));
+  assert.ok(pathPattern.test("a.b.c.d.e.f.g.h"), "exactly 8 segments");
+  assert.ok(!pathPattern.test("a.b.c.d.e.f.g.h.i"), "9 segments");
+  assert.ok(!pathPattern.test("data..price"));
+  assert.ok(!pathPattern.test("[0].price"));
+  assert.equal(web.properties.refreshMinutes.type, "integer");
+  assert.equal(web.properties.refreshMinutes.minimum, 15);
+});
+
 test("limits file exports the documented constants", async () => {
   const limits = await import("./limits.ts");
   assert.equal(limits.MAX_NODES, 120);
@@ -194,6 +235,11 @@ test("limits file exports the documented constants", async () => {
   assert.ok(typeof limits.MAX_IMAGE_BYTES === "number" && limits.MAX_IMAGE_BYTES > 0);
   assert.equal(limits.MAX_IMAGE_DIMENSION, 1600);
   assert.ok(typeof limits.MAX_EXPR_LENGTH === "number" && limits.MAX_EXPR_LENGTH > 0);
+  assert.equal(limits.WEB_MIN_REFRESH_MINUTES, 15);
+  assert.equal(limits.MAX_WEB_MAPPINGS, 16);
+  assert.equal(limits.MAX_WEB_URL_LENGTH, 400);
+  assert.equal(limits.MAX_WEB_PATH_LENGTH, 200);
+  assert.equal(limits.MAX_WEB_PATH_SEGMENTS, 8);
 });
 
 test("schema pins the checker ref pattern and length", () => {

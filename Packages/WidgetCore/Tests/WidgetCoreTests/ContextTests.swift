@@ -257,4 +257,66 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(engine.evaluate("health.steps", context: context), .null)
         XCTAssertEqual(engine.evaluate("health.sleepMinutes", context: context), .number(452))
     }
+
+    func webDesign() throws -> WidgetDesign {
+        var design = try sampleDesign()
+        design.bindings = Bindings(web: WebBinding(
+            url: "https://example.com/prices.json",
+            mappings: ["price": "data.price", "bid": "items[0].bid"],
+            refreshMinutes: 30
+        ))
+        return design
+    }
+
+    func webValues() -> [String: JSONValue] {
+        [
+            "price": .number(42.5),
+            "bid": .number(101.25),
+            "secret": .string("not bound"),
+        ]
+    }
+
+    func testWebFieldsWithBindingAndData() throws {
+        let context = WidgetContext.make(
+            design: try webDesign(), now: now, timeZone: utc, web: webValues()
+        )
+        let values = try XCTUnwrap(context.values["web"])
+        XCTAssertEqual(objectField(values, "price"), .number(42.5))
+        XCTAssertEqual(objectField(values, "bid"), .number(101.25))
+        // An alias in the snapshot that the binding never mapped is dropped.
+        XCTAssertNil(objectField(values, "secret"))
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("web.price", context: context), .number(42.5))
+        XCTAssertEqual(engine.evaluate("web.secret", context: context), .null)
+    }
+
+    func testWebOmittedWithoutBinding() throws {
+        var design = try webDesign()
+        design.bindings = nil
+        let context = WidgetContext.make(
+            design: design, now: now, timeZone: utc, web: webValues()
+        )
+        XCTAssertNil(context.values["web"])
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("web.price", context: context), .null)
+    }
+
+    func testWebOmittedWithoutValues() throws {
+        let context = WidgetContext.make(design: try webDesign(), now: now, timeZone: utc)
+        XCTAssertNil(context.values["web"])
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("web.price", context: context), .null)
+    }
+
+    func testWebBoundAliasMissingFromSnapshotEvaluatesToNull() throws {
+        let context = WidgetContext.make(
+            design: try webDesign(), now: now, timeZone: utc,
+            web: ["price": .number(42.5)]
+        )
+        let values = try XCTUnwrap(context.values["web"])
+        XCTAssertEqual(objectField(values, "price"), .number(42.5))
+        XCTAssertNil(objectField(values, "bid"))
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("web.bid", context: context), .null)
+    }
 }

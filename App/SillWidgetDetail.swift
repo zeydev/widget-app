@@ -8,6 +8,15 @@ import WidgetCore
 
 // MARK: - Widget detail
 
+/// One editable web mapping row (an alias and the JSON path it reads).
+/// A struct rather than a tuple so SwiftUI bindings reach its fields and
+/// ForEach keeps row identity when a row is removed.
+private struct WebMappingRow: Identifiable {
+    var id = UUID()
+    var alias = ""
+    var path = ""
+}
+
 struct SillWidgetDetail: View {
     let widget: SavedWidget
     let createdAt: Date?
@@ -22,6 +31,7 @@ struct SillWidgetDetail: View {
     let onRevert: (String) -> Void
     let onCountdownChange: (Date) -> Void
     let onSaveWeather: (WeatherBinding) -> Void
+    let onSaveWeb: (WebBinding) -> Void
     let onSaveCalendar: (CalendarBinding?) -> Void
     let onSaveReminders: (Bool) -> Void
     let onResetState: () -> Void
@@ -49,6 +59,17 @@ struct SillWidgetDetail: View {
     @State private var isSavingWeather = false
     @State private var weatherSaveError: String?
     @State private var seededWidgetID: String?
+    @State private var webSnapshot: WidgetWebSnapshot?
+    @State private var webURLText = ""
+    @State private var webRefreshMinutes = 30
+    @State private var webRefreshUpperBound = 10080
+    @State private var webMappingRows: [WebMappingRow] = []
+    @State private var isSavingWeb = false
+    @State private var isTestingWeb = false
+    @State private var webSaveError: String?
+    @State private var webTestResult: String?
+    @State private var webTestFailed = false
+    @State private var seededWebBinding: WebBinding?
     @State private var calendarAuth: PermissionAuthorization = .notDetermined
     @State private var remindersAuth: PermissionAuthorization = .notDetermined
     @State private var calendarSnapshot: WidgetCalendarSnapshot?
@@ -90,6 +111,15 @@ struct SillWidgetDetail: View {
     // ponytail: literal "health." text in the design JSON is a false positive here; acceptable because it only shows the health row for a widget that mentions health.
     private var showsHealthSettings: Bool {
         healthBinding != nil || widget.designJSON.contains("health.")
+    }
+
+    private var webBinding: WebBinding? {
+        design?.bindings?.web
+    }
+
+    // ponytail: literal "web." text in the design JSON is a false positive here; acceptable because it only shows the web card for a widget that mentions web.
+    private var showsWebSettings: Bool {
+        webBinding != nil || widget.designJSON.contains("web.")
     }
 
     /// The binding's metrics as UXKit primer metrics, mapped by rawValue.
@@ -160,6 +190,10 @@ struct SillWidgetDetail: View {
                     weatherCard
                         .padding(.top, 16)
                 }
+                if showsWebSettings {
+                    webCard
+                        .padding(.top, 16)
+                }
                 if showsCalendarSettings {
                     calendarCard
                         .padding(.top, 16)
@@ -188,6 +222,7 @@ struct SillWidgetDetail: View {
         .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillCalendarDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillHealthDidRefresh)) { _ in reloadDesign() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillWebDidRefresh)) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
             selectedSize = nil
             reloadDesign()
@@ -256,7 +291,7 @@ struct SillWidgetDetail: View {
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
-            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), calendar: calendarSnapshot?.contextData, state: widgetState)
+            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, calendar: calendarSnapshot?.contextData, state: widgetState)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
@@ -589,6 +624,10 @@ struct SillWidgetDetail: View {
                 divider
                 metaRow(title: "Health data", value: healthFreshnessText)
             }
+            if showsWebSettings {
+                divider
+                metaRow(title: "Web data", value: webFreshnessText)
+            }
             if showsCalendarSettings {
                 divider
                 metaRow(title: "Calendar data", value: calendarFreshnessText)
@@ -640,6 +679,153 @@ struct SillWidgetDetail: View {
                 if isSavingWeather {
                     ProgressView()
                 }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+    }
+
+    /// The mappings the rows currently describe, trimmed. A row where
+    /// both fields are still empty is left out; any other row is included
+    /// as typed, so validation can name the bad alias or path.
+    private var webCandidateMappings: [String: String] {
+        var mappings: [String: String] = [:]
+        for row in webMappingRows {
+            let alias = row.alias.trimmingCharacters(in: .whitespacesAndNewlines)
+            let path = row.path.trimmingCharacters(in: .whitespacesAndNewlines)
+            if alias.isEmpty, path.isEmpty { continue }
+            mappings[alias] = path
+        }
+        return mappings
+    }
+
+    /// True when two rows carry the same trimmed, non-empty alias. The
+    /// candidate dictionary would silently collapse the duplicate, so
+    /// the rows themselves are compared.
+    private var hasDuplicateWebAliases: Bool {
+        let aliases = webMappingRows
+            .map { $0.alias.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return Set(aliases).count != aliases.count
+    }
+
+    /// The shared rules' verdict on the current fields, for display and
+    /// for disabling Save and Test fetch. The decoder enforces the same
+    /// shared messages. Two form-only gates follow, in the same path so
+    /// the card shows one message: duplicate row aliases, then a host
+    /// shape the address policy rejects (a private or local literal;
+    /// a DNS name passes here and its resolution is checked at fetch).
+    private var webValidationError: String? {
+        let url = webURLText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let message = WebBindingRules.validationError(
+            url: url,
+            mappings: webCandidateMappings,
+            refreshMinutes: webRefreshMinutes
+        ) {
+            return message
+        }
+        if hasDuplicateWebAliases {
+            return "Each alias can appear only once."
+        }
+        if let host = URL(string: url)?.host, !host.isEmpty,
+           let rejection = WebAddressPolicy.hostRejection(host) {
+            return rejection
+        }
+        return nil
+    }
+
+    private var webCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Web data")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("The app fetches this HTTPS address and reads the JSON fields you map below. No sign-in or token is sent. If a fetch fails, the last values stay on the widget.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            TextField("URL", text: $webURLText)
+                .font(theme.body(size: 16))
+                .textFieldStyle(.roundedBorder)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .disabled(isSavingWeb || isTestingWeb)
+                .accessibilityIdentifier("web-url")
+            Stepper("Refresh every \(webRefreshMinutes) minutes", value: $webRefreshMinutes, in: 15...webRefreshUpperBound, step: 15)
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.text)
+                .disabled(isSavingWeb || isTestingWeb)
+                .accessibilityIdentifier("web-refresh")
+            ForEach($webMappingRows) { $row in
+                let rowID = $row.wrappedValue.id
+                HStack(spacing: 8) {
+                    TextField("Alias", text: $row.alias)
+                        .font(theme.body(size: 16))
+                        .textFieldStyle(.roundedBorder)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .disabled(isSavingWeb || isTestingWeb)
+                    TextField("JSON path", text: $row.path)
+                        .font(theme.body(size: 16))
+                        .textFieldStyle(.roundedBorder)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .disabled(isSavingWeb || isTestingWeb)
+                    Button {
+                        webMappingRows.removeAll { $0.id == rowID }
+                    } label: {
+                        Image(systemName: "minus.circle")
+                            .font(theme.body(size: 17))
+                            .foregroundStyle(theme.danger)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isSavingWeb || isTestingWeb || webMappingRows.count <= 1)
+                    .accessibilityLabel("Remove mapping")
+                }
+            }
+            Button("Add mapping") {
+                webMappingRows.append(WebMappingRow())
+            }
+            .font(theme.body(size: 16))
+            .foregroundStyle(theme.accent)
+            .disabled(isSavingWeb || isTestingWeb || webMappingRows.count >= 16)
+            .accessibilityIdentifier("add-web-mapping")
+            if let webValidationError {
+                Text(webValidationError)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.danger)
+            }
+            if let webSaveError {
+                Text(webSaveError)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.danger)
+            }
+            if let webTestResult {
+                Text(webTestResult)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(webTestFailed ? theme.danger : theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 12) {
+                Button("Test fetch") { runWebTest() }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .disabled(isSavingWeb || isTestingWeb || webValidationError != nil)
+                    .accessibilityIdentifier("web-test-fetch")
+                Spacer(minLength: 8)
+                if isTestingWeb || isSavingWeb {
+                    ProgressView()
+                }
+                Button("Save web data") { saveWeb() }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .disabled(isSavingWeb || isTestingWeb || webValidationError != nil)
+                    .accessibilityIdentifier("save-web-data")
             }
         }
         .padding(16)
@@ -978,6 +1164,14 @@ struct SillWidgetDetail: View {
         )
     }
 
+    private var webFreshnessText: String {
+        WebDisplayText.freshnessText(
+            snapshot: webSnapshot,
+            maxAge: TimeInterval((webBinding?.refreshMinutes ?? 30) * 60),
+            now: .now
+        )
+    }
+
     private func monthDay(_ date: Date) -> String {
         let formatter = DateFormatter()
         let template = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
@@ -991,6 +1185,88 @@ struct SillWidgetDetail: View {
         let formatter = DateFormatter()
         formatter.setLocalizedDateFormatFromTemplate("jmm")
         return formatter.string(from: date)
+    }
+
+    private func saveWeb() {
+        let url = webURLText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let mappings = webCandidateMappings
+        guard !isSavingWeb, !isTestingWeb else { return }
+        if let message = webValidationError {
+            webSaveError = message
+            return
+        }
+        isSavingWeb = true
+        webSaveError = nil
+        onSaveWeb(WebBinding(url: url, mappings: mappings, refreshMinutes: webRefreshMinutes))
+        isSavingWeb = false
+    }
+
+    private func runWebTest() {
+        let url = webURLText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let mappings = webCandidateMappings
+        guard !isTestingWeb, !isSavingWeb else { return }
+        if let message = webValidationError {
+            webTestResult = message
+            webTestFailed = true
+            return
+        }
+        isTestingWeb = true
+        webTestFailed = false
+        Task { @MainActor in
+            do {
+                let values = try await WebFetcher.testFetch(url: url, mappings: mappings)
+                webTestResult = values.fields
+                    .sorted { $0.key < $1.key }
+                    .map { "\($0.key) = \(webValueSummary($0.value))" }
+                    .joined(separator: ", ")
+            } catch {
+                webTestResult = webErrorText(error)
+                webTestFailed = true
+            }
+            isTestingWeb = false
+        }
+    }
+
+    private func webValueSummary(_ value: WebJSONValue) -> String {
+        switch value {
+        case .null:
+            return "…"
+        case let .bool(value):
+            return value ? "true" : "false"
+        case let .number(value):
+            if value == value.rounded(.towardZero), abs(value) <= 9_007_199_254_740_991 {
+                return String(Int64(value))
+            }
+            return String(value)
+        case let .string(value):
+            return value
+        case .array, .object:
+            return "…"
+        }
+    }
+
+    private func webErrorText(_ error: Error) -> String {
+        guard let fetchError = error as? WebFetchError else {
+            return error.localizedDescription
+        }
+        switch fetchError {
+        case .tooLarge:
+            return "That response is too large."
+        case let .invalidURL(message):
+            return message
+        case .privateAddress:
+            return "That address points to a private or reserved network."
+        case .redirectRejected:
+            return "A redirect was rejected."
+        case let .httpStatus(code):
+            return "The server replied with status \(code)."
+        case .timedOut:
+            return "The fetch timed out."
+        case .invalidJSON:
+            return "The response was not JSON with those fields."
+        case let .transport(message):
+            return message
+        }
     }
 
     private func saveWeather() {
@@ -1029,6 +1305,7 @@ struct SillWidgetDetail: View {
         reloadPermissionStatuses()
         widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         healthSnapshot = HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        webSnapshot = WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         // Status-only read (never prompts) for the binding's metrics, so the
         // connect flow can hide once every metric is authorized. A result
         // for a superseded binding is dropped.
@@ -1040,6 +1317,29 @@ struct SillWidgetDetail: View {
                 let statuses = await PermissionCenter.healthStatuses(metrics: metrics)
                 guard bindingMetricSet == metrics else { return }
                 healthStatuses = statuses
+            }
+        }
+        // Seed the web fields only when the loaded binding changes (or the
+        // widget does), so a refresh notification re-reading the same
+        // design never clobbers edits in progress.
+        if seededWebBinding != webBinding || seededWidgetID != widget.id {
+            seededWebBinding = webBinding
+            if let binding = webBinding {
+                webURLText = binding.url
+                webRefreshMinutes = binding.refreshMinutes
+                // A seeded binding may legally exceed the stepper's usual
+                // 10080 cap (there is no spec maximum); raise the bound to
+                // include it so the seeded value is in range and an
+                // untouched save preserves it.
+                webRefreshUpperBound = max(10080, binding.refreshMinutes)
+                webMappingRows = binding.mappings
+                    .sorted { $0.key < $1.key }
+                    .map { WebMappingRow(alias: $0.key, path: $0.value) }
+            } else {
+                webURLText = ""
+                webRefreshMinutes = 30
+                webRefreshUpperBound = 10080
+                webMappingRows = []
             }
         }
         if seededWidgetID != widget.id {

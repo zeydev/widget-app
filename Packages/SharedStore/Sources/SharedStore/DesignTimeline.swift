@@ -7,6 +7,7 @@ import Foundation
 public enum DesignRefresh: Equatable, Sendable {
     case perMinute
     case hourly
+    case web(interval: TimeInterval)
 }
 
 public enum DesignTimeline {
@@ -28,6 +29,9 @@ public enum DesignTimeline {
     ///
     /// The countdown target uses the same local-time ISO forms the language
     /// accepts. A target that does not parse leaves the hourly cadence in place.
+    /// A web binding asks for its own refresh interval (fifteen minutes or
+    /// more; a smaller raw value leaves the hourly cadence in place); the
+    /// per-minute checks above keep precedence over it.
     public static func refresh(
         designJSON: Data,
         now: Date,
@@ -37,6 +41,9 @@ public enum DesignTimeline {
         if let target = countdownTarget(designJSON, timeZone: timeZone) {
             let remaining = target.timeIntervalSince(now)
             if remaining > 0, remaining < 3_600 { return .perMinute }
+        }
+        if let interval = webRefreshInterval(designJSON) {
+            return .web(interval: interval)
         }
         return .hourly
     }
@@ -57,6 +64,11 @@ public enum DesignTimeline {
             return (0..<slowEntryCount).map {
                 DesignEntryDate(date: now.addingTimeInterval(Double($0) * slowStep))
             }
+        case let .web(interval):
+            let count = webEntryCount(step: interval)
+            return (0..<count).map {
+                DesignEntryDate(date: now.addingTimeInterval(Double($0) * interval))
+            }
         }
     }
 
@@ -73,6 +85,8 @@ public enum DesignTimeline {
             return now.addingTimeInterval(Double(minuteEntryCount + 1) * 60)
         case .hourly:
             return now.addingTimeInterval(Double(slowEntryCount) * slowStep)
+        case let .web(interval):
+            return now.addingTimeInterval(interval * Double(webEntryCount(step: interval)))
         }
     }
 
@@ -89,6 +103,32 @@ public enum DesignTimeline {
             let target = countdown["target"] as? String
         else { return nil }
         return parseLocalDate(target, timeZone: timeZone)
+    }
+
+    /// The web binding's refresh interval in seconds. Raw design JSON can
+    /// carry a smaller number than the decoder would accept, so a value
+    /// below the 15-minute floor the binding rules enforce leaves the
+    /// hourly cadence in place rather than pretending a clamped interval
+    /// was asked for. A missing or non-integer value does the same.
+    static func webRefreshInterval(_ data: Data) -> TimeInterval? {
+        guard
+            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let bindings = object["bindings"] as? [String: Any],
+            let web = bindings["web"] as? [String: Any],
+            let raw = web["refreshMinutes"],
+            let number = raw as? NSNumber,
+            String(cString: number.objCType) != "c"
+        else { return nil }
+        let minutes = number.doubleValue
+        guard minutes.isFinite, minutes == minutes.rounded(.towardZero), minutes >= 15 else { return nil }
+        return minutes * 60
+    }
+
+    /// Entries for a web interval: as many steps as fit in twelve hours,
+    /// capped at the slow entry count, at least one.
+    static func webEntryCount(step: TimeInterval) -> Int {
+        guard step.isFinite, step > 0 else { return 1 }
+        return max(1, min(slowEntryCount, Int(43_200 / step)))
     }
 
     static func parseLocalDate(_ text: String, timeZone: TimeZone) -> Date? {

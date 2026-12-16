@@ -76,3 +76,18 @@ export const MAX_DATA_ITEMS = 50;
 
 /** Number of days in a countdown target lookahead the timeline plans for. */
 export const TIMELINE_DAYS = 7;
+
+/** Smallest allowed web binding refresh interval in minutes. */
+export const WEB_MIN_REFRESH_MINUTES = 15;
+
+/** Largest number of aliases in one web binding's mappings. */
+export const MAX_WEB_MAPPINGS = 16;
+
+/** Longest allowed web binding URL in characters. */
+export const MAX_WEB_URL_LENGTH = 400;
+
+/** Longest allowed JSON path in one web mapping, in characters. */
+export const MAX_WEB_PATH_LENGTH = 200;
+
+/** Most dot-separated segments in one web mapping JSON path. */
+export const MAX_WEB_PATH_SEGMENTS = 8;

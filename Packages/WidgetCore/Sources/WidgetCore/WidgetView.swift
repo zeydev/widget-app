@@ -148,6 +148,7 @@ public struct WidgetView: View {
         timeZone: TimeZone,
         weather: WeatherData? = nil,
         health: HealthData? = nil,
+        web: [String: JSONValue]? = nil,
         calendarData: CalendarContextData? = nil,
         colorScheme: ColorScheme,
         imageResolver: @escaping ImageResolver = { _ in nil },
@@ -158,8 +159,8 @@ public struct WidgetView: View {
             design: design,
             size: size,
             context: WidgetContext.make(
-                design: design, now: now, timeZone: timeZone, weather: weather,
-                health: health, calendarData: calendarData, state: state
+                design: design, now: now, timeZone: timeZone, weather: weather, health: health,
+                web: web, calendarData: calendarData, state: state
             ),
             colorScheme: colorScheme,
             imageResolver: imageResolver,

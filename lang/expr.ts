@@ -588,7 +588,8 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       let total = 0;
       for (const item of arr) {
         if (item !== null && typeof item === "object" && !Array.isArray(item) && !(item instanceof Date)) {
-          if (isTruthy((item as { [k: string]: Value })[field] ?? null)) total++;
+          const present = Object.prototype.hasOwnProperty.call(item, field);
+          if (present && isTruthy((item as { [k: string]: Value })[field] ?? null)) total++;
         }
       }
       return total;
@@ -625,6 +626,7 @@ function evalNode(node: ExprNode, ctx: Ctx, state: EvalState): Value {
     case "member": {
       const obj = evalNode(node.object, ctx, state);
       if (obj === null || typeof obj !== "object" || Array.isArray(obj) || obj instanceof Date) return null;
+      if (!Object.prototype.hasOwnProperty.call(obj, node.field)) return null;
       const v = (obj as { [k: string]: Value })[node.field];
       return v === undefined ? null : v;
     }
@@ -773,6 +775,7 @@ export type Scope = {
   inForeach?: boolean;
   hasCountdown?: boolean;
   hasHealth?: boolean;
+  webAliases?: string[] | null;
   hasCalendar?: boolean;
   hasReminders?: boolean;
   itemFields?: string[] | null;
@@ -789,7 +792,7 @@ export const CALENDAR_FIELDS = ["events", "next", "todayCount", "status", "hasAc
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "weather", "health", "calendar", "reminders", "data", "state"];
+  const roots = ["date", "countdown", "weather", "health", "web", "calendar", "reminders", "data", "state"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -833,6 +836,13 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "web" && scope.webAliases == null) {
+    issues.push({
+      code: "web-missing-binding",
+      message: "web needs bindings.web.mappings. Add a web binding with mappings or remove web expressions.",
+    });
+    return;
+  }
   if (name === "calendar" && scope.hasCalendar === false) {
     issues.push({
       code: "calendar-missing-binding",
@@ -861,6 +871,10 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "health" && first?.type === "field" && !HEALTH_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown health field "${first.field}". Known: ${HEALTH_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "web" && first?.type === "field" && scope.webAliases != null && !scope.webAliases.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown web field "${first.field}". Known: ${scope.webAliases.join(", ")}.` });
     return;
   }
   if (name === "calendar" && first?.type === "field" && !CALENDAR_FIELDS.includes(first.field)) {
@@ -952,6 +966,10 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "health" && scope.hasHealth === false) {
         issues.push({ code: "health-missing-binding", message: "health needs bindings.health.metrics. Add a health binding or remove health expressions." });
+        return;
+      }
+      if (name === "web" && scope.webAliases == null) {
+        issues.push({ code: "web-missing-binding", message: "web needs bindings.web.mappings. Add a web binding with mappings or remove web expressions." });
         return;
       }
       if (name === "calendar" && scope.hasCalendar === false) {

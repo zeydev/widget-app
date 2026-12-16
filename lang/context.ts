@@ -1,9 +1,11 @@
 // Expression context builder. Fills date, countdown, weather, health,
-// calendar, reminders, and data for one timeline entry using
+// web, calendar, reminders, and data for one timeline entry using
 // Intl.DateTimeFormat so it runs the same in Node and Deno. The default
 // time zone is UTC for deterministic tests. Health is omitted entirely
 // when the design has no bindings.health or no sample is provided:
-// never a sample, never 0.
+// never a sample, never 0. Web is omitted entirely when the design has
+// no bindings.web.mappings or no web values are provided: never a
+// sample, never a default.
 
 import type { Ctx, Value } from "./expr.ts";
 import type { WidgetStateInput } from "./types.ts";
@@ -133,7 +135,7 @@ function defaultHourly(nowParts: Parts, temp: number, symbol: string): WeatherHo
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; calendar?: CalendarSample; reminders?: RemindersSample; state?: WidgetStateInput },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; state?: WidgetStateInput },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -165,6 +167,7 @@ export function buildContext(
   let hasCalendarBinding = false;
   let hasRemindersBinding = false;
   let healthMetrics: unknown[] | null = null;
+  let webAliases: string[] | null = null;
   if (isPlainObject(design)) {
     if (isPlainObject(design["data"])) dataObj = design["data"] as { [k: string]: Value };
     const bindings = design["bindings"];
@@ -181,6 +184,14 @@ export function buildContext(
     if (isPlainObject(bindings) && isPlainObject(bindings["health"])) {
       const metrics = bindings["health"]["metrics"];
       if (Array.isArray(metrics) && metrics.length > 0) healthMetrics = metrics;
+    }
+    // The binding counts only with a non-empty mappings object, mirroring
+    // the health gate above (the schema requires at least one mapping).
+    if (isPlainObject(bindings) && isPlainObject(bindings["web"])) {
+      const mappings = bindings["web"]["mappings"];
+      if (isPlainObject(mappings) && Object.keys(mappings).length > 0) {
+        webAliases = Object.keys(mappings);
+      }
     }
   }
 
@@ -241,6 +252,16 @@ export function buildContext(
     ctx["health"] = healthObj;
   }
 
+  if (webAliases !== null && opts.web !== undefined && opts.web !== null) {
+    // Only aliases the binding maps reach the context.
+    const webObj: { [k: string]: Value } = {};
+    for (const alias of webAliases) {
+      if (Object.prototype.hasOwnProperty.call(opts.web, alias)) {
+        webObj[alias] = opts.web[alias];
+      }
+    }
+    ctx["web"] = webObj;
+  }
   if (hasCalendarBinding || hasRemindersBinding) {
     const todayStart = startOfDayInTz(now, tz);
     const tomorrowStart = startOfNextDayInTz(now, tz);

@@ -349,6 +349,9 @@
           "$ref": "#/$defs/path"
         },
         {
+          "$ref": "#/$defs/arc"
+        },
+        {
           "$ref": "#/$defs/gradient"
         },
         {
@@ -1076,6 +1079,142 @@
         }
       }
     },
+    "arc": {
+      "type": "object",
+      "required": [
+        "type",
+        "center",
+        "radius"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "padding": {
+          "$ref": "#/$defs/padding"
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        },
+        "offset": {
+          "$ref": "#/$defs/offset"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "cornerRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "clip": {
+          "type": "boolean"
+        },
+        "background": {
+          "$ref": "#/$defs/fill"
+        },
+        "overlay": {
+          "$ref": "#/$defs/node"
+        },
+        "if": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "type": {
+          "const": "arc"
+        },
+        "center": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": -2,
+              "maximum": 3
+            },
+            "y": {
+              "type": "number",
+              "minimum": -2,
+              "maximum": 3
+            }
+          }
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 4
+        },
+        "start": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 720
+        },
+        "end": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 720
+        },
+        "stroke": {
+          "$ref": "#/$defs/fill"
+        },
+        "strokeWidth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "marker": {
+          "type": "object",
+          "required": [
+            "at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              ]
+            },
+            "size": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 0.6
+            },
+            "fill": {
+              "$ref": "#/$defs/color"
+            },
+            "halo": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1.5
+            },
+            "haloColor": {
+              "$ref": "#/$defs/color"
+            }
+          }
+        }
+      }
+    },
     "pathCommand": {
       "type": "object",
       "minProperties": 1,
@@ -1607,7 +1746,8 @@
                   "tree",
                   "mound",
                   "lantern",
-                  "bush"
+                  "bush",
+                  "vine"
                 ]
               },
               "x": {
@@ -1658,6 +1798,9 @@
                 "$ref": "#/$defs/color"
               },
               "post": {
+                "$ref": "#/$defs/color"
+              },
+              "trellis": {
                 "$ref": "#/$defs/color"
               }
             }

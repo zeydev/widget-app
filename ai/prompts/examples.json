@@ -1955,12 +1955,6 @@
                   }
                 ]
               },
-              "sun": {
-                "x": 0.68,
-                "y": 0.46,
-                "r": 0.14,
-                "color": "sun"
-              },
               "ridges": [
                 {
                   "color": "ridgeFar",
@@ -2022,31 +2016,14 @@
               ]
             },
             {
-              "type": "path",
-              "commands": [
-                {
-                  "move": [
-                    0.04,
-                    0.3
-                  ]
-                },
-                {
-                  "quad": [
-                    0.35,
-                    0.02,
-                    0.68,
-                    0.4
-                  ]
-                },
-                {
-                  "quad": [
-                    0.85,
-                    0.52,
-                    0.98,
-                    0.62
-                  ]
-                }
-              ],
+              "type": "arc",
+              "center": {
+                "x": 0.5,
+                "y": 0.95
+              },
+              "radius": 0.8,
+              "start": 225,
+              "end": 315,
               "stroke": {
                 "kind": "linear",
                 "stops": [
@@ -2060,7 +2037,14 @@
                   }
                 ]
               },
-              "strokeWidth": 4,
+              "strokeWidth": 3.5,
+              "marker": {
+                "at": "sun.progress",
+                "size": 0.09,
+                "fill": "sun",
+                "halo": 0.22,
+                "haloColor": "glow"
+              },
               "frame": {
                 "width": 170,
                 "height": 170
@@ -2090,9 +2074,10 @@
                   "type": "text",
                   "value": "in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m · {{ sun.sunsetLabel }}",
                   "font": {
-                    "size": 12
+                    "size": 15,
+                    "weight": "semibold"
                   },
-                  "color": "muted"
+                  "color": "ink"
                 }
               ]
             }
@@ -3949,14 +3934,15 @@
                   "fruitColor": "fruit"
                 },
                 {
-                  "kind": "tree",
-                  "x": 0.88,
-                  "baseY": 0.92,
-                  "height": 0.5,
-                  "canopy": "fore",
-                  "trunk": "stake",
-                  "fruit": 5,
-                  "fruitColor": "fruit"
+                  "kind": "vine",
+                  "x": 0.86,
+                  "baseY": 0.94,
+                  "height": 0.44,
+                  "fruit": 6,
+                  "fruitColor": "fruit",
+                  "leafColor": "leaf",
+                  "stemColor": "fore",
+                  "trellis": "stake"
                 },
                 {
                   "kind": "lantern",
@@ -4072,7 +4058,7 @@
               "type": "text",
               "value": "{{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m",
               "font": {
-                "size": 32,
+                "size": 26,
                 "weight": "light"
               },
               "color": "ink",
@@ -4080,69 +4066,39 @@
               "monospacedDigits": true
             },
             {
-              "type": "zstack",
-              "alignment": "center",
-              "frame": {
-                "height": 48,
-                "maxWidth": "infinity"
+              "type": "arc",
+              "center": {
+                "x": 0.5,
+                "y": 1.35
               },
-              "children": [
-                {
-                  "type": "path",
-                  "commands": [
-                    {
-                      "move": [
-                        0.02,
-                        0.82
-                      ]
-                    },
-                    {
-                      "quad": [
-                        0.3,
-                        0.04,
-                        0.56,
-                        0.38
-                      ]
-                    },
-                    {
-                      "quad": [
-                        0.82,
-                        0.66,
-                        0.98,
-                        0.5
-                      ]
-                    }
-                  ],
-                  "stroke": {
-                    "kind": "linear",
-                    "stops": [
-                      {
-                        "color": "#6FA8D8",
-                        "at": 0
-                      },
-                      {
-                        "color": "#F59A3C",
-                        "at": 1
-                      }
-                    ]
+              "radius": 1.2,
+              "start": 238,
+              "end": 302,
+              "stroke": {
+                "kind": "linear",
+                "stops": [
+                  {
+                    "color": "#6FA8D8",
+                    "at": 0
                   },
-                  "strokeWidth": 5,
-                  "frame": {
-                    "height": 48,
-                    "maxWidth": "infinity"
+                  {
+                    "color": "#F59A3C",
+                    "at": 1
                   }
-                },
-                {
-                  "type": "symbol",
-                  "name": "sun.max.fill",
-                  "color": "accent",
-                  "fontSize": 24,
-                  "offset": {
-                    "x": 30,
-                    "y": -10
-                  }
-                }
-              ]
+                ]
+              },
+              "strokeWidth": 5,
+              "marker": {
+                "at": "sun.progress",
+                "size": 0.22,
+                "fill": "accent",
+                "halo": 0.5,
+                "haloColor": "#F59A3C"
+              },
+              "frame": {
+                "width": 142,
+                "height": 56
+              }
             },
             {
               "type": "text",

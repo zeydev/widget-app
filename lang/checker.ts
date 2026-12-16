@@ -52,6 +52,7 @@ const NODE_FIELDS: { [k: string]: string[] } = {
   symbol: ["name", "color", "fontSize"],
   shape: ["shape", "fill", "stroke", "strokeWidth", "radius"],
   path: ["commands", "fill", "stroke", "strokeWidth"],
+  arc: ["center", "radius", "start", "end", "stroke", "strokeWidth", "marker"],
   gradient: ["gradient"],
   spacer: ["minLength"],
   ring: ["progress", "lineWidth", "color", "track"],
@@ -62,7 +63,7 @@ const NODE_FIELDS: { [k: string]: string[] } = {
 const NODE_REQUIRED: { [k: string]: string[] } = {
   vstack: ["children"], hstack: ["children"], zstack: ["children"],
   foreach: ["items", "child"], text: ["value", "font"], image: [],
-  symbol: ["name"], shape: ["shape"], path: ["commands"],
+  symbol: ["name"], shape: ["shape"], path: ["commands"], arc: ["center", "radius"],
   gradient: ["gradient"], spacer: [], ring: ["progress"],
   bars: ["values"], divider: [], scene: [],
 };
@@ -604,7 +605,7 @@ class Checker {
                   if (!isObj(n)) return;
                   if (n["type"] === "text") hasText = true;
                   if (n["type"] === "foreach") hasNestedForeach = true;
-                  if (n["type"] === "shape" || n["type"] === "path" || n["type"] === "ring" || n["type"] === "bars") hasShape = true;
+                  if (n["type"] === "shape" || n["type"] === "path" || n["type"] === "arc" || n["type"] === "ring" || n["type"] === "bars") hasShape = true;
                   Object.values(n).forEach(walk);
                 };
                 walk(c["child"]);
@@ -745,6 +746,10 @@ class Checker {
         }
         break;
       }
+      case "arc": {
+        this.checkArc(node, path);
+        break;
+      }
       case "gradient": {
         if (node["gradient"] !== undefined) this.checkGradient(node["gradient"], `${path}.gradient`);
         break;
@@ -789,6 +794,72 @@ class Checker {
 
     if (node["overlay"] !== undefined) {
       this.validateNode(node["overlay"], `${path}.overlay`, depth + 1);
+    }
+  }
+
+  checkArc(node: { [k: string]: unknown }, path: string): void {
+    const center = node["center"];
+    if (center !== undefined) {
+      if (!isObj(center)) {
+        this.error(`${path}.center`, "schema-wrong-type", "center must be an object with x and y.");
+      } else {
+        for (const key of Object.keys(center)) {
+          if (key !== "x" && key !== "y") this.error(`${path}.center.${key}`, "schema-unknown-field", `Unknown center field "${key}".`);
+        }
+        for (const axis of ["x", "y"] as const) {
+          const v = center[axis];
+          if (!isNum(v)) this.error(`${path}.center.${axis}`, "schema-missing-field", `center.${axis} is required and must be a number.`);
+          else if (v < -2 || v > 3) this.error(`${path}.center.${axis}`, "schema-bad-value", `center.${axis} must be between -2 and 3 (frame fractions; values outside 0 to 1 crop the arc at the frame edge).`);
+        }
+      }
+    }
+    this.numField(node, "radius", path, 0.05, 4);
+    for (const key of ["start", "end"] as const) {
+      const v = node[key];
+      if (v !== undefined && (!isNum(v) || v < -360 || v > 720)) {
+        this.error(`${path}.${key}`, "schema-bad-value", `${key} must be a number of degrees between -360 and 720 (0 is east, angles increase clockwise).`);
+      }
+    }
+    const start = isNum(node["start"]) ? (node["start"] as number) : 180;
+    const end = isNum(node["end"]) ? (node["end"] as number) : 360;
+    const sweep = end - start;
+    if (sweep <= 0 || sweep > 360) {
+      this.error(path, "arc-sweep", `Arc sweep from start ${start} to end ${end} must be positive and at most 360 degrees.`);
+    }
+    if (node["stroke"] !== undefined) this.checkFill(node["stroke"], `${path}.stroke`);
+    this.numField(node, "strokeWidth", path, 0);
+    if (node["stroke"] !== undefined) {
+      const sw = node["strokeWidth"];
+      if (sw === undefined || (isNum(sw) && sw < 2.5)) {
+        this.warn(path, "arc-hairline", "Arc stroke is under 2.5pt and renders as a dirty hairline. Raise strokeWidth or drop the stroke.");
+      }
+    }
+    const marker = node["marker"];
+    if (marker !== undefined) {
+      if (!isObj(marker)) {
+        this.error(`${path}.marker`, "schema-wrong-type", "marker must be an object with at least at.");
+      } else {
+        for (const key of Object.keys(marker)) {
+          if (!["at", "size", "fill", "halo", "haloColor"].includes(key)) {
+            this.error(`${path}.marker.${key}`, "schema-unknown-field", `Unknown marker field "${key}".`);
+          }
+        }
+        const at = marker["at"];
+        if (isNum(at)) {
+          if (at < 0 || at > 1) this.error(`${path}.marker.at`, "schema-bad-value", "marker.at as a number must be the fraction along the arc, from 0 to 1.");
+        } else if (typeof at === "string") {
+          if (at.length === 0) this.error(`${path}.marker.at`, "schema-bad-value", "marker.at must not be empty.");
+        } else {
+          this.error(`${path}.marker.at`, "schema-missing-field", "marker.at is required: a fraction 0 to 1 or an expression such as sun.progress.");
+        }
+        this.numField(marker, "size", `${path}.marker`, 0.01, 0.6);
+        this.numField(marker, "halo", `${path}.marker`, 0.01, 1.5);
+        if (marker["fill"] !== undefined) this.checkColorValue(marker["fill"], `${path}.marker.fill`);
+        if (marker["haloColor"] !== undefined) this.checkColorValue(marker["haloColor"], `${path}.marker.haloColor`);
+      }
+    }
+    if (node["stroke"] === undefined && marker === undefined) {
+      this.warn(path, "arc-empty", "Arc has neither stroke nor marker, so it draws nothing.");
     }
   }
 
@@ -887,6 +958,9 @@ class Checker {
     }
     if (type === "ring" && typeof node["progress"] === "string") {
       this.checkExpr(node["progress"], `${path}.progress`, scope);
+    }
+    if (type === "arc" && isObj(node["marker"]) && typeof node["marker"]["at"] === "string") {
+      this.checkExpr(node["marker"]["at"], `${path}.marker.at`, scope);
     }
     if (type === "bars") {
       if (typeof node["values"] === "string") this.checkExpr(node["values"], `${path}.values`, scope);
@@ -1363,8 +1437,8 @@ class Checker {
             return;
           }
           const kind = subject["kind"];
-          if (kind !== "boat" && kind !== "plant" && kind !== "tree" && kind !== "mound" && kind !== "lantern" && kind !== "bush") {
-            this.error(`${sp}.kind`, "schema-bad-value", `Unknown scene subject kind "${String(kind)}". Known: boat, plant, tree, mound, lantern, bush.`);
+          if (kind !== "boat" && kind !== "plant" && kind !== "tree" && kind !== "mound" && kind !== "lantern" && kind !== "bush" && kind !== "vine") {
+            this.error(`${sp}.kind`, "schema-bad-value", `Unknown scene subject kind "${String(kind)}". Known: boat, plant, tree, mound, lantern, bush, vine.`);
             return;
           }
           this.sceneCoord(subject["x"], `${sp}.x`);
@@ -1387,6 +1461,11 @@ class Checker {
           } else if (kind === "lantern") {
             if (subject["color"] !== undefined) this.checkColorValue(subject["color"], `${sp}.color`);
             if (subject["post"] !== undefined) this.checkColorValue(subject["post"], `${sp}.post`);
+          } else if (kind === "vine") {
+            for (const key of ["fruitColor", "leafColor", "stemColor", "trellis"]) {
+              if (subject[key] !== undefined) this.checkColorValue(subject[key], `${sp}.${key}`);
+            }
+            if (subject["fruit"] !== undefined) this.numField(subject, "fruit", sp, 0, 10);
           } else if (kind === "bush") {
             if (subject["canopy"] === undefined) this.error(`${sp}.canopy`, "schema-missing-field", "bush.canopy is required.");
             else this.checkColorValue(subject["canopy"], `${sp}.canopy`);
@@ -1399,8 +1478,15 @@ class Checker {
             if (subject["trunk"] !== undefined) this.checkColorValue(subject["trunk"], `${sp}.trunk`);
             if (subject["fruitColor"] !== undefined) this.checkColorValue(subject["fruitColor"], `${sp}.fruitColor`);
             if (subject["fruit"] !== undefined) this.numField(subject, "fruit", sp, 0, 10);
+            if (isNum(subject["fruit"]) && (subject["fruit"] as number) > 0) {
+              this.warn(sp, "scene-tree-fruit", "Fruit dots in a tree canopy read as apples in an orchard, whatever the label says. For tomatoes and berries use vine subjects (fruit hanging on the trellis stem) or bushes with fruit seated on the canopy.");
+            }
           }
         });
+        const treeCount = subjects.filter((s) => isObj(s) && s["kind"] === "tree").length;
+        if (treeCount >= 3) {
+          this.warn(`${path}.subjects`, "scene-tree-row", "A scene with 3 or more trees reads as an orchard row of cloned specimens. Keep at most one background tree and mass bushes, vines, and mound beds instead.");
+        }
       }
     }
   }

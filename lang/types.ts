@@ -89,6 +89,7 @@ export type Node =
   | SymbolNode
   | ShapeNode
   | PathNode
+  | ArcNode
   | GradientNode
   | SpacerNode
   | RingNode
@@ -170,6 +171,17 @@ export type SceneSubject =
       shade?: ColorValue;
       fruit?: number;
       fruitColor?: ColorValue;
+    }
+  | {
+      kind: "vine";
+      x: number;
+      baseY: number;
+      height: number;
+      fruit?: number;
+      fruitColor?: ColorValue;
+      leafColor?: ColorValue;
+      stemColor?: ColorValue;
+      trellis?: ColorValue;
     };
 
 export type SceneNode = CommonModifiers & {
@@ -271,6 +283,29 @@ export type PathNode = CommonModifiers & {
   fill?: Fill;
   stroke?: Fill;
   strokeWidth?: number;
+};
+
+// An elliptical arc in frame fractions. The marker sits on the curve by
+// construction: its fraction along the arc (a number 0 to 1 or an expression
+// such as "sun.progress") is evaluated by the renderer, so position encodes
+// progress with no hand-placed offsets.
+export type ArcMarker = {
+  at: string | number;
+  size?: number;
+  fill?: ColorValue;
+  halo?: number;
+  haloColor?: ColorValue;
+};
+
+export type ArcNode = CommonModifiers & {
+  type: "arc";
+  center: { x: number; y: number };
+  radius: number;
+  start?: number;
+  end?: number;
+  stroke?: Fill;
+  strokeWidth?: number;
+  marker?: ArcMarker;
 };
 
 export type GradientNode = CommonModifiers & {

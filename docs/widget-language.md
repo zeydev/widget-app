@@ -89,12 +89,13 @@ Example of `foreach` over design data:
 | `symbol` | `name`, `color`, `fontSize` | An SF Symbol. See the symbol section. |
 | `shape` | `shape`, `fill`, `stroke`, `strokeWidth`, `radius` | `shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `radius` applies to `roundedRect`. |
 | `path` | `commands`, `fill`, `stroke`, `strokeWidth` | A restricted path in unit coordinates. See below. |
+| `arc` | `center`, `radius`, `start`, `end`, `stroke`, `strokeWidth`, `marker` | An elliptical sun-path arc with a marker seated on the curve by construction. See below. |
 | `gradient` | `gradient` | A linear or radial gradient fill that fills its frame. |
 | `spacer` | `minLength` | Pushes siblings apart in a stack. |
 | `ring` | `progress` (expression 0 to 1), `lineWidth`, `color`, `track` | A circular progress ring. `track` is the background arc color. |
 | `bars` | `values` (array expression), `color`, `highlightIndex`, `gap`, `radius` | A row of vertical bars, one per value. `highlightIndex` is a number or an expression string. |
 | `divider` | `color` | A hairline rule aligned to the stack axis. |
-| `scene` | `sky`, `sun`, `ridges`, `water`, `subjects` | Declarative landscape in frame fractions (0 to 1), needs a numeric frame. `sky` is a Fill. `sun` is `{x, y, r, color}` with r a fraction of frame height. `ridges` holds up to 6 `{color, points}` smoothed landmasses reaching the frame bottom. `water` is `{y, color, reflectSun}`. `subjects` holds up to 8 seated figures drawn last: `boat` (hull bottom at baseY, mast from hull centre), `plant` (staked vine with attached leaves and hanging fruit), `tree` (grounded trunk, canopy cluster, fruit seated on the canopy), `mound` (shaded ground dome on baseY), `lantern` (grounded post with glowing head), `bush` (short trunk with a varied canopy-lobe cluster and fruit seated on the canopy, for tomato and berry gardens). Seating is by construction, so nothing floats. |
+| `scene` | `sky`, `sun`, `ridges`, `water`, `subjects` | Declarative landscape in frame fractions (0 to 1), needs a numeric frame. `sky` is a Fill. `sun` is `{x, y, r, color}` with r a fraction of frame height. `ridges` holds up to 6 `{color, points}` smoothed landmasses reaching the frame bottom. `water` is `{y, color, reflectSun}`. `subjects` holds up to 8 seated figures drawn last: `boat` (hull bottom at baseY, mast from hull centre), `plant` (staked vine with attached leaves and hanging fruit), `tree` (grounded trunk, canopy cluster, fruit seated on the canopy), `mound` (shaded ground dome on baseY), `lantern` (grounded post with glowing head), `bush` (short trunk with a varied canopy-lobe cluster and fruit seated on the canopy, for tomato and berry gardens), `vine` (trellis posts and rails, a stem wired to the rails with leaves at the nodes and fruit hanging in clusters below them, for tomato vines). Fruit dots in a tree canopy read as orchard apples, so vine crops use `vine` or `bush`, never a fruiting `tree`, and a scene carries at most one background tree before it reads as an orchard row. Seating is by construction, so nothing floats. |
 
 #### Text
 
@@ -138,6 +139,24 @@ Example of `foreach` over design data:
   ],
   "fill": "accent",
   "opacity": 0.25
+}
+```
+
+#### Arc
+
+`center` (`{x, y}`) and `radius` are required, in frame fractions. The arc is an ellipse with radii `radius` times the frame width and height, so a wide frame gives a shallow arc and a square frame a round one. `center` may sit outside 0 to 1: a center below the frame with a large radius crops the arc at the frame edges, which is how a sun path runs edge to edge. `start` and `end` are angles in degrees (0 is east, increasing clockwise, so the top of the arc is 270), defaulting to 180 and 360 for the top semicircle from left to right; the sweep from `start` to `end` must be positive and at most 360. `stroke` is a color or gradient fill and `strokeWidth` is in points. `marker` is `{at, size, fill, halo, haloColor}`: `at` is the fraction along the arc from `start` to `end`, either a number from 0 to 1 or an expression such as `sun.progress` evaluated at render time, and the marker centre sits exactly on the curve at that fraction. `size` and `halo` are diameters as fractions of frame height; `halo` draws a soft disc behind the marker at 35 percent opacity, the glow around a sun. Give the arc an explicit numeric frame, like `scene`. Use it for a sun path (sunset, sunrise, day progress, a harbour sky) instead of a hand-drawn path plus a symbol placed by offset, which is how markers end up floating off the line:
+
+```json
+{
+  "type": "arc",
+  "center": { "x": 0.5, "y": 1.35 },
+  "radius": 1.2,
+  "start": 238,
+  "end": 302,
+  "stroke": { "kind": "linear", "stops": [{ "color": "#6FA8D8", "at": 0 }, { "color": "#F59A3C", "at": 1 }] },
+  "strokeWidth": 5,
+  "marker": { "at": "sun.progress", "size": 0.22, "fill": "accent", "halo": 0.5, "haloColor": "#F59A3C" },
+  "frame": { "width": 142, "height": 56 }
 }
 ```
 
@@ -416,6 +435,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `limit-data-items` | A data array has more than `MAX_DATA_ITEMS` items. |
 | `limit-gradient-stops` | A gradient has more than `MAX_GRADIENT_STOPS` stops. |
 | `limit-path-commands` | A path has more than `MAX_PATH_COMMANDS` commands. |
+| `arc-sweep` | An arc's sweep from `start` to `end` is not positive or exceeds 360 degrees. |
 | `limit-list-items` | A `foreach` would render more than `MAX_LIST_ITEMS` items. |
 | `limit-text-size` | A text size is over `MAX_TEXT_SIZE`. |
 | `text-too-small` | A text size is under `MIN_TEXT_SIZE` (rule 3). |
@@ -434,7 +454,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |
 | `unknown-asset` | An image `asset` is not in `KNOWN_ASSETS` (rule 10). |
 
-Warnings do not block a design. The warning codes are `contrast-low` for text under its contrast threshold, `contrast-gradient` for gradient stops that differ widely, `text-overflow` for estimated text that exceeds its line limit or the canvas, `shape-empty` for a shape with no fill or stroke, and `symbol-unknown` for an SF Symbol name outside the known fallback map.
+Warnings do not block a design. The warning codes are `contrast-low` for text under its contrast threshold, `contrast-gradient` for gradient stops that differ widely, `text-overflow` for estimated text that exceeds its line limit or the canvas, `shape-empty` for a shape with no fill or stroke, `symbol-unknown` for an SF Symbol name outside the known fallback map, `arc-hairline` and `arc-empty` for an arc stroke under 2.5pt or with neither stroke nor marker, `path-hairline` and `path-jagged` for path strokes and sawtooth bands, `scene-tree-fruit` for fruit dots in a tree canopy, and `scene-tree-row` for a scene with 3 or more trees.
 
 ## Edits and versioning
 
@@ -498,6 +518,7 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `symbol` | `Image(systemName:)` |
 | `shape` | `Rectangle`, `RoundedRectangle`, `Capsule`, or `Circle`, with `fill`, `strokeBorder`, and `lineWidth` |
 | `path` | `Path` built from the command list, with unit coordinates scaled to the frame |
+| `arc` | `Path` sampled along the ellipse with a gradient stroke, plus `Circle` views for the halo and marker positioned on the curve at the evaluated fraction |
 | `gradient` | `LinearGradient` or `RadialGradient` |
 | `spacer` | `Spacer(minLength:)` |
 | `ring` | A stroked `Circle` trimmed by `progress`, with a track circle behind it |

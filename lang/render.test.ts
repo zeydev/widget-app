@@ -345,6 +345,50 @@ test("scene node renders sky, sun, seated boat and plant", () => {
   assert.ok(html.includes('fill="#C93A22"'), "bush fruit painted");
 });
 
+test("scene vine subject renders trellis, leaves and hanging fruit", () => {
+  const design = {
+    version: 1,
+    name: "vine test",
+    data: {},
+    palette: { ground: "#FFFFFF", ink: "#111111" },
+    layouts: {
+      small: {
+        type: "scene",
+        frame: { width: 140, height: 120 },
+        sky: "#BFD9E8",
+        subjects: [
+          { kind: "vine", x: 0.5, baseY: 0.95, height: 0.5, fruit: 4, fruitColor: "#C93A22", leafColor: "#2F6136", stemColor: "#21402A", trellis: "#7A5230" },
+        ],
+      },
+    },
+  };
+  const html = renderWidget(design, "small", { scale: 1 });
+  assert.ok(html.includes('fill="#7A5230"'), "trellis posts painted");
+  assert.ok(html.includes('fill="#2F6136"'), "vine leaves painted");
+  assert.ok(html.includes('fill="#C93A22"'), "vine fruit painted");
+});
+
+test("arc node seats the marker on the curve at the fraction", () => {
+  const design = minimal({
+    type: "arc",
+    center: { x: 0.5, y: 1.35 },
+    radius: 1.2,
+    start: 238,
+    end: 302,
+    stroke: { kind: "linear", stops: [{ color: "#6FA8D8", at: 0 }, { color: "#F59A3C", at: 1 }] },
+    strokeWidth: 5,
+    marker: { at: 0.5, size: 0.22, fill: "accent", halo: 0.5, haloColor: "#F59A3C" },
+    frame: { width: 142, height: 56 },
+  });
+  const html = render(design, "small");
+  // Mid-angle is 270 degrees (the top): x is the frame centre, y is cy - ry
+  // = 1.35*56 - 1.2*56 = 8.4. The marker centre sits exactly on the curve.
+  assert.ok(html.includes('cx="71.00" cy="8.40"'), html.slice(0, 600));
+  assert.ok(html.includes('fill="#2447F9"'), "marker fill from palette accent");
+  assert.ok(html.includes('opacity="0.35"'), "halo disc painted behind the marker");
+  assert.ok(!html.includes("NaN"), html.slice(0, 400));
+});
+
 test("widgetCss returns shared scoped styles", () => {
   const css = widgetCss();
   assert.ok(css.includes(".sill-widget"));

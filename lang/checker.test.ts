@@ -848,6 +848,72 @@ test("scene bush subject passes; bush requires canopy", () => {
   assert.ok(!check(bad).ok);
 });
 
+test("scene vine subject passes", () => {
+  const d = sceneDesign({
+    subjects: [
+      { kind: "vine", x: 0.5, baseY: 0.92, height: 0.45, fruit: 6, fruitColor: "#C93A22", leafColor: "#2F6136", stemColor: "#21402A", trellis: "#7A5230" },
+    ],
+  });
+  assert.ok(check(d).ok, JSON.stringify(check(d).errors));
+});
+
+test("scene tree row and fruiting tree warn", () => {
+  const tree = (x: number, fruit?: number) => ({ kind: "tree", x, baseY: 0.92, height: 0.5, canopy: "#2F6136", ...(fruit === undefined ? {} : { fruit, fruitColor: "#C93A22" }) });
+  const row = sceneDesign({ subjects: [tree(0.2), tree(0.5, 4), tree(0.8)] });
+  const result = check(row);
+  assert.ok(result.ok, JSON.stringify(result.errors));
+  assert.ok(result.warnings.some((w) => w.code === "scene-tree-row"), JSON.stringify(result.warnings));
+  assert.ok(result.warnings.some((w) => w.code === "scene-tree-fruit"), JSON.stringify(result.warnings));
+  const garden = sceneDesign({ subjects: [tree(0.8)] });
+  assert.ok(!check(garden).warnings.some((w) => w.code === "scene-tree-row"));
+});
+
+function arcDesign(overrides: any = {}, withSun = true): any {
+  const d: any = validDesign();
+  if (withSun) d.bindings = { sun: { lat: 59.91, lon: 10.75 } };
+  d.layouts.small.children[0] = {
+    type: "arc",
+    center: { x: 0.5, y: 1.35 },
+    radius: 1.2,
+    start: 238,
+    end: 302,
+    stroke: { kind: "linear", stops: [{ color: "#6FA8D8", at: 0 }, { color: "#F59A3C", at: 1 }] },
+    strokeWidth: 5,
+    marker: { at: "sun.progress", size: 0.22, fill: "accent", halo: 0.5, haloColor: "#F59A3C" },
+    frame: { width: 142, height: 56 },
+    ...overrides,
+  };
+  return d;
+}
+
+test("arc node with a sun.progress marker passes", () => {
+  const result = check(arcDesign());
+  assert.ok(result.ok, JSON.stringify(result.errors));
+});
+
+test("arc marker expression without a sun binding errors", () => {
+  const result = check(arcDesign({}, false));
+  assert.ok(!result.ok);
+  assert.ok(result.errors.some((e) => e.code === "sun-missing-binding" && e.path === "layouts.small.children[0].marker.at"), JSON.stringify(result.errors));
+});
+
+test("arc rejects a backwards or full-circle-exceeding sweep and a zero radius", () => {
+  const backwards = check(arcDesign({ start: 300, end: 240 }));
+  assert.ok(backwards.errors.some((e) => e.code === "arc-sweep"), JSON.stringify(backwards.errors));
+  const tooFar = check(arcDesign({ start: 0, end: 400 }));
+  assert.ok(tooFar.errors.some((e) => e.code === "arc-sweep"), JSON.stringify(tooFar.errors));
+  const flat = check(arcDesign({ radius: 0 }));
+  assert.ok(!flat.ok, JSON.stringify(flat.errors));
+});
+
+test("arc with neither stroke nor marker warns, and a hairline stroke warns", () => {
+  const bare = arcDesign({ stroke: undefined, marker: undefined });
+  const bareResult = check(bare);
+  assert.ok(bareResult.warnings.some((w) => w.code === "arc-empty"), JSON.stringify(bareResult.warnings));
+  const thin = check(arcDesign({ strokeWidth: 1 }));
+  assert.ok(thin.warnings.some((w) => w.code === "arc-hairline"), JSON.stringify(thin.warnings));
+});
+
 test("sun binding requires in-range lat and lon", () => {
   const ok = validDesign() as { bindings?: unknown };
   ok.bindings = { countdown: { target: "2027-03-14T09:00:00Z" }, sun: { lat: 60.39, lon: 5.32 } };

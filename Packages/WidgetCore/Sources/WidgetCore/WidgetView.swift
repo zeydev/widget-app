@@ -349,6 +349,8 @@ struct NodeView: View {
             return shapeView(fields)
         case let .path(fields, _):
             return pathView(fields)
+        case let .arc(fields, _):
+            return arcView(fields)
         case let .gradient(fields, _):
             return AnyView(GeometryReader { proxy in
                 Rectangle().fill(resolver.gradientStyle(fields.gradient, size: proxy.size))
@@ -576,6 +578,71 @@ struct NodeView: View {
             }
         }
         return path
+    }
+
+    func arcView(_ fields: ArcFields) -> AnyView {
+        AnyView(GeometryReader { proxy in
+            let size = proxy.size
+            let cx = CGFloat(fields.center.x) * size.width
+            let cy = CGFloat(fields.center.y) * size.height
+            let rx = CGFloat(fields.radius) * size.width
+            let ry = CGFloat(fields.radius) * size.height
+            let start = fields.start ?? 180
+            let end = fields.end ?? 360
+            func point(_ fraction: Double) -> CGPoint {
+                let a = (start + (end - start) * fraction) * Double.pi / 180
+                return CGPoint(
+                    x: cx + rx * CGFloat(cos(a)),
+                    y: cy + ry * CGFloat(sin(a))
+                )
+            }
+            ZStack {
+                if let stroke = fields.stroke {
+                    Path { path in
+                        for step in 0...48 {
+                            let p = point(Double(step) / 48)
+                            if step == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                        }
+                    }
+                    .stroke(
+                        resolver.shapeStyle(stroke),
+                        style: StrokeStyle(
+                            lineWidth: CGFloat(fields.strokeWidth ?? 3), lineCap: .round
+                        )
+                    )
+                }
+                if let marker = fields.marker {
+                    let fraction: Double
+                    switch marker.at {
+                    case let .number(value):
+                        fraction = value
+                    case let .expression(source):
+                        if case let .number(value) = engine.evaluate(source, context: context) {
+                            fraction = value
+                        } else {
+                            fraction = 0
+                        }
+                    }
+                    let clamped = min(1.0, max(0.0, fraction))
+                    let p = point(clamped)
+                    let markerColor = marker.fill.map { resolver.color($0) }
+                        ?? resolver.color("#F5A83C")
+                    let markerDiameter = CGFloat(marker.size ?? 0.09) * size.height
+                    ZStack {
+                        if let halo = marker.halo {
+                            let haloDiameter = CGFloat(halo) * size.height
+                            Circle()
+                                .fill((marker.haloColor.map { resolver.color($0) } ?? markerColor).opacity(0.35))
+                                .frame(width: haloDiameter, height: haloDiameter)
+                        }
+                        Circle()
+                            .fill(markerColor)
+                            .frame(width: markerDiameter, height: markerDiameter)
+                    }
+                    .position(x: p.x, y: p.y)
+                }
+            }
+        })
     }
 
     func ringView(_ fields: RingFields) -> AnyView {
@@ -861,6 +928,69 @@ struct NodeView: View {
                     path.closeSubpath()
                 }
                 .fill(postColor)
+            })
+        }
+        if subject.kind == "vine" {
+            let stemColor = resolver.color(subject.stemColor ?? "#2F5D3A")
+            let leafColor = resolver.color(subject.leafColor ?? "#3E7C4F")
+            let fruitColor = resolver.color(subject.fruitColor ?? "#D64541")
+            let trellisColor = resolver.color(subject.trellis ?? "#6B4A2F")
+            let fruitCount = max(0, min(10, Int((subject.fruit ?? 4).rounded())))
+            let vw = hh * 0.85
+            let topY = baseY - hh
+            let pw = max(1.2, hh * 0.045)
+            let nodeFracs: [CGFloat] = [0.16, 0.38, 0.6, 0.82, 1]
+            let fr = hh * 0.06
+            return AnyView(ZStack(alignment: .topLeading) {
+                Rectangle()
+                    .fill(trellisColor)
+                    .frame(width: pw, height: hh)
+                    .position(x: bx - vw / 2, y: topY + hh / 2)
+                Rectangle()
+                    .fill(trellisColor)
+                    .frame(width: pw, height: hh)
+                    .position(x: bx + vw / 2, y: topY + hh / 2)
+                ForEach([CGFloat(0.18), 0.48, 0.78], id: \.self) { rf in
+                    Path { path in
+                        path.move(to: CGPoint(x: bx - vw / 2, y: baseY - hh * rf))
+                        path.addLine(to: CGPoint(x: bx + vw / 2, y: baseY - hh * rf))
+                    }
+                    .stroke(trellisColor, lineWidth: max(0.8, hh * 0.022))
+                }
+                Path { path in
+                    path.move(to: CGPoint(x: bx, y: baseY))
+                    for (i, nf) in nodeFracs.enumerated() {
+                        let nx = bx + (i % 2 == 0 ? -1 : 1) * hh * 0.05
+                        path.addLine(to: CGPoint(x: nx, y: baseY - hh * nf))
+                    }
+                }
+                .stroke(stemColor, lineWidth: max(1, hh * 0.035))
+                ForEach(Array(nodeFracs.enumerated()), id: \.offset) { i, nf in
+                    let side: CGFloat = i % 2 == 0 ? -1 : 1
+                    let nx = bx + side * hh * 0.05
+                    let ny = baseY - hh * nf
+                    let leafRx = hh * 0.14
+                    Ellipse()
+                        .fill(leafColor)
+                        .frame(width: leafRx * 2, height: leafRx * 0.9)
+                        .rotationEffect(.degrees(Double(side * -35)))
+                        .position(x: nx + side * leafRx * 0.95, y: ny - leafRx * 0.135)
+                }
+                ForEach(0..<fruitCount, id: \.self) { i in
+                    let nf = 0.14 + CGFloat(0.72 * Double(i)) / CGFloat(max(1, fruitCount))
+                    let side: CGFloat = i % 2 == 0 ? -1 : 1
+                    let fx = bx + side * hh * 0.17
+                    let fy = baseY - hh * CGFloat(nf) + hh * 0.09
+                    Path { path in
+                        path.move(to: CGPoint(x: bx + side * hh * 0.03, y: baseY - hh * CGFloat(nf)))
+                        path.addLine(to: CGPoint(x: fx, y: fy - fr * 0.5))
+                    }
+                    .stroke(stemColor, lineWidth: max(0.8, hh * 0.02))
+                    Circle()
+                        .fill(fruitColor)
+                        .frame(width: fr * 2, height: fr * 2)
+                        .position(x: fx, y: fy)
+                }
             })
         }
         if subject.kind == "bush" {

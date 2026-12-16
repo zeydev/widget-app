@@ -219,7 +219,7 @@ function fillsWidth(node: Node, depth = 0): boolean {
     const child = node["child"];
     return isObj(child) ? fillsWidth(child as Node, depth + 1) : false;
   }
-  return type === "shape" || type === "gradient" || type === "path" ||
+  return type === "shape" || type === "gradient" || type === "path" || type === "arc" ||
     type === "bars" || type === "image" || type === "ring";
 }
 
@@ -237,7 +237,7 @@ function fillsHeight(node: Node, depth = 0): boolean {
     const child = node["child"];
     return isObj(child) ? fillsHeight(child as Node, depth + 1) : false;
   }
-  return type === "shape" || type === "gradient" || type === "path" ||
+  return type === "shape" || type === "gradient" || type === "path" || type === "arc" ||
     type === "bars" || type === "image" || type === "ring";
 }
 
@@ -606,6 +606,65 @@ function basePath(node: Node, state: RenderState): Box {
   return { style: { width: "100%", height: "100%" }, html: svg };
 }
 
+function baseArc(node: Node, ctx: Ctx, state: RenderState): Box {
+  const f = frameOf(node);
+  const W = Math.max(1, numOr(f?.["width"], 100));
+  const H = Math.max(1, numOr(f?.["height"], 100));
+  let defs = "";
+  const paint = (value: unknown): string => {
+    const id = `sill-paint-${state.uid++}`;
+    const rendered = svgFill(state, value, id);
+    if (rendered.startsWith("<defs>")) {
+      const end = rendered.indexOf("</defs>") + 7;
+      defs += rendered.slice(0, end);
+      return rendered.slice(end);
+    }
+    return rendered;
+  };
+  const center = isObj(node["center"]) ? node["center"] : {};
+  const cx = numOr(center["x"], 0.5) * W;
+  const cy = numOr(center["y"], 0.5) * H;
+  const radius = clamp(numOr(node["radius"], 0.5), 0.001, 4);
+  const rx = radius * W;
+  const ry = radius * H;
+  const start = numOr(node["start"], 180);
+  const end = numOr(node["end"], 360);
+  const pointAt = (fraction: number): [number, number] => {
+    const a = ((start + (end - start) * fraction) * Math.PI) / 180;
+    return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
+  };
+  const parts: string[] = [];
+  if (node["stroke"] !== undefined) {
+    const steps = 48;
+    let d = "";
+    for (let i = 0; i <= steps; i++) {
+      const [px, py] = pointAt(i / steps);
+      d += `${i === 0 ? "M" : "L"}${px.toFixed(2)} ${py.toFixed(2)}`;
+    }
+    const strokeWidth = Math.max(0, numOr(node["strokeWidth"], 3));
+    parts.push(
+      `<path d="${d}" fill="none" stroke="${paint(node["stroke"])}" stroke-width="${strokeWidth}" stroke-linecap="round"/>`,
+    );
+  }
+  const marker = isObj(node["marker"]) ? node["marker"] : null;
+  if (marker) {
+    const atRaw = marker["at"];
+    const atValue = typeof atRaw === "string" ? evaluate(atRaw, ctx) : atRaw;
+    const fraction = isNum(atValue) ? clamp(atValue as number, 0, 1) : 0;
+    const [mx, my] = pointAt(fraction);
+    const fill = typeof marker["fill"] === "string" ? resolveColor(state, marker["fill"]) : "#F5A83C";
+    const haloColor = typeof marker["haloColor"] === "string" ? resolveColor(state, marker["haloColor"]) : fill;
+    if (isNum(marker["halo"])) {
+      const hr = (clamp(marker["halo"] as number, 0.01, 1.5) * H) / 2;
+      parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${hr.toFixed(2)}" fill="${haloColor}" opacity="0.35"/>`);
+    }
+    const mr = (clamp(numOr(marker["size"], 0.09), 0.01, 0.6) * H) / 2;
+    parts.push(`<circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="${mr.toFixed(2)}" fill="${fill}"/>`);
+  }
+  const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${defs}${parts.join("")}</svg>`;
+  return { style: { width: "100%", height: "100%" }, html: svg };
+}
+
 function baseGradient(node: Node, state: RenderState): Box {
   const gradient = node["gradient"];
   const style: Style = { width: "100%", height: "100%" };
@@ -766,6 +825,54 @@ function baseScene(node: Node, state: RenderState): Box {
       parts.push(`<circle cx="${bx}" cy="${headY}" r="${headR * 2.1}" fill="${glowColor}" opacity="0.3"/>`);
       parts.push(`<circle cx="${bx}" cy="${headY}" r="${headR}" fill="${glowColor}"/>`);
       parts.push(`<path d="M${bx - headR * 1.25} ${headY - headR * 0.55} L${bx + headR * 1.25} ${headY - headR * 0.55} L${bx} ${headY - headR * 1.45} Z" fill="${postColor}"/>`);
+    } else if (subject["kind"] === "vine") {
+      const stemColor = col(subject["stemColor"], "#2F5D3A");
+      const leafColor = col(subject["leafColor"], "#3E7C4F");
+      const fruitColor = col(subject["fruitColor"], "#D64541");
+      const trellisColor = col(subject["trellis"], "#6B4A2F");
+      const fruitCount = Math.max(0, Math.min(10, Math.round(numOr(subject["fruit"], 4))));
+      // A trellised vine: two posts and rails, a near-straight stem wired to
+      // them, leaves at the nodes, fruit hanging in clusters below the
+      // nodes. Reads as a tomato vine on a support, never as fruit in a
+      // tree canopy.
+      const vw = hh * 0.85;
+      const topY = baseY - hh;
+      const pw = Math.max(1.2, hh * 0.045);
+      parts.push(`<rect x="${(bx - vw / 2 - pw / 2).toFixed(2)}" y="${topY.toFixed(2)}" width="${pw.toFixed(2)}" height="${hh.toFixed(2)}" fill="${trellisColor}"/>`);
+      parts.push(`<rect x="${(bx + vw / 2 - pw / 2).toFixed(2)}" y="${topY.toFixed(2)}" width="${pw.toFixed(2)}" height="${hh.toFixed(2)}" fill="${trellisColor}"/>`);
+      for (const rf of [0.18, 0.48, 0.78]) {
+        const ry2 = baseY - hh * rf;
+        parts.push(`<line x1="${(bx - vw / 2).toFixed(2)}" y1="${ry2.toFixed(2)}" x2="${(bx + vw / 2).toFixed(2)}" y2="${ry2.toFixed(2)}" stroke="${trellisColor}" stroke-width="${Math.max(0.8, hh * 0.022)}"/>`);
+      }
+      const nodeFracs = [0.16, 0.38, 0.6, 0.82, 1];
+      let stemD = `M${bx} ${baseY}`;
+      nodeFracs.forEach((nf, i) => {
+        const nx = bx + (i % 2 === 0 ? -1 : 1) * hh * 0.05;
+        stemD += ` L${nx.toFixed(2)} ${(baseY - hh * nf).toFixed(2)}`;
+      });
+      parts.push(`<path d="${stemD}" fill="none" stroke="${stemColor}" stroke-width="${Math.max(1, hh * 0.035)}" stroke-linejoin="round"/>`);
+      const leafRx = hh * 0.14;
+      const leafRy = leafRx * 0.45;
+      nodeFracs.forEach((nf, i) => {
+        const side = i % 2 === 0 ? -1 : 1;
+        const nx = bx + (i % 2 === 0 ? -1 : 1) * hh * 0.05;
+        const ny = baseY - hh * nf;
+        parts.push(`<ellipse cx="${(nx + side * leafRx * 0.95).toFixed(2)}" cy="${(ny - leafRy * 0.3).toFixed(2)}" rx="${leafRx.toFixed(2)}" ry="${leafRy.toFixed(2)}" fill="${leafColor}" transform="rotate(${side * -35} ${(nx + side * leafRx * 0.95).toFixed(2)} ${(ny - leafRy * 0.3).toFixed(2)})"/>`);
+      });
+      const fr = hh * 0.06;
+      for (let i = 0; i < fruitCount; i++) {
+        const nf = 0.14 + (0.72 * i) / Math.max(1, fruitCount);
+        const side = i % 2 === 0 ? -1 : 1;
+        const sx2 = bx + side * hh * 0.03;
+        const sy2 = baseY - hh * nf;
+        const fx = bx + side * hh * 0.17;
+        const fy = sy2 + hh * 0.09;
+        parts.push(`<line x1="${sx2.toFixed(2)}" y1="${sy2.toFixed(2)}" x2="${fx.toFixed(2)}" y2="${(fy - fr * 0.5).toFixed(2)}" stroke="${stemColor}" stroke-width="${Math.max(0.8, hh * 0.02)}"/>`);
+        parts.push(`<circle cx="${fx.toFixed(2)}" cy="${fy.toFixed(2)}" r="${fr.toFixed(2)}" fill="${fruitColor}"/>`);
+        if (i % 3 === 1) {
+          parts.push(`<circle cx="${(fx + side * fr * 1.5).toFixed(2)}" cy="${(fy + fr * 0.7).toFixed(2)}" r="${(fr * 0.8).toFixed(2)}" fill="${fruitColor}"/>`);
+        }
+      }
     } else if (subject["kind"] === "bush") {
       const canopyColor = col(subject["canopy"], "#2F6136");
       const shadeColor = col(subject["shade"], canopyColor);
@@ -935,6 +1042,7 @@ function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | n
     case "symbol": return baseSymbol(node, state);
     case "shape": return baseShape(node, state);
     case "path": return basePath(node, state);
+    case "arc": return baseArc(node, ctx, state);
     case "gradient": return baseGradient(node, state);
     case "ring": return baseRing(node, ctx, state);
     case "bars": return baseBars(node, ctx, state);

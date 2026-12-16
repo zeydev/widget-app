@@ -893,6 +893,85 @@ public struct PathFields: Codable, Sendable, Equatable {
     }
 }
 
+/// Arc marker fraction: a literal number or an expression string.
+public enum ArcFraction: Codable, Sendable, Equatable {
+    case number(Double)
+    case expression(String)
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .expression(value)
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: container, debugDescription: "Expected a number or an expression string."
+            )
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case let .number(value): try container.encode(value)
+        case let .expression(value): try container.encode(value)
+        }
+    }
+}
+
+public struct ArcCenterFields: Codable, Sendable, Equatable {
+    public var x: Double
+    public var y: Double
+
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+}
+
+public struct ArcMarkerFields: Codable, Sendable, Equatable {
+    public var at: ArcFraction
+    public var size: Double?
+    public var fill: String?
+    public var halo: Double?
+    public var haloColor: String?
+
+    public init(
+        at: ArcFraction, size: Double? = nil, fill: String? = nil,
+        halo: Double? = nil, haloColor: String? = nil
+    ) {
+        self.at = at
+        self.size = size
+        self.fill = fill
+        self.halo = halo
+        self.haloColor = haloColor
+    }
+}
+
+public struct ArcFields: Codable, Sendable, Equatable {
+    public var center: ArcCenterFields
+    public var radius: Double
+    public var start: Double?
+    public var end: Double?
+    public var stroke: Fill?
+    public var strokeWidth: Double?
+    public var marker: ArcMarkerFields?
+
+    public init(
+        center: ArcCenterFields, radius: Double, start: Double? = nil, end: Double? = nil,
+        stroke: Fill? = nil, strokeWidth: Double? = nil, marker: ArcMarkerFields? = nil
+    ) {
+        self.center = center
+        self.radius = radius
+        self.start = start
+        self.end = end
+        self.stroke = stroke
+        self.strokeWidth = strokeWidth
+        self.marker = marker
+    }
+}
+
 public struct GradientNodeFields: Codable, Sendable, Equatable {
     public var gradient: GradientFill
 
@@ -1062,6 +1141,7 @@ enum NodeKeys: String, CodingKey {
     case name, fontSize
     case shape, fill, stroke, strokeWidth, radius
     case commands
+    case center, start, end, marker
     case gradient
     case minLength
     case progress, lineWidth, track
@@ -1082,6 +1162,7 @@ public indirect enum Node: Sendable, Equatable {
     case symbol(SymbolFields, Modifiers)
     case shape(ShapeFields, Modifiers)
     case path(PathFields, Modifiers)
+    case arc(ArcFields, Modifiers)
     case gradient(GradientNodeFields, Modifiers)
     case spacer(SpacerFields, Modifiers)
     case ring(RingFields, Modifiers)
@@ -1093,7 +1174,7 @@ public indirect enum Node: Sendable, Equatable {
         switch self {
         case let .vstack(_, m), let .hstack(_, m), let .zstack(_, m), let .foreach(_, m),
              let .text(_, m), let .image(_, m), let .symbol(_, m), let .shape(_, m),
-             let .path(_, m), let .gradient(_, m), let .spacer(_, m), let .ring(_, m),
+             let .path(_, m), let .arc(_, m), let .gradient(_, m), let .spacer(_, m), let .ring(_, m),
              let .bars(_, m), let .divider(_, m), let .scene(_, m):
             m
         }
@@ -1110,6 +1191,7 @@ public indirect enum Node: Sendable, Equatable {
         case .symbol: "symbol"
         case .shape: "shape"
         case .path: "path"
+        case .arc: "arc"
         case .gradient: "gradient"
         case .spacer: "spacer"
         case .ring: "ring"
@@ -1222,6 +1304,20 @@ extension Node: Codable {
                 fill: try container.decodeIfPresent(Fill.self, forKey: .fill),
                 stroke: try container.decodeIfPresent(Fill.self, forKey: .stroke),
                 strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth)
+            ), try Modifiers.decode(from: container))
+        case "arc":
+            try rejectUnknownKeys(decoder,
+                allowed: allowed(["center", "radius", "start", "end", "stroke", "strokeWidth", "marker"]),
+                context: "arc node"
+            )
+            self = .arc(ArcFields(
+                center: try container.decode(ArcCenterFields.self, forKey: .center),
+                radius: try container.decode(Double.self, forKey: .radius),
+                start: try container.decodeIfPresent(Double.self, forKey: .start),
+                end: try container.decodeIfPresent(Double.self, forKey: .end),
+                stroke: try container.decodeIfPresent(Fill.self, forKey: .stroke),
+                strokeWidth: try container.decodeIfPresent(Double.self, forKey: .strokeWidth),
+                marker: try container.decodeIfPresent(ArcMarkerFields.self, forKey: .marker)
             ), try Modifiers.decode(from: container))
         case "gradient":
             try rejectUnknownKeys(decoder, allowed: allowed(["gradient"]), context: "gradient node"
@@ -1336,6 +1432,15 @@ extension Node: Codable {
             try container.encodeIfPresent(f.fill, forKey: .fill)
             try container.encodeIfPresent(f.stroke, forKey: .stroke)
             try container.encodeIfPresent(f.strokeWidth, forKey: .strokeWidth)
+            try m.encode(into: &container)
+        case let .arc(f, m):
+            try container.encode(f.center, forKey: .center)
+            try container.encode(f.radius, forKey: .radius)
+            try container.encodeIfPresent(f.start, forKey: .start)
+            try container.encodeIfPresent(f.end, forKey: .end)
+            try container.encodeIfPresent(f.stroke, forKey: .stroke)
+            try container.encodeIfPresent(f.strokeWidth, forKey: .strokeWidth)
+            try container.encodeIfPresent(f.marker, forKey: .marker)
             try m.encode(into: &container)
         case let .gradient(f, m):
             try container.encode(f.gradient, forKey: .gradient)

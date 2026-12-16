@@ -70,6 +70,7 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 | `symbol` | `name`, `color`, `fontSize` |
 | `shape` | `shape`, `fill`, `stroke`, `strokeWidth`, `radius` |
 | `path` | `commands`, `fill`, `stroke`, `strokeWidth` |
+| `arc` | `center`, `radius`, `start`, `end`, `stroke`, `strokeWidth`, `marker` |
 | `gradient` | `gradient` |
 | `spacer` | `minLength` |
 | `ring` | `progress`, `lineWidth`, `color`, `track` |
@@ -117,6 +118,19 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 Allowed commands: `move` two numbers, `line` two numbers, `quad` four numbers, `curve` six numbers, `close` true. Each command object has exactly one key.
 
+#### arc
+
+An elliptical sun-path arc. `center` {x, y} and `radius` (both required) are frame fractions; radii are `radius` times frame width and height. Center may sit outside 0 to 1 to crop the arc at the edges. `start` and `end` are degrees (0 east, clockwise, top is 270; defaults 180 and 360); sweep must be positive, at most 360. `stroke` takes a color or gradient, `strokeWidth` in points. `marker` `{at, size, fill, halo, haloColor}`: `at` is a fraction 0 to 1 or an expression like `sun.progress`, and the marker centre sits exactly on the curve there; `size` and `halo` are diameters as fractions of frame height, halo a soft glow disc. Give it an explicit numeric frame. Prefer an arc node over a hand-drawn path plus an offset symbol for sunset, sunrise, and harbour skies.
+
+```json
+{ "type": "arc", "center": { "x": 0.5, "y": 1.35 }, "radius": 1.2,
+  "start": 238, "end": 302,
+  "stroke": { "kind": "linear", "stops": [{ "color": "#6FA8D8", "at": 0 }, { "color": "#F59A3C", "at": 1 }] },
+  "strokeWidth": 5,
+  "marker": { "at": "sun.progress", "size": 0.22, "fill": "accent", "halo": 0.5, "haloColor": "#F59A3C" },
+  "frame": { "width": 142, "height": 56 } }
+```
+
 #### gradient
 
 ```json
@@ -146,7 +160,7 @@ A gradient may stand alone as a `gradient` node, or fill a `background`, a shape
 
 #### scene
 
-A declarative landscape with guaranteed seating. All coordinates are fractions of the scene frame (0 to 1); the node needs an explicit `frame` with numeric width and height. `sky` is a Fill painted first. `sun` is `{x, y, r, color}` (r is a fraction of frame height) drawn over the sky. `ridges` is up to 6 `{color, points}` layers drawn back to front; points are `[x, y]` pairs (2 to 12) smoothed into a filled landmass reaching the frame bottom. `water` is `{y, color, reflectSun}`: a filled plane from y to the bottom, with a reflection smear under the sun when `reflectSun` is true. `subjects` is up to 8 seated figures drawn last: `boat` `{x, baseY, height, hull, sail}` (hull bottom exactly at baseY, mast rising from hull centre; put baseY at the waterline), `plant` `{x, baseY, height, fruit, fruitColor, leafColor, stemColor}` (a staked vine from the ground: stem, attached leaves, fruit hanging from the stem), `tree` `{x, baseY, height, canopy, trunk, fruit, fruitColor}` (trunk grounded at baseY, canopy cluster with fruit seated on it), `mound` `{x, baseY, height, color, shade}` (a shaded ground dome sitting on baseY, for garden beds and mossy masses), `lantern` `{x, baseY, height, color, post}` (a garden lantern: post grounded at baseY, glowing head with halo and cap, the single warm focal point of a dusk scene), `bush` `{x, baseY, height, canopy, shade, fruit, fruitColor}` (a leafy cluster on a short trunk: overlapping canopy lobes that vary with x, fruit seated on the canopy; mass 2 to 3 on a mound bed for tomato and berry gardens instead of repeated vine stakes). Subjects sit on their baseY plane by construction, so nothing floats. Prefer one scene node over hand-stacked shapes and paths for harbour, garden, coast, and sunset subjects.
+A declarative landscape with guaranteed seating. All coordinates are fractions of the scene frame (0 to 1); the node needs an explicit `frame` with numeric width and height. `sky` is a Fill painted first. `sun` is `{x, y, r, color}` (r is a fraction of frame height) drawn over the sky. `ridges` is up to 6 `{color, points}` layers drawn back to front; points are `[x, y]` pairs (2 to 12) smoothed into a filled landmass reaching the frame bottom. `water` is `{y, color, reflectSun}`: a filled plane from y to the bottom, with a reflection smear under the sun when `reflectSun` is true. `subjects` is up to 8 seated figures drawn last: `boat` `{x, baseY, height, hull, sail}` (hull bottom exactly at baseY, mast rising from hull centre; put baseY at the waterline), `plant` `{x, baseY, height, fruit, fruitColor, leafColor, stemColor}` (a staked vine from the ground: stem, attached leaves, fruit hanging from the stem), `tree` `{x, baseY, height, canopy, trunk, fruit, fruitColor}` (trunk grounded at baseY, canopy cluster with fruit seated on it), `mound` `{x, baseY, height, color, shade}` (a shaded ground dome sitting on baseY, for garden beds and mossy masses), `lantern` `{x, baseY, height, color, post}` (a garden lantern: post grounded at baseY, glowing head with halo and cap, the single warm focal point of a dusk scene), `bush` `{x, baseY, height, canopy, shade, fruit, fruitColor}` (a leafy cluster on a short trunk: overlapping canopy lobes that vary with x, fruit seated on the canopy; mass 2 to 3 on a mound bed for tomato and berry gardens instead of repeated vine stakes), `vine` `{x, baseY, height, fruit, fruitColor, leafColor, stemColor, trellis}` (a trellised tomato vine: posts and rails, the stem wired to them with leaves at the nodes and fruit hanging in clusters below; use vine or bush for tomatoes and berries, never a fruiting tree, whose canopy fruit reads as orchard apples, and keep at most one tree in a scene). Subjects sit on their baseY plane by construction, so nothing floats. Prefer one scene node over hand-stacked shapes and paths for harbour, garden, coast, and sunset subjects.
 
 ## Common modifiers
 

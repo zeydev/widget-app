@@ -39,6 +39,7 @@ export function fakeDesign(sizes: Size[]): { [key: string]: unknown } {
     version: 1,
     name: "Fake widget",
     palette: { ground: "#0A0A0B", ink: "#FFFFFF" },
+    paletteDark: { ground: "#F5F0E8", ink: "#1A1712" },
     layouts,
   };
 }

@@ -37,6 +37,8 @@ struct PaywallScreen: View {
             footer
         }
         .background(theme.background.ignoresSafeArea())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("paywall")
         .interactiveDismissDisabled(working)
         .task { await load() }
     }
@@ -64,6 +66,7 @@ struct PaywallScreen: View {
                     .background(theme.surface, in: Circle())
             }
             .accessibilityLabel("Close")
+            .accessibilityIdentifier("paywall-close")
             .disabled(working)
         }
         .padding(.horizontal, 24)
@@ -169,10 +172,12 @@ struct PaywallScreen: View {
                         Text(trial)
                             .font(theme.body(size: 12).weight(.semibold))
                             .foregroundStyle(theme.positive)
+                            .accessibilityIdentifier("paywall-trial")
                     } else if let note = row.eligibilityNote {
                         Text(note)
                             .font(theme.body(size: 12))
                             .foregroundStyle(theme.textMuted)
+                            .accessibilityIdentifier("paywall-eligibility-note")
                     }
 
                     if let percent = row.savingsPercent, let basis = row.savingsBasis {
@@ -192,6 +197,8 @@ struct PaywallScreen: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityLabel("\(row.title), \(row.price) \(row.periodLabel)")
+        .accessibilityValue(row.trialText ?? row.eligibilityNote ?? "")
+        .accessibilityIdentifier("paywall-plan-\(row.period.rawValue)")
     }
 
     // MARK: Premium
@@ -230,11 +237,13 @@ struct PaywallScreen: View {
                         Task { await purchase(selectedRow) }
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("paywall-purchase")
                     .disabled(working || loading)
                 }
 
                 HStack(spacing: 16) {
                     Button("Restore") { Task { await restore() } }
+                        .accessibilityIdentifier("paywall-restore")
                         .disabled(working)
                     if let termsURL {
                         Button("Terms") { openURL(termsURL) }

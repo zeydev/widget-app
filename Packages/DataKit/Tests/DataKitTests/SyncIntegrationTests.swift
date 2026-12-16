@@ -27,6 +27,27 @@ private struct RemoteRow: Encodable {
 
 private struct RemoteParams: Encodable { let rows: [RemoteRow] }
 
+/// In-memory auth storage for this test. The default Keychain storage can
+/// fail to persist inside a logic-test bundle, and supabase-swift only logs
+/// storage-write failures, which leaves `currentSession` nil after a
+/// successful sign-in even though the server issued a session.
+private final class InMemoryAuthStorage: AuthLocalStorage, @unchecked Sendable {
+  private let lock = NSLock()
+  private var values: [String: Data] = [:]
+
+  func store(key: String, value: Data) throws {
+    lock.withLock { values[key] = value }
+  }
+
+  func retrieve(key: String) throws -> Data? {
+    lock.withLock { values[key] }
+  }
+
+  func remove(key: String) throws {
+    lock.withLock { values.removeValue(forKey: key) }
+  }
+}
+
 /// The one test that moves a row through a real PostgREST and Postgres, because
 /// everything about sync that can silently corrupt data lives on that path.
 ///
@@ -53,21 +74,29 @@ final class SyncIntegrationTests: XCTestCase {
     }
     let serviceKey = env["SYNC_TEST_SUPABASE_SERVICE_KEY"]
 
-    let client = SupabaseClient(supabaseURL: url, supabaseKey: anonKey)
+    let client = SupabaseClient(
+      supabaseURL: url,
+      supabaseKey: anonKey,
+      options: SupabaseClientOptions(auth: .init(storage: InMemoryAuthStorage()))
+    )
     let email = "sync-test-\(UUID().uuidString.prefix(12))@example.com".lowercased()
     // A random throwaway string for the test account. Not a credential.
     let login = "Test-\(UUID().uuidString)-1"
-    let signedUp = try await client.auth.signUp(email: email, password: login)
-    if signedUp.session == nil {
-      // This stack requires email confirmation, so sign-up issues no session.
-      guard let serviceKey, !serviceKey.isEmpty else {
-        throw XCTSkip("Email confirmation is on. Pass SYNC_TEST_SUPABASE_SERVICE_KEY to create a confirmed test user.")
-      }
+    if let serviceKey, !serviceKey.isEmpty {
+      // This stack requires email confirmation, so sign-up alone issues no
+      // session, and the pending sign-up user makes admin createUser for the
+      // same email fail with email_exists. Create the confirmed user via
+      // the service key first, then sign in with it.
       let admin = SupabaseClient(supabaseURL: url, supabaseKey: serviceKey)
       _ = try await admin.auth.admin.createUser(
         attributes: AdminUserAttributes(email: email, emailConfirm: true, password: login)
       )
       _ = try await client.auth.signIn(email: email, password: login)
+    } else {
+      let signedUp = try await client.auth.signUp(email: email, password: login)
+      if signedUp.session == nil {
+        throw XCTSkip("Email confirmation is on. Pass SYNC_TEST_SUPABASE_SERVICE_KEY to create a confirmed test user.")
+      }
     }
     guard let session = client.auth.currentSession else {
       throw XCTSkip("No session after sign-up and sign-in.")

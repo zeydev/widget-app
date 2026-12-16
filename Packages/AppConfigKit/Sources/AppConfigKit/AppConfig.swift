@@ -53,9 +53,9 @@ public struct AppConfig: Equatable, Sendable {
         self.postHogHost = Self.optional("POSTHOG_HOST", cleaned)
         self.urlScheme = try Self.required("APP_URL_SCHEME", cleaned)
         self.appGroupID = appGroup
-        self.privacyPolicyURL = try Self.optionalURL("PRIVACY_POLICY_URL", values)
-        self.termsOfServiceURL = try Self.optionalURL("TERMS_OF_SERVICE_URL", values)
-        self.appStoreURL = try Self.optionalURL("APP_STORE_URL", values)
+        self.privacyPolicyURL = try Self.optionalURL("PRIVACY_POLICY_URL", cleaned)
+        self.termsOfServiceURL = try Self.optionalURL("TERMS_OF_SERVICE_URL", cleaned)
+        self.appStoreURL = try Self.optionalURL("APP_STORE_URL", cleaned)
     }
 
     /// Debug builds accept an empty or test analytics and billing setup. Release

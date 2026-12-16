@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import WidgetCore
 
 /// Observable wrapper around `WidgetChatState`. This class owns the prompt
@@ -170,6 +171,12 @@ struct SillUITestOptions {
     let keepLibrary: Bool
     let failOnce: Bool
     let slowGeneration: Bool
+    /// Force Reduce Transparency on for UI tests. `simctl ui` has no
+    /// reduce-transparency option on current runtimes, so the override
+    /// is applied at the app level via the environment (TemplateApp).
+    let reduceTransparency: Bool
+    /// Force Reduce Motion on for UI tests, same mechanism as above.
+    let reduceMotion: Bool
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         #if DEBUG
@@ -180,5 +187,35 @@ struct SillUITestOptions {
         keepLibrary = enabled && arguments.contains("-sill-ui-keep-library")
         failOnce = enabled && arguments.contains("-sill-ui-fail-once")
         slowGeneration = enabled && arguments.contains("-sill-ui-slow-generation")
+        reduceTransparency = enabled && arguments.contains("-sill-ui-reduce-transparency")
+        reduceMotion = enabled && arguments.contains("-sill-ui-reduce-motion")
+    }
+}
+
+/// Test-only overrides: set true only under `-sill-ui-reduce-*` flags, else passthrough.
+/// VERIFY: uses private writable `\._accessibilityReduce*` keypaths (public ones are read-only).
+/// DEBUG-only in body so no private symbols ship in release.
+struct AccessibilityOverrides: ViewModifier {
+    let reduceTransparency: Bool
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+#if DEBUG
+        if reduceTransparency && reduceMotion {
+            content
+                .environment(\._accessibilityReduceTransparency, true)
+                .environment(\._accessibilityReduceMotion, true)
+        } else if reduceTransparency {
+            content
+                .environment(\._accessibilityReduceTransparency, true)
+        } else if reduceMotion {
+            content
+                .environment(\._accessibilityReduceMotion, true)
+        } else {
+            content
+        }
+#else
+        content
+#endif
     }
 }

@@ -15,5 +15,6 @@ let package = Package(
             dependencies: [.product(name: "PostHog", package: "posthog-ios")],
             swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]
         ),
+        .testTarget(name: "TelemetryKitTests", dependencies: ["TelemetryKit"]),
     ]
 )

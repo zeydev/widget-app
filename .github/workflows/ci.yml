@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -55,22 +55,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Restore source modification times
+        run: |
+          git ls-files -z | while IFS= read -r -d '' f; do touch -d "@$(git log -1 --format=%ct -- "$f")" "$f" 2>/dev/null || true; done
       - name: Select Xcode 26
-        id: toolchain
+        id: xcode-version
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
           xcodebuild -version
-          echo "toolchain=$(xcodebuild -version | head -n 1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
-      - name: Restore source timestamps
-        run: |
-          # Restored build databases record input sizes and modification
-          # times. Checkout writes the current time onto every file, which
-          # makes restored modules look stale. Put tracked files back to
-          # their last commit time so unchanged modules can be reused.
-          git ls-files -z -- App Packages project.yml Package.resolved | while IFS= read -r -d '' f; do
-            ts=$(git log -1 --format=%cd --date=format:%Y%m%d%H%M.%S -- "$f")
-            if [ -n "$ts" ]; then touch -t "$ts" "$f"; fi
-          done
+          echo "version=$(xcodebuild -version | head -n 1 | tr ' ' '-' | tr '.' '-')" >> "$GITHUB_OUTPUT"
       - name: Restore SwiftPM and DerivedData cache
         id: pkg-cache
         uses: actions/cache/restore@v6
@@ -79,10 +72,9 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             Packages/${{ matrix.pkg }}/.derivedData
-          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-spm-${{ matrix.pkg }}-${{ hashFiles('Package.resolved') }}-
-            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-spm-${{ matrix.pkg }}-
+            ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-
       - name: Build and test
         working-directory: Packages/${{ matrix.pkg }}
         run: |
@@ -116,12 +108,10 @@ jobs:
           if xcodebuild -list 2>/dev/null | grep -q "${{ matrix.pkg }}-Package"; then SCHEME="${{ matrix.pkg }}-Package"; fi
           if [ -d Tests ]; then ACTION=test; else ACTION=build; fi
           echo "xcodebuild $ACTION -scheme $SCHEME on $SIM"
-          xcodebuild $ACTION -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 120 -derivedDataPath .derivedData -skipPackagePluginValidation -skipMacroValidation COMPILER_INDEX_STORE_ENABLE=NO COMPILATION_CACHE_ENABLE_CACHING=YES DEBUG_INFORMATION_FORMAT=dwarf ONLY_ACTIVE_ARCH=YES SWIFT_COMPILATION_MODE=incremental 2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|concurrency)|Test Suite|Executed|passed|failed|\*\* (BUILD|TEST)" || true
+          xcodebuild $ACTION -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 120 -derivedDataPath .derivedData COMPILER_INDEX_STORE_ENABLE=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|concurrency)|Test Suite|Executed|passed|failed|\*\* (BUILD|TEST)" || true
           grep -q "\*\* \(BUILD\|TEST\) SUCCEEDED \*\*" build.log
-          grep -E "Build Timing Summary|Total|Clang|SwiftDriver|Link" build.log | tail -n 20 || true
-      - name: Prune DerivedData before cache save
-        if: github.ref == 'refs/heads/main' && steps.pkg-cache.outputs.cache-hit != 'true'
-        run: rm -rf "Packages/${{ matrix.pkg }}/.derivedData/Index.noindex" "Packages/${{ matrix.pkg }}/.derivedData/Logs"
+      - name: Prune DerivedData index and logs
+        run: rm -rf Packages/${{ matrix.pkg }}/.derivedData/Index.noindex Packages/${{ matrix.pkg }}/.derivedData/Logs
       - name: Save SwiftPM and DerivedData cache
         if: github.ref == 'refs/heads/main' && steps.pkg-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -130,7 +120,7 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             Packages/${{ matrix.pkg }}/.derivedData
-          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v7
@@ -166,31 +156,40 @@ jobs:
           - variant: accessibility
             result_bundle: build/AccessibilityResults.xcresult
             log_file: uitest-accessibility.log
-            only_testing: "SillUITests/SillScreenshotTests/testPreviewScreenshotAccessibility"
+            only_testing: "SillUITests/SillScreenshotTests/testPreviewScreenshotAccessibility;SillUITests/SillAccessibilityTests/testCreateWidgetReachableAtAccessibilityExtraExtraExtraLarge"
             screenshot_env: accessibility
             appearance: light
             content_size: accessibility-extra-extra-extra-large
             wanted: "widget-preview-accessibility chat-empty-accessibility"
+          - variant: reduce-transparency
+            result_bundle: build/ReduceTransparencyResults.xcresult
+            log_file: uitest-reduce-transparency.log
+            only_testing: "SillUITests/SillScreenshotTests/testPreviewScreenshotReduceTransparency"
+            screenshot_env: reduce-transparency
+            appearance: light
+            content_size: large
+            wanted: "widget-preview-reduce-transparency"
+          - variant: reduce-motion
+            result_bundle: build/ReduceMotionResults.xcresult
+            log_file: uitest-reduce-motion.log
+            only_testing: "SillUITests/SillScreenshotTests/testReduceMotionLibraryScreenshot"
+            screenshot_env: reduce-motion
+            appearance: light
+            content_size: large
+            wanted: "library-empty-reduce-motion chat-empty-reduce-motion"
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Restore source modification times
+        run: |
+          git ls-files -z | while IFS= read -r -d '' f; do touch -d "@$(git log -1 --format=%ct -- "$f")" "$f" 2>/dev/null || true; done
       - name: Select Xcode 26
-        id: toolchain
+        id: xcode-version
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
           xcodebuild -version
-          echo "toolchain=$(xcodebuild -version | head -n 1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
-      - name: Restore source timestamps
-        run: |
-          # Restored build databases record input sizes and modification
-          # times. Checkout writes the current time onto every file, which
-          # makes restored modules look stale. Put tracked files back to
-          # their last commit time so unchanged modules can be reused.
-          git ls-files -z -- App Packages project.yml Package.resolved | while IFS= read -r -d '' f; do
-            ts=$(git log -1 --format=%cd --date=format:%Y%m%d%H%M.%S -- "$f")
-            if [ -n "$ts" ]; then touch -t "$ts" "$f"; fi
-          done
+          echo "version=$(xcodebuild -version | head -n 1 | tr ' ' '-' | tr '.' '-')" >> "$GITHUB_OUTPUT"
       - name: Restore SwiftPM and DerivedData cache
         id: app-cache
         uses: actions/cache/restore@v6
@@ -199,25 +198,17 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             .derivedData
-          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-${{ hashFiles('Package.resolved') }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-${{ hashFiles('Package.resolved') }}-
-            ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-
+            ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-app-
       - name: Generate project
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          REVENUECAT_API_KEY: ${{ secrets.REVENUECAT_API_KEY }}
-          POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
-          POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
-          APP_URL_SCHEME: ${{ secrets.APP_URL_SCHEME }}
         run: |
           curl -L --fail --silent --show-error "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" -o "$RUNNER_TEMP/xcodegen.zip"
           unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           export PATH="$RUNNER_TEMP/xcodegen/bin:$PATH"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
           xcodegen --version
-          python3 tools/write_app_config.py
+          cp App/Config.example.xcconfig App/Config.xcconfig
           xcodegen
           if [ -f Package.resolved ]; then
             mkdir -p Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
@@ -226,7 +217,7 @@ jobs:
       - name: Build for testing
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project Sill.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath .derivedData -onlyUsePackageVersionsFromResolvedFile -disableAutomaticPackageResolution -showBuildTimingSummary CODE_SIGNING_ALLOWED=NO -skipPackagePluginValidation -skipMacroValidation COMPILER_INDEX_STORE_ENABLE=NO COMPILATION_CACHE_ENABLE_CACHING=YES DEBUG_INFORMATION_FORMAT=dwarf ONLY_ACTIVE_ARCH=YES SWIFT_COMPILATION_MODE=incremental 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
+          xcodebuild build-for-testing -project Sill.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath .derivedData CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
           grep -E -q "\*\* (BUILD FOR TESTING|TEST BUILD) SUCCEEDED \*\*" build.log
       - name: Check the widget is embedded
         run: |
@@ -300,11 +291,23 @@ jobs:
           xcrun simctl bootstatus "$SIM_ID" -b
           xcrun simctl ui "$SIM_ID" appearance ${{ matrix.appearance }}
           xcrun simctl ui "$SIM_ID" content_size ${{ matrix.content_size }}
+          # No reduce-transparency / reduce-motion setup here: `simctl ui`
+          # on this runtime only supports appearance, increase_contrast
+          # and content_size (verified from its Usage output, run
+          # 49057612181, exit 117). Those variants instead launch the app
+          # with -sill-ui-reduce-transparency / -sill-ui-reduce-motion,
+          # which TemplateApp applies as environment overrides.
           mkdir -p build
           rm -rf ${{ matrix.result_bundle }}
           ONLY=()
           if [ -n "${{ matrix.only_testing }}" ]; then
-            ONLY=(-only-testing:${{ matrix.only_testing }})
+            # matrix.only_testing may hold several entries separated by ';'
+            IFS=';' read -r -a ONLY_TESTING_PARTS <<< "${{ matrix.only_testing }}"
+            for only_testing_part in "${ONLY_TESTING_PARTS[@]}"; do
+              if [ -n "$only_testing_part" ]; then
+                ONLY+=("-only-testing:$only_testing_part")
+              fi
+            done
           fi
           status=0
           xcodebuild test-without-building \
@@ -414,8 +417,7 @@ jobs:
           name: build-log-app-${{ matrix.variant }}
           path: build.log
           if-no-files-found: ignore
-      - name: Prune DerivedData before cache save
-        if: success() && matrix.variant == 'main' && github.ref == 'refs/heads/main' && steps.app-cache.outputs.cache-hit != 'true'
+      - name: Prune DerivedData index and logs
         run: rm -rf .derivedData/Index.noindex .derivedData/Logs
       - name: Save SwiftPM and DerivedData cache
         if: success() && matrix.variant == 'main' && github.ref == 'refs/heads/main' && steps.app-cache.outputs.cache-hit != 'true'
@@ -425,4 +427,223 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             .derivedData
-          key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-app-${{ hashFiles('Package.resolved') }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+
+  sync-integration:
+    name: Sync integration (DataKit)
+    # Same runner as the packages job: Xcode 26 for the package schemes.
+    runs-on: macos-26
+    # Colima boot, image pulls, a cold SwiftPM build, and the test itself.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Restore source modification times
+        run: |
+          git ls-files -z | while IFS= read -r -d '' f; do touch -d "@$(git log -1 --format=%ct -- "$f")" "$f" 2>/dev/null || true; done
+      - name: Select Xcode 26
+        id: xcode-version
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
+          xcodebuild -version
+          echo "version=$(xcodebuild -version | head -n 1 | tr ' ' '-' | tr '.' '-')" >> "$GITHUB_OUTPUT"
+      - name: Restore SwiftPM and DerivedData cache
+        id: sync-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+            Packages/DataKit/.derivedData
+          # -sync-spm- segment before the package name: this prefix can
+          # never cross-match the packages job, whose restore-keys are
+          # ...-spm-<pkg>- (the packages DataKit leg would otherwise
+          # match ...-spm-DataKit-sync-...), and saves never race.
+          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-sync-spm-DataKit-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-sync-spm-DataKit-
+      - uses: supabase/setup-cli@v3
+        with:
+          # Pinned like web.yml: `latest` calls the GitHub API on every run
+          # and fails the job when that call is rate limited.
+          version: v3.5.0
+      - name: Start Docker (Colima, QEMU)
+        # macOS runners have no Docker daemon, and `supabase start` needs
+        # one. Colima's default VZ driver exited immediately on macos-26
+        # (run 49000393629) and Docker Desktop's GUI app hung headless
+        # until the job timeout (run 49002171683), so use the QEMU driver
+        # (software emulation; slower boot, no nested-virtualization
+        # requirement) and capture its logs on failure below.
+        run: |
+          brew install colima docker docker-compose qemu
+          mkdir -p ~/.docker/cli-plugins
+          ln -sf "$(brew --prefix)/bin/docker-compose" ~/.docker/cli-plugins/docker-compose
+          colima start --vm-type=qemu --runtime docker --cpu 4 --memory 8 --disk 20
+          docker context use colima
+          docker compose version
+          docker info --format 'Docker ready: {{.ServerVersion}} ({{.OSType}}/{{.Architecture}})'
+      - name: Start local Supabase
+        # The web.yml backend recipe verbatim: full local stack minus the
+        # services sync does not touch (DataKit uses no Realtime channels).
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta
+      - name: Derive local Supabase env
+        run: |
+          supabase status -o json > "$RUNNER_TEMP/supabase-status.json"
+          python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+
+          data = json.loads(
+              Path(os.environ["RUNNER_TEMP"], "supabase-status.json").read_text(encoding="utf-8")
+          )
+
+          def pick_value(value, subkeys):
+              if isinstance(value, str) and value:
+                  return value
+              if isinstance(value, dict):
+                  for sub in subkeys:
+                      subvalue = value.get(sub)
+                      if isinstance(subvalue, str) and subvalue:
+                          return subvalue
+                  return ""
+              if isinstance(value, list):
+                  for item in value:
+                      picked = pick_value(item, subkeys)
+                      if picked:
+                          return picked
+              return ""
+
+          def pick(*names, subkeys):
+              for name in names:
+                  picked = pick_value(data.get(name), subkeys)
+                  if picked:
+                      return picked
+              return ""
+
+          url = pick("API_URL", "KONG_HTTP_URL", subkeys=()) or "http://127.0.0.1:54321"
+          anon = pick(
+              "ANON_KEY", "PUBLISHABLE_KEYS", "PUBLISHABLE_KEY",
+              subkeys=("publishable_key", "anon_key", "key"),
+          )
+          service = pick(
+              "SERVICE_ROLE_KEY", "SECRET_KEYS", "SECRET_KEY",
+              subkeys=("secret_key", "service_role_key", "key"),
+          )
+          missing = [n for n, v in [("anon key", anon), ("service key", service)] if not v]
+          if anon and anon == service:
+              print(
+                  "supabase status returned the same key for the anon and "
+                  "service picks; refusing to continue",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          if missing:
+              print(f"supabase status is missing: {', '.join(missing)}", file=sys.stderr)
+              print(f"status fields: {', '.join(sorted(data))}", file=sys.stderr)
+              sys.exit(1)
+
+          # Throwaway local-stack keys (the well-known local demo JWTs), read
+          # back from the running stack, never hardcoded and never logged.
+          # The TEST_RUNNER_-prefixed copies are what reach the simulator
+          # test process (prefix stripped by xcodebuild), the same mechanism
+          # the app job uses for TEST_RUNNER_SILL_SCREENSHOT_VARIANT; the
+          # plain names cover any host-side forwarding.
+          with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as env_file:
+              for name, value in [
+                  ("SYNC_TEST_SUPABASE_URL", url),
+                  ("SYNC_TEST_SUPABASE_ANON_KEY", anon),
+                  ("SYNC_TEST_SUPABASE_SERVICE_KEY", service),
+              ]:
+                  env_file.write(f"{name}={value}\nTEST_RUNNER_{name}={value}\n")
+          print(f"Supabase URL: {url}")
+          print(f"anon key present ({len(anon)} chars); service key present ({len(service)} chars)")
+          PY
+      - name: Select simulator
+        id: sim
+        run: |
+          SIM=$(python3 - <<'PY'
+          import json, subprocess, sys, time
+          # Same cold-runner simctl retry as the packages job.
+          out = None
+          for attempt in range(1, 4):
+              try:
+                  out = subprocess.run(
+                      ["xcrun", "simctl", "list", "devices", "available", "-j"],
+                      capture_output=True, text=True, timeout=60, check=True
+                  ).stdout
+                  break
+              except Exception as error:
+                  print(f"simctl attempt {attempt} failed: {error}", file=sys.stderr)
+                  if attempt == 3:
+                      sys.exit(1)
+                  time.sleep(10)
+          devices = json.loads(out)["devices"]
+          print(next(
+              device["udid"]
+              for runtime, items in devices.items() if "iOS" in runtime
+              for device in items if device["name"].startswith("iPhone")
+          ))
+          PY
+          )
+          echo "Selected simulator: $SIM"
+          echo "id=$SIM" >> "$GITHUB_OUTPUT"
+          echo "SIM_ID=$SIM" >> "$GITHUB_ENV"
+      - name: Sync integration test (DataKit)
+        working-directory: Packages/DataKit
+        run: |
+          xcrun simctl bootstatus "$SIM_ID" -b
+          SCHEME=DataKit
+          if xcodebuild -list 2>/dev/null | grep -q "DataKit-Package"; then SCHEME="DataKit-Package"; fi
+          echo "xcodebuild test -scheme $SCHEME -only-testing:DataKitTests/SyncIntegrationTests on $SIM_ID"
+          status=0
+          xcodebuild test -scheme "$SCHEME" \
+            -only-testing:DataKitTests/SyncIntegrationTests \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -destination-timeout 120 \
+            -derivedDataPath .derivedData \
+            -skipPackagePluginValidation \
+            -skipMacroValidation > sync-integration.log 2>&1 || status=$?
+          grep -E "error:|Test Case|Test Suite|Executed|\*\* TEST" sync-integration.log || true
+          # The test XCTSkips (and xcodebuild still exits 0) when the
+          # SYNC_TEST_SUPABASE_* variables are absent, so this job must not
+          # trust the exit code alone: require the Executed summary to show
+          # exactly the one test run with no skips.
+          fail=0
+          if [ "$status" -ne 0 ]; then echo "::error::xcodebuild test exited $status"; fail=1; fi
+          grep -q "\*\* TEST SUCCEEDED \*\*" sync-integration.log || { echo "::error::missing ** TEST SUCCEEDED ** in sync-integration.log"; fail=1; }
+          summary=$(grep -E "Executed [0-9]+ tests?" sync-integration.log | tail -n 1 || true)
+          echo "xcodebuild summary: $summary"
+          echo "$summary" | grep -q "Executed 1 test, with 0 failures" || { echo "::error::expected 'Executed 1 test, with 0 failures' (SyncIntegrationTests must run, not skip); got: $summary"; fail=1; }
+          if grep -Eq "with [1-9][0-9]* tests? skipped|Test Case.*skipped" sync-integration.log; then echo "::error::SyncIntegrationTests reported as skipped"; fail=1; fi
+          exit "$fail"
+      - name: Prune DerivedData index and logs
+        run: rm -rf Packages/DataKit/.derivedData/Index.noindex Packages/DataKit/.derivedData/Logs
+      - name: Save SwiftPM and DerivedData cache
+        if: github.ref == 'refs/heads/main' && steps.sync-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+            Packages/DataKit/.derivedData
+          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-sync-spm-DataKit-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
+      - name: Upload sync test log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sync-integration-log
+          path: Packages/DataKit/sync-integration.log
+          if-no-files-found: ignore
+      - name: Upload Colima logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: colima-logs
+          path: ~/.colima/_lima/colima/*.log
+          if-no-files-found: ignore
+      - name: Stop local Supabase and Docker
+        if: always()
+        run: |
+          supabase stop --no-backup || true
+          colima stop || true

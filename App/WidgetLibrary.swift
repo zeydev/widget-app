@@ -286,10 +286,11 @@ final class WidgetLibrary {
     /// Renders the gallery and placeholder image for each size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
     /// Calendar data is deliberately not passed: published PNGs must never
-    /// bake calendar event titles or web values. Health aggregates pass
-    /// (per #47), web values and button state pass their inert values;
-    /// the in-app previews keep the real snapshots for all of them.
-    /// designID stays nil here, so buttons in published PNGs are inert.
+    /// bake calendar event titles. Health aggregates pass (per #47),
+    /// fetched web values pass as the latest snapshot, and button state
+    /// passes its inert values; the in-app previews keep the real snapshots
+    /// for all of them. designID stays nil here, so buttons in published
+    /// PNGs are inert.
     private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, health: HealthData?, web: [String: JSONValue]? = nil, state: WidgetInteractionState? = nil, into designStore: DesignStore) {
         for size in WidgetSize.allCases where design.layout(for: size) != nil {
             let view = WidgetView(

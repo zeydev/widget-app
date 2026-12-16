@@ -164,13 +164,15 @@ public struct DesignStore: Sendable {
     /// Deletes design and preview files whose ids are no longer published.
     /// Correcting drift here is cheaper than teaching the widget to ignore it.
     public func removeOrphans(keeping ids: Set<String>) {
+        let keeping = Set(ids.map { Self.component($0) })
         let designFiles = (try? FileManager.default.contentsOfDirectory(
             at: designsDirectory, includingPropertiesForKeys: nil
         )) ?? []
         for file in designFiles where file.pathExtension == "json" {
+            if file.lastPathComponent == Self.indexFileName
+                || file.lastPathComponent == Self.removedFileName { continue }
             let name = file.deletingPathExtension().lastPathComponent
-            if name == Self.indexFileName || name == Self.removedFileName { continue }
-            if !ids.contains(name) {
+            if !keeping.contains(name) {
                 try? FileManager.default.removeItem(at: file)
                 removePreviews(id: name)
             }
@@ -182,7 +184,7 @@ public struct DesignStore: Sendable {
             let name = file.deletingPathExtension().lastPathComponent
             guard let dash = name.lastIndex(of: "-") else { continue }
             let id = String(name[..<dash])
-            if !ids.contains(id) {
+            if !keeping.contains(id) {
                 try? FileManager.default.removeItem(at: file)
             }
         }

@@ -21,8 +21,8 @@ public enum DataExport {
     /// Neutralizes spreadsheet formulas, then quotes CSV syntax characters.
     public static func csvEscape(_ value: String) -> String {
         var v = value
-        if let first = v.first, "=+-@\t\r\n".contains(first) { v = "'" + v }
-        guard v.contains(where: { ",\"\n\r".contains($0) }) else { return v }
+        if let first = v.unicodeScalars.first, [61, 43, 45, 64, 9, 13, 10].contains(first.value) { v = "'" + v }
+        guard v.unicodeScalars.contains(where: { [44, 34, 13, 10].contains($0.value) }) else { return v }
         return "\"" + v.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 

@@ -65,8 +65,11 @@ struct WhatsNewScreen: View {
 
             Button("Continue", action: onDone)
                 .buttonStyle(PrimaryButtonStyle())
+                .accessibilityIdentifier("whats-new-continue")
         }
         .padding(24)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("whats-new")
         .background(theme.background.ignoresSafeArea())
     }
 }

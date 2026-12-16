@@ -38,6 +38,6 @@ In the widget extension, the timeline provider decodes the stored design, builds
 
 ## Parity status
 
-Parity with the TypeScript engine is active. `node scripts/sync-swift-fixtures.mjs` copies `lang/fixtures/expressions.json` into `Fixtures/expressions.json`, and `ParityTests` replays all 169 cases through the Swift evaluator. Numbers compare with a small relative tolerance. Numbers, booleans, strings, null, arrays, and objects all compare by value. A disagreement fails the `WidgetCore` CI job, so the two engines cannot drift apart without a red build on one side.
+Parity with the TypeScript engine is active. `node scripts/sync-swift-fixtures.mjs` syncs `lang/fixtures/expressions.json` into `Fixtures/expressions.json` (the 172 shared lang cases, preserving any Swift-side cases appended after that prefix and failing loudly if the prefix diverges), and `ParityTests` replays all 307 cases through the Swift evaluator. Numbers compare with a small relative tolerance. Numbers, booleans, strings, null, arrays, and objects all compare by value. A disagreement fails the `WidgetCore` CI job, so the two engines cannot drift apart without a red build on one side.
 
 The fixture stores `date.now` as an ISO string because JSON has no date type. The test lifts it back to a `Date` before evaluating, so `dateFormat` sees the same value the TypeScript context builder produced.

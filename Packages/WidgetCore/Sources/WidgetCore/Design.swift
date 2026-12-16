@@ -530,6 +530,7 @@ public enum PathCommand: Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder, allowed: ["move", "line", "quad", "curve", "close"], context: "path command")
         guard container.allKeys.count == 1, let key = container.allKeys.first else {
             throw corruptedError(container, "A path command must have exactly one key.")
         }

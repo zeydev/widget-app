@@ -18,12 +18,16 @@ test("committed check results fixtures are up to date", () => {
   assert.deepEqual(committed, buildCheckResults());
 });
 
-test("Swift expression fixture copy matches the lang fixture", () => {
-  const lang = JSON.parse(readFileSync(join(here, "fixtures", "expressions.json"), "utf8")) as unknown;
+test("Swift expression fixture starts with the lang fixture", () => {
+  // The Swift fixture is the lang fixture plus Swift-side cases appended
+  // after that prefix (see scripts/sync-swift-fixtures.mjs, which refuses
+  // to overwrite a diverged prefix). The shared prefix must match exactly.
+  const lang = JSON.parse(readFileSync(join(here, "fixtures", "expressions.json"), "utf8")) as unknown[];
   const swift = JSON.parse(
     readFileSync(join(root, "Packages", "WidgetCore", "Tests", "WidgetCoreTests", "Fixtures", "expressions.json"), "utf8"),
-  ) as unknown;
-  assert.deepEqual(swift, lang);
+  ) as unknown[];
+  assert.ok(swift.length >= lang.length, `only ${swift.length} cases`);
+  assert.deepEqual(swift.slice(0, lang.length), lang);
 });
 
 test("expression fixtures hold at least 80 cases", () => {

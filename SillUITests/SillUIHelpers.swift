@@ -2,15 +2,21 @@ import XCTest
 
 /// Accessibility identifiers and launch arguments for the Sill UI tests.
 ///
-/// The app shell owns these identifiers. This target adds no app-side
-/// identifiers; it only drives the shell through the agreed contract:
+/// The App target owns these identifiers. The create-flow screens carry
+/// theirs natively, and this target added the onboarding, What's New and
+/// paywall identifiers app-side alongside those screens
+/// (`App/OnboardingScreen.swift`, `App/WhatsNewScreen.swift`,
+/// `App/PaywallScreen.swift`); `SillID` below mirrors that contract and
+/// this target only drives the app through it:
 ///
-/// Buttons: `create-widget`, `size-small`, `size-medium`, `size-large`,
+/// Buttons: `create-widget`, `create-widget-top-empty`, `size-small`,
+/// `size-medium`, `size-large`, `size-all`, `close-size-picker`,
 /// `continue-size`, `send-prompt`, `open-preview`, `save-widget`,
-/// `add-to-home-screen`, `finish-guide`, `edit-widget`, `widget-menu`,
+/// `add-to-home-screen`, `finish-guide`, `edit-widget`,
 /// `delete-widget`, `confirm-delete-widget`, `retry-generation`,
-/// `dismiss-saved`, `composer-plus`, `attach-camera`, `attach-photos`,
-/// `attach-files`, `remove-attachment`.
+/// `dismiss-saved`, `composer-plus`, `remove-attachment`. The attach
+/// pop-up rows are matched by label (`Camera`, `Photos`, `Files`), not
+/// identifier.
 ///
 /// Field: `widget-prompt`. Row: `saved-widget`.
 ///
@@ -18,9 +24,25 @@ import XCTest
 ///
 /// Preview: `widget-preview`.
 ///
-/// Launch arguments (shell-owned):
+/// Onboarding: `onboarding-welcome`, `onboarding-benefits`,
+/// `onboarding-consent`, `consent-accept-terms`, `onboarding-skip-tour`,
+/// `onboarding-continue`, `onboarding-get-started`. The analytics toggle
+/// also carries an app-side identifier (`consent-analytics`) with no
+/// `SillID` mirror, because no test drives it.
+///
+/// What's New: `whats-new`, `whats-new-continue`.
+///
+/// Paywall: `paywall`, `paywall-plan-annual`, `paywall-plan-monthly`,
+/// `paywall-plan-lifetime`, `paywall-plan-other`, `paywall-trial`,
+/// `paywall-eligibility-note`, `paywall-purchase`. The close and restore
+/// buttons carry app-side identifiers too, with no `SillID` mirror.
+///
+/// Launch arguments (handled in `TemplateApp` / `SillUITestOptions`):
 /// - `-sill-ui-testing` resets the test-only SQLite store for that launch,
 ///   unless `-sill-ui-keep-library` follows it in the argument list.
+/// - `-sill-ui-reset-gates`, only with `-sill-ui-testing`, clears the
+///   `legalConsentVersion`, `whatsNewSeenVersion` and `analyticsConsent`
+///   `UserDefaults` keys in `TemplateApp` so gate flows start fresh.
 /// - `-sill-ui-fail-once` makes the first generation fail; Retry succeeds.
 /// - `-sill-ui-slow-generation` holds the loading state for about 3 seconds.
 enum SillID {
@@ -32,16 +54,12 @@ enum SillID {
     static let widgetPrompt = "widget-prompt"
     static let sendPrompt = "send-prompt"
     static let composerPlus = "composer-plus"
-    static let attachCamera = "attach-camera"
-    static let attachPhotos = "attach-photos"
-    static let attachFiles = "attach-files"
     static let removeAttachment = "remove-attachment"
     static let openPreview = "open-preview"
     static let saveWidget = "save-widget"
     static let addToHomeScreen = "add-to-home-screen"
     static let finishGuide = "finish-guide"
     static let editWidget = "edit-widget"
-    static let widgetMenu = "widget-menu"
     static let deleteWidget = "delete-widget"
     static let confirmDeleteWidget = "confirm-delete-widget"
     static let retryGeneration = "retry-generation"
@@ -51,6 +69,26 @@ enum SillID {
     static let generationError = "generation-error"
     static let widgetSaved = "widget-saved"
     static let widgetPreview = "widget-preview"
+    static let onboardingWelcome = "onboarding-welcome"
+    static let onboardingBenefits = "onboarding-benefits"
+    static let onboardingConsent = "onboarding-consent"
+    static let onboardingContinue = "onboarding-continue"
+    static let onboardingGetStarted = "onboarding-get-started"
+    static let onboardingSkipTour = "onboarding-skip-tour"
+    static let consentAcceptTerms = "consent-accept-terms"
+    static let whatsNew = "whats-new"
+    static let whatsNewContinue = "whats-new-continue"
+    static let paywall = "paywall"
+    static let paywallTrial = "paywall-trial"
+    static let paywallEligibilityNote = "paywall-eligibility-note"
+    static let paywallPurchase = "paywall-purchase"
+    static let paywallPlanAnnual = "paywall-plan-annual"
+    static let paywallPlanMonthly = "paywall-plan-monthly"
+    static let paywallPlanLifetime = "paywall-plan-lifetime"
+    static let paywallPlanOther = "paywall-plan-other"
+    static let createWidgetTopEmpty = "create-widget-top-empty"
+    static let closeSizePicker = "close-size-picker"
+    static let sizeAll = "size-all"
 }
 
 extension XCTestCase {
@@ -129,13 +167,44 @@ extension XCTestCase {
         line: UInt = #line
     ) -> XCUIElement {
         let element = sillElement(app, id)
+        let found = element.waitForExistence(timeout: timeout)
+        if !found {
+            sillAttachFailureDiagnostics(app, name: "failure-waiting-for-\(id)")
+        }
         XCTAssertTrue(
-            element.waitForExistence(timeout: timeout),
+            found,
             "Timed out waiting for \(id)",
             file: file,
             line: line
         )
         return element
+    }
+
+    /// Waits for a button by its accessibility label. Used where row
+    /// identifiers cascade from an ancestor in the accessibility tree.
+    @discardableResult
+    func sillWaitForButton(
+        _ app: XCUIApplication,
+        _ label: String,
+        timeout: TimeInterval = 15,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> XCUIElement {
+        let button = app.buttons[label]
+        let found = button.waitForExistence(timeout: timeout)
+        if !found {
+            sillAttachFailureDiagnostics(
+                app,
+                name: "failure-waiting-for-button-\(label)"
+            )
+        }
+        XCTAssertTrue(
+            found,
+            "Timed out waiting for button labelled \(label)",
+            file: file,
+            line: line
+        )
+        return button
     }
 
     func sillWaitGone(
@@ -145,31 +214,60 @@ extension XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
+        let element = sillElement(app, id)
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if !sillElement(app, id).exists {
+            if !element.exists {
                 return
             }
-            Thread.sleep(forTimeInterval: 0.25)
+            // Slice-poll with waitForExistence instead of a predicate
+            // expectation: `exists` is not KVO-observable, so an
+            // XCTNSPredicateExpectation on it may never fulfill. Each
+            // 0.25s slice is one bounded re-check; the deadline loop
+            // owns the total wait and the failure below.
+            let remaining = deadline.timeIntervalSinceNow
+            if remaining <= 0 {
+                break
+            }
+            _ = element.waitForExistence(timeout: min(0.25, remaining))
         }
-        if !sillElement(app, id).exists {
+        if !element.exists {
             return
         }
+        sillAttachFailureDiagnostics(
+            app,
+            name: "failure-waiting-for-\(id)-to-disappear"
+        )
         XCTFail("Timed out waiting for \(id) to disappear", file: file, line: line)
     }
 
     /// Returns the first identifier that appears before `timeout`, or nil.
+    /// Polls in short `waitForExistence` slices at the old 0.25s cadence
+    /// instead of Thread.sleep: each slice returns early when its
+    /// identifier appears, and the deadline bounds the total wait.
     func sillWaitForAny(
         _ app: XCUIApplication,
         _ ids: [String],
         timeout: TimeInterval = 10
     ) -> String? {
+        guard !ids.isEmpty else { return nil }
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            for id in ids where sillIsPresent(app, id) {
-                return id
+            for id in ids {
+                if sillIsPresent(app, id) {
+                    return id
+                }
+                let remaining = deadline.timeIntervalSinceNow
+                if remaining <= 0 {
+                    break
+                }
+                _ = sillElement(app, id).waitForExistence(
+                    timeout: min(0.25, remaining)
+                )
+                if sillIsPresent(app, id) {
+                    return id
+                }
             }
-            Thread.sleep(forTimeInterval: 0.25)
         }
         for id in ids where sillIsPresent(app, id) {
             return id
@@ -202,6 +300,7 @@ extension XCTestCase {
             _ = sillElement(app, id).waitForExistence(timeout: 0.5)
             Thread.sleep(forTimeInterval: 0.2)
         }
+        sillAttachFailureDiagnostics(app, name: "failure-tapping-\(id)")
         XCTFail("Timed out tapping \(id)", file: file, line: line)
     }
 
@@ -216,30 +315,6 @@ extension XCTestCase {
         sillTap(app, sizeID)
         sillTap(app, SillID.continueSize)
         sillWaitFor(app, SillID.widgetPrompt)
-    }
-
-    /// Opens the attach pop-up from the composer plus button and asserts
-    /// all three rows are present as tappable buttons by identifier.
-    func sillOpenAttachMenu(
-        _ app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) {
-        sillTap(app, SillID.composerPlus)
-        for id in [SillID.attachCamera, SillID.attachPhotos, SillID.attachFiles] {
-            sillWaitFor(app, id, file: file, line: line)
-            // Poll: the pop-up animates in, so hittability can lag existence.
-            let deadline = Date().addingTimeInterval(10)
-            while sillHittable(app, id) == nil, Date() < deadline {
-                Thread.sleep(forTimeInterval: 0.25)
-            }
-            XCTAssertNotNil(
-                sillHittable(app, id),
-                "\(id) should be a tappable button",
-                file: file,
-                line: line
-            )
-        }
     }
 
     func sillSendPrompt(_ app: XCUIApplication, _ text: String) {
@@ -264,6 +339,7 @@ extension XCTestCase {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if sillIsPresent(app, SillID.generationError) {
+                sillAttachFailureDiagnostics(app, name: "failure-generation-error")
                 XCTFail("Generation showed \(SillID.generationError)", file: file, line: line)
                 return
             }
@@ -271,8 +347,19 @@ extension XCTestCase {
                 || sillIsPresent(app, SillID.widgetPreview) {
                 return
             }
-            Thread.sleep(forTimeInterval: 0.25)
+            let remaining = deadline.timeIntervalSinceNow
+            if remaining <= 0 {
+                break
+            }
+            // Slice-wait on openPreview instead of Thread.sleep: it
+            // returns early when the preview appears, otherwise burns
+            // 0.25s before the loop re-checks for generation-error,
+            // preserving the fail-fast error check above.
+            _ = sillElement(app, SillID.openPreview).waitForExistence(
+                timeout: min(0.25, remaining)
+            )
         }
+        sillAttachFailureDiagnostics(app, name: "failure-waiting-for-generated-preview")
         XCTFail("Timed out waiting for the generated preview", file: file, line: line)
     }
 
@@ -333,6 +420,35 @@ extension XCTestCase {
         let environment = ProcessInfo.processInfo.environment
         return environment["SILL_SCREENSHOT_VARIANT"]
             ?? environment["TEST_RUNNER_SILL_SCREENSHOT_VARIANT"]
+    }
+
+    /// Attaches failure-only diagnostics: a full-screen screenshot and
+    /// a hierarchy snapshot. Callers invoke this before recording the
+    /// failure, because `continueAfterFailure = false` ends the test at
+    /// the first recorded failure. Lifetime is `deleteOnSuccess`, so
+    /// these never appear in a passing run; the success-path
+    /// `sillAttachScreenshot` keepAlways contract is unchanged. No
+    /// settle delay is applied, so the capture shows the failing state.
+    func sillAttachFailureDiagnostics(_ app: XCUIApplication, name: String) {
+        let screenshotAttachment = XCTAttachment(
+            screenshot: XCUIScreen.main.screenshot()
+        )
+        screenshotAttachment.name = "\(name)-screenshot"
+        screenshotAttachment.lifetime = .deleteOnSuccess
+        add(screenshotAttachment)
+
+        // VERIFY: hierarchy snapshot via debugDescription attached as
+        // plain text; degrade to the screenshot alone if it is empty.
+        if let hierarchyData = app.debugDescription.data(using: .utf8),
+            !hierarchyData.isEmpty {
+            let hierarchyAttachment = XCTAttachment(
+                data: hierarchyData,
+                uniformTypeIdentifier: "public.plain-text"
+            )
+            hierarchyAttachment.name = "\(name)-hierarchy"
+            hierarchyAttachment.lifetime = .deleteOnSuccess
+            add(hierarchyAttachment)
+        }
     }
 
     /// Attaches a screenshot that survives a passing test. CI exports

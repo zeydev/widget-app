@@ -6,7 +6,8 @@ final class PermissionCopyTests: XCTestCase {
     func testEveryKindHasCopy() {
         // allCases is the source for settings rows and the primer, so a new kind
         // without copy would ship a blank screen.
-        XCTAssertEqual(PermissionKind.allCases.count, 5)
+        // Deliberate tripwire: bump when a kind is added, so its copy below is reviewed.
+        XCTAssertEqual(PermissionKind.allCases.count, 6)
         for kind in PermissionKind.allCases {
             XCTAssertFalse(kind.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                            "\(kind) has no title")
@@ -14,6 +15,15 @@ final class PermissionCopyTests: XCTestCase {
                            "\(kind) has no message")
             XCTAssertFalse(kind.systemImage.isEmpty, "\(kind) has no icon")
         }
+    }
+
+    func testHealthKindCopy() {
+        XCTAssertEqual(PermissionKind.health.title, "Use your health data")
+        XCTAssertEqual(PermissionKind.health.systemImage, "heart.fill")
+        XCTAssertEqual(
+            PermissionKind.health.message,
+            "Show today's steps, distance, and sleep on your widgets. Your health data stays on this device."
+        )
     }
 
     func testBiometryNamesAreDistinct() {

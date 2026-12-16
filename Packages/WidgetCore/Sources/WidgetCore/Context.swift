@@ -157,6 +157,50 @@ public struct CalendarContextData: Sendable, Equatable {
     }
 }
 
+public struct HealthData: Sendable, Equatable {
+    public var steps: Double?
+    public var distance: Double?
+    public var sleepMinutes: Double?
+    public var sleepAverageMinutes: Double?
+    public var sleepLabel: String?
+
+    public init(
+        steps: Double? = nil,
+        distance: Double? = nil,
+        sleepMinutes: Double? = nil,
+        sleepAverageMinutes: Double? = nil,
+        sleepLabel: String? = nil
+    ) {
+        self.steps = steps
+        self.distance = distance
+        self.sleepMinutes = sleepMinutes
+        self.sleepAverageMinutes = sleepAverageMinutes
+        self.sleepLabel = sleepLabel
+    }
+
+    /// Nil fields are omitted, never coerced to 0, so a missing metric
+    /// evaluates to null instead of a fake zero.
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = [:]
+        if let steps {
+            fields["steps"] = .number(steps)
+        }
+        if let distance {
+            fields["distance"] = .number(distance)
+        }
+        if let sleepMinutes {
+            fields["sleepMinutes"] = .number(sleepMinutes)
+        }
+        if let sleepAverageMinutes {
+            fields["sleepAverageMinutes"] = .number(sleepAverageMinutes)
+        }
+        if let sleepLabel {
+            fields["sleepLabel"] = .string(sleepLabel)
+        }
+        return .object(fields)
+    }
+}
+
 public struct WidgetContext: Sendable {
     public var values: [String: EvalValue]
     public var timeZone: TimeZone
@@ -170,11 +214,13 @@ public struct WidgetContext: Sendable {
 
     /// Build the context for one timeline entry from a design.
     /// Weather defaults to the fixed Lisbon sample.
+    /// Health is set only when the design binds it and a snapshot is passed.
     public static func make(
         design: WidgetDesign,
         now: Date,
         timeZone: TimeZone,
         weather: WeatherData? = nil,
+        health: HealthData? = nil,
         calendarData: CalendarContextData? = nil
     ) -> WidgetContext {
         let resolvedWeather = weather ?? WeatherData.sample(now: now, timeZone: timeZone)
@@ -226,6 +272,23 @@ public struct WidgetContext: Sendable {
                 "status": .string(status),
                 "hasAccess": .bool(status == "ok"),
             ])
+        }
+        if let binding = design.bindings?.health, let health {
+            // Only fields whose metric the binding asks for reach the
+            // context: a steps-only widget never sees sleep values.
+            var filtered = health
+            if !binding.metrics.contains(.steps) {
+                filtered.steps = nil
+            }
+            if !binding.metrics.contains(.distance) {
+                filtered.distance = nil
+            }
+            if !binding.metrics.contains(.sleep) {
+                filtered.sleepMinutes = nil
+                filtered.sleepAverageMinutes = nil
+                filtered.sleepLabel = nil
+            }
+            values["health"] = filtered.evalValue
         }
         return WidgetContext(values: values, timeZone: timeZone, now: now)
     }

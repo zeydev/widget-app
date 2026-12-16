@@ -677,6 +677,34 @@ extension CalendarBinding {
     }
 }
 
+public enum HealthMetric: String, Codable, Sendable, Equatable, CaseIterable {
+    case steps, distance, sleep
+}
+
+public struct HealthBinding: Codable, Sendable, Equatable {
+    public var metrics: [HealthMetric]
+
+    public init(metrics: [HealthMetric]) {
+        self.metrics = metrics
+    }
+
+    enum CodingKeys: String, CodingKey { case metrics }
+}
+
+extension HealthBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder, allowed: ["metrics"], context: "health binding")
+        metrics = try container.decode([HealthMetric].self, forKey: .metrics)
+        guard !metrics.isEmpty else {
+            throw corruptedError(container, "Health metrics must not be empty.")
+        }
+        guard Set(metrics).count == metrics.count else {
+            throw corruptedError(container, "Health metrics must not contain duplicates.")
+        }
+    }
+}
+
 /// Presence only: the reminders binding carries no fields of its own. Any key
 /// inside it is unknown and rejected.
 public struct RemindersBinding: Codable, Sendable, Equatable {
@@ -694,33 +722,37 @@ public struct Bindings: Codable, Sendable, Equatable {
     public var weather: WeatherBinding?
     public var calendar: CalendarBinding?
     public var reminders: RemindersBinding?
+    public var health: HealthBinding?
 
     public init(
         countdown: CountdownBinding? = nil,
         weather: WeatherBinding? = nil,
         calendar: CalendarBinding? = nil,
-        reminders: RemindersBinding? = nil
+        reminders: RemindersBinding? = nil,
+        health: HealthBinding? = nil
     ) {
         self.countdown = countdown
         self.weather = weather
         self.calendar = calendar
         self.reminders = reminders
+        self.health = health
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders }
+    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["countdown", "weather", "calendar", "reminders"],
+            allowed: ["countdown", "weather", "calendar", "reminders", "health"],
             context: "bindings"
         )
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
         weather = try container.decodeIfPresent(WeatherBinding.self, forKey: .weather)
         calendar = try container.decodeIfPresent(CalendarBinding.self, forKey: .calendar)
         reminders = try container.decodeIfPresent(RemindersBinding.self, forKey: .reminders)
+        health = try container.decodeIfPresent(HealthBinding.self, forKey: .health)
     }
 }
 

@@ -89,6 +89,16 @@ function calendarValue(events: CalendarEventSample[]): Value {
   return ctx["calendar"] ?? null;
 }
 
+const HEALTH_CTX = {
+  health: {
+    steps: 8420,
+    distance: 6100,
+    sleepMinutes: 452,
+    sleepAverageMinutes: 438,
+    sleepLabel: "Dec 9 – Dec 10",
+  },
+};
+
 export type ExprCase = { expr: string; ctx?: { [k: string]: Value }; expected: Value };
 
 const longOk = Array.from({ length: 40 }, () => "1").join("+");
@@ -291,4 +301,13 @@ export const EXPR_CASES: ExprCase[] = [
     },
     expected: 1,
   },
+  { expr: "health.steps", ctx: HEALTH_CTX, expected: 8420 },
+  { expr: "health.distance", ctx: HEALTH_CTX, expected: 6100 },
+  { expr: "health.sleepMinutes", ctx: HEALTH_CTX, expected: 452 },
+  { expr: "health.sleepAverageMinutes", ctx: HEALTH_CTX, expected: 438 },
+  { expr: "health.sleepLabel", ctx: HEALTH_CTX, expected: "Dec 9 – Dec 10" },
+  { expr: "health.sleepMinutes + 8", ctx: HEALTH_CTX, expected: 460 },
+  { expr: 'health.steps > 8000 ? "Goal" : "Keep going"', ctx: HEALTH_CTX, expected: "Goal" },
+  { expr: 'format(health.steps, "#,##0")', ctx: HEALTH_CTX, expected: "8,420" },
+  { expr: "health.distance", ctx: { health: { steps: 3200 } }, expected: null },
 ];

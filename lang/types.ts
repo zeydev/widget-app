@@ -243,11 +243,18 @@ export type CalendarBinding = {
 
 export type RemindersBinding = Record<string, never>;
 
+export type HealthMetric = "steps" | "distance" | "sleep";
+
+export type HealthBinding = {
+  metrics: HealthMetric[];
+};
+
 export type Bindings = {
   countdown?: CountdownBinding;
   weather?: WeatherBinding;
   calendar?: CalendarBinding;
   reminders?: RemindersBinding;
+  health?: HealthBinding;
 };
 
 export type Layouts = {

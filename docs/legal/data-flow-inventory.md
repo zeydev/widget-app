@@ -26,6 +26,7 @@ What the template collects out of the box. Add a row for every synced table, ana
 | Unverified email accounts | Supabase Auth | none | Remove abandoned sign-ups | Legitimate interest 6(1)(f) | `PURGE_AFTER_DAYS` (default 7) | `purge-unverified-accounts` job |
 | Local notification content | Device only | none | Reminders | Contract 6(1)(b) | Until fired or cancelled | NotifyKit cancel, uninstall |
 | Calendar events and reminders (titles, times, locations) for widgets | Device only (App Group snapshot file, file-protected) | none | Show the picked calendar's events and open reminders in widgets | Contract 6(1)(b); consent via system permission | Until refreshed, binding changed, permission revoked, or widget deleted | Next refresh after revocation or binding change (empty state recorded); widget delete; uninstall |
+| Health data (steps, distance, sleep) | Device only (App Group snapshot files) | none | Widget health fields | Consent 6(1)(a) | Until the widget or account is deleted | Widget delete (`removeOrphans` / `removeAll`), account deletion (`removeAll`), uninstall |
 
 ## Things to check for your app
 

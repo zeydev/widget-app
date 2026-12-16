@@ -13,6 +13,7 @@ import TelemetryKit
 struct TemplateApp: App {
     private let library: WidgetLibrary?
     private let weatherFetcher: WeatherFetcher?
+    private let healthFetcher: HealthFetcher?
     private let calendarFetcher: CalendarFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
@@ -47,14 +48,19 @@ struct TemplateApp: App {
         if !testOptions.enabled {
             if let store {
                 let fetcher = WeatherFetcher(store: store, appGroup: appGroup)
+                let healthFetcher = HealthFetcher(store: store, appGroup: appGroup)
                 let calFetcher = CalendarFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
+                self.healthFetcher = healthFetcher
                 calendarFetcher = calFetcher
                 let lib = library
                 library?.onPublish = { [weak lib] in
                     Task {
                         var refreshed = false
                         if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if let report = await healthFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
                         if let report = await calFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
@@ -65,15 +71,19 @@ struct TemplateApp: App {
                         }
                     }
                 }
-                WeatherBackgroundRefresh.register(fetcher: fetcher, calendarFetcher: calFetcher)
+                WeatherBackgroundRefresh.register(
+                    fetcher: fetcher, healthFetcher: healthFetcher, calendarFetcher: calFetcher)
             } else {
                 weatherFetcher = nil
+                healthFetcher = nil
                 calendarFetcher = nil
-                WeatherBackgroundRefresh.register(fetcher: nil, calendarFetcher: nil)
+                WeatherBackgroundRefresh.register(
+                    fetcher: nil, healthFetcher: nil, calendarFetcher: nil)
             }
             WeatherBackgroundRefresh.schedule()
         } else {
             weatherFetcher = nil
+            healthFetcher = nil
             calendarFetcher = nil
         }
 
@@ -103,7 +113,16 @@ struct TemplateApp: App {
                         if phase == .active {
                             Task {
                                 await weatherFetcher?.refreshAll()
+                                await healthFetcher?.refreshAll()
                                 await calendarFetcher?.refreshAll()
+                            }
+                        }
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: .sillHealthRefreshRequested)) { _ in
+                        Task { @MainActor in
+                            let report = await healthFetcher?.refreshAll()
+                            if report.map({ !$0.succeededWidgetIDs.isEmpty }) ?? false {
+                                library.refreshPublishedPreviews()
                             }
                         }
                     }

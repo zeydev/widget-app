@@ -748,6 +748,7 @@ export type Scope = {
   data?: unknown;
   inForeach?: boolean;
   hasCountdown?: boolean;
+  hasHealth?: boolean;
   hasCalendar?: boolean;
   hasReminders?: boolean;
   itemFields?: string[] | null;
@@ -759,11 +760,12 @@ export type StaticIssue = { code: string; message: string };
 export const DATE_FIELDS = ["now", "year", "month", "day", "weekday", "hour", "minute", "monthName", "weekdayName", "dayOfYear", "isWeekend"];
 export const COUNTDOWN_FIELDS = ["days", "hours", "minutes", "totalHours", "isPast", "targetLabel"];
 export const WEATHER_FIELDS = ["temp", "high", "low", "condition", "symbol", "place", "hourly"];
+export const HEALTH_FIELDS = ["steps", "distance", "sleepMinutes", "sleepAverageMinutes", "sleepLabel"];
 export const CALENDAR_FIELDS = ["events", "next", "todayCount", "status", "hasAccess"];
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "weather", "calendar", "reminders", "data"];
+  const roots = ["date", "countdown", "weather", "health", "calendar", "reminders", "data"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -800,6 +802,13 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "health" && scope.hasHealth === false) {
+    issues.push({
+      code: "health-missing-binding",
+      message: "health needs bindings.health.metrics. Add a health binding or remove health expressions.",
+    });
+    return;
+  }
   if (name === "calendar" && scope.hasCalendar === false) {
     issues.push({
       code: "calendar-missing-binding",
@@ -824,6 +833,10 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "weather" && first?.type === "field" && !WEATHER_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown weather field "${first.field}". Known: ${WEATHER_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "health" && first?.type === "field" && !HEALTH_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown health field "${first.field}". Known: ${HEALTH_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "calendar" && first?.type === "field" && !CALENDAR_FIELDS.includes(first.field)) {
@@ -907,6 +920,10 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "countdown" && scope.hasCountdown === false) {
         issues.push({ code: "countdown-missing-binding", message: "countdown needs bindings.countdown.target. Add a countdown target or remove countdown expressions." });
+        return;
+      }
+      if (name === "health" && scope.hasHealth === false) {
+        issues.push({ code: "health-missing-binding", message: "health needs bindings.health.metrics. Add a health binding or remove health expressions." });
         return;
       }
       if (name === "calendar" && scope.hasCalendar === false) {

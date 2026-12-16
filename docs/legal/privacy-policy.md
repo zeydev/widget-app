@@ -40,7 +40,11 @@ Questions or requests: **{{CONTACT_EMAIL}}**
 
 Local reminders that the App schedules on your device stay on your device and are not sent to us.
 
-**What we do not collect:** precise location, contacts, photos, microphone or camera data, health data, advertising identifiers, or browsing history. [Edit this list so every item is true for your app.]
+**What we do not collect:** precise location, contacts, photos, microphone or camera data, advertising identifiers, or browsing history. [Edit this list so every item is true for your app.]
+
+**Health data.** With your permission, the App reads your step count, distance, and sleep through Apple HealthKit. That data is processed and stored only on your device. We never upload it, sell it, or share it.
+
+**Calendar and reminders data.** With your permission, the App reads events from a calendar you pick and your open reminders through Apple EventKit, so your widgets can show them. Event titles, times, and locations, and reminder titles and due dates, are processed and stored only on your device, in a snapshot file in the App Group that the widget reads. We never upload them, sell them, or share them. If you revoke calendar or reminders permission, change or remove a widget's calendar binding, or delete the widget, the stored snapshot is cleared.
 
 ---
 

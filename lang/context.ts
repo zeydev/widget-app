@@ -1,7 +1,9 @@
-// Expression context builder. Fills date, countdown, weather, calendar,
-// reminders, and data for one timeline entry using Intl.DateTimeFormat so
-// it runs the same in Node and Deno. The default time zone is UTC for
-// deterministic tests.
+// Expression context builder. Fills date, countdown, weather, health,
+// calendar, reminders, and data for one timeline entry using
+// Intl.DateTimeFormat so it runs the same in Node and Deno. The default
+// time zone is UTC for deterministic tests. Health is omitted entirely
+// when the design has no bindings.health or no sample is provided:
+// never a sample, never 0.
 
 import type { Ctx, Value } from "./expr.ts";
 
@@ -21,6 +23,14 @@ export type CalendarEventSample = { title: string; start: Date; end: Date; locat
 export type CalendarSample = { events: CalendarEventSample[]; calendarStatus: string };
 export type ReminderSampleItem = { title: string; dueDate: Date | null };
 export type RemindersSample = { openReminders: ReminderSampleItem[]; remindersStatus: string };
+
+export type HealthSample = {
+  steps?: number;
+  distance?: number;
+  sleepMinutes?: number;
+  sleepAverageMinutes?: number;
+  sleepLabel?: string;
+};
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -122,7 +132,7 @@ function defaultHourly(nowParts: Parts, temp: number, symbol: string): WeatherHo
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample; calendar?: CalendarSample; reminders?: RemindersSample },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; calendar?: CalendarSample; reminders?: RemindersSample },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -153,6 +163,7 @@ export function buildContext(
   let countdownTarget: string | null = null;
   let hasCalendarBinding = false;
   let hasRemindersBinding = false;
+  let healthMetrics: unknown[] | null = null;
   if (isPlainObject(design)) {
     if (isPlainObject(design["data"])) dataObj = design["data"] as { [k: string]: Value };
     const bindings = design["bindings"];
@@ -163,6 +174,12 @@ export function buildContext(
     if (isPlainObject(bindings)) {
       hasCalendarBinding = isPlainObject(bindings["calendar"]);
       hasRemindersBinding = isPlainObject(bindings["reminders"]);
+    }
+    // The health binding counts only with a non-empty metrics array,
+    // matching the Swift decoder, which rejects an empty metrics list.
+    if (isPlainObject(bindings) && isPlainObject(bindings["health"])) {
+      const metrics = bindings["health"]["metrics"];
+      if (Array.isArray(metrics) && metrics.length > 0) healthMetrics = metrics;
     }
   }
 
@@ -199,6 +216,29 @@ export function buildContext(
     place: weather.place,
     hourly: hourly.map((h) => ({ hour: h.hour, temp: h.temp, symbol: h.symbol })),
   };
+
+  if (healthMetrics !== null && opts.health !== undefined && opts.health !== null) {
+    // Only fields whose metric the binding asks for reach the context.
+    const bound = (metric: string): boolean => healthMetrics.includes(metric);
+    const healthObj: { [k: string]: Value } = {};
+    const sample = opts.health;
+    if (bound("steps") && typeof sample.steps === "number" && Number.isFinite(sample.steps)) {
+      healthObj["steps"] = sample.steps;
+    }
+    if (bound("distance") && typeof sample.distance === "number" && Number.isFinite(sample.distance)) {
+      healthObj["distance"] = sample.distance;
+    }
+    if (bound("sleep")) {
+      for (const key of ["sleepMinutes", "sleepAverageMinutes"] as const) {
+        const v = sample[key];
+        if (typeof v === "number" && Number.isFinite(v)) healthObj[key] = v;
+      }
+      if (typeof sample.sleepLabel === "string" && sample.sleepLabel.length > 0) {
+        healthObj["sleepLabel"] = sample.sleepLabel;
+      }
+    }
+    ctx["health"] = healthObj;
+  }
 
   if (hasCalendarBinding || hasRemindersBinding) {
     const todayStart = startOfDayInTz(now, tz);

@@ -257,6 +257,13 @@ final class DesignTests: XCTestCase {
         return Data(json.utf8)
     }
 
+    func designDataWithHealth(_ health: String) -> Data {
+        let json = """
+        {"version":1,"name":"X","bindings":{"health":\(health)},"layouts":{"small":{"type":"spacer"}}}
+        """
+        return Data(json.utf8)
+    }
+
     func designDataWithReminders(_ reminders: String) -> Data {
         let json = """
         {"version":1,"name":"X","bindings":{"reminders":\(reminders)},"layouts":{"small":{"type":"spacer"}}}
@@ -270,6 +277,16 @@ final class DesignTests: XCTestCase {
         let calendar = try XCTUnwrap(design.bindings?.calendar)
         XCTAssertEqual(calendar.calendarID, "cal-1")
         XCTAssertEqual(calendar.lookaheadDays, 7)
+        let encoded = try JSONEncoder().encode(design)
+        let again = try JSONDecoder().decode(WidgetDesign.self, from: encoded)
+        XCTAssertEqual(again.bindings, design.bindings)
+    }
+
+    func testHealthBindingDecodes() throws {
+        let data = designDataWithHealth(#"{"metrics":["steps","distance","sleep"]}"#)
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        let health = try XCTUnwrap(design.bindings?.health)
+        XCTAssertEqual(health.metrics, [.steps, .distance, .sleep])
         let encoded = try JSONEncoder().encode(design)
         let again = try JSONDecoder().decode(WidgetDesign.self, from: encoded)
         XCTAssertEqual(again.bindings, design.bindings)
@@ -335,5 +352,52 @@ final class DesignTests: XCTestCase {
         {"version":1,"name":"X","bindings":{"calendar":{"calendarID":"cal-1","lookaheadDays":7},"bogus":1},"layouts":{"small":{"type":"spacer"}}}
         """
         XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8)))
+    }
+
+    func testHealthBindingDecodesSingleMetric() throws {
+        let data = designDataWithHealth(#"{"metrics":["sleep"]}"#)
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        let health = try XCTUnwrap(design.bindings?.health)
+        XCTAssertEqual(health.metrics, [.sleep])
+    }
+
+    func testHealthBindingRejectsUnknownKey() {
+        let data = designDataWithHealth(#"{"metrics":["steps"],"source":"test"}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsMissingMetrics() {
+        let data = designDataWithHealth(#"{}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsEmptyMetrics() {
+        let data = designDataWithHealth(#"{"metrics":[]}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsDuplicateMetric() {
+        let data = designDataWithHealth(#"{"metrics":["steps","steps"]}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsUnknownMetric() {
+        let data = designDataWithHealth(#"{"metrics":["heartRate"]}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsNonStringMetric() {
+        let data = designDataWithHealth(#"{"metrics":[1]}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsMetricsAsString() {
+        let data = designDataWithHealth(#"{"metrics":"steps"}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testHealthBindingRejectsHealthAsString() {
+        let data = designDataWithHealth(#""steps""#)
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
     }
 }

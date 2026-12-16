@@ -228,6 +228,20 @@ public struct CalendarSnapshotStore: Sendable {
         try? FileManager.default.removeItem(at: snapshotURL(id: id))
     }
 
+    /// Deletes every calendar snapshot file. Used when the account is
+    /// deleted: calendar snapshots are device-local and carry no owner
+    /// envelope, so account deletion removes them all.
+    public func removeAll() {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: snapshotsDirectory, includingPropertiesForKeys: nil
+        )) ?? []
+        for file in files where file.pathExtension == "json" {
+            let stem = file.deletingPathExtension().lastPathComponent
+            guard stem.hasSuffix("-calendar") else { continue }
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
     /// Deletes snapshot files whose ids are no longer kept. Mirrors
     /// `WeatherSnapshotStore.removeOrphans`: one file per widget, named
     /// `<component(id)>-calendar.json`.

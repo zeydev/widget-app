@@ -98,6 +98,27 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {}
+        },
+        "health": {
+          "type": "object",
+          "required": [
+            "metrics"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metrics": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "steps",
+                  "distance",
+                  "sleep"
+                ]
+              }
+            }
+          }
         }
       }
     },

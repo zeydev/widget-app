@@ -119,8 +119,8 @@ final class WidgetLibrary {
         ))
         // Binding-change clearing lives here, after a successful save and
         // before publish, so every edit path (chat save, settings save,
-        // revert) clears a stale calendar snapshot the same way, and a
-        // failed update never loses the last-good data.
+        // revert) clears a stale calendar/health snapshot the same way,
+        // and a failed update never loses the last-good data.
         func bindings(of json: String) -> Bindings? {
             (try? JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8)))?.bindings
         }
@@ -129,6 +129,9 @@ final class WidgetLibrary {
         if oldBindings?.calendar != newBindings?.calendar
             || oldBindings?.reminders != newBindings?.reminders {
             CalendarSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        }
+        if oldBindings?.health != newBindings?.health {
+            HealthSnapshotStore(appGroup: appGroup)?.remove(id: id)
         }
         publish()
     }
@@ -154,6 +157,7 @@ final class WidgetLibrary {
         }
         WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
         CalendarSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        HealthSnapshotStore(appGroup: appGroup)?.remove(id: id)
         publish()
     }
 
@@ -194,7 +198,8 @@ final class WidgetLibrary {
                 updatedAt: widget.updatedAt
             ))
             let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData
-            renderPreviews(design: design, id: widget.id, weather: weatherData, into: designStore)
+            let healthData = HealthSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.healthData(at: .now, calendar: .current)
+            renderPreviews(design: design, id: widget.id, weather: weatherData, health: healthData, into: designStore)
         }
 
         let index = PublishedDesignIndex(
@@ -204,6 +209,7 @@ final class WidgetLibrary {
         designStore.removeOrphans(keeping: keptIDs)
         WeatherSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         CalendarSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        HealthSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetBridge.reload()
         if fireHook { onPublish?() }
     }
@@ -211,8 +217,9 @@ final class WidgetLibrary {
     /// Renders the gallery and placeholder image for each size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
     /// Calendar data is deliberately not passed: published PNGs must never
-    /// bake event titles. The in-app previews keep the real snapshot.
-    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, into designStore: DesignStore) {
+    /// bake calendar event titles. Health aggregates do pass (per #47);
+    /// the in-app previews keep the real snapshots for both.
+    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, health: HealthData?, into designStore: DesignStore) {
         for size in WidgetSize.allCases where design.layout(for: size) != nil {
             let view = WidgetView(
                 design: design,
@@ -220,6 +227,7 @@ final class WidgetLibrary {
                 now: .now,
                 timeZone: .current,
                 weather: weather,
+                health: health,
                 colorScheme: .light
             )
             .frame(width: size.referenceWidth, height: size.referenceHeight)

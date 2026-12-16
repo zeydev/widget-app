@@ -207,6 +207,8 @@ struct SillWidgetTile: View {
     var appearance: ColorScheme? = nil
     /// Live snapshot weather when available. Nil draws the sample weather.
     var weather: WeatherData? = nil
+    /// Live snapshot health when available. Nil draws no health values.
+    var health: HealthData? = nil
     /// Live snapshot calendar data when available.
     var calendar: CalendarContextData? = nil
     /// Library tiles sit on the grouped background, where a white widget in
@@ -222,7 +224,7 @@ struct SillWidgetTile: View {
     var body: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
-            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, calendarData: calendar, colorScheme: appearance ?? colorScheme)
+            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, health: health, calendarData: calendar, colorScheme: appearance ?? colorScheme)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {
                     if showsChrome {

@@ -26,6 +26,7 @@ struct SillWidgetDetail: View {
     let onSaveReminders: (Bool) -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var design: WidgetDesign?
     @State private var selectedSize: WidgetSize?
@@ -40,6 +41,9 @@ struct SillWidgetDetail: View {
     @State private var placeText = ""
     @State private var unitsIsImperial = false
     @State private var weatherSnapshot: WidgetWeatherSnapshot?
+    @State private var healthSnapshot: WidgetHealthSnapshot?
+    @State private var healthStatuses: [HealthPermissionMetric: PermissionAuthorization] = [:]
+    @State private var showHealthPrimer = false
     @State private var isSavingWeather = false
     @State private var weatherSaveError: String?
     @State private var seededWidgetID: String?
@@ -75,6 +79,38 @@ struct SillWidgetDetail: View {
         calendarBinding != nil || remindersBinding != nil
             || widget.designJSON.contains("calendar.")
             || widget.designJSON.contains("reminders.")
+    }
+
+    private var healthBinding: HealthBinding? {
+        design?.bindings?.health
+    }
+
+    // ponytail: literal "health." text in the design JSON is a false positive here; acceptable because it only shows the health row for a widget that mentions health.
+    private var showsHealthSettings: Bool {
+        healthBinding != nil || widget.designJSON.contains("health.")
+    }
+
+    /// The binding's metrics as UXKit primer metrics, mapped by rawValue.
+    private var bindingMetricSet: Set<HealthPermissionMetric> {
+        Set((healthBinding?.metrics ?? []).compactMap {
+            HealthPermissionMetric(rawValue: $0.rawValue)
+        })
+    }
+
+    /// Binding metric names in binding order, lower-case as written.
+    private var healthMetricNames: [String] {
+        (healthBinding?.metrics ?? []).map(\.rawValue)
+    }
+
+    /// True when the connect flow should be offered: snapshot values are
+    /// missing (nil or no metric) or any binding metric is not yet
+    /// authorized. Not yet loaded statuses count as not authorized, so the
+    /// button appears before the status task lands and settles after.
+    private var needsHealthConnection: Bool {
+        guard showsHealthSettings, !bindingMetricSet.isEmpty else { return false }
+        let valuesMissing = healthSnapshot?.values?.hasAnyMetric != true
+        let statusesIncomplete = bindingMetricSet.contains { healthStatuses[$0] != .authorized }
+        return valuesMissing || statusesIncomplete
     }
 
     private var availableSizes: [WidgetSize] {
@@ -114,6 +150,10 @@ struct SillWidgetDetail: View {
                 }
                 metaCard
                     .padding(.top, 16)
+                if needsHealthConnection {
+                    healthCard
+                        .padding(.top, 16)
+                }
                 if showsWeatherSettings {
                     weatherCard
                         .padding(.top, 16)
@@ -140,12 +180,23 @@ struct SillWidgetDetail: View {
         .onAppear { reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillCalendarDidRefresh)) { _ in reloadDesign() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillHealthDidRefresh)) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
             selectedSize = nil
             reloadDesign()
         }
         .onChange(of: widget.designJSON) { _, _ in
             reloadDesign()
+        }
+        .sheet(isPresented: $showHealthPrimer) {
+            PermissionPrimer(kind: .health, healthMetrics: bindingMetricSet) { result in
+                showHealthPrimer = false
+                if result == .authorized || result == .limited {
+                    NotificationCenter.default.post(name: .sillHealthRefreshRequested, object: nil)
+                    reloadDesign()
+                }
+            }
+            .background(theme.background)
         }
         .alert(
             "Delete \(widget.name)?",
@@ -198,7 +249,7 @@ struct SillWidgetDetail: View {
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
-            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, calendar: calendarSnapshot?.contextData)
+            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), calendar: calendarSnapshot?.contextData)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
@@ -516,6 +567,10 @@ struct SillWidgetDetail: View {
                 divider
                 metaRow(title: "Weather data", value: weatherFreshnessText)
             }
+            if showsHealthSettings {
+                divider
+                metaRow(title: "Health data", value: healthFreshnessText)
+            }
             if showsCalendarSettings {
                 divider
                 metaRow(title: "Calendar data", value: calendarFreshnessText)
@@ -603,6 +658,43 @@ struct SillWidgetDetail: View {
                     .font(theme.body(size: 16))
                     .foregroundStyle(theme.accent)
                     .accessibilityIdentifier("open-settings-reminders")
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+    }
+
+    /// Connect flow, shown only while data is missing or a binding metric
+    /// is not authorized. The primer is the only place that prompts; the
+    /// guidance lines come from the same freshness text as the meta row.
+    private var healthCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Health data")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text(healthFreshnessText)
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 16) {
+                Button("Connect health data") { showHealthPrimer = true }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .accessibilityIdentifier("connect-health-data")
+                // Mirrors the Settings permission rows: once the system
+                // answer is known only iOS Settings can change it.
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("open-health-settings")
+                Spacer(minLength: 8)
             }
         }
         .padding(16)
@@ -860,6 +952,14 @@ struct SillWidgetDetail: View {
         snap.source == "eventkit" ? "EventKit" : snap.source
     }
 
+    private var healthFreshnessText: String {
+        HealthDisplayText.freshnessText(
+            snapshot: healthSnapshot,
+            metricNames: healthMetricNames,
+            now: .now
+        )
+    }
+
     private func monthDay(_ date: Date) -> String {
         let formatter = DateFormatter()
         let template = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
@@ -909,6 +1009,20 @@ struct SillWidgetDetail: View {
         weatherSnapshot = WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         calendarSnapshot = CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         reloadPermissionStatuses()
+        healthSnapshot = HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        // Status-only read (never prompts) for the binding's metrics, so the
+        // connect flow can hide once every metric is authorized. A result
+        // for a superseded binding is dropped.
+        let metrics = bindingMetricSet
+        if metrics.isEmpty {
+            healthStatuses = [:]
+        } else {
+            Task { @MainActor in
+                let statuses = await PermissionCenter.healthStatuses(metrics: metrics)
+                guard bindingMetricSet == metrics else { return }
+                healthStatuses = statuses
+            }
+        }
         if seededWidgetID != widget.id {
             seededWidgetID = widget.id
             if let binding = weatherBinding {

@@ -5,6 +5,7 @@ import WidgetCore
 struct SillPreviewScreen: View {
     let design: WidgetDesign
     let weather: WeatherData?
+    let health: HealthData?
     let calendar: CalendarContextData?
     let actionTitle: String
     let actionEnabled: Bool
@@ -20,11 +21,12 @@ struct SillPreviewScreen: View {
     init(
         design: WidgetDesign, initialSize: WidgetSize,
         actionTitle: String, actionEnabled: Bool = true, weather: WeatherData? = nil,
-        calendar: CalendarContextData? = nil,
+        health: HealthData? = nil, calendar: CalendarContextData? = nil,
         action: @escaping (WidgetSize) -> Void
     ) {
         self.design = design
         self.weather = weather
+        self.health = health
         self.calendar = calendar
         self.actionTitle = actionTitle
         self.actionEnabled = actionEnabled
@@ -39,7 +41,7 @@ struct SillPreviewScreen: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 8) {
-                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, calendar: calendar)
+                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, health: health, calendar: calendar)
                         .frame(width: min(
                             320,
                             proxy.size.width * 0.69,
@@ -161,6 +163,7 @@ private struct SillHomeScreenMock: View {
     let size: WidgetSize
     let isDark: Bool
     var weather: WeatherData? = nil
+    var health: HealthData? = nil
     var calendar: CalendarContextData? = nil
 
     var body: some View {
@@ -179,7 +182,7 @@ private struct SillHomeScreenMock: View {
                 statusBar(width: width)
                     .padding(.horizontal, -inset)
                 VStack(alignment: .leading, spacing: width * 0.015) {
-                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather, calendar: calendar)
+                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather, health: health, calendar: calendar)
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
                     Text("Sill")
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)

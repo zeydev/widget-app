@@ -102,8 +102,9 @@ public enum WidgetNotificationPlanner {
     }
 
     /// Notifications to schedule for one widget, countdown first, then
-    /// calendar. The calendar binding (#46) will supply nextEventStart;
-    /// until it lands callers pass nil and no calendar entry is planned.
+    /// calendar. Callers supply nextEventStart from the #46 calendar
+    /// snapshot when the design has a calendar binding; nil plans no
+    /// calendar entry.
     public static func plannedNotifications(
         widgetID: String,
         widgetName: String,

@@ -15,6 +15,7 @@ struct TemplateApp: App {
     private let library: WidgetLibrary?
     private let weatherFetcher: WeatherFetcher?
     private let healthFetcher: HealthFetcher?
+    private let calendarFetcher: CalendarFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -64,16 +65,24 @@ struct TemplateApp: App {
             if let store {
                 let fetcher = WeatherFetcher(store: store, appGroup: appGroup)
                 let healthFetcher = HealthFetcher(store: store, appGroup: appGroup)
+                let calFetcher = CalendarFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
                 self.healthFetcher = healthFetcher
+                calendarFetcher = calFetcher
                 let lib = library
                 library?.onPublish = { [weak lib] in
                     Task {
-                        let weatherReport = await fetcher.refreshAll()
-                        let healthReport = await healthFetcher.refreshAll()
-                        let weatherSucceeded = weatherReport.map { !$0.succeededWidgetIDs.isEmpty } ?? false
-                        let healthSucceeded = healthReport.map { !$0.succeededWidgetIDs.isEmpty } ?? false
-                        if weatherSucceeded || healthSucceeded {
+                        var refreshed = false
+                        if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if let report = await healthFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if let report = await calFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if refreshed {
                             lib?.refreshPublishedPreviews()
                         }
                     }
@@ -85,16 +94,20 @@ struct TemplateApp: App {
                         await notificationScheduler.reconcileAll(widgets: widgets)
                     }
                 }
-                WeatherBackgroundRefresh.register(fetcher: fetcher, healthFetcher: healthFetcher)
+                WeatherBackgroundRefresh.register(
+                    fetcher: fetcher, healthFetcher: healthFetcher, calendarFetcher: calFetcher)
             } else {
                 weatherFetcher = nil
                 healthFetcher = nil
-                WeatherBackgroundRefresh.register(fetcher: nil, healthFetcher: nil)
+                calendarFetcher = nil
+                WeatherBackgroundRefresh.register(
+                    fetcher: nil, healthFetcher: nil, calendarFetcher: nil)
             }
             WeatherBackgroundRefresh.schedule()
         } else {
             weatherFetcher = nil
             healthFetcher = nil
+            calendarFetcher = nil
         }
 
         if !testOptions.enabled, let config = try? AppConfig.load() {
@@ -128,6 +141,7 @@ struct TemplateApp: App {
                             Task {
                                 await weatherFetcher?.refreshAll()
                                 await healthFetcher?.refreshAll()
+                                await calendarFetcher?.refreshAll()
                             }
                         }
                     }

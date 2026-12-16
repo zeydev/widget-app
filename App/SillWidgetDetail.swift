@@ -22,6 +22,8 @@ struct SillWidgetDetail: View {
     let onRevert: (String) -> Void
     let onCountdownChange: (Date) -> Void
     let onSaveWeather: (WeatherBinding) -> Void
+    let onSaveCalendar: (CalendarBinding?) -> Void
+    let onSaveReminders: (Bool) -> Void
     let onResetState: () -> Void
 
     @Environment(\.theme) private var theme
@@ -47,14 +49,38 @@ struct SillWidgetDetail: View {
     @State private var isSavingWeather = false
     @State private var weatherSaveError: String?
     @State private var seededWidgetID: String?
+    @State private var calendarAuth: PermissionAuthorization = .notDetermined
+    @State private var remindersAuth: PermissionAuthorization = .notDetermined
+    @State private var calendarSnapshot: WidgetCalendarSnapshot?
+    @State private var selectedCalendarID: String?
+    @State private var lookaheadDays = 7
+    @State private var calendars: [(id: String, title: String)] = []
+    @State private var showCalendarPrimer = false
+    @State private var showRemindersPrimer = false
+    @State private var missingBoundCalendar = false
 
     private var weatherBinding: WeatherBinding? {
         design?.bindings?.weather
     }
 
+    private var calendarBinding: CalendarBinding? {
+        design?.bindings?.calendar
+    }
+
+    private var remindersBinding: RemindersBinding? {
+        design?.bindings?.reminders
+    }
+
     // ponytail: literal "weather." text in the design JSON is a false positive here; acceptable because it only shows the weather card for a widget that mentions weather.
     private var showsWeatherSettings: Bool {
         weatherBinding != nil || widget.designJSON.contains("weather.")
+    }
+
+    // ponytail: literal "calendar."/"reminders." text in the design JSON is a false positive here; acceptable because it only shows the calendar card for a widget that mentions calendar or reminders.
+    private var showsCalendarSettings: Bool {
+        calendarBinding != nil || remindersBinding != nil
+            || widget.designJSON.contains("calendar.")
+            || widget.designJSON.contains("reminders.")
     }
 
     private var healthBinding: HealthBinding? {
@@ -134,6 +160,10 @@ struct SillWidgetDetail: View {
                     weatherCard
                         .padding(.top, 16)
                 }
+                if showsCalendarSettings {
+                    calendarCard
+                        .padding(.top, 16)
+                }
                 // Minimal #54 surface; generalized settings sheet is #50.
                 if design?.bindings?.countdown != nil {
                     WidgetNotificationSettings(widgetID: widget.id, widgetName: widget.name, designJSON: widget.designJSON)
@@ -156,6 +186,7 @@ struct SillWidgetDetail: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reloadDesign() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillCalendarDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillHealthDidRefresh)) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
             selectedSize = nil
@@ -188,6 +219,26 @@ struct SillWidgetDetail: View {
                     + "that spot will say the widget was removed."
             )
         }
+        .sheet(isPresented: $showCalendarPrimer) {
+            PermissionPrimer(kind: .calendar) { result in
+                showCalendarPrimer = false
+                reloadPermissionStatuses()
+                if result == .authorized {
+                    // Load and seed the picker only. Nothing is bound until
+                    // the user picks a calendar and taps Save.
+                    loadCalendars()
+                }
+            }
+        }
+        .sheet(isPresented: $showRemindersPrimer) {
+            PermissionPrimer(kind: .reminders) { result in
+                showRemindersPrimer = false
+                reloadPermissionStatuses()
+                if result == .authorized {
+                    onSaveReminders(true)
+                }
+            }
+        }
     }
 
     private var revertVersion: WidgetVersion? {
@@ -205,7 +256,7 @@ struct SillWidgetDetail: View {
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
-            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), state: widgetState)
+            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), calendar: calendarSnapshot?.contextData, state: widgetState)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
@@ -538,6 +589,10 @@ struct SillWidgetDetail: View {
                 divider
                 metaRow(title: "Health data", value: healthFreshnessText)
             }
+            if showsCalendarSettings {
+                divider
+                metaRow(title: "Calendar data", value: calendarFreshnessText)
+            }
         }
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
@@ -596,6 +651,42 @@ struct SillWidgetDetail: View {
         }
     }
 
+    private var calendarCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Calendar")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Events stay on this device in the app group snapshot. Only the calendar you pick here is read.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            calendarPermissionArea
+            if calendarBinding != nil {
+                Button("Remove calendar from widget") { onSaveCalendar(nil) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityIdentifier("remove-calendar")
+            }
+            Toggle("Reminders list", isOn: remindersToggleBinding)
+                .accessibilityIdentifier("calendar-reminders-toggle")
+            if remindersAuth == .denied || remindersAuth == .limited {
+                Text("Reminders access is off. Turn it on in Settings to show open reminders in this widget.")
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+                Button("Open Settings") { openAppSettings() }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .accessibilityIdentifier("open-settings-reminders")
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+    }
+
     /// Connect flow, shown only while data is missing or a binding metric
     /// is not authorized. The primer is the only place that prompts; the
     /// guidance lines come from the same freshness text as the meta row.
@@ -630,6 +721,112 @@ struct SillWidgetDetail: View {
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(theme.rule, lineWidth: 1)
+        }
+    }
+
+    @ViewBuilder
+    private var calendarPermissionArea: some View {
+        switch calendarAuth {
+        case .notDetermined:
+            Button("Enable calendar access") { showCalendarPrimer = true }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("enable-calendar-access")
+        case .denied, .limited:
+            Text("Calendar access is off. Turn it on in Settings to show events in this widget.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            Button("Open Settings") { openAppSettings() }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("open-settings-calendar")
+        case .authorized:
+            if calendars.isEmpty {
+                Text("No calendars found")
+                    .font(theme.body(size: 15))
+                    .foregroundStyle(theme.textMuted)
+            } else {
+                Picker("Calendar", selection: $selectedCalendarID) {
+                    ForEach(calendars.indices, id: \.self) { index in
+                        Text(calendars[index].title).tag(calendars[index].id as String?)
+                    }
+                }
+                .accessibilityIdentifier("calendar-picker")
+                if missingBoundCalendar {
+                    Text("This calendar is no longer available. Pick another one above.")
+                        .font(theme.body(size: 13))
+                        .foregroundStyle(theme.textMuted)
+                }
+                Stepper("Days ahead: \(lookaheadDays)", value: $lookaheadDays, in: 1...30)
+                    .accessibilityIdentifier("calendar-lookahead")
+                HStack {
+                    Spacer()
+                    Button("Save calendar") {
+                        guard let selectedCalendarID else { return }
+                        onSaveCalendar(CalendarBinding(
+                            calendarID: selectedCalendarID, lookaheadDays: lookaheadDays))
+                    }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .disabled(selectedCalendarID == nil)
+                    .accessibilityIdentifier("save-calendar")
+                }
+            }
+        }
+    }
+
+    private var remindersToggleBinding: Binding<Bool> {
+        Binding(
+            get: { remindersBinding != nil },
+            set: { newValue in handleRemindersToggle(newValue) }
+        )
+    }
+
+    private func handleRemindersToggle(_ enabled: Bool) {
+        guard enabled else {
+            onSaveReminders(false)
+            return
+        }
+        switch remindersAuth {
+        case .authorized:
+            onSaveReminders(true)
+        case .notDetermined:
+            showRemindersPrimer = true
+        case .denied, .limited:
+            break
+        }
+    }
+
+    private func openAppSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
+
+    private func loadCalendars() {
+        var list = EKCalendarDataClient.listCalendars()
+        missingBoundCalendar = false
+        if let boundID = calendarBinding?.calendarID,
+           !list.contains(where: { $0.id == boundID }) {
+            // The bound calendar is gone (deleted or no longer shared).
+            // Show a synthetic row so the selection stays visible instead
+            // of silently keeping a stale ID behind a blank picker.
+            missingBoundCalendar = true
+            list.append((id: boundID, title: "Missing calendar"))
+        }
+        calendars = list
+        if selectedCalendarID == nil {
+            selectedCalendarID = calendars.first?.id
+        }
+    }
+
+    private func reloadPermissionStatuses() {
+        Task { @MainActor in
+            let calendarStatus = await PermissionCenter.status(for: .calendar)
+            if calendarStatus == .authorized {
+                loadCalendars()
+            }
+            calendarAuth = calendarStatus
+            remindersAuth = await PermissionCenter.status(for: .reminders)
         }
     }
 
@@ -747,6 +944,32 @@ struct SillWidgetDetail: View {
         snap.source == "open-meteo" ? "Open-Meteo" : snap.source
     }
 
+    private var calendarFreshnessText: String {
+        guard let snap = calendarSnapshot else { return "Not fetched yet" }
+        switch snap.freshness(at: .now, maxAge: 3600) {
+        case .fresh:
+            guard let fetched = snap.fetchedAt else { return "Updated" }
+            return "Updated \(dayTime(fetched)) · \(calendarSourceName(for: snap))"
+        case .stale:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Stale · last try failed \(time(last))"
+            }
+            if let fetched = snap.fetchedAt {
+                return "Stale · updated \(dayTime(fetched))"
+            }
+            return "Stale"
+        case .none:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Not fetched · failed \(time(last))"
+            }
+            return "Not fetched yet"
+        }
+    }
+
+    private func calendarSourceName(for snap: WidgetCalendarSnapshot) -> String {
+        snap.source == "eventkit" ? "EventKit" : snap.source
+    }
+
     private var healthFreshnessText: String {
         HealthDisplayText.freshnessText(
             snapshot: healthSnapshot,
@@ -802,6 +1025,8 @@ struct SillWidgetDetail: View {
             WidgetDesign.self, from: Data(widget.designJSON.utf8)
         )
         weatherSnapshot = WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        calendarSnapshot = CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        reloadPermissionStatuses()
         widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         healthSnapshot = HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         // Status-only read (never prompts) for the binding's metrics, so the
@@ -824,6 +1049,10 @@ struct SillWidgetDetail: View {
                 unitsIsImperial = binding.units == .imperial
             } else {
                 unitsIsImperial = WeatherUnitSystem.localeDefault == .imperial
+            }
+            if let binding = calendarBinding {
+                selectedCalendarID = binding.calendarID
+                lookaheadDays = binding.lookaheadDays
             }
         }
         if let selectedSize, !availableSizes.contains(selectedSize) {

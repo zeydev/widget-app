@@ -35,20 +35,25 @@ final class ParityTests: XCTestCase {
         return TimeZone(secondsFromGMT: 0) ?? .current
     }
 
-    /// The fixture stores `date.now` and state `*ChangedAt` values as ISO
-    /// strings because JSON has no date type. Lift them back to dates so
-    /// dateFormat sees the same values the TypeScript context builder
+    /// The fixture stores dates as ISO strings because JSON has no date
+    /// type. Lift `date.now`, every `start`/`end`/`dueDate` field (at any
+    /// nesting depth, including inside `calendar.next` objects and arrays),
+    /// and state `*ChangedAt` values back to dates so dateFormat and
+    /// comparisons see the same values the TypeScript context builder
     /// produced.
     func evalContext(_ context: JSONValue, timeZone: TimeZone) -> [String: EvalValue] {
         guard case let .object(fields) = context else { return [:] }
-        var values = fields.mapValues { $0.evalValue }
-        if case let .object(dateFields)? = fields["date"] {
-            var dateValues = dateFields.mapValues { $0.evalValue }
+        var values = Dictionary(uniqueKeysWithValues: fields.map { key, value in
+            (key, liftedDateValue(value, fieldName: key, timeZone: timeZone))
+        })
+        if case let .object(dateFields)? = fields["date"],
+           case let .object(dateValues) = values["date"] {
+            var lifted = dateValues
             if case let .string(text)? = dateFields["now"],
                let parsed = parseISODate(text, timeZone: timeZone) {
-                dateValues["now"] = .date(parsed)
+                lifted["now"] = .date(parsed)
             }
-            values["date"] = .object(dateValues)
+            values["date"] = .object(lifted)
         }
         if case let .object(stateFields)? = fields["state"] {
             var stateValues = stateFields.mapValues { $0.evalValue }
@@ -61,6 +66,29 @@ final class ParityTests: XCTestCase {
             values["state"] = .object(stateValues)
         }
         return values
+    }
+
+    func liftedDateValue(
+        _ value: JSONValue, fieldName: String?, timeZone: TimeZone
+    ) -> EvalValue {
+        switch value {
+        case let .string(text):
+            if fieldName == "start" || fieldName == "end" || fieldName == "dueDate",
+               let parsed = parseISODate(text, timeZone: timeZone) {
+                return .date(parsed)
+            }
+            return .string(text)
+        case let .array(items):
+            return .array(items.map {
+                liftedDateValue($0, fieldName: nil, timeZone: timeZone)
+            })
+        case let .object(fields):
+            return .object(Dictionary(uniqueKeysWithValues: fields.map { key, item in
+                (key, liftedDateValue(item, fieldName: key, timeZone: timeZone))
+            }))
+        case .null, .bool, .number:
+            return value.evalValue
+        }
     }
 
     func contextDate(_ context: JSONValue, timeZone: TimeZone) -> Date {
@@ -80,7 +108,17 @@ final class ParityTests: XCTestCase {
 
     func testEveryFixtureCaseMatches() throws {
         let cases = try loadCases()
-        XCTAssertGreaterThanOrEqual(cases.count, 281, "expression fixture shrank")
+        XCTAssertGreaterThanOrEqual(cases.count, 304, "expression fixture shrank")
+        let calendarCases = cases.filter {
+            $0.expr.contains("calendar.") || $0.expr.contains("reminders.")
+        }
+        XCTAssertGreaterThanOrEqual(
+            calendarCases.count, 15, "calendar/reminders fixture coverage shrank"
+        )
+        let stateCases = cases.filter { $0.expr.contains("state.") }
+        XCTAssertGreaterThanOrEqual(
+            stateCases.count, 7, "state fixture coverage shrank"
+        )
         for item in cases {
             let zone = timeZone(from: item.ctx)
             let values = evalContext(item.ctx, timeZone: zone)

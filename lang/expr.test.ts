@@ -5,6 +5,7 @@ import {
 } from "./expr.ts";
 import type { Ctx } from "./expr.ts";
 import { buildContext } from "./context.ts";
+import type { CalendarEventSample, ReminderSampleItem } from "./context.ts";
 import { BASE_DESIGN, BASE_NOW, EXPR_CASES, baseCtx } from "./expr-cases.ts";
 
 function ctxFor(overrides?: { [k: string]: unknown }): Ctx {
@@ -69,6 +70,18 @@ test("staticCheck reports unknown roots and fields", () => {
   assert.match(staticCheck("date.foo", {})[0], /Unknown date field "foo"/);
   assert.match(staticCheck("weather.foo", {})[0], /Unknown weather field "foo"/);
   assert.match(staticCheck("countdown.foo", {})[0], /Unknown countdown field "foo"/);
+  assert.match(staticCheck("calendar.foo", {})[0], /Unknown calendar field "foo"/);
+  assert.match(staticCheck("reminders.foo", {})[0], /Unknown reminders field "foo"/);
+});
+
+test("staticCheck gates calendar and reminders on their bindings", () => {
+  assert.match(staticCheck("calendar.todayCount", { hasCalendar: false })[0], /calendar needs bindings\.calendar/);
+  assert.match(staticCheck("calendar", { hasCalendar: false })[0], /calendar needs bindings\.calendar/);
+  assert.match(staticCheck("reminders.openCount", { hasReminders: false })[0], /reminders needs bindings\.reminders/);
+  assert.match(staticCheck("reminders", { hasReminders: false })[0], /reminders needs bindings\.reminders/);
+  assert.deepEqual(staticCheck("calendar.todayCount", { hasCalendar: true }), []);
+  assert.deepEqual(staticCheck("calendar.next.title", { hasCalendar: true }), []);
+  assert.deepEqual(staticCheck("reminders.openCount", { hasReminders: true }), []);
 });
 
 test("staticCheck gates item and index to foreach scopes", () => {
@@ -159,4 +172,169 @@ test("context builder honours the time zone", () => {
   const late = buildContext(BASE_DESIGN, { now: new Date("2026-12-10T23:30:00Z"), timeZone: "America/New_York" });
   assert.equal(evaluate("date.hour", late), 18);
   assert.equal(evaluate("date.day", late), 10);
+});
+
+test("context builder has no calendar or reminders sample fallback", () => {
+  const ctx = buildContext(BASE_DESIGN, { now: new Date(BASE_NOW.getTime()), timeZone: "UTC" });
+  assert.equal(evaluate("calendar.status", ctx), "unavailable");
+  assert.equal(evaluate("calendar.todayCount", ctx), 0);
+  assert.equal(evaluate("calendar.next.title", ctx), null);
+  assert.equal(evaluate("calendar.hasAccess", ctx), false);
+  assert.equal(evaluate("len(calendar.events)", ctx), 0);
+  assert.equal(evaluate("reminders.status", ctx), "unavailable");
+  assert.equal(evaluate("reminders.openCount", ctx), 0);
+  assert.equal(evaluate("reminders.hasAccess", ctx), false);
+});
+
+test("context builder drops calendar and reminders when the design has no such binding", () => {
+  const design = { ...BASE_DESIGN, bindings: { countdown: { target: "2026-12-25T14:30:00Z" } } };
+  const ctx = buildContext(design, { now: new Date(BASE_NOW.getTime()), timeZone: "UTC" });
+  assert.equal(Object.prototype.hasOwnProperty.call(ctx, "calendar"), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(ctx, "reminders"), false);
+  assert.equal(evaluate("calendar.todayCount", ctx), null);
+  assert.equal(evaluate("reminders.openCount", ctx), null);
+});
+
+test("context builder computes calendar today in the context time zone", () => {
+  const events = [
+    { title: "Late show", start: new Date("2026-12-11T02:00:00Z"), end: new Date("2026-12-11T03:00:00Z"), location: null, isAllDay: false },
+  ];
+  const now = new Date("2026-12-10T23:30:00Z");
+  const ny = buildContext(BASE_DESIGN, { now, timeZone: "America/New_York", calendar: { events, calendarStatus: "ok" } });
+  assert.equal(evaluate("calendar.todayCount", ny), 1);
+  const utc = buildContext(BASE_DESIGN, { now, timeZone: "UTC", calendar: { events, calendarStatus: "ok" } });
+  assert.equal(evaluate("calendar.todayCount", utc), 0);
+});
+
+function calendarCtx(events: CalendarEventSample[], nowIso = "2026-12-10T09:30:00Z", tz = "UTC", status = "ok"): Ctx {
+  return buildContext(BASE_DESIGN, { now: new Date(nowIso), timeZone: tz, calendar: { events, calendarStatus: status } });
+}
+
+function remindersCtx(openReminders: ReminderSampleItem[], nowIso = "2026-12-10T09:30:00Z", status = "ok"): Ctx {
+  return buildContext(BASE_DESIGN, { now: new Date(nowIso), timeZone: "UTC", reminders: { openReminders, remindersStatus: status } });
+}
+
+const timed = (title: string, start: string, end: string): CalendarEventSample => ({
+  title, start: new Date(start), end: new Date(end), location: null, isAllDay: false,
+});
+const allDay = (title: string, start: string, end: string): CalendarEventSample => ({
+  title, start: new Date(start), end: new Date(end), location: null, isAllDay: true,
+});
+
+test("calendar next includes an event starting exactly now", () => {
+  const ctx = calendarCtx([timed("Now", "2026-12-10T09:30:00Z", "2026-12-10T10:00:00Z")]);
+  assert.equal(evaluate("calendar.todayCount", ctx), 1);
+  assert.equal(evaluate("calendar.next.title", ctx), "Now");
+});
+
+test("calendar today excludes events ending at today start and starting at tomorrow start", () => {
+  const ending = calendarCtx([timed("Before", "2026-12-09T23:00:00Z", "2026-12-10T00:00:00Z")]);
+  assert.equal(evaluate("calendar.todayCount", ending), 0);
+  assert.equal(evaluate("calendar.next.title", ending), null);
+  const starting = calendarCtx([timed("Tomorrow", "2026-12-11T00:00:00Z", "2026-12-11T01:00:00Z")]);
+  assert.equal(evaluate("calendar.todayCount", starting), 0);
+});
+
+test("calendar today includes an event spanning local midnight", () => {
+  const ctx = calendarCtx([timed("Overnight", "2026-12-09T23:00:00Z", "2026-12-10T01:00:00Z")]);
+  assert.equal(evaluate("calendar.todayCount", ctx), 1);
+  assert.equal(evaluate("calendar.events[0].title", ctx), "Overnight");
+});
+
+test("calendar sort breaks same-start ties by end, then title", () => {
+  const ctx = calendarCtx([
+    timed("Alpha", "2026-12-10T10:00:00Z", "2026-12-10T12:00:00Z"),
+    timed("Beta", "2026-12-10T10:00:00Z", "2026-12-10T11:00:00Z"),
+    timed("Aardvark", "2026-12-10T10:00:00Z", "2026-12-10T11:00:00Z"),
+  ]);
+  assert.equal(evaluate("calendar.events[0].title", ctx), "Aardvark");
+  assert.equal(evaluate("calendar.events[1].title", ctx), "Beta");
+  assert.equal(evaluate("calendar.events[2].title", ctx), "Alpha");
+  assert.equal(evaluate("calendar.next.title", ctx), "Aardvark");
+});
+
+test("calendar next tie between all-day and timed breaks by normalized end", () => {
+  const ctx = calendarCtx([
+    timed("Long haul", "2026-12-11T00:00:00Z", "2026-12-13T00:00:00Z"),
+    allDay("Summit day", "2026-12-11T12:00:00Z", "2026-12-12T00:00:00Z"),
+  ]);
+  assert.equal(evaluate("calendar.next.title", ctx), "Summit day");
+});
+
+test("a multi-day all-day event is in today on each day of its window", () => {
+  const events = [allDay("Conference", "2026-12-10T00:00:00Z", "2026-12-13T00:00:00Z")];
+  assert.equal(evaluate("calendar.todayCount", calendarCtx(events, "2026-12-10T09:30:00Z")), 1);
+  assert.equal(evaluate("calendar.todayCount", calendarCtx(events, "2026-12-11T09:30:00Z")), 1);
+  assert.equal(evaluate("calendar.todayCount", calendarCtx(events, "2026-12-12T09:30:00Z")), 1);
+  assert.equal(evaluate("calendar.todayCount", calendarCtx(events, "2026-12-13T09:30:00Z")), 0);
+});
+
+test("an all-day event ending at its start day counts as one day", () => {
+  const events = [allDay("One day", "2026-12-10T00:00:00Z", "2026-12-10T00:00:00Z")];
+  assert.equal(evaluate("calendar.todayCount", calendarCtx(events)), 1);
+});
+
+test("calendar content is gated out when the status is not ok", () => {
+  const events = [timed("Today", "2026-12-10T11:00:00Z", "2026-12-10T12:00:00Z")];
+  for (const status of ["denied", "notDetermined", "unavailable"]) {
+    const ctx = calendarCtx(events, "2026-12-10T09:30:00Z", "UTC", status);
+    assert.equal(evaluate("calendar.status", ctx), status);
+    assert.equal(evaluate("calendar.hasAccess", ctx), false);
+    assert.equal(evaluate("calendar.todayCount", ctx), 0);
+    assert.equal(evaluate("len(calendar.events)", ctx), 0);
+    assert.equal(evaluate("calendar.next.title", ctx), null);
+  }
+});
+
+test("reminders content is gated out when the status is not ok", () => {
+  const open = [
+    { title: "Today", dueDate: new Date("2026-12-10T17:00:00Z") },
+    { title: "Late", dueDate: new Date("2026-12-09T17:00:00Z") },
+  ];
+  for (const status of ["denied", "notDetermined", "unavailable"]) {
+    const ctx = remindersCtx(open, "2026-12-10T09:30:00Z", status);
+    assert.equal(evaluate("reminders.status", ctx), status);
+    assert.equal(evaluate("reminders.hasAccess", ctx), false);
+    assert.equal(evaluate("reminders.openCount", ctx), 0);
+    assert.equal(evaluate("reminders.dueTodayCount", ctx), 0);
+    assert.equal(evaluate("reminders.overdueCount", ctx), 0);
+    assert.equal(evaluate("len(reminders.dueToday)", ctx), 0);
+    assert.equal(evaluate("len(reminders.overdue)", ctx), 0);
+  }
+});
+
+test("a reminder due exactly at tomorrow start is in neither list", () => {
+  const ctx = remindersCtx([{ title: "Tomorrow", dueDate: new Date("2026-12-11T00:00:00Z") }]);
+  assert.equal(evaluate("reminders.openCount", ctx), 1);
+  assert.equal(evaluate("reminders.dueTodayCount", ctx), 0);
+  assert.equal(evaluate("reminders.overdueCount", ctx), 0);
+});
+
+test("calendar splits survive the spring-forward DST day in New York", () => {
+  // 2026-03-08: 01:30 EST is 06:30Z, 03:30 EDT is 07:30Z; now is 01:45 EST.
+  const ctx = calendarCtx(
+    [
+      timed("After jump", "2026-03-08T07:30:00Z", "2026-03-08T08:30:00Z"),
+      timed("Before jump", "2026-03-08T06:30:00Z", "2026-03-08T07:00:00Z"),
+    ],
+    "2026-03-08T06:45:00Z",
+    "America/New_York",
+  );
+  assert.equal(evaluate("calendar.todayCount", ctx), 2);
+  assert.equal(evaluate("calendar.next.title", ctx), "After jump");
+});
+
+test("calendar splits survive the 25-hour fall-back day in New York", () => {
+  // 2026-11-01: 01:30 happens twice, 05:30Z (EDT) and 06:30Z (EST).
+  const ctx = calendarCtx(
+    [
+      timed("Second 1:30", "2026-11-01T06:30:00Z", "2026-11-01T07:30:00Z"),
+      timed("First 1:30", "2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"),
+    ],
+    "2026-11-01T12:00:00Z",
+    "America/New_York",
+  );
+  assert.equal(evaluate("calendar.todayCount", ctx), 2);
+  assert.equal(evaluate("calendar.events[0].title", ctx), "First 1:30");
+  assert.equal(evaluate("calendar.events[1].title", ctx), "Second 1:30");
 });

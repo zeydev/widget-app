@@ -773,6 +773,8 @@ export type Scope = {
   inForeach?: boolean;
   hasCountdown?: boolean;
   hasHealth?: boolean;
+  hasCalendar?: boolean;
+  hasReminders?: boolean;
   itemFields?: string[] | null;
   itemValue?: unknown;
 };
@@ -783,9 +785,11 @@ export const DATE_FIELDS = ["now", "year", "month", "day", "weekday", "hour", "m
 export const COUNTDOWN_FIELDS = ["days", "hours", "minutes", "totalHours", "isPast", "targetLabel"];
 export const WEATHER_FIELDS = ["temp", "high", "low", "condition", "symbol", "place", "hourly"];
 export const HEALTH_FIELDS = ["steps", "distance", "sleepMinutes", "sleepAverageMinutes", "sleepLabel"];
+export const CALENDAR_FIELDS = ["events", "next", "todayCount", "status", "hasAccess"];
+export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "weather", "health", "data", "state"];
+  const roots = ["date", "countdown", "weather", "health", "calendar", "reminders", "data", "state"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -829,6 +833,20 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "calendar" && scope.hasCalendar === false) {
+    issues.push({
+      code: "calendar-missing-binding",
+      message: "calendar needs bindings.calendar. Add a calendar binding or remove calendar expressions.",
+    });
+    return;
+  }
+  if (name === "reminders" && scope.hasReminders === false) {
+    issues.push({
+      code: "reminders-missing-binding",
+      message: "reminders needs bindings.reminders. Add a reminders binding or remove reminders expressions.",
+    });
+    return;
+  }
   if (name === "date" && first?.type === "field" && !DATE_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown date field "${first.field}". Known: ${DATE_FIELDS.join(", ")}.` });
     return;
@@ -843,6 +861,14 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "health" && first?.type === "field" && !HEALTH_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown health field "${first.field}". Known: ${HEALTH_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "calendar" && first?.type === "field" && !CALENDAR_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown calendar field "${first.field}". Known: ${CALENDAR_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "reminders" && first?.type === "field" && !REMINDERS_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown reminders field "${first.field}". Known: ${REMINDERS_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "item" && scope.inForeach && first?.type === "field" && scope.itemFields != null) {
@@ -926,6 +952,14 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "health" && scope.hasHealth === false) {
         issues.push({ code: "health-missing-binding", message: "health needs bindings.health.metrics. Add a health binding or remove health expressions." });
+        return;
+      }
+      if (name === "calendar" && scope.hasCalendar === false) {
+        issues.push({ code: "calendar-missing-binding", message: "calendar needs bindings.calendar. Add a calendar binding or remove calendar expressions." });
+        return;
+      }
+      if (name === "reminders" && scope.hasReminders === false) {
+        issues.push({ code: "reminders-missing-binding", message: "reminders needs bindings.reminders. Add a reminders binding or remove reminders expressions." });
         return;
       }
       if (!knownRoots(scope).includes(name)) {

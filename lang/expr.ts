@@ -749,6 +749,7 @@ export type Scope = {
   inForeach?: boolean;
   hasCountdown?: boolean;
   hasHealth?: boolean;
+  webAliases?: string[] | null;
   itemFields?: string[] | null;
   itemValue?: unknown;
 };
@@ -761,7 +762,7 @@ export const WEATHER_FIELDS = ["temp", "high", "low", "condition", "symbol", "pl
 export const HEALTH_FIELDS = ["steps", "distance", "sleepMinutes", "sleepAverageMinutes", "sleepLabel"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "weather", "health", "data"];
+  const roots = ["date", "countdown", "weather", "health", "web", "data"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -805,6 +806,13 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "web" && scope.webAliases == null) {
+    issues.push({
+      code: "web-missing-binding",
+      message: "web needs bindings.web.mappings. Add a web binding with mappings or remove web expressions.",
+    });
+    return;
+  }
   if (name === "date" && first?.type === "field" && !DATE_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown date field "${first.field}". Known: ${DATE_FIELDS.join(", ")}.` });
     return;
@@ -819,6 +827,10 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "health" && first?.type === "field" && !HEALTH_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown health field "${first.field}". Known: ${HEALTH_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "web" && first?.type === "field" && scope.webAliases != null && !scope.webAliases.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown web field "${first.field}". Known: ${scope.webAliases.join(", ")}.` });
     return;
   }
   if (name === "item" && scope.inForeach && first?.type === "field" && scope.itemFields != null) {
@@ -898,6 +910,10 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "health" && scope.hasHealth === false) {
         issues.push({ code: "health-missing-binding", message: "health needs bindings.health.metrics. Add a health binding or remove health expressions." });
+        return;
+      }
+      if (name === "web" && scope.webAliases == null) {
+        issues.push({ code: "web-missing-binding", message: "web needs bindings.web.mappings. Add a web binding with mappings or remove web expressions." });
         return;
       }
       if (!knownRoots(scope).includes(name)) {

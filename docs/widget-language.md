@@ -29,7 +29,7 @@ A design is one JSON object.
 | `version` | Yes | `1` | The only valid value in this version. Unknown values are rejected. |
 | `name` | Yes | string | Human name. At most `MAX_STRING` characters. |
 | `data` | No | object | The design's own constants. Read as `data.*`. Keys and arrays are capped. See limits. |
-| `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target`, `weather`, and `health.metrics`. |
+| `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target`, `weather`, `health.metrics`, and `web` (`url`, `mappings`, `refreshMinutes`). |
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
 | `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
@@ -354,6 +354,63 @@ Without `bindings.health.metrics` the fields above are `null` and the checker er
 
 Expression gating for health is checker-enforced: using `health.*` without `bindings.health.metrics` is a `health-missing-binding` error, and an unknown health field is an `expr-unknown-field` error. The Swift decoder validates the binding shape itself (non-empty, duplicate-free `metrics` of `steps`, `distance`, `sleep`), and at render time a missing binding or metric simply reads as `null`.
 
+### Web
+
+A web binding points a widget at one JSON endpoint. The app fetches the endpoint, extracts the mapped fields, and hands them to the renderer as the `web` namespace, so any JSON API can feed a widget with no per-provider code and no custom code of any kind. The widget extension never fetches.
+
+`web.*` requires a web binding. The binding is the per widget config, edited in widget detail (URL, mappings, refresh interval, with a test-fetch before saving), and the strict decoder and the TypeScript checker accept exactly this shape:
+
+| Field | Type | Notes |
+|---|---|---|
+| `bindings.web.url` | string | HTTPS URL of a JSON endpoint, at most `MAX_WEB_URL_LENGTH` characters. Credentials in the URL are rejected. |
+| `bindings.web.mappings` | object | Required, 1 to `MAX_WEB_MAPPINGS` entries. Each key is an alias, each value a JSON path. |
+| `bindings.web.refreshMinutes` | integer | Minutes between fetches. At least `WEB_MIN_REFRESH_MINUTES` (15). |
+
+An alias is a letter followed by up to 31 letters, digits, or underscores. It becomes a field you can read, for example `web.price`. A JSON path is dot-separated object fields with optional array indexes: `price`, `data.price`, `items[0].bid`, `a[0][1].b`. Paths are at most `MAX_WEB_PATH_LENGTH` characters and `MAX_WEB_PATH_SEGMENTS` segments, with no whitespace. Extraction is a fixed lookup, never code: a missing key, a wrong-type step, a `null` in the middle, or an out-of-range index makes only that alias read as `null`, and the other aliases keep their values.
+
+Worked example. Suppose an endpoint returns a stock quote:
+
+```json
+{
+  "symbol": "AAPL",
+  "data": { "price": 232.14, "changePct": 0.82, "high": 235.0 }
+}
+```
+
+The binding maps three fields and refreshes every 30 minutes:
+
+```json
+"bindings": {
+  "web": {
+    "url": "https://api.example.com/quote/AAPL",
+    "mappings": {
+      "price": "data.price",
+      "changePct": "data.changePct",
+      "high": "data.high"
+    },
+    "refreshMinutes": 30
+  }
+}
+```
+
+Expressions then read the mapped values like any other namespace: `{{ web.price }}` in text, `web.changePct > 0 ? "Up" : "Down"` in an `if`, and a `ring` or `bars` progress expression over `web.price / web.high`. Mapped values keep their JSON types (number, string, boolean, array, object), so arrays work with `foreach` the same way `weather.hourly` does.
+
+Without `bindings.web.mappings` the fields above are `null` and the checker errors with `web-missing-binding`. An alias that is not in the mappings is an `expr-unknown-field` error naming the known aliases. At render time a missing binding, a missing snapshot, or an unknown alias simply reads as `null` and never crashes. Only aliases listed in the mappings reach the context.
+
+Fetch rules are hard caps, enforced by the app fetcher and tested with a fake client:
+
+| Rule | Value |
+|---|---|
+| Scheme | HTTPS only. Non-HTTPS URLs are rejected at decode, in the checker, and at save. |
+| Response size | At most 256 KB, aborted while streaming. A larger body is rejected whole. |
+| Timeout | 10 seconds. |
+| Redirects | Followed only to public HTTPS hosts, at most 5. A redirect to a non-HTTPS or private-address target is rejected and no request is issued to it. |
+| Target addresses | The initial host and every resolved address must be public. Private, loopback, link-local, CGNAT, documentation, benchmarking, multicast, and unique-local addresses are rejected, whether written as an IP literal or resolved from a hostname. |
+| Method and body | GET only, no body. No auth headers or tokens in this version. |
+| Refresh interval | At least 15 minutes (`WEB_MIN_REFRESH_MINUTES`). Smaller values are rejected, not clamped, in the decoder, the checker, and widget settings. |
+
+Fetches coalesce by URL and mappings: widgets bound to the same endpoint with the same mappings share one request per cycle. Refresh runs when the app comes to the foreground, after a save or edit, and from the background refresh task (best effort). A failed fetch (offline, timeout, oversized or non-JSON body, rejected redirect) keeps the last snapshot and its `fetchedAt`, records the failed attempt, and widget detail shows the freshness plus a stale state. The widget keeps drawing the last values and never blanks. A corrupt snapshot file reads as no snapshot, the same degradation as weather. The app reloads timelines after a fetch in which at least one widget succeeded.
+
 ### Design data
 
 `data.*` reads the design's own `data` object. `data.habits[0].name` and `item.name` inside a `foreach` use the same member rules. Design data is constant until the design is edited.
@@ -365,7 +422,8 @@ WidgetKit asks for a timeline of entries at chosen times. The app picks those ti
 1. If the design uses `countdown` and the target is under one hour away, entries are one per minute for one hour.
 2. If the design uses date fields that change by the minute (such as `date.minute`), entries are one per minute for one hour.
 3. Otherwise, including a countdown one hour or more away, entries are one every fifteen minutes for twelve hours.
-4. Weather bindings do not change entry spacing. The app fetches on a 30 minute target and reloads timelines after a fetch in which at least one widget succeeded.
+4. If the design has a web binding, entries are spaced by its `refreshMinutes` (at least 15), up to 48 entries covering twelve hours. The per-minute rules above still win when they apply.
+5. Weather bindings do not change entry spacing. The app fetches on a 30 minute target and reloads timelines after a fetch in which at least one widget succeeded.
 
 The next timeline is requested one step past the last entry.
 
@@ -396,6 +454,11 @@ All limits live in `lang/limits.ts`. The checker in A2 enforces them. The Swift 
 | `MAX_CHILDREN` | 24 | Children per stack. |
 | `MAX_DATA_KEYS` | 32 | Keys per level in design data. |
 | `MAX_DATA_ITEMS` | 50 | Items per array in design data. |
+| `WEB_MIN_REFRESH_MINUTES` | 15 | Smallest allowed web refresh interval in minutes. Protects battery, data, and the endpoint. |
+| `MAX_WEB_MAPPINGS` | 16 | Aliases per web binding. |
+| `MAX_WEB_URL_LENGTH` | 400 | Characters in a web binding URL. |
+| `MAX_WEB_PATH_LENGTH` | 200 | Characters in one JSON path in a web mapping. |
+| `MAX_WEB_PATH_SEGMENTS` | 8 | Dot-separated segments in one JSON path. |
 | `TIMELINE_DAYS` | 7 | Days of timeline the widget plans ahead. |
 
 ## Checker rules
@@ -409,7 +472,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error. `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`).
+8. `countdown.*` used without `bindings.countdown.target` is an error. `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error.
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
@@ -442,12 +505,13 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `expr-unknown-function` | A call names a function outside the whitelist. |
 | `expr-arity` | A whitelisted function got the wrong number of arguments. |
 | `expr-unknown-identifier` | An expression root is not a known binding name. |
-| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, or `item` field does not exist. |
+| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, or `item` field does not exist. For `web`, the message names the mapped aliases. |
 | `expr-unknown-data-key` | A `data.*` key or index does not exist in the design data. |
 | `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
 | `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
 | `countdown-missing-binding` | `countdown.*` is used without `bindings.countdown.target` (rule 8). |
 | `health-missing-binding` | `health.*` is used without `bindings.health.metrics` (rule 8). |
+| `web-missing-binding` | `web.*` is used without `bindings.web.mappings` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |
 | `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |
 | `unknown-asset` | An image `asset` is not in `KNOWN_ASSETS` (rule 10). |

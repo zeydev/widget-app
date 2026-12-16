@@ -155,6 +155,34 @@ test("health binding errors name the bad metric and the duplicate", () => {
   assert.equal(dupHit?.message, 'health metrics value "steps" is duplicated.');
 });
 
+test("a valid web binding passes", () => {
+  const d = validDesign();
+  d.bindings.web = { url: "https://example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 30 };
+  firstText(d).value = "{{ web.price }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("a web refresh interval of exactly the 15 minute minimum passes", () => {
+  const d = validDesign();
+  d.bindings.web = { url: "https://example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 15 };
+  firstText(d).value = "{{ web.price }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("web binding errors name the credentials and the minimum refresh", () => {
+  const creds = validDesign();
+  creds.bindings.web = { url: "https://user:pass@example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 30 };
+  const credsHit = check(creds).errors.find((e) => e.code === "schema-bad-value" && e.path === "bindings.web.url");
+  assert.equal(credsHit?.message, "web URL must not contain credentials.");
+
+  const sub15 = validDesign();
+  sub15.bindings.web = { url: "https://example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 14 };
+  const sub15Hit = check(sub15).errors.find((e) => e.code === "schema-bad-value" && e.path === "bindings.web.refreshMinutes");
+  assert.match(sub15Hit?.message ?? "", /at least 15/);
+});
+
 test("every health field is documented in docs/widget-language.md", () => {
   const docs = readFileSync(join(root, "docs", "widget-language.md"), "utf8");
   for (const field of HEALTH_FIELDS) {
@@ -492,6 +520,79 @@ const VARIANTS: Variant[] = [
     mutate: (d) => {
       d.bindings.health = { metrics: ["steps", "distance", "sleep"] };
       firstText(d).value = "{{ health.foo }}";
+    },
+  },
+  {
+    name: "non-https web url", code: "schema-bad-value", path: "bindings.web.url",
+    mutate: (d) => { d.bindings.web = { url: "http://example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 30 }; },
+  },
+  {
+    name: "web url with credentials", code: "schema-bad-value", path: "bindings.web.url",
+    mutate: (d) => { d.bindings.web = { url: "https://user:pass@example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 30 }; },
+  },
+  {
+    name: "missing web url", code: "schema-missing-field", path: "bindings.web.url",
+    mutate: (d) => { d.bindings.web = { mappings: { price: "data.price" }, refreshMinutes: 30 }; },
+  },
+  {
+    name: "sub-15 web refreshMinutes", code: "schema-bad-value", path: "bindings.web.refreshMinutes",
+    mutate: (d) => { d.bindings.web = { url: "https://example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 14 }; },
+  },
+  {
+    name: "non-integer web refreshMinutes", code: "schema-wrong-type", path: "bindings.web.refreshMinutes",
+    mutate: (d) => { d.bindings.web = { url: "https://example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 15.5 }; },
+  },
+  {
+    name: "missing web refreshMinutes", code: "schema-missing-field", path: "bindings.web.refreshMinutes",
+    mutate: (d) => { d.bindings.web = { url: "https://example.com/feed.json", mappings: { price: "data.price" } }; },
+  },
+  {
+    name: "missing web mappings", code: "schema-missing-field", path: "bindings.web.mappings",
+    mutate: (d) => { d.bindings.web = { url: "https://example.com/feed.json", refreshMinutes: 30 }; },
+  },
+  {
+    name: "empty web mappings", code: "schema-bad-value", path: "bindings.web.mappings",
+    mutate: (d) => { d.bindings.web = { url: "https://example.com/feed.json", mappings: {}, refreshMinutes: 30 }; },
+  },
+  {
+    name: "too many web mappings", code: "schema-bad-value", path: "bindings.web.mappings",
+    mutate: (d) => {
+      d.bindings.web = {
+        url: "https://example.com/feed.json",
+        mappings: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`f${i}`, "a"])),
+        refreshMinutes: 30,
+      };
+    },
+  },
+  {
+    name: "bad web mapping alias", code: "schema-bad-value", path: "bindings.web.mappings.1price",
+    mutate: (d) => { d.bindings.web = { url: "https://example.com/feed.json", mappings: { "1price": "data.price" }, refreshMinutes: 30 }; },
+  },
+  {
+    name: "bad web mapping path", code: "schema-bad-value", path: "bindings.web.mappings.price",
+    mutate: (d) => { d.bindings.web = { url: "https://example.com/feed.json", mappings: { price: "data..price" }, refreshMinutes: 30 }; },
+  },
+  {
+    name: "unknown web binding field", code: "schema-unknown-field", path: "bindings.web.bogus",
+    mutate: (d) => { d.bindings.web = { url: "https://example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 30, bogus: 1 }; },
+  },
+  {
+    name: "web binding wrong type", code: "schema-wrong-type", path: "bindings.web",
+    mutate: (d) => { d.bindings.web = "https://example.com/feed.json"; },
+  },
+  {
+    name: "web without binding", code: "web-missing-binding", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ web.price }}"; },
+  },
+  {
+    name: "bare web without binding", code: "web-missing-binding", path: "layouts.small.children[0].value",
+    mutate: (d) => { firstText(d).value = "{{ web }}"; },
+  },
+  {
+    name: "unknown web field", code: "expr-unknown-field", path: "layouts.small.children[0].value",
+    mutate: (d) => {
+      d.bindings.web = { url: "https://example.com/feed.json", mappings: { price: "data.price" }, refreshMinutes: 30 };
+      firstText(d).value = "{{ web.nope }}";
     },
   },
 ];

@@ -210,6 +210,8 @@ struct SillWidgetTile: View {
     var weather: WeatherData? = nil
     /// Live snapshot health when available. Nil draws no health values.
     var health: HealthData? = nil
+    /// Live snapshot web values when available. Nil draws no web values.
+    var web: [String: JSONValue]? = nil
     /// Library tiles sit on the grouped background, where a white widget in
     /// light mode (or any widget in dark mode) can blend into it. The
     /// hairline does the separation in dark mode, where shadow vanishes;
@@ -223,7 +225,7 @@ struct SillWidgetTile: View {
     var body: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
-            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, health: health, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID))
+            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, health: health, web: web, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID))
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {
                     if showsChrome {

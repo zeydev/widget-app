@@ -93,6 +93,39 @@
               }
             }
           }
+        },
+        "web": {
+          "type": "object",
+          "required": [
+            "url",
+            "mappings",
+            "refreshMinutes"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            },
+            "mappings": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 16,
+              "propertyNames": {
+                "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "refreshMinutes": {
+              "type": "integer",
+              "minimum": 15
+            }
+          }
         }
       }
     },

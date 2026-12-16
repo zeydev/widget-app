@@ -676,27 +676,31 @@ public struct Bindings: Codable, Sendable, Equatable {
     public var countdown: CountdownBinding?
     public var weather: WeatherBinding?
     public var health: HealthBinding?
+    public var web: WebBinding?
 
     public init(
         countdown: CountdownBinding? = nil,
         weather: WeatherBinding? = nil,
-        health: HealthBinding? = nil
+        health: HealthBinding? = nil,
+        web: WebBinding? = nil
     ) {
         self.countdown = countdown
         self.weather = weather
         self.health = health
+        self.web = web
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather, health }
+    enum CodingKeys: String, CodingKey { case countdown, weather, health, web }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(decoder, allowed: ["countdown", "weather", "health"], context: "bindings")
+        try rejectUnknownKeys(decoder, allowed: ["countdown", "weather", "health", "web"], context: "bindings")
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
         weather = try container.decodeIfPresent(WeatherBinding.self, forKey: .weather)
         health = try container.decodeIfPresent(HealthBinding.self, forKey: .health)
+        web = try container.decodeIfPresent(WebBinding.self, forKey: .web)
     }
 }
 

@@ -26,6 +26,9 @@ struct DesignEntry: TimelineEntry {
     /// Latest health snapshot for the design, when one exists. Carried only
     /// on `.design` entries, like weather.
     let health: WidgetHealthSnapshot?
+    /// Latest web snapshot for the design, when one exists. Carried only
+    /// on `.design` entries, like weather.
+    let web: WidgetWebSnapshot?
 
     var drawsDesign: Bool {
         if case .design = content { return true }
@@ -55,7 +58,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             designID: nil,
             placeholderPreviewID: first?.id,
             weather: nil,
-            health: nil
+            health: nil,
+            web: nil
         )
     }
 
@@ -80,6 +84,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let dates = DesignTimeline.entries(designJSON: designJSON, now: now)
         let weather = weatherValues(designID: configuration.design?.id)
         let health = healthSnapshot(designID: configuration.design?.id)
+        let web = webSnapshot(designID: configuration.design?.id)
         let entries = dates.map { item in
             DesignEntry(
                 date: item.date,
@@ -87,7 +92,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 designID: configuration.design?.id,
                 placeholderPreviewID: nil,
                 weather: weather,
-                health: health
+                health: health,
+                web: web
             )
         }
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
@@ -106,13 +112,15 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func entry(for configuration: Intent, at date: Date) -> DesignEntry {
         let weather = weatherValues(designID: configuration.design?.id)
         let health = healthSnapshot(designID: configuration.design?.id)
+        let web = webSnapshot(designID: configuration.design?.id)
         let noSelectionEntry = DesignEntry(
             date: date,
             content: .noSelection,
             designID: configuration.design?.id,
             placeholderPreviewID: nil,
             weather: nil,
-            health: nil
+            health: nil,
+            web: nil
         )
         guard let store, let entity = configuration.design else { return noSelectionEntry }
         guard let index = store.readIndex(), index.summary(id: entity.id) != nil else {
@@ -122,7 +130,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 designID: entity.id,
                 placeholderPreviewID: nil,
                 weather: nil,
-                health: nil
+                health: nil,
+                web: nil
             )
         }
         guard let data = store.readDesign(id: entity.id),
@@ -135,7 +144,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             designID: entity.id,
             placeholderPreviewID: nil,
             weather: weather,
-            health: health
+            health: health,
+            web: web
         )
     }
 
@@ -147,6 +157,11 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func healthSnapshot(designID: String?) -> WidgetHealthSnapshot? {
         guard let designID else { return nil }
         return HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func webSnapshot(designID: String?) -> WidgetWebSnapshot? {
+        guard let designID else { return nil }
+        return WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
 }
@@ -254,6 +269,7 @@ struct SillWidgetView: View {
                     timeZone: .current,
                     weather: entry.weather?.weatherData,
                     health: entry.health?.healthData(at: entry.date, calendar: Calendar.current),
+                    web: entry.web?.values?.widgetCoreFields,
                     colorScheme: colorScheme,
                     imageResolver: { resolvedImage(id: $0) }
                 )
@@ -305,6 +321,30 @@ extension WeatherSnapshotValues {
             symbol: symbol,
             hourly: hourly.map { HourlyWeather(hour: $0.hour, temp: $0.temp, symbol: $0.symbol) }
         )
+    }
+}
+
+// Duplicated from App/WebFetcher.swift, which this extension target
+// cannot import. Keep the two copies in sync.
+extension WebSnapshotValues {
+    /// The WidgetCore fields for one render: each fetched WebJSONValue
+    /// mapped case by case to WidgetCore's JSONValue, which is the shape
+    /// WidgetContext.make(web:) takes.
+    var widgetCoreFields: [String: JSONValue] {
+        fields.mapValues(\.widgetCoreValue)
+    }
+}
+
+private extension WebJSONValue {
+    var widgetCoreValue: JSONValue {
+        switch self {
+        case .null: .null
+        case let .bool(value): .bool(value)
+        case let .number(value): .number(value)
+        case let .string(value): .string(value)
+        case let .array(value): .array(value.map(\.widgetCoreValue))
+        case let .object(value): .object(value.mapValues(\.widgetCoreValue))
+        }
     }
 }
 

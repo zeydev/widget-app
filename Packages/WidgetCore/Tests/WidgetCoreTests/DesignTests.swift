@@ -313,4 +313,153 @@ final class DesignTests: XCTestCase {
         let data = designDataWithHealth(#""steps""#)
         XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
     }
+
+    func designDataWithWeb(_ web: String) -> Data {
+        let json = """
+        {"version":1,"name":"X","bindings":{"web":\(web)},"layouts":{"small":{"type":"spacer"}}}
+        """
+        return Data(json.utf8)
+    }
+
+    func testWebBindingDecodes() throws {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/prices.json","mappings":{"price":"data.price","bid":"items[0].bid"},"refreshMinutes":30}"#
+        )
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+        let web = try XCTUnwrap(design.bindings?.web)
+        XCTAssertEqual(web.url, "https://example.com/prices.json")
+        XCTAssertEqual(web.mappings, ["price": "data.price", "bid": "items[0].bid"])
+        XCTAssertEqual(web.refreshMinutes, 30)
+        let encoded = try JSONEncoder().encode(design)
+        let again = try JSONDecoder().decode(WidgetDesign.self, from: encoded)
+        XCTAssertEqual(again.bindings, design.bindings)
+    }
+
+    func testWebBindingRejectsUnknownKey() {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"price":"price"},"refreshMinutes":30,"source":"test"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsMissingURL() {
+        let data = designDataWithWeb(
+            #"{"mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsMissingMappings() {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsMissingRefreshMinutes() {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"price":"price"}}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsNonIntegerRefreshMinutes() {
+        let fraction = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"price":"price"},"refreshMinutes":30.5}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: fraction))
+        let text = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"price":"price"},"refreshMinutes":"30"}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: text))
+    }
+
+    func testWebBindingRejectsHTTPURL() {
+        let data = designDataWithWeb(
+            #"{"url":"http://example.com/x.json","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsEmptyURL() {
+        let data = designDataWithWeb(
+            #"{"url":"","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsURLWithCredentials() {
+        let data = designDataWithWeb(
+            #"{"url":"https://user:pass@example.com/x.json","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsTooLongURL() {
+        let longURL = "https://example.com/" + String(repeating: "x", count: 400)
+        let data = designDataWithWeb(
+            #"{"url":"\#(longURL)","mappings":{"price":"price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsRefreshBelowMinimum() {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"price":"price"},"refreshMinutes":14}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsEmptyMappings() {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsBadAlias() {
+        let data = designDataWithWeb(
+            #"{"url":"https://example.com/x.json","mappings":{"1price":"data.price"},"refreshMinutes":30}"#
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
+    }
+
+    func testWebBindingRejectsBadPaths() {
+        for path in ["data..price", "a[-1]", ".a"] {
+            let data = designDataWithWeb(
+                #"{"url":"https://example.com/x.json","mappings":{"price":"\#(path)"},"refreshMinutes":30}"#
+            )
+            XCTAssertThrowsError(
+                try JSONDecoder().decode(WidgetDesign.self, from: data), path
+            )
+        }
+    }
+
+    func testWebBindingRulesSharedMessages() {
+        XCTAssertNil(WebBindingRules.validationError(
+            url: "https://example.com/x.json",
+            mappings: ["price": "data.price"],
+            refreshMinutes: 15
+        ))
+        XCTAssertEqual(WebBindingRules.validationError(
+            url: "http://example.com/x.json",
+            mappings: ["price": "data.price"],
+            refreshMinutes: 30
+        ), "Web URL must use HTTPS.")
+        XCTAssertEqual(WebBindingRules.validationError(
+            url: "https://example.com/x.json",
+            mappings: ["1price": "data.price"],
+            refreshMinutes: 30
+        ), "Web alias \"1price\" is not valid. Use a letter, then letters, digits or underscores.")
+        XCTAssertEqual(WebBindingRules.validationError(
+            url: "https://example.com/x.json",
+            mappings: ["price": "data..price"],
+            refreshMinutes: 30
+        ), "Web mapping for \"price\" is not a valid JSON path.")
+        XCTAssertEqual(WebBindingRules.validationError(
+            url: "https://example.com/x.json",
+            mappings: ["price": "data.price"],
+            refreshMinutes: 14
+        ), "Web refresh interval must be at least 15 minutes.")
+    }
 }

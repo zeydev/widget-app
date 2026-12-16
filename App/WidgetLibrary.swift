@@ -148,6 +148,7 @@ final class WidgetLibrary {
         }
         WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
         HealthSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        WebSnapshotStore(appGroup: appGroup)?.remove(id: id)
         publish()
     }
 
@@ -196,7 +197,8 @@ final class WidgetLibrary {
             ))
             let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData
             let healthData = HealthSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.healthData(at: .now, calendar: .current)
-            renderPreviews(design: design, id: widget.id, weather: weatherData, health: healthData, into: designStore)
+            let webData = WebSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.widgetCoreFields
+            renderPreviews(design: design, id: widget.id, weather: weatherData, health: healthData, web: webData, into: designStore)
         }
 
         // Version rows retain photos for revert, so their refs keep assets
@@ -243,6 +245,7 @@ final class WidgetLibrary {
             assetStore?.removeOrphans(keeping: referencedAssetIDs)
         }
         HealthSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        WebSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetBridge.reload()
         if fireHook {
             onPublish?()
@@ -252,7 +255,7 @@ final class WidgetLibrary {
 
     /// Renders the gallery and placeholder image for each size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
-    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, health: HealthData?, into designStore: DesignStore) {
+    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, health: HealthData?, web: [String: JSONValue]? = nil, into designStore: DesignStore) {
         for size in WidgetSize.allCases where design.layout(for: size) != nil {
             let view = WidgetView(
                 design: design,
@@ -261,6 +264,7 @@ final class WidgetLibrary {
                 timeZone: .current,
                 weather: weather,
                 health: health,
+                web: web,
                 colorScheme: .light,
                 imageResolver: assetImageResolver(appGroup: appGroup)
             )

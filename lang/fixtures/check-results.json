@@ -580,5 +580,55 @@
       }
     ],
     "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/39-web-non-https.json",
+    "errors": [
+      {
+        "code": "schema-bad-value",
+        "path": "bindings.web.url"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/40-web-sub15-refresh.json",
+    "errors": [
+      {
+        "code": "schema-bad-value",
+        "path": "bindings.web.refreshMinutes"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/41-web-bad-mapping.json",
+    "errors": [
+      {
+        "code": "schema-bad-value",
+        "path": "bindings.web.mappings.price"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/42-web-without-binding.json",
+    "errors": [
+      {
+        "code": "web-missing-binding",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "file": "fixtures/invalid/43-unknown-web-field.json",
+    "errors": [
+      {
+        "code": "expr-unknown-field",
+        "path": "layouts.small.children[0].value"
+      }
+    ],
+    "warnings": []
   }
 ]

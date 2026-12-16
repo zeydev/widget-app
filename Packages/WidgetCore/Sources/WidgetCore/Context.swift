@@ -153,12 +153,14 @@ public struct WidgetContext: Sendable {
     /// Build the context for one timeline entry from a design.
     /// Weather defaults to the fixed Lisbon sample.
     /// Health is set only when the design binds it and a snapshot is passed.
+    /// Web is set only when the design binds it and values are passed.
     public static func make(
         design: WidgetDesign,
         now: Date,
         timeZone: TimeZone,
         weather: WeatherData? = nil,
-        health: HealthData? = nil
+        health: HealthData? = nil,
+        web: [String: JSONValue]? = nil
     ) -> WidgetContext {
         let resolvedWeather = weather ?? WeatherData.sample(now: now, timeZone: timeZone)
         var values: [String: EvalValue] = [:]
@@ -191,6 +193,17 @@ public struct WidgetContext: Sendable {
                 filtered.sleepLabel = nil
             }
             values["health"] = filtered.evalValue
+        }
+        if let binding = design.bindings?.web, let web {
+            // Only aliases the binding maps reach the context: a snapshot
+            // value the design never asked for is invisible to expressions.
+            var filtered: [String: EvalValue] = [:]
+            for alias in binding.mappings.keys {
+                if let value = web[alias] {
+                    filtered[alias] = value.evalValue
+                }
+            }
+            values["web"] = .object(filtered)
         }
         return WidgetContext(values: values, timeZone: timeZone, now: now)
     }

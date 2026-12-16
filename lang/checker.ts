@@ -21,7 +21,8 @@ import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
   MAX_DEPTH, MAX_GRADIENT_STOPS, MAX_LIST_ITEMS, MAX_NODES,
   MAX_PADDING, MAX_PALETTE_COLORS, MAX_PATH_COMMANDS, MAX_STRING, MAX_TEXT_SIZE,
-  MIN_TEXT_SIZE,
+  MAX_WEB_MAPPINGS, MAX_WEB_PATH_LENGTH, MAX_WEB_PATH_SEGMENTS, MAX_WEB_URL_LENGTH,
+  MIN_TEXT_SIZE, WEB_MIN_REFRESH_MINUTES,
 } from "./limits.ts";
 
 export type Issue = { path: string; code: string; message: string };
@@ -75,6 +76,19 @@ const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const ASSET_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const REF_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const SYMBOL_RE = /^[a-z0-9][a-z0-9.]*$/;
+const WEB_ALIAS_RE = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
+// One dot-segment of a web JSON path: an identifier plus zero or more
+// bracket indexes like [0]. Anchored, so a leading bracket, dot, or digit,
+// an empty segment, or a malformed bracket all fail the segment.
+const WEB_PATH_SEGMENT_RE = /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d+\])*$/;
+
+function isValidWebPath(path: string): boolean {
+  if (path.length === 0 || path.length > MAX_WEB_PATH_LENGTH) return false;
+  if (/\s/.test(path)) return false;
+  const segments = path.split(".");
+  if (segments.length > MAX_WEB_PATH_SEGMENTS) return false;
+  return segments.every((seg) => WEB_PATH_SEGMENT_RE.test(seg));
+}
 
 function isObj(v: unknown): v is { [k: string]: unknown } {
   return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -210,7 +224,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather and health exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health and web exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -307,6 +321,77 @@ class Checker {
           }
           seen.add(item);
         }
+      }
+    }
+    // No DNS or private-address check here: rejecting those is the fetcher's job.
+    if ("web" in v && v["web"] !== undefined) {
+      const wb = v["web"];
+      if (!isObj(wb)) {
+        this.error("bindings.web", "schema-wrong-type", "bindings.web must be an object.");
+        return;
+      }
+      for (const key of Object.keys(wb)) {
+        if (key !== "url" && key !== "mappings" && key !== "refreshMinutes") {
+          this.error(`bindings.web.${key}`, "schema-unknown-field", `Unknown web binding field "${key}".`);
+        }
+      }
+      if (!("url" in wb)) {
+        this.error("bindings.web.url", "schema-missing-field", "bindings.web.url is required.");
+      } else if (typeof wb["url"] !== "string") {
+        this.error("bindings.web.url", "schema-wrong-type", "web url must be a string.");
+      } else if ((wb["url"] as string).length === 0) {
+        this.error("bindings.web.url", "schema-bad-value", "web url must not be empty.");
+      } else if ((wb["url"] as string).length > MAX_WEB_URL_LENGTH) {
+        this.error("bindings.web.url", "schema-bad-value", `web url must be at most ${MAX_WEB_URL_LENGTH} characters.`);
+      } else {
+        let parsed: URL | null = null;
+        try {
+          parsed = new URL(wb["url"] as string);
+        } catch {
+          parsed = null;
+        }
+        if (parsed === null) {
+          this.error("bindings.web.url", "schema-bad-value", "web url must be a valid https URL.");
+        } else if (parsed.protocol !== "https:") {
+          this.error("bindings.web.url", "schema-bad-value", "web url must use https.");
+        } else if (parsed.hostname.length === 0) {
+          this.error("bindings.web.url", "schema-bad-value", "web url must have a hostname.");
+        } else if (parsed.username.length > 0 || parsed.password.length > 0) {
+          this.error("bindings.web.url", "schema-bad-value", "web URL must not contain credentials.");
+        }
+      }
+      if (!("mappings" in wb)) {
+        this.error("bindings.web.mappings", "schema-missing-field", "bindings.web.mappings is required.");
+      } else if (!isObj(wb["mappings"])) {
+        this.error("bindings.web.mappings", "schema-wrong-type", "web mappings must be an object.");
+      } else {
+        const mappings = wb["mappings"] as { [k: string]: unknown };
+        const aliases = Object.keys(mappings);
+        if (aliases.length === 0) {
+          this.error("bindings.web.mappings", "schema-bad-value", "web mappings must not be empty.");
+        }
+        if (aliases.length > MAX_WEB_MAPPINGS) {
+          this.error("bindings.web.mappings", "schema-bad-value", `web mappings has ${aliases.length} entries. The limit is ${MAX_WEB_MAPPINGS}.`);
+        }
+        for (const alias of aliases) {
+          const mp = `bindings.web.mappings.${alias}`;
+          if (!WEB_ALIAS_RE.test(alias)) {
+            this.error(mp, "schema-bad-value", `web mapping alias "${alias}" is not valid.`);
+          }
+          const mv = mappings[alias];
+          if (typeof mv !== "string") {
+            this.error(mp, "schema-wrong-type", `web mapping "${alias}" must be a string.`);
+          } else if (!isValidWebPath(mv)) {
+            this.error(mp, "schema-bad-value", `web mapping "${alias}" value "${mv}" is not a valid JSON path.`);
+          }
+        }
+      }
+      if (!("refreshMinutes" in wb)) {
+        this.error("bindings.web.refreshMinutes", "schema-missing-field", "bindings.web.refreshMinutes is required.");
+      } else if (typeof wb["refreshMinutes"] !== "number" || !Number.isFinite(wb["refreshMinutes"]) || !Number.isInteger(wb["refreshMinutes"])) {
+        this.error("bindings.web.refreshMinutes", "schema-wrong-type", "web refreshMinutes must be an integer.");
+      } else if ((wb["refreshMinutes"] as number) < WEB_MIN_REFRESH_MINUTES) {
+        this.error("bindings.web.refreshMinutes", "schema-bad-value", `web refreshMinutes must be at least ${WEB_MIN_REFRESH_MINUTES}.`);
       }
     }
   }
@@ -873,6 +958,14 @@ class Checker {
     return Array.isArray(m) && m.length > 0;
   }
 
+  webAliases(): string[] | null {
+    const b = this.design["bindings"];
+    if (!isObj(b) || !isObj(b["web"])) return null;
+    const m = b["web"]["mappings"];
+    if (!isObj(m)) return null;
+    return Object.keys(m);
+  }
+
   checkExpr(src: string, path: string, scope: Scope): void {
     for (const issue of staticCheckDetailed(src, scope)) {
       this.error(path, issue.code, issue.message);
@@ -1172,6 +1265,7 @@ class Checker {
       inForeach: false,
       hasCountdown: this.hasCountdown(),
       hasHealth: this.hasHealth(),
+      webAliases: this.webAliases(),
       itemFields: null,
     };
     for (const size of SIZES) {

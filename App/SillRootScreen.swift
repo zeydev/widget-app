@@ -24,6 +24,7 @@ struct SillRootScreen: View {
         let showsSaved: Bool
         var weather: WeatherData? = nil
         var health: HealthData? = nil
+        var web: [String: JSONValue]? = nil
     }
 
     // B1 is local-only with no account switching, so one device-wide flag
@@ -97,7 +98,8 @@ struct SillRootScreen: View {
                 isNew: item.isNew,
                 showsSaved: item.showsSaved,
                 weather: item.weather,
-                health: item.health
+                health: item.health,
+                web: item.web
             )
         }
         .alert("Something went wrong", isPresented: Binding(
@@ -128,7 +130,8 @@ struct SillRootScreen: View {
                     onRename: { rename(widget, to: $0) },
                     onRevert: { revert(widget, to: $0) },
                     onCountdownChange: { setCountdown(widget, target: $0) },
-                    onSaveWeather: { saveWeather($0, widget: widget) }
+                    onSaveWeather: { saveWeather($0, widget: widget) },
+                    onSaveWeb: { saveWeb($0, widget: widget) }
                 )
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
@@ -149,7 +152,8 @@ struct SillRootScreen: View {
                     actionTitle: isDraft ? "Save widget" : "Add to Home Screen",
                     actionEnabled: isDraft ? session.canSave : !session.isGenerating,
                     weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
-                    health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil
+                    health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
+                    web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil
                 ) { size in
                     if isDraft {
                         save(session, size: size)
@@ -157,7 +161,8 @@ struct SillRootScreen: View {
                         install = Install(
                             design: design, size: size, isNew: false, showsSaved: false,
                             weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
-                            health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil
+                            health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
+                            web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil
                         )
                     }
                 }
@@ -167,12 +172,14 @@ struct SillRootScreen: View {
                 SillPreviewScreen(
                     design: design, initialSize: size, actionTitle: "Add to Home Screen",
                     weather: snapshotWeather(id: widget.id),
-                    health: snapshotHealth(id: widget.id)
+                    health: snapshotHealth(id: widget.id),
+                    web: snapshotWeb(id: widget.id)
                 ) {
                     install = Install(
                         design: design, size: $0, isNew: false, showsSaved: false,
                         weather: snapshotWeather(id: widget.id),
-                        health: snapshotHealth(id: widget.id)
+                        health: snapshotHealth(id: widget.id),
+                        web: snapshotWeb(id: widget.id)
                     )
                 }
             }
@@ -212,6 +219,10 @@ struct SillRootScreen: View {
         HealthSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.healthData(at: .now, calendar: .current)
     }
 
+    private func snapshotWeb(id: String) -> [String: JSONValue]? {
+        WebSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.values?.widgetCoreFields
+    }
+
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
         guard let design = decoded(widget) else {
             failure = "This design couldn't be opened for editing."
@@ -229,7 +240,8 @@ struct SillRootScreen: View {
         install = Install(
             design: design, size: size, isNew: false, showsSaved: false,
             weather: snapshotWeather(id: widget.id),
-            health: snapshotHealth(id: widget.id)
+            health: snapshotHealth(id: widget.id),
+            web: snapshotWeb(id: widget.id)
         )
     }
 
@@ -250,7 +262,8 @@ struct SillRootScreen: View {
             install = Install(
                 design: design, size: size, isNew: !session.isEditing, showsSaved: true,
                 weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
-                health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil
+                health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
+                web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil
             )
         } catch {
             failure = "Your widget couldn't be saved. Your draft is still open."
@@ -285,6 +298,27 @@ struct SillRootScreen: View {
             reload()
         } catch {
             failure = "Your weather place couldn't be saved. Try again."
+        }
+    }
+
+    private func saveWeb(_ binding: WebBinding, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        let oldBinding = design.bindings?.web
+        var bindings = design.bindings ?? Bindings()
+        bindings.web = binding
+        design.bindings = bindings
+        if oldBinding != binding {
+            WebSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
+        }
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(id: widget.id, design: json, note: "Web data")
+            reload()
+        } catch {
+            failure = "Your web data couldn't be saved. Try again."
         }
     }
 
@@ -342,12 +376,15 @@ struct SillRootScreen: View {
         let currentDesign = decoded(widget)
         let oldBinding = currentDesign?.bindings?.weather
         let oldHealthBinding = currentDesign?.bindings?.health
+        let oldWebBinding = currentDesign?.bindings?.web
         var newBinding: WeatherBinding?
         var newHealthBinding: HealthBinding?
+        var newWebBinding: WebBinding?
         if let target = library.versions(id: widget.id).first(where: { $0.id == versionID }),
            let design = try? JSONDecoder().decode(WidgetDesign.self, from: Data(target.designJSON.utf8)) {
             newBinding = design.bindings?.weather
             newHealthBinding = design.bindings?.health
+            newWebBinding = design.bindings?.web
         }
         do {
             try library.revert(id: widget.id, to: versionID)
@@ -357,6 +394,10 @@ struct SillRootScreen: View {
             }
             if oldHealthBinding != newHealthBinding {
                 HealthSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
+                library.refreshPublishedPreviews()
+            }
+            if oldWebBinding != newWebBinding {
+                WebSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
                 library.refreshPublishedPreviews()
             }
             reload()

@@ -8,18 +8,20 @@ struct SillInstallSheet: View {
     let isNew: Bool
     var weather: WeatherData? = nil
     var health: HealthData? = nil
+    var web: [String: JSONValue]? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var showingGuide: Bool
 
-    init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil) {
+    init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, web: [String: JSONValue]? = nil) {
         self.design = design
         self.size = size
         self.isNew = isNew
         self.weather = weather
         self.health = health
+        self.web = web
         _showingGuide = State(initialValue: !showsSaved)
     }
 
@@ -90,7 +92,7 @@ struct SillInstallSheet: View {
                 .foregroundStyle(theme.textMuted)
                 .multilineTextAlignment(.center)
                 .padding(.bottom, 6)
-            SillWidgetTile(design: design, size: size, weather: weather, health: health)
+            SillWidgetTile(design: design, size: size, weather: weather, health: health, web: web)
                 .frame(maxWidth: size == .small ? 170 : .infinity)
         }
         .frame(maxWidth: .infinity)

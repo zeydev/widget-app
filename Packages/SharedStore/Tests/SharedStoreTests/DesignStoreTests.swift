@@ -209,4 +209,45 @@ final class DesignTimelineTests: XCTestCase {
         XCTAssertFalse(entries.isEmpty)
         XCTAssertEqual(entries.first?.date, now)
     }
+
+    func testWebDesignUsesItsRefreshInterval() {
+        let data = json(#"{"version":1,"name":"Web","bindings":{"web":{"url":"https://example.com/x.json","mappings":{"price":"data.price"},"refreshMinutes":30}},"layouts":{"small":{"type":"text","value":"{{ web.price }}"}}}"#)
+
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .web(interval: 1800))
+        let entries = DesignTimeline.entries(designJSON: data, now: now)
+        XCTAssertEqual(entries.count, 24)
+        XCTAssertEqual(entries[1].date.timeIntervalSince(now), 1800)
+        XCTAssertEqual(
+            DesignTimeline.reloadDate(designJSON: data, now: now).timeIntervalSince(now),
+            24 * 1800
+        )
+    }
+
+    func testWebRefreshBelowMinimumIsClampedToFifteenMinutes() {
+        let data = json(#"{"version":1,"name":"Web","bindings":{"web":{"url":"https://example.com/x.json","mappings":{"price":"data.price"},"refreshMinutes":5}},"layouts":{"small":{"type":"text","value":"{{ web.price }}"}}}"#)
+
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .web(interval: 900))
+        let entries = DesignTimeline.entries(designJSON: data, now: now)
+        XCTAssertEqual(entries.count, DesignTimeline.slowEntryCount)
+        XCTAssertEqual(entries[1].date.timeIntervalSince(now), 900)
+        XCTAssertEqual(
+            DesignTimeline.reloadDate(designJSON: data, now: now).timeIntervalSince(now),
+            48 * 900
+        )
+    }
+
+    func testDateMinuteStillWinsOverWebInterval() {
+        let data = json(#"{"version":1,"name":"Clock","bindings":{"web":{"url":"https://example.com/x.json","mappings":{"price":"data.price"},"refreshMinutes":30}},"layouts":{"small":{"type":"text","value":"{{ date.minute }} {{ web.price }}"}}}"#)
+
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .perMinute)
+        let entries = DesignTimeline.entries(designJSON: data, now: now)
+        XCTAssertEqual(entries.count, DesignTimeline.minuteEntryCount + 1)
+        XCTAssertEqual(entries[1].date.timeIntervalSince(now), 60)
+    }
+
+    func testWebDesignWithInvalidRefreshMinutesFallsBackToHourly() {
+        let data = json(#"{"version":1,"name":"Web","bindings":{"web":{"url":"https://example.com/x.json","mappings":{"price":"data.price"},"refreshMinutes":"30"}},"layouts":{"small":{"type":"text","value":"{{ web.price }}"}}}"#)
+
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .hourly)
+    }
 }

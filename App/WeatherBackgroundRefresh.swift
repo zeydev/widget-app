@@ -7,19 +7,26 @@ enum WeatherBackgroundRefresh {
     static let targetInterval: TimeInterval = 30 * 60
 
     // VERIFY: register must run before launch finishes; if system logs otherwise move to AppDelegateAdaptor.
-    static func register(fetcher: WeatherFetcher?) {
+    // The same task also refreshes health snapshots after weather, so no
+    // second BG identifier is needed.
+    static func register(fetcher: WeatherFetcher?, healthFetcher: HealthFetcher? = nil) {
         _ = BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: nil) { task in
             guard let task = task as? BGAppRefreshTask else {
                 task.setTaskCompleted(success: false)
                 return
             }
             schedule()
-            guard let fetcher else {
+            guard fetcher != nil || healthFetcher != nil else {
                 task.setTaskCompleted(success: false)
                 return
             }
             let work = Task { @MainActor in
-                await fetcher.refreshAll()
+                if let fetcher {
+                    await fetcher.refreshAll()
+                }
+                if let healthFetcher {
+                    await healthFetcher.refreshAll()
+                }
                 task.setTaskCompleted(success: !Task.isCancelled)
             }
             task.expirationHandler = { work.cancel() }

@@ -76,6 +76,7 @@ targets:
         NSPhotoLibraryUsageDescription: Choose a photo to use in the app.
         NSPhotoLibraryAddUsageDescription: Save an image from the app to your photo library.
         NSFaceIDUsageDescription: Unlock the app with Face ID.
+        NSHealthShareUsageDescription: "Sill reads your steps, distance, and sleep to show them on your widgets."
         CFBundleURLTypes:
           - CFBundleURLSchemes: [$(APP_URL_SCHEME)]
         BGTaskSchedulerPermittedIdentifiers:

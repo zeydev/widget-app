@@ -139,6 +139,7 @@ final class WidgetLibrary {
             try? designStore.writeRemoved(Array(removed.prefix(100)))
         }
         WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        HealthSnapshotStore(appGroup: appGroup)?.remove(id: id)
         publish()
     }
 
@@ -179,7 +180,8 @@ final class WidgetLibrary {
                 updatedAt: widget.updatedAt
             ))
             let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData
-            renderPreviews(design: design, id: widget.id, weather: weatherData, into: designStore)
+            let healthData = HealthSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.healthData(at: .now, calendar: .current)
+            renderPreviews(design: design, id: widget.id, weather: weatherData, health: healthData, into: designStore)
         }
 
         let index = PublishedDesignIndex(
@@ -188,13 +190,14 @@ final class WidgetLibrary {
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)
         WeatherSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        HealthSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetBridge.reload()
         if fireHook { onPublish?() }
     }
 
     /// Renders the gallery and placeholder image for each size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
-    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, into designStore: DesignStore) {
+    private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, health: HealthData?, into designStore: DesignStore) {
         for size in WidgetSize.allCases where design.layout(for: size) != nil {
             let view = WidgetView(
                 design: design,
@@ -202,6 +205,7 @@ final class WidgetLibrary {
                 now: .now,
                 timeZone: .current,
                 weather: weather,
+                health: health,
                 colorScheme: .light
             )
             .frame(width: size.referenceWidth, height: size.referenceHeight)

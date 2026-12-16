@@ -645,24 +645,59 @@ extension WeatherBinding {
     }
 }
 
+public enum HealthMetric: String, Codable, Sendable, Equatable, CaseIterable {
+    case steps, distance, sleep
+}
+
+public struct HealthBinding: Codable, Sendable, Equatable {
+    public var metrics: [HealthMetric]
+
+    public init(metrics: [HealthMetric]) {
+        self.metrics = metrics
+    }
+
+    enum CodingKeys: String, CodingKey { case metrics }
+}
+
+extension HealthBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder, allowed: ["metrics"], context: "health binding")
+        metrics = try container.decode([HealthMetric].self, forKey: .metrics)
+        guard !metrics.isEmpty else {
+            throw corruptedError(container, "Health metrics must not be empty.")
+        }
+        guard Set(metrics).count == metrics.count else {
+            throw corruptedError(container, "Health metrics must not contain duplicates.")
+        }
+    }
+}
+
 public struct Bindings: Codable, Sendable, Equatable {
     public var countdown: CountdownBinding?
     public var weather: WeatherBinding?
+    public var health: HealthBinding?
 
-    public init(countdown: CountdownBinding? = nil, weather: WeatherBinding? = nil) {
+    public init(
+        countdown: CountdownBinding? = nil,
+        weather: WeatherBinding? = nil,
+        health: HealthBinding? = nil
+    ) {
         self.countdown = countdown
         self.weather = weather
+        self.health = health
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather }
+    enum CodingKeys: String, CodingKey { case countdown, weather, health }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        try rejectUnknownKeys(decoder, allowed: ["countdown", "weather"], context: "bindings")
+        try rejectUnknownKeys(decoder, allowed: ["countdown", "weather", "health"], context: "bindings")
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
         weather = try container.decodeIfPresent(WeatherBinding.self, forKey: .weather)
+        health = try container.decodeIfPresent(HealthBinding.self, forKey: .health)
     }
 }
 

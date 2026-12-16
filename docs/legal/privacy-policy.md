@@ -40,7 +40,9 @@ Questions or requests: **{{CONTACT_EMAIL}}**
 
 Local reminders that the App schedules on your device stay on your device and are not sent to us.
 
-**What we do not collect:** precise location, contacts, photos, microphone or camera data, health data, advertising identifiers, or browsing history. [Edit this list so every item is true for your app.]
+**What we do not collect:** precise location, contacts, photos, microphone or camera data, advertising identifiers, or browsing history. [Edit this list so every item is true for your app.]
+
+**Health data.** With your permission, the App reads your step count, distance, and sleep through Apple HealthKit. That data is processed and stored only on your device. We never upload it, sell it, or share it.
 
 ---
 

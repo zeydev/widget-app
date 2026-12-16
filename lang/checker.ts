@@ -1,10 +1,11 @@
 // Design checker for the Sill widget language (rules 1 to 9).
 //
-// Rule 10 (image refs) is intentionally minimal here: it checks that a
-// `ref` is a non-empty string and that an `asset` is in KNOWN_ASSETS.
-// KNOWN_ASSETS is empty until the bundled asset catalog lands with asset
-// packaging, so every `asset` name is currently reported as unknown.
-// Store existence for `ref` ids is checked at save time, not here.
+// Rule 10 (image refs): a `ref` is a per-user photo asset id stored by
+// the app (not bundled), so the checker validates its form only; the
+// size caps are enforced when the app stores the photo, not here. An
+// `asset` must be in KNOWN_ASSETS, which is empty until the bundled
+// asset catalog lands, so every `asset` name is currently reported as
+// unknown. A missing `ref` asset is a renderer concern (ground fill).
 //
 // Contrast and overflow are lints reported as warnings. The overflow
 // estimate is deliberately simple: average advance 0.55 em for regular
@@ -72,6 +73,7 @@ const FONT_DESIGNS = ["default", "rounded", "serif", "monospaced"];
 const HEX_RE = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const ASSET_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const REF_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const SYMBOL_RE = /^[a-z0-9][a-z0-9.]*$/;
 
 function isObj(v: unknown): v is { [k: string]: unknown } {
@@ -742,7 +744,9 @@ class Checker {
           const v = node[key];
           if (v === undefined) continue;
           if (typeof v !== "string") this.error(`${path}.${key}`, "schema-wrong-type", `image ${key} must be a string.`);
-          else if (!ASSET_RE.test(v)) this.error(`${path}.${key}`, "schema-bad-value", `image ${key} "${v}" has invalid characters.`);
+          else if (key === "ref" && !REF_RE.test(v)) {
+            this.error(`${path}.ref`, "schema-bad-value", `image ref "${v}" is not a valid per-user photo asset id.`);
+          } else if (!ASSET_RE.test(v)) this.error(`${path}.${key}`, "schema-bad-value", `image ${key} "${v}" has invalid characters.`);
           else if (key === "asset" && !KNOWN_ASSETS.includes(v)) {
             this.error(`${path}.asset`, "unknown-asset", `Unknown asset "${v}". The bundled asset list is not loaded yet (KNOWN_ASSETS is empty).`);
           }
@@ -1235,7 +1239,8 @@ class Checker {
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
     }
     // Image byte and dimension caps cannot be proved from a design
-    // alone (rule 10). They are enforced when a ref asset is stored.
+    // alone (rule 10). They are enforced when the app stores a per-user
+    // photo ref (JPEG, at most 1600px longest side and MAX_IMAGE_BYTES).
     return { ok: this.errors.length === 0, errors: this.errors, warnings: this.warnings };
   }
 }

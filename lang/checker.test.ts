@@ -107,6 +107,22 @@ test("a weather binding with an exactly 400 character place passes", () => {
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
 
+test("image ref with a per-user photo asset id passes", () => {
+  const d = validDesign();
+  d.layouts.small.children[0] = { type: "image", ref: "photo-abc-123" };
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("image ref boundary values pass", () => {
+  for (const ref of ["a", "a_b", "a".repeat(64)]) {
+    const d = validDesign();
+    d.layouts.small.children[0] = { type: "image", ref };
+    const result = check(d);
+    assert.deepEqual(result.errors, [], `ref ${JSON.stringify(ref)}: ${formatIssues(result)}`);
+  }
+});
+
 test("a valid calendar binding passes", () => {
   const d = validDesign();
   d.bindings.calendar = { calendarID: "ABC-123", lookaheadDays: 7 };

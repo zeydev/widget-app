@@ -106,6 +106,16 @@ public final class LocalStore: Sendable {
     }
   }
 
+  /// Whether any live row of `kind` for the current owner is quarantined.
+  /// `fetchAll` hides quarantined rows, so callers that need a complete
+  /// picture must check this separately.
+  public func hasQuarantinedRows(kind: String) throws -> Bool {
+    let owner = ownerId
+    return try db.read {
+      (try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM records WHERE kind = ? AND owner_id = ? AND deleted_at IS NULL AND quarantined != 0", arguments: [kind, owner]) ?? 0) > 0
+    }
+  }
+
   public func save<T: SyncRecord>(_ record: T) throws {
     try write(kind: T.kind, id: record.id, payload: try JSONEncoder().encode(record), deleted: false)
   }

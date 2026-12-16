@@ -1,3 +1,4 @@
+import SharedStore
 import SwiftUI
 import UIKit
 import WidgetCore
@@ -185,7 +186,8 @@ struct WidgetDetailScreen: View {
                 size: size,
                 now: .now,
                 timeZone: .current,
-                colorScheme: dark ? .dark : .light
+                colorScheme: dark ? .dark : .light,
+                imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID)
             )
             .frame(width: width, height: CGFloat(size.referenceHeight) * scale)
             .border(Color.secondary.opacity(0.4))

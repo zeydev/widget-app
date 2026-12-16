@@ -28110,6 +28110,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -28139,6 +28204,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -142
@@ -28207,6 +28273,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -28236,6 +28367,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 0
@@ -28304,6 +28436,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -28333,6 +28530,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 218
@@ -28401,6 +28599,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -28430,6 +28693,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -28498,6 +28762,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -28527,6 +28856,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -6
@@ -28595,6 +28925,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -28624,6 +29019,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 107
@@ -28692,6 +29088,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -28721,6 +29182,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -28789,6 +29251,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -28818,6 +29345,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 106
@@ -28886,6 +29414,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -28915,6 +29508,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 74
@@ -28983,6 +29577,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29012,6 +29671,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 0
@@ -29080,6 +29740,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29109,6 +29834,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -42
@@ -29177,6 +29903,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29206,6 +29997,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -29274,6 +30066,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29303,6 +30160,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 10
@@ -29371,6 +30229,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29400,6 +30323,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 208
@@ -29468,6 +30392,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29497,6 +30486,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -29565,6 +30555,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29594,6 +30649,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 95
@@ -29662,6 +30718,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29691,6 +30812,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "HELLO WORLD"
@@ -29759,6 +30881,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29788,6 +30975,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "trail-mix"
@@ -29856,6 +31044,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29885,6 +31138,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 11
@@ -29953,6 +31207,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -29982,6 +31301,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Hello WorldAbC dEf"
@@ -30050,6 +31370,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30079,6 +31464,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -30147,6 +31533,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30176,6 +31627,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -30244,6 +31696,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30273,6 +31790,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 12
@@ -30341,6 +31859,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30370,6 +31953,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "NAÏVE"
@@ -30438,6 +32022,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30467,6 +32116,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "sunny day"
@@ -30535,6 +32185,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30564,6 +32279,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 5
@@ -30632,6 +32348,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30661,6 +32442,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "AbC dEfx1"
@@ -30729,6 +32511,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30758,6 +32605,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": false
@@ -30826,6 +32674,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30855,6 +32768,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "days"
@@ -30923,6 +32837,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -30952,6 +32931,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -31020,6 +33000,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31049,6 +33094,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -31117,6 +33163,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31146,6 +33257,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "8985"
@@ -31214,6 +33326,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31243,6 +33420,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "10996.9"
@@ -31311,6 +33489,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31340,6 +33583,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-15743.10"
@@ -31408,6 +33652,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31437,6 +33746,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-16,837"
@@ -31505,6 +33815,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31534,6 +33909,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "12,331.8"
@@ -31602,6 +33978,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31631,6 +34072,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-9070"
@@ -31699,6 +34141,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31728,6 +34235,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-262"
@@ -31796,6 +34304,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31825,6 +34398,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-813"
@@ -31893,6 +34467,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -31922,6 +34561,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "592"
@@ -31990,6 +34630,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -32019,6 +34724,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "-72"
@@ -32087,6 +34793,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -32116,6 +34887,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "30"
@@ -32184,6 +34956,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -32213,6 +35050,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "365"
@@ -32274,6 +35112,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/New_York"
     },
     "expected": "01:30"
@@ -32335,6 +35174,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/New_York"
     },
     "expected": "1:30 AM"
@@ -32396,6 +35236,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/New_York"
     },
     "expected": "03:30"
@@ -32457,6 +35298,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/New_York"
     },
     "expected": 8
@@ -32518,6 +35360,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/New_York"
     },
     "expected": "01:30"
@@ -32579,6 +35422,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/New_York"
     },
     "expected": "Sun, Nov 1"
@@ -32640,6 +35484,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/New_York"
     },
     "expected": "01:30"
@@ -32701,6 +35546,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/New_York"
     },
     "expected": "1:30 AM"
@@ -32762,6 +35608,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Europe/London"
     },
     "expected": "00:30"
@@ -32823,6 +35670,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Europe/London"
     },
     "expected": 0
@@ -32884,6 +35732,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Europe/London"
     },
     "expected": "02:30"
@@ -32945,6 +35794,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Europe/London"
     },
     "expected": "Sun, Mar 29"
@@ -33006,6 +35856,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Auckland"
     },
     "expected": "02:30"
@@ -33067,6 +35918,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Auckland"
     },
     "expected": "Sun, Apr 5"
@@ -33128,6 +35980,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Auckland"
     },
     "expected": "02:30"
@@ -33189,6 +36042,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Auckland"
     },
     "expected": "2:30 AM"
@@ -33250,6 +36104,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Asia/Kathmandu"
     },
     "expected": "15:15"
@@ -33311,6 +36166,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Asia/Kathmandu"
     },
     "expected": "3:15 PM"
@@ -33372,6 +36228,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Chatham"
     },
     "expected": "23:15"
@@ -33433,6 +36290,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Chatham"
     },
     "expected": "Thu, Dec 10"
@@ -33494,6 +36352,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/Los_Angeles"
     },
     "expected": "Wed, Dec 31"
@@ -33555,6 +36414,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/Los_Angeles"
     },
     "expected": 2025
@@ -33616,6 +36476,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Auckland"
     },
     "expected": "Thu, Jan 1"
@@ -33677,6 +36538,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Auckland"
     },
     "expected": 1
@@ -33738,6 +36600,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "February 29"
@@ -33799,6 +36662,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 1
@@ -33860,6 +36724,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Auckland"
     },
     "expected": 0
@@ -33921,7 +36786,70 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
+    },
+    "expected": 1
+  },
+  {
+    "expr": "daysUntil(\"2026-12-11\")",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 4,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "05:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "06:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "07:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "08:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "09:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "10:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "data": {},
+      "state": {},
+      "__timeZone": "America/New_York"
     },
     "expected": 1
   },
@@ -33982,6 +36910,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Chatham"
     },
     "expected": "23:45"
@@ -34043,6 +36972,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/New_York"
     },
     "expected": "12:45 PM"
@@ -34104,6 +37034,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Pacific/Chatham"
     },
     "expected": "Thu 11:45"
@@ -34165,6 +37096,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Europe/Berlin"
     },
     "expected": "08:15"
@@ -34226,6 +37158,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Asia/Tokyo"
     },
     "expected": "4:15 PM"
@@ -34287,6 +37220,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "Europe/London"
     },
     "expected": "Mon 20:00"
@@ -34356,6 +37290,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -9
@@ -34425,6 +37360,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "past"
@@ -34494,6 +37430,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 0
@@ -34563,6 +37500,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -34632,6 +37570,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 1
@@ -34701,6 +37640,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 30
@@ -34770,6 +37710,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 26
@@ -34839,6 +37780,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "day"
@@ -34908,6 +37850,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 380
@@ -34977,6 +37920,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Dec 25, 2027"
@@ -35046,6 +37990,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -1
@@ -35115,6 +38060,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
@@ -35184,6 +38130,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 730
@@ -35253,6 +38200,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "Dec 9, 2028"
@@ -35322,6 +38270,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/Los_Angeles"
     },
     "expected": "Jan 1, 2026"
@@ -35391,6 +38340,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "America/Los_Angeles"
     },
     "expected": 1
@@ -35452,6 +38402,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -35513,6 +38464,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -35581,6 +38533,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -35610,6 +38627,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -35678,6 +38696,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -35707,6 +38790,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -35775,6 +38859,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -35804,6 +38953,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -35872,6 +39022,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -35901,6 +39116,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -35969,6 +39185,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -35998,6 +39279,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36066,6 +39348,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36095,6 +39442,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36163,6 +39511,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36192,6 +39605,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36260,6 +39674,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36289,6 +39768,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36357,6 +39837,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36386,6 +39931,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36454,6 +40000,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36483,6 +40094,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36551,6 +40163,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36580,6 +40257,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36648,6 +40326,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36677,6 +40420,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36745,6 +40489,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36774,6 +40583,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36842,6 +40652,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36871,6 +40746,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -36939,6 +40815,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -36968,6 +40909,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37036,6 +40978,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37065,6 +41072,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37133,6 +41141,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37162,6 +41235,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37230,6 +41304,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37259,6 +41398,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37327,6 +41467,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37356,6 +41561,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37424,6 +41630,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37453,6 +41724,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37521,6 +41793,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37550,6 +41887,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37618,6 +41956,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37647,6 +42050,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37715,6 +42119,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37744,6 +42213,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37812,6 +42282,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37841,6 +42376,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -37909,6 +42445,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -37938,6 +42539,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": null
@@ -38025,6 +42627,7 @@
           }
         }
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 40
@@ -38112,6 +42715,7 @@
           }
         }
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 20
@@ -38199,6 +42803,7 @@
           }
         }
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 3
@@ -38286,6 +42891,7 @@
           }
         }
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 84
@@ -38373,6 +42979,7 @@
           }
         }
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 2
@@ -38460,6 +43067,7 @@
           }
         }
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": [
@@ -38551,6 +43159,7 @@
           }
         }
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": {
@@ -38594,6 +43203,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 4.5
@@ -38635,6 +43245,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": "SNOW"
@@ -38676,6 +43287,7 @@
         ]
       },
       "data": {},
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": -2
@@ -38744,6 +43356,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -38773,6 +43450,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "item": {
         "name": "Swim",
@@ -38847,6 +43525,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -38876,6 +43619,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC",
       "item": {
         "name": "Swim",
@@ -38950,6 +43694,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -38979,6 +43788,7 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": 0
@@ -39047,6 +43857,71 @@
           }
         ]
       },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
       "data": {
         "trip": "Kyoto",
         "habits": [
@@ -39076,69 +43951,9 @@
         },
         "empty": []
       },
+      "state": {},
       "__timeZone": "UTC"
     },
     "expected": true
-  },
-  {
-    "expr": "daysUntil(\"2026-12-11\")",
-    "ctx": {
-      "date": {
-        "now": "2026-12-10T09:30:00.000Z",
-        "year": 2026,
-        "month": 12,
-        "day": 10,
-        "weekday": 5,
-        "hour": 4,
-        "minute": 30,
-        "monthName": "December",
-        "weekdayName": "Thursday",
-        "dayOfYear": 344,
-        "isWeekend": false
-      },
-      "weather": {
-        "temp": 21,
-        "high": 24,
-        "low": 15,
-        "condition": "Clear",
-        "symbol": "sun.max.fill",
-        "place": "Lisbon",
-        "hourly": [
-          {
-            "hour": "05:00",
-            "temp": 21,
-            "symbol": "sun.max.fill"
-          },
-          {
-            "hour": "06:00",
-            "temp": 22,
-            "symbol": "sun.max.fill"
-          },
-          {
-            "hour": "07:00",
-            "temp": 23,
-            "symbol": "sun.max.fill"
-          },
-          {
-            "hour": "08:00",
-            "temp": 22,
-            "symbol": "sun.max.fill"
-          },
-          {
-            "hour": "09:00",
-            "temp": 20,
-            "symbol": "sun.max.fill"
-          },
-          {
-            "hour": "10:00",
-            "temp": 18,
-            "symbol": "sun.max.fill"
-          }
-        ]
-      },
-      "data": {},
-      "__timeZone": "America/New_York"
-    },
-    "expected": 1
   }
 ]

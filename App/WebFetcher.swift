@@ -202,7 +202,7 @@ struct URLSessionWebClient: WebClient, @unchecked Sendable {
 
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 10
-        configuration.httpShouldHandleCookies = false
+        configuration.httpCookieStorage = nil
         // The delegate must be retained for the whole transfer: the
         // session retains it until invalidated below, and this local
         // holds it explicitly alongside the session so its rejection
@@ -212,7 +212,7 @@ struct URLSessionWebClient: WebClient, @unchecked Sendable {
         // Function-scope defer (an inner-scope defer would fire as soon as
         // that scope exits, before the transfer).
         defer {
-            session.finishTasksAndCancel()
+            session.invalidateAndCancel()
         }
 
         var cap = WebResponseCap()

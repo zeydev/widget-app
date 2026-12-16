@@ -2019,11 +2019,11 @@
               "type": "arc",
               "center": {
                 "x": 0.5,
-                "y": 0.95
+                "y": 0.78
               },
-              "radius": 0.8,
-              "start": 225,
-              "end": 315,
+              "radius": 0.58,
+              "start": 218,
+              "end": 322,
               "stroke": {
                 "kind": "linear",
                 "stops": [
@@ -2037,12 +2037,12 @@
                   }
                 ]
               },
-              "strokeWidth": 3.5,
+              "strokeWidth": 3,
               "marker": {
                 "at": "sun.progress",
-                "size": 0.09,
+                "size": 0.07,
                 "fill": "sun",
-                "halo": 0.22,
+                "halo": 0.13,
                 "haloColor": "glow"
               },
               "frame": {
@@ -4069,11 +4069,11 @@
               "type": "arc",
               "center": {
                 "x": 0.5,
-                "y": 1.35
+                "y": 1.05
               },
-              "radius": 1.2,
-              "start": 238,
-              "end": 302,
+              "radius": 0.72,
+              "start": 228,
+              "end": 312,
               "stroke": {
                 "kind": "linear",
                 "stops": [
@@ -4087,17 +4087,15 @@
                   }
                 ]
               },
-              "strokeWidth": 5,
+              "strokeWidth": 3.5,
               "marker": {
                 "at": "sun.progress",
-                "size": 0.22,
-                "fill": "accent",
-                "halo": 0.5,
-                "haloColor": "#F59A3C"
+                "size": 0.14,
+                "fill": "accent"
               },
               "frame": {
                 "width": 142,
-                "height": 56
+                "height": 72
               }
             },
             {

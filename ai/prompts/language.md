@@ -120,15 +120,15 @@ Allowed commands: `move` two numbers, `line` two numbers, `quad` four numbers, `
 
 #### arc
 
-An elliptical sun-path arc. `center` {x, y} and `radius` (both required) are frame fractions; radii are `radius` times frame width and height. Center may sit outside 0 to 1 to crop the arc at the edges. `start` and `end` are degrees (0 east, clockwise, top is 270; defaults 180 and 360); sweep must be positive, at most 360. `stroke` takes a color or gradient, `strokeWidth` in points. `marker` `{at, size, fill, halo, haloColor}`: `at` is a fraction 0 to 1 or an expression like `sun.progress`, and the marker centre sits exactly on the curve there; `size` and `halo` are diameters as fractions of frame height, halo a soft glow disc. Give it an explicit numeric frame. Prefer an arc node over a hand-drawn path plus an offset symbol for sunset, sunrise, and harbour skies.
+An elliptical sun-path arc. `center` {x, y} and `radius` (both required) are frame fractions; radii are `radius` times frame width and height. Center may sit outside 0 to 1 for a shallow arc, but keep both endpoints inside the frame for a sun path (a stroke leaving the card reads as truncated). `start` and `end` are degrees (0 east, clockwise, top is 270; defaults 180 and 360); sweep must be positive, at most 360. `stroke` takes a color or gradient, `strokeWidth` in points (about 3 for a sun path). `marker` `{at, size, fill, halo, haloColor}`: `at` is a fraction 0 to 1 or an expression like `sun.progress`, and the marker centre sits exactly on the curve there; `size` and `halo` are diameters as fractions of frame height (sun marker about 0.07, halo at most twice the marker or none). Give it an explicit numeric frame. Prefer an arc node over a hand-drawn path plus an offset symbol for sunset, sunrise, and harbour skies.
 
 ```json
-{ "type": "arc", "center": { "x": 0.5, "y": 1.35 }, "radius": 1.2,
-  "start": 238, "end": 302,
+{ "type": "arc", "center": { "x": 0.5, "y": 1.05 }, "radius": 0.72,
+  "start": 228, "end": 312,
   "stroke": { "kind": "linear", "stops": [{ "color": "#6FA8D8", "at": 0 }, { "color": "#F59A3C", "at": 1 }] },
-  "strokeWidth": 5,
-  "marker": { "at": "sun.progress", "size": 0.22, "fill": "accent", "halo": 0.5, "haloColor": "#F59A3C" },
-  "frame": { "width": 142, "height": 56 } }
+  "strokeWidth": 3.5,
+  "marker": { "at": "sun.progress", "size": 0.14, "fill": "accent" },
+  "frame": { "width": 142, "height": 72 } }
 ```
 
 #### gradient

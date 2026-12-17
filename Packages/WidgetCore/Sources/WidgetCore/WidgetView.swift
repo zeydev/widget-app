@@ -671,12 +671,13 @@ struct NodeView: View {
             let ry = CGFloat(fields.radius) * size.height
             let start = fields.start ?? 180
             let end = fields.end ?? 360
-            // point() is a plain closure (no typed return, no `return`
-            // keyword) because a nested function with an explicit return
-            // breaks GeometryReader's ViewBuilder inference on this toolchain.
+            // point() is a plain closure with an explicit return because a
+            // nested function with an explicit return inside this
+            // GeometryReader builder breaks inference on this toolchain
+            // (the return is mistaken for a builder return).
             let point: (Double) -> CGPoint = { fraction in
                 let a = (start + (end - start) * fraction) * Double.pi / 180
-                CGPoint(
+                return CGPoint(
                     x: cx + rx * CGFloat(cos(a)),
                     y: cy + ry * CGFloat(sin(a))
                 )

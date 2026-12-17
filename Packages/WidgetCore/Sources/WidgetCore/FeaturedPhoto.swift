@@ -152,6 +152,14 @@ fileprivate extension Node {
             var mods = original
             mods.background = nil
             return .button(fields, mods)
+        case let .arc(fields, original):
+            var mods = original
+            mods.background = nil
+            return .arc(fields, mods)
+        case let .scene(fields, original):
+            var mods = original
+            mods.background = nil
+            return .scene(fields, mods)
         }
     }
 }

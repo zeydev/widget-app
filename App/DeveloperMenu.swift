@@ -17,6 +17,11 @@ struct DeveloperMenu: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @AppStorage("analyticsConsent") private var analyticsConsent = false
+    @AppStorage(BridgeSettings.urlKey) private var bridgeURLText = ""
+    @AppStorage(BridgeSettings.tokenKey) private var bridgeTokenText = ""
+
+    @State private var selectedBase = BridgeSettings.split(selector: BridgeSettings.model).base
+    @State private var selectedEffort = BridgeSettings.split(selector: BridgeSettings.model).effort
 
     @State private var widgetSummary = "None"
     @State private var note: String?
@@ -36,6 +41,41 @@ struct DeveloperMenu: View {
                         WhatsNewGate.reset()
                         note = "What's New shows on the next launch."
                     }
+                }
+
+                Section("Local bridge (debug only)") {
+                    TextField("Bridge URL", text: $bridgeURLText, prompt: Text("http://100.x.x.x:5178"))
+                        .textContentType(.URL)
+                        .keyboardType(.URL)
+                        .autocapitalization(.none)
+                        .autocorrectionDisabled()
+                    SecureField("Bridge token", text: $bridgeTokenText)
+                        .autocapitalization(.none)
+                        .autocorrectionDisabled()
+                    Picker("Model", selection: $selectedBase) {
+                        ForEach(BridgeSettings.modelChoices, id: \.baseValue) { choice in
+                            Text(choice.label).tag(choice.baseValue)
+                        }
+                    }
+                    .onChange(of: selectedBase) { _, base in
+                        if let choice = BridgeSettings.choice(forBase: base),
+                           !choice.efforts.contains(selectedEffort) {
+                            selectedEffort = choice.defaultEffort
+                        }
+                        writeBridgeModel()
+                    }
+                    if let choice = BridgeSettings.choice(forBase: selectedBase) {
+                        Picker("Reasoning", selection: $selectedEffort) {
+                            ForEach(choice.efforts, id: \.self) { effort in
+                                Text(effort == choice.defaultEffort ? "\(effort) (model default)" : effort)
+                                    .tag(effort)
+                            }
+                        }
+                        .onChange(of: selectedEffort) { _, _ in writeBridgeModel() }
+                    }
+                    Text("Runs on your PC (`npm run bridge`) over Tailscale. The model runs through your CLI subscriptions on the PC; nothing leaves it.")
+                        .font(theme.body(size: 12))
+                        .foregroundStyle(theme.textMuted)
                 }
 
                 Section("Widget") {
@@ -92,6 +132,19 @@ struct DeveloperMenu: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
+    }
+
+    private func writeBridgeModel() {
+        let base = selectedBase
+        let effort = selectedEffort
+        if let choice = BridgeSettings.choice(forBase: base),
+           choice.efforts.contains(effort) {
+            BridgeSettings.model = choice.selector(effort: effort)
+        } else if effort.isEmpty {
+            BridgeSettings.model = base
+        } else {
+            BridgeSettings.model = "\(base)#\(effort)"
+        }
     }
 
     private func refreshWidget() {

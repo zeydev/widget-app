@@ -78,17 +78,20 @@ final class SillChatSession {
         })
     }
 
-    /// The personal local bridge in DEBUG builds. UI tests always run the
-    /// samples, and release builds never see the bridge URL, so a leftover
-    /// value in Config.xcconfig cannot ship a personal endpoint.
+    /// The personal local bridge in DEBUG and TestFlight builds. UI tests
+    /// always run the samples, and App Store builds never see the bridge
+    /// URL, so a leftover value in Config.xcconfig cannot ship a personal
+    /// endpoint to the public.
     private static func bridgeGenerator(testOptions: SillUITestOptions) -> (any AsyncWidgetGenerating)? {
-        #if DEBUG
+        #if DEBUG || SILL_TESTFLIGHT
         guard !testOptions.enabled else { return nil }
-        guard let config = try? AppConfig.load(), let baseURL = config.generationBaseURL else { return nil }
+        let configuredURL = (try? AppConfig.load())?.generationBaseURL
+        guard let baseURL = BridgeSettings.effectiveURL(configured: configuredURL) else { return nil }
+        let configuredToken = (try? AppConfig.load())?.generationBridgeToken ?? ""
         return LocalBridgeGenerationService(
             baseURL: baseURL,
-            token: config.generationBridgeToken,
-            model: nil
+            token: BridgeSettings.effectiveToken(configured: configuredToken),
+            model: BridgeSettings.model
         ) { designData, renderSizes in
             await renderForReview(designData: designData, sizes: renderSizes)
         }

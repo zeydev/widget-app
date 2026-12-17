@@ -8,6 +8,7 @@ struct SillRootScreen: View {
     let testOptions: SillUITestOptions
     /// A widget id from a placed-widget tap, owned by the app entry point.
     @Binding var pendingWidgetID: String?
+    var developerEnvironment: AppEnvironment?
 
     private enum Route: Hashable {
         case detail(String)
@@ -36,6 +37,8 @@ struct SillRootScreen: View {
     @State private var widgets: [SavedWidget] = []
     @State private var problem: String?
     @State private var showingSizes = false
+    @State private var showingDeveloper = false
+    @State private var showingPaywall = false
     @State private var starter: String?
     @State private var session: SillChatSession?
     @State private var install: Install?
@@ -55,7 +58,8 @@ struct SillRootScreen: View {
                     showingSizes = true
                 },
                 onOpen: { path.append(.detail($0)) },
-                onImport: { importWidget(data: $0) }
+                onImport: { importWidget(data: $0) },
+                onDeveloper: developerEnvironment == nil ? nil : { showingDeveloper = true }
             )
             .navigationDestination(for: Route.self) { route in
                 // Chat hides the system bar behind its custom header. Applying
@@ -108,6 +112,24 @@ struct SillRootScreen: View {
                 calendar: item.calendar,
                 state: item.state
             )
+        }
+        .sheet(isPresented: $showingDeveloper) {
+            if let environment = developerEnvironment {
+                DeveloperMenu(environment: environment) {
+                    showingDeveloper = false
+                    showingPaywall = true
+                }
+            }
+        }
+        .sheet(isPresented: $showingPaywall) {
+            if let environment = developerEnvironment {
+                PaywallScreen(
+                    billing: environment.billing,
+                    privacyURL: environment.config.privacyPolicyURL,
+                    termsURL: environment.config.termsOfServiceURL,
+                    onClose: { showingPaywall = false }
+                )
+            }
         }
         .alert("Something went wrong", isPresented: Binding(
             get: { failure != nil },

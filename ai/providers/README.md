@@ -32,5 +32,10 @@ Do not add a provider that returns a tool call or a multi-step agent trace. Sill
 
 ## Current providers
 
+- `proxy.ts` talks to the developer's local CLIProxyAPI (`SILL_PROXY_URL`, default `http://127.0.0.1:8318/v1`), which pools Claude, Codex, OpenCode Go, and API-key upstreams behind one OpenAI-compatible endpoint with account failover. Default model `muse-ember-1.1`. Images map to `image_url` data URLs, so vision revision works through the proxy. Node and Deno.
+- `index.ts` routes one selector string (`proxy:`, `opencode:`, `claude:`, `codex:`) to the right provider and supplies the bridge model groups. Plain ids stay OpenCode selectors for eval compatibility.
 - `opencode-cli.ts` is Node only. It starts a local `opencode serve` process, creates a session with an isolated agent that has every tool denied, streams `session.text.delta` events, and yields the text. It uses the developer's opencode subscription, so it is for the local studio and evals, never for the shipped app.
+- `claude-cli.ts` runs `claude -p --verbose --output-format=stream-json` with `--tools=` (no tools), no session persistence, and the system prompt in a file (Windows command lines are too short for inline prompts). Node only.
+- `codex-cli.ts` runs `codex exec --json --ephemeral --sandbox read-only` in an isolated workspace. Node only.
+- `cli-exec.ts` holds the shared workspace/spawn helpers for the one-shot CLIs.
 - `README.md` is this file.

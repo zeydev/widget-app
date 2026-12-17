@@ -11,9 +11,13 @@ to it over your private network.
 ## What runs where
 
 - PC: `studio/server.ts --bridge` runs the full measured loop (generate,
-  checker repair, 2 vision revisions, dual-judge ensemble) through the
-  opencode CLI provider (`ai/providers/opencode-cli.ts`, paid Ember 1.1 with
-  variant `max` by default).
+  checker repair, 2 vision revisions, dual-judge ensemble). Models route by
+  prefix: `proxy:` (CLIProxyAPI pool, default Ember 1.1), `opencode:`
+  (`ai/providers/opencode-cli.ts`), `claude:` (Claude Code CLI, no tools),
+  `codex:` (Codex CLI, ephemeral read-only). Pick one on the phone in
+  Settings, Developer menu (debug builds), or restart the bridge with
+  `SILL_BRIDGE_MODEL`. The proxy source is `SILL_PROXY_URL` (default
+  `http://127.0.0.1:8318/v1`) with optional `SILL_PROXY_KEY`.
 - Phone app (DEBUG builds only): streams `delta`, `partial`, `checked`,
   `repair`, `revise`, `judge`, and `done` events from `POST /api/generate`,
   renders the design in light and dark for every size with the real SwiftUI

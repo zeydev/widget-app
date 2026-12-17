@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
+import { createProviderForSelector, defaultModelGroups } from "../ai/providers/index.ts";
 import type { CheckResult } from "../lang/checker.ts";
 import { check as checkDesign } from "../lang/checker.ts";
 
@@ -288,7 +289,11 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     if (options.createProvider !== undefined) return options.createProvider(model);
     const existing = providers.get(model);
     if (existing !== undefined) return existing;
-    const created = createOpencodeCliProvider({ model });
+    // Prefixed selectors (proxy:, claude:, codex:) route through the multi-CLI
+    // selector. Plain ids keep the historical OpenCode path.
+    const created = model.includes(":")
+      ? createProviderForSelector(model)
+      : createOpencodeCliProvider({ model });
     providers.set(model, created);
     return created;
   }
@@ -589,7 +594,26 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         return;
       }
       if (pathname === "/api/config") {
-        sendJson(res, 200, { model: defaultModel, sizes: SIZE_ORDER });
+        sendJson(res, 200, {
+          model: defaultModel,
+          sizes: SIZE_ORDER,
+          groups: defaultModelGroups().map((group) => {
+            const bare = (model: string) => model.split("#")[0];
+            return {
+              kind: group.kind,
+              label: group.label,
+              // Bare full selectors (no `#effort`): the effort picker
+              // composes `kind:model#effort` from the descriptors below.
+              models: group.models.map((model) => `${group.kind}:${bare(model)}`),
+              optionDescriptors: Object.fromEntries(
+                Object.entries(group.optionDescriptors ?? {}).map(([model, descriptors]) => [
+                  `${group.kind}:${bare(model)}`,
+                  descriptors,
+                ]),
+              ),
+            };
+          }),
+        });
         return;
       }
       if (pathname === "/api/examples") {
@@ -690,7 +714,9 @@ if (invoked) {
   const { randomBytes: bridgeRandomBytes } = await import("node:crypto");
   const token = process.env["SILL_BRIDGE_TOKEN"] ?? (bridgeMode ? bridgeRandomBytes(18).toString("base64url") : "");
   const host = process.env["SILL_BRIDGE_HOST"] ?? (bridgeMode ? "0.0.0.0" : HOST);
+  const { bridgeDefaultModel } = await import("../ai/providers/index.ts");
   const studio = createStudioServer({
+    defaultModel: bridgeMode ? bridgeDefaultModel() : undefined,
     bridge: bridgeMode
       ? {
           token,

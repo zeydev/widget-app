@@ -27,6 +27,8 @@ const sizesEl = document.getElementById("sizes");
 const modeEl = document.getElementById("mode");
 const statusEl = document.getElementById("status");
 const modelEl = document.getElementById("model");
+const effortFieldEl = document.getElementById("effortField");
+const effortEl = document.getElementById("effort");
 const exampleEl = document.getElementById("example");
 const newEl = document.getElementById("new");
 const stageEl = document.getElementById("stage");
@@ -42,6 +44,7 @@ const checkerBodyEl = document.getElementById("checkerBody");
 
 const state = {
   model: "",
+  effortDescriptors: {},
   sizes: ["small"],
   current: null,
   currentTitle: "",
@@ -96,6 +99,46 @@ function setStatus(text) {
 function scrollThread() {
   threadEl.scrollTop = threadEl.scrollHeight;
 }
+
+function effortDescriptorFor(selector) {
+  const base = selector.split("#")[0];
+  const descriptors = state.effortDescriptors[base];
+  if (!Array.isArray(descriptors)) return undefined;
+  return descriptors.find((d) => d?.type === "select" && Array.isArray(d.options));
+}
+
+function renderEffortOptions(selector) {
+  const descriptor = effortDescriptorFor(selector);
+  effortEl.textContent = "";
+  if (descriptor === undefined) {
+    effortFieldEl.hidden = true;
+    return;
+  }
+  effortFieldEl.hidden = false;
+  const hash = selector.indexOf("#");
+  const picked = hash === -1 ? "" : selector.slice(hash + 1);
+  for (const option of descriptor.options) {
+    const el = document.createElement("option");
+    el.value = option.id;
+    el.textContent = option.id + (option.isDefault ? " (default)" : "");
+    if (option.id === picked || (picked === "" && option.isDefault === true)) el.selected = true;
+    effortEl.append(el);
+  }
+}
+
+function composedModel() {
+  const typed = modelEl.value.trim() || state.model;
+  if (typed.includes("#")) return typed;
+  if (effortFieldEl.hidden) return typed;
+  const effort = effortEl.value;
+  if (!effort) return typed;
+  const descriptor = effortDescriptorFor(typed);
+  const fallback = descriptor?.options.find((o) => o.isDefault)?.id;
+  if (effort === fallback) return typed;
+  return `${typed}#${effort}`;
+}
+
+modelEl.addEventListener("input", () => renderEffortOptions(modelEl.value.trim()));
 
 function hideWelcome() {
   if (welcomeEl !== null && welcomeEl.parentElement !== null) welcomeEl.remove();
@@ -627,7 +670,7 @@ async function sendPrompt() {
   const mode = state.current === null ? "create" : "edit";
   const sizes = [...state.sizes];
   const current = state.current;
-  const model = modelEl.value.trim() || state.model;
+  const model = composedModel();
   const startedAt = performance.now();
 
   const { card } = addTurn({ prompt, mode, sizes });
@@ -804,6 +847,14 @@ async function boot() {
     const config = await fetchJson("/api/config");
     state.model = typeof config.model === "string" ? config.model : "";
     modelEl.value = state.model;
+    state.effortDescriptors = {};
+    for (const group of Array.isArray(config.groups) ? config.groups : []) {
+      const descriptors = group?.optionDescriptors;
+      if (descriptors !== null && typeof descriptors === "object") {
+        Object.assign(state.effortDescriptors, descriptors);
+      }
+    }
+    renderEffortOptions(state.model);
   } catch (error) {
     setStatus(error instanceof Error ? error.message : String(error));
   }

@@ -8,6 +8,7 @@ import SharedStore
 import ShellKit
 import SwiftUI
 import TelemetryKit
+import UXKit
 
 @main
 @MainActor
@@ -27,6 +28,9 @@ struct TemplateApp: App {
     /// Set by a placed-widget tap (`sill://widget/<id>`), consumed by the
     /// root screen once the library has loaded.
     @State private var pendingWidgetID: String?
+    @State private var router = Router()
+    @State private var network = NetworkMonitor()
+    private let loadedConfig: AppConfig?
 
     init() {
         let testOptions = SillUITestOptions()
@@ -118,7 +122,9 @@ struct TemplateApp: App {
             calendarFetcher = nil
         }
 
-        if !testOptions.enabled, let config = try? AppConfig.load() {
+        let config = testOptions.enabled ? nil : try? AppConfig.load()
+        loadedConfig = config
+        if let config {
             _account = State(initialValue: AccountService(config: AccountConfig(
                 supabaseURL: config.supabaseURL,
                 anonKey: config.supabaseAnonKey,
@@ -143,6 +149,7 @@ struct TemplateApp: App {
                         reduceTransparency: testOptions.reduceTransparency,
                         reduceMotion: testOptions.reduceMotion
                     ))
+                    .task { network.start() }
                     .onOpenURL { url in handleOpenURL(url) }
                     .onChange(of: scenePhase) { _, phase in
                         if phase == .active {
@@ -172,16 +179,31 @@ struct TemplateApp: App {
         }
     }
 
+    /// The environment the Developer menu needs. Built only when the loaded
+    /// config and account exist; the library gear stays hidden otherwise.
+    private var developerEnvironment: AppEnvironment? {
+        guard let loadedConfig, let account else { return nil }
+        return AppEnvironment(
+            config: loadedConfig,
+            account: account,
+            billing: billing ?? BillingService(apiKey: ""),
+            store: library?.store,
+            sync: nil,
+            router: router,
+            network: network
+        )
+    }
+
     @ViewBuilder
     private func libraryRoot(_ library: WidgetLibrary) -> some View {
         #if DEBUG
         if !testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-debug") {
             DebugScreen(library: library)
         } else {
-            SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID)
+            SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, developerEnvironment: developerEnvironment)
         }
         #else
-        SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID)
+        SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, developerEnvironment: developerEnvironment)
         #endif
     }
 

@@ -121,13 +121,19 @@ public struct WidgetHealthSnapshot: Codable, Equatable, Sendable {
     /// more than 48 hours ago shows nothing at all. Nil when the snapshot has
     /// no values, no metric, or was never fetched.
     public func displayValues(at now: Date, calendar: Calendar) -> HealthSnapshotValues? {
+        // NOTE: written with explicit returns and a single conditional
+        // instead of guard + mutation. The guard/mutation form trips a
+        // swift-frontend SIL verifier crash ("BorrowedFromInst verify")
+        // under whole-module -O compilation on Xcode 26.6. Do not
+        // "simplify" back without re-testing the archive build.
         guard let values, values.hasAnyMetric, let fetchedAt else { return nil }
         guard now.timeIntervalSince(fetchedAt) <= 48 * 3600 else { return nil }
         var copy = values
-        if !calendar.isDate(fetchedAt, inSameDayAs: now) {
-            copy.steps = nil
-            copy.distance = nil
+        if calendar.isDate(fetchedAt, inSameDayAs: now) {
+            return copy.hasAnyMetric ? copy : nil
         }
+        copy.steps = nil
+        copy.distance = nil
         return copy.hasAnyMetric ? copy : nil
     }
 

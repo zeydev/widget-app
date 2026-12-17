@@ -188,18 +188,22 @@ final class SillChatSession {
             let result = try await service.generate(
                 prompt: prompt, sizes: requestedSizes, existing: existing
             ) { [weak self] event in
-                guard let self else { return }
-                switch event {
-                case .delta(let text):
-                    self.state.setStreamingReply(text, to: turn.id)
-                case .partial(let data):
-                    if let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
-                        self.state.setPartialDesign(design)
+                // The bridge calls this from its URLSession task; state is
+                // main-actor isolated, so hop before touching it.
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    switch event {
+                    case .delta(let text):
+                        self.state.setStreamingReply(text, to: turn.id)
+                    case .partial(let data):
+                        if let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
+                            self.state.setPartialDesign(design)
+                        }
+                    case .error(let message):
+                        self.state.fail(message)
+                    default:
+                        break
                     }
-                case .error(let message):
-                    self.state.fail(message)
-                default:
-                    break
                 }
             }
             guard state.inFlightTurnID == turn.id else { return }

@@ -29,7 +29,7 @@ A design is one JSON object.
 | `version` | Yes | `1` | The only valid value in this version. Unknown values are rejected. |
 | `name` | Yes | string | Human name. At most `MAX_STRING` characters. |
 | `data` | No | object | The design's own constants. Read as `data.*`. Keys and arrays are capped. See limits. |
-| `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target`, `weather`, `health.metrics`, `web` (`url`, `mappings`, `refreshMinutes`), `calendar`, and `reminders`. |
+| `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target`, `sun.lat`/`sun.lon`, `weather`, `health.metrics`, `web` (`url`, `mappings`, `refreshMinutes`), `calendar`, and `reminders`. |
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
 | `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
@@ -89,12 +89,14 @@ Example of `foreach` over design data:
 | `symbol` | `name`, `color`, `fontSize` | An SF Symbol. See the symbol section. |
 | `shape` | `shape`, `fill`, `stroke`, `strokeWidth`, `radius` | `shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `radius` applies to `roundedRect`. |
 | `path` | `commands`, `fill`, `stroke`, `strokeWidth` | A restricted path in unit coordinates. See below. |
+| `arc` | `center`, `radius`, `start`, `end`, `stroke`, `strokeWidth`, `marker` | An elliptical sun-path arc with a marker seated on the curve by construction. See below. |
 | `gradient` | `gradient` | A linear or radial gradient fill that fills its frame. |
 | `spacer` | `minLength` | Pushes siblings apart in a stack. |
 | `ring` | `progress` (expression 0 to 1), `lineWidth`, `color`, `track` | A circular progress ring. `track` is the background arc color. |
 | `bars` | `values` (array expression), `color`, `highlightIndex`, `gap`, `radius` | A row of vertical bars, one per value. `highlightIndex` is a number or an expression string. |
 | `divider` | `color` | A hairline rule aligned to the stack axis. |
 | `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` | A tappable control that writes `state.<stateKey>`. See below. |
+| `scene` | `sky`, `sun`, `ridges`, `water`, `subjects` | Declarative landscape in frame fractions (0 to 1), needs a numeric frame. `sky` is a Fill. `sun` is `{x, y, r, color}` with r a fraction of frame height. `ridges` holds up to 6 `{color, points}` smoothed landmasses reaching the frame bottom. `water` is `{y, color, reflectSun}`. `subjects` holds up to 8 seated figures drawn last: `boat` (hull bottom at baseY, mast from hull centre), `plant` (staked vine with attached leaves and hanging fruit), `tree` (grounded trunk, canopy cluster, fruit seated on the canopy), `mound` (shaded ground dome on baseY), `lantern` (grounded post with glowing head), `bush` (short trunk with a varied canopy-lobe cluster and fruit seated on the canopy, for tomato and berry gardens), `vine` (trellis posts and rails, a stem wired to the rails with leaves at the nodes and fruit hanging in clusters below them, for tomato vines). Fruit dots in a tree canopy read as orchard apples, so vine crops use `vine` or `bush`, never a fruiting `tree`, and a scene carries at most one background tree before it reads as an orchard row. Seating is by construction, so nothing floats. |
 
 #### Text
 
@@ -121,7 +123,7 @@ Example of `foreach` over design data:
 
 #### Shape
 
-`shape` picks the outline. `fill` is a color or a gradient fill. `stroke` is a color and `strokeWidth` is in points. A shape with neither fill nor stroke draws nothing and the checker warns.
+`shape` picks the outline. `fill` is a color or a gradient fill. `stroke` is a color or a gradient fill, and `strokeWidth` is in points. A shape with neither fill nor stroke draws nothing and the checker warns.
 
 #### Path
 
@@ -141,9 +143,27 @@ Example of `foreach` over design data:
 }
 ```
 
+#### Arc
+
+`center` (`{x, y}`) and `radius` are required, in frame fractions. The arc is an ellipse with radii `radius` times the frame width and height, so a wide frame gives a shallow arc and a square frame a round one. `center` may sit outside 0 to 1: a center below the frame with a large radius makes a shallow arc. For a sun path keep both endpoints inside the frame (a contained arc whose feet land inside the card); a stroke that runs off an edge without a visible end reads as truncated. `start` and `end` are angles in degrees (0 is east, increasing clockwise, so the top of the arc is 270), defaulting to 180 and 360 for the top semicircle from left to right; the sweep from `start` to `end` must be positive and at most 360. `stroke` is a color or gradient fill and `strokeWidth` is in points. `marker` is `{at, size, fill, halo, haloColor}`: `at` is the fraction along the arc from `start` to `end`, either a number from 0 to 1 or an expression such as `sun.progress` evaluated at render time, and the marker centre sits exactly on the curve at that fraction. `size` and `halo` are diameters as fractions of frame height; `halo` draws a soft disc behind the marker at 35 percent opacity, the glow around a sun. Keep the marker small (about 0.07 of frame height for a sun) and the halo at most twice the marker, or an oversized disc straddling the stroke obscures the gradient. `rays` (boolean) draws eight short rays around the marker so it reads as a sun glyph. `lift` (0 to 0.5, a fraction of frame height) offsets the marker outward from the arc centre so the glyph sits just above the stroke instead of straddling it. Give the arc an explicit numeric frame, like `scene`. Use it for a sun path (sunset, sunrise, day progress, a harbour sky) instead of a hand-drawn path plus a symbol placed by offset, which is how markers end up floating off the line:
+
+```json
+{
+  "type": "arc",
+  "center": { "x": 0.5, "y": 0.95 },
+  "radius": 0.66,
+  "start": 240,
+  "end": 312,
+  "stroke": { "kind": "linear", "stops": [{ "color": "#6FA8D8", "at": 0 }, { "color": "#F59A3C", "at": 1 }] },
+  "strokeWidth": 3.5,
+  "marker": { "at": "sun.progress", "size": 0.16, "fill": "accent", "rays": true, "lift": 0.05 },
+  "frame": { "width": 142, "height": 72 }
+}
+```
+
 #### Gradient
 
-A gradient value has `kind` (`linear` or `radial`) and `stops`. Each stop has `color` and an optional `at` from 0 to 1. A linear gradient may set `angle` in degrees. A radial gradient may set `center` (unit x and y) and `radius` (unit). At most `MAX_GRADIENT_STOPS` stops are allowed. A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, or a path `fill`.
+A gradient value has `kind` (`linear` or `radial`) and `stops`. Each stop has `color` and an optional `at` from 0 to 1. A linear gradient may set `angle` in degrees. A radial gradient may set `center` (unit x and y) and `radius` (unit). At most `MAX_GRADIENT_STOPS` stops are allowed. A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, a path `fill`, a shape `stroke`, or a path `stroke`.
 
 #### Button
 
@@ -323,6 +343,22 @@ Bindings are filled each time the widget refreshes. The expression context is bu
 | `countdown.totalHours` | number | Whole hours left in total. |
 | `countdown.isPast` | boolean | True once the target has passed. |
 | `countdown.targetLabel` | string | Short label such as `Mar 14, 2027`. |
+
+### Sun
+
+`sun.*` requires `bindings.sun` with `lat` and `lon` in degrees (lat between -66 and 66, lon between -180 and 180). Sunrise and sunset for the entry date and place are computed with the NOAA solar calculator. Without that binding the fields below are `null` and the checker errors.
+
+| Field | Type | Notes |
+|---|---|---|
+| `sun.sunrise` | date | Sunrise instant for the entry date at the bound place. |
+| `sun.sunset` | date | Sunset instant for the entry date at the bound place. |
+| `sun.sunriseLabel` | string | Sunrise clock time such as `7:58 AM`. |
+| `sun.sunsetLabel` | string | Sunset clock time such as `7:58 PM`. |
+| `sun.isDay` | boolean | True between sunrise and sunset. |
+| `sun.progress` | number | Fraction of the day elapsed between sunrise and sunset, clamped to 0 to 1. |
+| `sun.sunsetInMinutes` | number | Whole minutes until sunset; negative once past. |
+| `sun.sunriseInMinutes` | number | Whole minutes until sunrise; negative once past. |
+| `sun.dayLengthMinutes` | number | Minutes between sunrise and sunset. |
 
 ### Weather
 
@@ -542,7 +578,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error. `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`) and `reminders.*` without `bindings.reminders` (`reminders-missing-binding`) are errors the same way.
+8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`) and `reminders.*` without `bindings.reminders` (`reminders-missing-binding`) are errors the same way.
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
@@ -567,6 +603,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `limit-data-items` | A data array has more than `MAX_DATA_ITEMS` items. |
 | `limit-gradient-stops` | A gradient has more than `MAX_GRADIENT_STOPS` stops. |
 | `limit-path-commands` | A path has more than `MAX_PATH_COMMANDS` commands. |
+| `arc-sweep` | An arc's sweep from `start` to `end` is not positive or exceeds 360 degrees. |
 | `limit-list-items` | A `foreach` would render more than `MAX_LIST_ITEMS` items. |
 | `limit-text-size` | A text size is over `MAX_TEXT_SIZE`. |
 | `text-too-small` | A text size is under `MIN_TEXT_SIZE` (rule 3). |
@@ -584,11 +621,12 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `web-missing-binding` | `web.*` is used without `bindings.web.mappings` (rule 8). |
 | `calendar-missing-binding` | `calendar.*` is used without `bindings.calendar` (rule 8). |
 | `reminders-missing-binding` | `reminders.*` is used without `bindings.reminders` (rule 8). |
+| `sun-missing-binding` | `sun.*` is used without `bindings.sun` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |
 | `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |
 | `unknown-asset` | An image `asset` is not in `KNOWN_ASSETS` (rule 10). |
 
-Warnings do not block a design. The warning codes are `contrast-low` for text under its contrast threshold, `contrast-gradient` for gradient stops that differ widely, `text-overflow` for estimated text that exceeds its line limit or the canvas, `shape-empty` for a shape with no fill or stroke, and `symbol-unknown` for an SF Symbol name outside the known fallback map.
+Warnings do not block a design. The warning codes are `contrast-low` for text under its contrast threshold, `contrast-gradient` for gradient stops that differ widely, `text-overflow` for estimated text that exceeds its line limit or the canvas, `shape-empty` for a shape with no fill or stroke, `symbol-unknown` for an SF Symbol name outside the known fallback map, `arc-hairline` and `arc-empty` for an arc stroke under 2.5pt or with neither stroke nor marker, `path-hairline` and `path-jagged` for path strokes and sawtooth bands, `scene-tree-fruit` for fruit dots in a tree canopy, and `scene-tree-row` for a scene with 3 or more trees.
 
 ## Edits and versioning
 
@@ -652,12 +690,14 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `symbol` | `Image(systemName:)` |
 | `shape` | `Rectangle`, `RoundedRectangle`, `Capsule`, or `Circle`, with `fill`, `strokeBorder`, and `lineWidth` |
 | `path` | `Path` built from the command list, with unit coordinates scaled to the frame |
+| `arc` | `Path` sampled along the ellipse with a gradient stroke, plus `Circle` views for the halo and marker positioned on the curve at the evaluated fraction |
 | `gradient` | `LinearGradient` or `RadialGradient` |
 | `spacer` | `Spacer(minLength:)` |
 | `ring` | A stroked `Circle` trimmed by `progress`, with a track circle behind it |
 | `bars` | An `HStack` of rounded rectangles, heights scaled to the largest value |
 | `divider` | `Divider` |
 | `button` | `Button` that applies `action` to `state.<stateKey>` |
+| `scene` | `ZStack` of `LinearGradient` sky, `Circle` sun with a radial halo, filled `Path` ridges smoothed through the points, a water `Rectangle` with a sun reflection path, and subject `Path`/`Circle` groups (boat hull and sails, plant stem with leaf ellipses and fruit circles, tree trunk and canopy circles) positioned from the normalized coordinates |
 | `padding` | `.padding` |
 | `frame` | `.frame(width:height:)` and the min and max variants, with `alignment` |
 | `offset` | `.offset(x:y:)` |

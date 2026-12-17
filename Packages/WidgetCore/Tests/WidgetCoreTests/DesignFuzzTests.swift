@@ -328,7 +328,7 @@ final class DesignFuzzTests: XCTestCase {
         case 7:
             let shape = pick(ShapeKind.allCases, using: &rng)
             let fill = makeFill(using: &rng)
-            let stroke = makeString(using: &rng)
+            let stroke = makeFill(using: &rng)
             let strokeWidth = makeDouble(using: &rng)
             let modifiers = makeModifiers(using: &rng)
             return .shape(
@@ -340,7 +340,7 @@ final class DesignFuzzTests: XCTestCase {
         case 8:
             let commands = makePathCommands(using: &rng)
             let fill = makeFill(using: &rng)
-            let stroke = makeString(using: &rng)
+            let stroke = makeFill(using: &rng)
             let strokeWidth = makeDouble(using: &rng)
             let modifiers = makeModifiers(using: &rng)
             return .path(
@@ -441,7 +441,7 @@ final class DesignFuzzTests: XCTestCase {
                     ],
                     angle: 45
                 )),
-                stroke: "blue", strokeWidth: 2
+                stroke: .color("blue"), strokeWidth: 2
             ),
             Modifiers(background: .color("yellow"))
         )

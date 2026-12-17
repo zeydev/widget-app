@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "name": "Puerto flashcard",
+  "data": {
+    "word": "puerto",
+    "gloss": "harbour",
+    "definition": "a sheltered port",
+    "article": "el puerto",
+    "grammar": "masculine noun",
+    "pronunciation": "PWEHR-toh",
+    "exampleEs": "El puerto está cerca del mar.",
+    "exampleEn": "The harbour is near the sea."
+  },
+  "palette": {
+    "ground": "#E7EEF0",
+    "ink": "#10222E",
+    "muted": "#405866",
+    "accent": "#0F5E6E",
+    "line": "#B9CCD2"
+  },
+  "paletteDark": {
+    "ground": "#0D1B22",
+    "ink": "#E8F1F4",
+    "muted": "#93A9B4",
+    "accent": "#2E93A8",
+    "line": "#27404C",
+    "track": "#27404C"
+  },
+  "layouts": {
+    "small": {
+      "type": "vstack",
+      "spacing": 8,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 16,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "anchor",
+              "color": "accent",
+              "fontSize": 14
+            },
+            {
+              "type": "text",
+              "value": "Spanish",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.word }}",
+          "font": {
+            "size": 35,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        }
+      ]
+    },
+    "medium": {
+      "type": "hstack",
+      "spacing": 18,
+      "alignment": "center",
+      "background": "ground",
+      "padding": {
+        "horizontal": 20,
+        "vertical": 16
+      },
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity"
+      },
+      "children": [
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 170
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 6,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "symbol",
+                  "name": "anchor",
+                  "color": "accent",
+                  "fontSize": 14
+                },
+                {
+                  "type": "text",
+                  "value": "Spanish",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.word }}",
+              "font": {
+                "size": 42,
+                "weight": "semibold",
+                "design": "serif"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.7
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "minLength": 8
+        },
+        {
+          "type": "vstack",
+          "spacing": 4,
+          "alignment": "leading",
+          "frame": {
+            "width": 120
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "English",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.gloss }}",
+              "font": {
+                "size": 26,
+                "weight": "medium"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.6,
+              "frame": {
+                "width": 120,
+                "height": 34,
+                "alignment": "leading"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "large": {
+      "type": "vstack",
+      "spacing": 10,
+      "alignment": "leading",
+      "background": "ground",
+      "padding": 20,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "leading"
+      },
+      "children": [
+        {
+          "type": "hstack",
+          "spacing": 6,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "symbol",
+              "name": "anchor",
+              "color": "accent",
+              "fontSize": 15
+            },
+            {
+              "type": "text",
+              "value": "Spanish",
+              "font": {
+                "size": 12,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "{{ data.word }}",
+          "font": {
+            "size": 68,
+            "weight": "semibold",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.8
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "bottom",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.gloss }}",
+              "font": {
+                "size": 28,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.75
+            },
+            {
+              "type": "text",
+              "value": "· {{ data.definition }}",
+              "font": {
+                "size": 16,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1,
+              "minimumScaleFactor": 0.7,
+              "padding": {
+                "bottom": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "divider",
+          "color": "line"
+        },
+        {
+          "type": "text",
+          "value": "Example",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "muted",
+          "tracking": 0.13,
+          "uppercase": true
+        },
+        {
+          "type": "text",
+          "value": "{{ data.exampleEs }}",
+          "font": {
+            "size": 21,
+            "weight": "regular",
+            "design": "serif"
+          },
+          "color": "ink",
+          "lineLimit": 2
+        },
+        {
+          "type": "text",
+          "value": "{{ data.exampleEn }}",
+          "font": {
+            "size": 14,
+            "weight": "regular"
+          },
+          "color": "muted",
+          "lineLimit": 2
+        },
+        {
+          "type": "spacer",
+          "minLength": 10
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ data.article }} · {{ data.grammar }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "text",
+              "value": "{{ data.pronunciation }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

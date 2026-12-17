@@ -326,6 +326,9 @@ public struct WidgetContext: Sendable {
             }
             values["web"] = .object(filtered)
         }
+        if let sun = design.bindings?.sun {
+            values["sun"] = sunFields(lat: sun.lat, lon: sun.lon, now: now, timeZone: timeZone)
+        }
         return WidgetContext(values: values, timeZone: timeZone, now: now)
     }
 
@@ -489,6 +492,47 @@ public struct WidgetContext: Sendable {
             }
         }
         return (dueToday: dueToday, overdue: overdue)
+    }
+
+    /// Sunrise/sunset for the bound place via the NOAA solar calculator,
+    /// mirroring lang/context.ts. lat/lon in degrees; result instants are
+    /// absolute (minutes from UTC midnight of the local calendar date).
+    static func sunFields(lat: Double, lon: Double, now: Date, timeZone: TimeZone) -> EvalValue {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        let parts = calendar.dateComponents([.year, .month, .day, .hour], from: now)
+        let year = parts.year ?? 0
+        let month = parts.month ?? 0
+        let day = parts.day ?? 0
+        let hour = parts.hour ?? 0
+        let dayOfYear = calendar.ordinality(of: .day, in: .year, for: now) ?? 0
+        let gamma = (2 * Double.pi / 365) * (Double(dayOfYear) - 1 + (Double(hour) - 12) / 24)
+        let eqtime = 229.18 * (0.000075 + 0.001868 * cos(gamma) - 0.032077 * sin(gamma) - 0.014615 * cos(2 * gamma) - 0.040849 * sin(2 * gamma))
+        let decl = 0.006918 - 0.399912 * cos(gamma) + 0.070257 * sin(gamma) - 0.006758 * cos(2 * gamma) + 0.000907 * sin(2 * gamma) - 0.002697 * cos(3 * gamma) + 0.00148 * sin(3 * gamma)
+        let latRad = lat * Double.pi / 180
+        let cosHA = cos(90.833 * Double.pi / 180) / (cos(latRad) * cos(decl)) - tan(latRad) * tan(decl)
+        let haDeg = acos(min(1, max(-1, cosHA))) * 180 / Double.pi
+        let solarNoonMin = 720 - 4 * lon - eqtime
+        var utcCalendar = Calendar(identifier: .gregorian)
+        utcCalendar.timeZone = TimeZone(secondsFromGMT: 0) ?? timeZone
+        let baseComponents = DateComponents(year: year, month: month, day: day)
+        let base = utcCalendar.date(from: baseComponents) ?? now
+        let sunrise = base.addingTimeInterval((solarNoonMin - 4 * haDeg) * 60)
+        let sunset = base.addingTimeInterval((solarNoonMin + 4 * haDeg) * 60)
+        let span = sunset.timeIntervalSince(sunrise)
+        let progress = span > 0 ? min(1, max(0, now.timeIntervalSince(sunrise) / span)) : 0
+        return .object([
+            "sunrise": .date(sunrise),
+            "sunset": .date(sunset),
+            "sunriseLabel": .string(formatted(sunrise, pattern: "h:mm a", timeZone: timeZone)),
+            "sunsetLabel": .string(formatted(sunset, pattern: "h:mm a", timeZone: timeZone)),
+            "isDay": .bool(now >= sunrise && now <= sunset),
+            "progress": .number(progress),
+            "sunsetInMinutes": .number(Double(Int(sunset.timeIntervalSince(now) / 60))),
+            "sunriseInMinutes": .number(Double(Int(sunrise.timeIntervalSince(now) / 60))),
+            "dayLengthMinutes": .number(Double(Int(span / 60))),
+        ])
     }
 
     static func formatted(_ date: Date, pattern: String, timeZone: TimeZone) -> String {

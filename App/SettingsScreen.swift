@@ -343,7 +343,7 @@ struct SettingsScreen: View {
     @ViewBuilder private var aboutSection: some View {
         Section("About") {
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
-            #if DEBUG
+            #if DEBUG || SILL_TESTFLIGHT
             Button("Developer") { openDeveloper() }
             #endif
         }

@@ -778,6 +778,7 @@ export type Scope = {
   webAliases?: string[] | null;
   hasCalendar?: boolean;
   hasReminders?: boolean;
+  hasSun?: boolean;
   itemFields?: string[] | null;
   itemValue?: unknown;
 };
@@ -790,9 +791,10 @@ export const WEATHER_FIELDS = ["temp", "high", "low", "condition", "symbol", "pl
 export const HEALTH_FIELDS = ["steps", "distance", "sleepMinutes", "sleepAverageMinutes", "sleepLabel"];
 export const CALENDAR_FIELDS = ["events", "next", "todayCount", "status", "hasAccess"];
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
+export const SUN_FIELDS = ["sunrise", "sunset", "sunriseLabel", "sunsetLabel", "isDay", "progress", "sunsetInMinutes", "sunriseInMinutes", "dayLengthMinutes"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "weather", "health", "web", "calendar", "reminders", "data", "state"];
+  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "data", "state"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -857,12 +859,23 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "sun" && scope.hasSun === false) {
+    issues.push({
+      code: "sun-missing-binding",
+      message: "sun needs bindings.sun {lat, lon}. Add sun coordinates or remove sun expressions.",
+    });
+    return;
+  }
   if (name === "date" && first?.type === "field" && !DATE_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown date field "${first.field}". Known: ${DATE_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "countdown" && first?.type === "field" && !COUNTDOWN_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown countdown field "${first.field}". Known: ${COUNTDOWN_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "sun" && first?.type === "field" && !SUN_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown sun field "${first.field}". Known: ${SUN_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "weather" && first?.type === "field" && !WEATHER_FIELDS.includes(first.field)) {
@@ -978,6 +991,10 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "reminders" && scope.hasReminders === false) {
         issues.push({ code: "reminders-missing-binding", message: "reminders needs bindings.reminders. Add a reminders binding or remove reminders expressions." });
+        return;
+      }
+      if (name === "sun" && scope.hasSun === false) {
+        issues.push({ code: "sun-missing-binding", message: "sun needs bindings.sun {lat, lon}. Add sun coordinates or remove sun expressions." });
         return;
       }
       if (!knownRoots(scope).includes(name)) {

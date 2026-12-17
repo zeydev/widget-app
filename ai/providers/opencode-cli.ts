@@ -162,7 +162,18 @@ async function createWorkspace(root: string, system: string): Promise<string> {
 }
 
 function serializeMessages(messages: StreamRequest["messages"]): string {
-  const blocks = messages.map((message) => `--- ${message.role} ---\n${message.content}`);
+  const blocks = messages.map((message) => {
+    if (typeof message.content === "string") return `--- ${message.role} ---\n${message.content}`;
+    // The CLI prompt is text-only; note each render instead of dropping it silently.
+    const rendered = message.content
+      .map((part) =>
+        part.type === "text"
+          ? part.text
+          : `[render omitted, this provider cannot see images: ${part.alt}]`,
+      )
+      .join("\n");
+    return `--- ${message.role} ---\n${rendered}`;
+  });
   return [
     "The blocks below are turns in a conversation. Answer the final user block.",
     "",
@@ -552,6 +563,7 @@ export function createOpencodeCliProvider(options: OpencodeOptions = {}): Openco
 
 async function runFallback(server: Server, request: StreamRequest): Promise<string> {
   const workspace = await createWorkspace(server.root, request.system);
+  server.lastUsage = undefined;
   const { providerID, id, variant } = splitModel(server.model);
   server.observed = undefined;
   const prompt = serializeMessages(request.messages);

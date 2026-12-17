@@ -1,4 +1,4 @@
-// Monochrome fallback glyphs for SF Symbols.
+﻿// Monochrome fallback glyphs for SF Symbols.
 //
 // The web has no SF Symbols, so the HTML renderer draws these shapes with
 // currentColor. Each value is the inner markup of a 24 by 24 SVG. The Swift
@@ -47,6 +47,10 @@ export const SYMBOLS: Record<string, string> = {
     '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h9.2a2.6 2.6 0 1 0-2.6-2.6M3 12.2h13a2.6 2.6 0 1 1-2.6 2.6M3 15.4h6a2.2 2.2 0 1 1-2.2 2.2"/></g>',
   "thermometer.sun.fill":
     '<path d="M10 4.6a2 2 0 0 1 4 0v9.1a4.2 4.2 0 1 1-4 0V4.6Z" fill="currentColor"/><path d="M19.5 4.5v1.4M19.5 12.3v1.4M15.6 8.4h-1.4M23.4 8.4h-1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  "thermometer.snowflake":
+    '<path d="M10 4.6a2 2 0 0 1 4 0v9.1a4.2 4.2 0 1 1-4 0V4.6Z" fill="currentColor"/><path d="M18.6 6.7v3.4M17.1 7.55l3 1.7M20.1 7.55l-3 1.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  "sunset.fill":
+    '<path d="M12 4.6v2.2M6.2 6.8l1.6 1.6M17.8 6.8l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7.8 14a4.2 4.2 0 0 1 8.4 0Z" fill="currentColor"/><rect x="3" y="15.2" width="18" height="1.9" rx="0.95" fill="currentColor"/>',
   "moon.fill":
     '<path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z" fill="currentColor"/>',
   "moon.stars.fill":
@@ -160,6 +164,8 @@ export const SYMBOLS: Record<string, string> = {
     '<path fill-rule="evenodd" d="M12 2.4a9.6 9.6 0 1 0 0 19.2 9.6 9.6 0 0 0 0-19.2Zm0 4.2a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2Zm0 7.6c-2.8 0-5.2 1.4-6.6 3.5a7.8 7.8 0 0 0 13.2 0c-1.4-2.1-3.8-3.5-6.6-3.5Z" fill="currentColor"/>',
   "house.fill":
     '<path d="M12 2.6 2.8 10.2h2.6V21h5.4v-5.4h2.4V21h5.4V10.2h2.6L12 2.6Z" fill="currentColor"/>',
+  "lock.fill":
+    '<path d="M7.6 11V8a4.4 4.4 0 0 1 8.8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><path fill-rule="evenodd" clip-rule="evenodd" d="M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2ZM12 13.2c.95 0 1.7.75 1.7 1.7 0 .62-.33 1.17-.83 1.47l.63 2.73a.4.4 0 0 1-.39.5H10.9a.4.4 0 0 1-.39-.5l.63-2.73a1.69 1.69 0 0 1-.84-1.47c0-.95.75-1.7 1.7-1.7Z" fill="currentColor"/>',
   "envelope.fill":
     '<rect x="3.2" y="5" width="17.6" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4.2 6.2 7.8 5.8 7.8-5.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   "phone.fill":
@@ -257,6 +263,31 @@ export const SYMBOLS: Record<string, string> = {
     '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.25 16.25h1.5L12 17z" /> <path d="M16 14v.5" /> <path d="M4.42 11.247A13.2 13.2 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.7 11.7 0 0 0-.493-3.309" /> <path d="M8 14v.5" /> <path d="M8.5 8.5c-.384 1.05-1.083 2.028-2.344 2.5-1.931.722-3.576-.297-3.656-1-.113-.994 1.177-6.53 4-7 1.923-.321 3.651.845 3.651 2.235A7.5 7.5 0 0 1 14 5.277c0-1.39 1.844-2.598 3.767-2.277 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5" /></g>',
   "wrench.and.screwdriver.fill":
     '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></g>',
+  // Custom name, not in the SF Symbols catalog (parity cycle 4): the Swift
+  // app needs a custom symbol asset to match, as with the scene grammar block.
+  "tomato.fill":
+    '<path d="M6.4 8.6c1.2 1.5 3 2.4 5.6 2.4s4.4-.9 5.6-2.4c.7 1.5 1.1 3.2 1 4.9-.2 4.3-3 7.5-6.6 7.5s-6.4-3.2-6.6-7.5c-.1-1.7.3-3.4 1-4.9Z" fill="currentColor"/><path d="M11.6 9.4 7.8 7.2c.7 1.9 2 3.1 3.8 3.4ZM12.4 9.4l3.8-2.2c-.7 1.9-2 3.1-3.8 3.4Z" fill="currentColor"/><path d="M12 8.8c.1-1.8 1-3.3 2.6-4.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  // Scene grammar v2 additions (cycle 49). Lucide outline glyphs (ISC),
+  // Tabler building-cottage (MIT), and one custom lantern. These names are
+  // NOT in the SF Symbols catalog; the web renderer draws them from this
+  // map, and the Swift app would need custom symbol assets to match
+  // (flagged in docs/ai-qa/vector-research.md).
+  lighthouse:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3V2" /> <path d="M16.066 16.865 7 22l2-11V6a3 3 0 0 1 6 0v5l2 11" /> <path d="m19.792 4.5.866-.5" /> <path d="m19.797 13.5.866.5" /> <path d="M21 9h1" /> <path d="M3 9H2" /> <path d="m4.203 13.5-.866.5" /> <path d="M4.208 4.5 3.342 4" /> <path d="M5.5 22h13" /> <path d="m7.932 16.875 7.377-4.178" /> <path d="M8 11h8" /> <path d="M8 7h8" /></g>',
+  anchor:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v16" /> <path d="m19 13 2-1a9 9 0 0 1-18 0l2 1" /> <path d="M9 11h6" /> <circle cx="12" cy="4" r="2" /></g>',
+  wheat:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22 16 8" /> <path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" /> <path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" /> <path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" /> <path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4" /> <path d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0" /> <path d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0" /> <path d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0" /></g>',
+  drum:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 8 8" /> <path d="m22 2-8 8" /> <ellipse cx="12" cy="9" rx="10" ry="5" /> <path d="M7 13.4v7.9" /> <path d="M12 14v8" /> <path d="M17 13.4v7.9" /> <path d="M2 9v8a10 5 0 0 0 20 0V9" /></g>',
+  flower:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1" /> <circle cx="12" cy="8" r="2" /> <path d="M12 10v12" /> <path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5" /> <path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5" /></g>',
+  waves:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12q2.5 2 5 0t5 0 5 0 5 0" /> <path d="M2 19q2.5 2 5 0t5 0 5 0 5 0" /> <path d="M2 5q2.5 2 5 0t5 0 5 0 5 0" /></g>',
+  cottage:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l18 0" /> <path d="M4 21v-11l2.5-4.5L12 3l5.5 2.5L20 10v11" /> <path d="M10 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0" /> <path d="M9 21v-5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v5" /></g>',
+  lantern:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2" /> <path d="M9.5 6 11 4h2l1.5 2" /> <rect x="8" y="6" width="8" height="11" rx="2" /> <path d="M12 9.6c1.1 1.3 1.7 2.2 1.7 3.1a1.7 1.7 0 1 1-3.4 0c0-.9.6-1.8 1.7-3.1Z" /> <path d="M9.5 17v3M14.5 17v3M7 20h10" /></g>',
 };
 
 export const KNOWN_SYMBOL_NAMES: string[] = Object.keys(SYMBOLS).sort();

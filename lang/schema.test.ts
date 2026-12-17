@@ -38,6 +38,7 @@ function nodeEnumFromSchema(): Set<string> {
     "symbol",
     "shape",
     "path",
+    "arc",
     "gradient",
     "spacer",
     "ring",
@@ -122,7 +123,7 @@ test("every property used in examples is defined in the schema", () => {
 test("node objects in schema set additionalProperties false", () => {
   const kinds = [
     "vstack", "hstack", "zstack", "foreach", "text", "image", "symbol",
-    "shape", "path", "gradient", "spacer", "ring", "bars", "divider", "button",
+    "shape", "path", "arc", "gradient", "spacer", "ring", "bars", "divider", "button", "scene",
   ];
   for (const kind of kinds) {
     assert.equal(schema["$defs"][kind].additionalProperties, false, `${kind} must forbid extra properties`);
@@ -259,7 +260,7 @@ test("schema pins the checker ref pattern and length", () => {
 
 test("types file mentions every node kind", () => {
   const src = readFileSync(join(root, "lang", "types.ts"), "utf8");
-  for (const t of ["vstack", "hstack", "zstack", "foreach", "text", "image", "symbol", "shape", "path", "gradient", "spacer", "ring", "bars", "divider", "button"]) {
+  for (const t of ["vstack", "hstack", "zstack", "foreach", "text", "image", "symbol", "shape", "path", "arc", "gradient", "spacer", "ring", "bars", "divider", "button", "scene"]) {
     assert.ok(src.includes(`"${t}"`), `types.ts should mention ${t}`);
   }
 });

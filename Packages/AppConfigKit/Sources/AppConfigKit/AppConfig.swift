@@ -14,6 +14,13 @@ public struct AppConfig: Equatable, Sendable {
     public let privacyPolicyURL: URL?
     public let termsOfServiceURL: URL?
     public let appStoreURL: URL?
+    /// Personal local bridge base URL (for example a Tailscale address).
+    /// Debug builds only: the app session ignores it outside DEBUG, so a
+    /// value left in Config.xcconfig cannot reach a release build's chat.
+    public let generationBaseURL: URL?
+    /// Shared secret for the local bridge's render-back endpoint. Same
+    /// DEBUG-only rule as `generationBaseURL`.
+    public let generationBridgeToken: String
 
     /// Every key the template reads. Optional keys may be empty or absent.
     public static let keys = [
@@ -27,6 +34,8 @@ public struct AppConfig: Equatable, Sendable {
         "PRIVACY_POLICY_URL",
         "TERMS_OF_SERVICE_URL",
         "APP_STORE_URL",
+        "SILL_GENERATION_URL",
+        "SILL_GENERATION_TOKEN",
     ]
 
     public init(values: [String: String], requireProductionKeys: Bool) throws {
@@ -56,6 +65,21 @@ public struct AppConfig: Equatable, Sendable {
         self.privacyPolicyURL = try Self.optionalURL("PRIVACY_POLICY_URL", cleaned)
         self.termsOfServiceURL = try Self.optionalURL("TERMS_OF_SERVICE_URL", cleaned)
         self.appStoreURL = try Self.optionalURL("APP_STORE_URL", cleaned)
+
+        // The local bridge is a personal testing tool, never a production
+        // path. A malformed or release value reads as "off" instead of
+        // failing launch, and the session re-checks DEBUG before use.
+        let rawGenerationURL = Self.optional("SILL_GENERATION_URL", cleaned)
+        generationBaseURL = Self.bridgeURL(rawGenerationURL)
+        generationBridgeToken = Self.optional("SILL_GENERATION_TOKEN", cleaned)
+    }
+
+    private static func bridgeURL(_ raw: String) -> URL? {
+        guard !raw.isEmpty, let url = URL(string: raw),
+              url.scheme == "http" || url.scheme == "https",
+              let host = url.host, !host.isEmpty
+        else { return nil }
+        return url
     }
 
     /// Debug builds accept an empty or test analytics and billing setup. Release

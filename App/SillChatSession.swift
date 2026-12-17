@@ -1,3 +1,4 @@
+import AppConfigKit
 import Foundation
 import Observation
 import SwiftUI
@@ -15,6 +16,7 @@ final class SillChatSession {
     private let sizes: [WidgetSize]
     private let testOptions: SillUITestOptions
     private let generator: any WidgetGenerating
+    private let asyncGenerator: (any AsyncWidgetGenerating)?
     @ObservationIgnored private var shouldFailOnce: Bool
     @ObservationIgnored private var generation: Task<Void, Never>?
     /// Asset id of the photo attached at send time; applied to the next
@@ -39,7 +41,8 @@ final class SillChatSession {
 
     init(
         choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions,
-        generator: (any WidgetGenerating)? = nil
+        generator: (any WidgetGenerating)? = nil,
+        asyncGenerator: (any AsyncWidgetGenerating)? = nil
     ) {
         widgetID = nil
         size = choice.initialSize
@@ -49,12 +52,14 @@ final class SillChatSession {
         self.testOptions = testOptions
         shouldFailOnce = testOptions.failOnce
         self.generator = generator ?? Self.sampleGenerator()
+        self.asyncGenerator = asyncGenerator ?? Self.bridgeGenerator(testOptions: testOptions)
     }
 
     init(
         widget: SavedWidget, design: WidgetDesign, size: WidgetSize,
         testOptions: SillUITestOptions,
-        generator: (any WidgetGenerating)? = nil
+        generator: (any WidgetGenerating)? = nil,
+        asyncGenerator: (any AsyncWidgetGenerating)? = nil
     ) {
         widgetID = widget.id
         state = WidgetChatState(original: design, turns: widget.chat ?? [])
@@ -64,12 +69,61 @@ final class SillChatSession {
         self.testOptions = testOptions
         shouldFailOnce = testOptions.failOnce
         self.generator = generator ?? Self.sampleGenerator()
+        self.asyncGenerator = asyncGenerator ?? Self.bridgeGenerator(testOptions: testOptions)
     }
 
     private static func sampleGenerator() -> SampleGenerationService {
         SampleGenerationService(sampleProvider: { kind in
             ExampleLibrary.design(kind: kind)
         })
+    }
+
+    /// The personal local bridge in DEBUG and TestFlight builds. UI tests
+    /// always run the samples, and App Store builds never see the bridge
+    /// URL, so a leftover value in Config.xcconfig cannot ship a personal
+    /// endpoint to the public.
+    private static func bridgeGenerator(testOptions: SillUITestOptions) -> (any AsyncWidgetGenerating)? {
+        #if DEBUG || SILL_TESTFLIGHT
+        guard !testOptions.enabled else { return nil }
+        let configuredURL = (try? AppConfig.load())?.generationBaseURL
+        guard let baseURL = BridgeSettings.effectiveURL(configured: configuredURL) else { return nil }
+        let configuredToken = (try? AppConfig.load())?.generationBridgeToken ?? ""
+        return LocalBridgeGenerationService(
+            baseURL: baseURL,
+            token: BridgeSettings.effectiveToken(configured: configuredToken),
+            model: BridgeSettings.model
+        ) { designData, renderSizes in
+            await renderForReview(designData: designData, sizes: renderSizes)
+        }
+        #else
+        return nil
+        #endif
+    }
+
+    /// Renders one design in both appearances for every requested size, the
+    /// same snapshot the library previews use, so vision revision sees the
+    /// real SwiftUI output.
+    @MainActor
+    private static func renderForReview(designData: Data, sizes: [WidgetSize]) async -> [RemoteRenderImage] {
+        guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: designData) else { return [] }
+        var images: [RemoteRenderImage] = []
+        for widgetSize in sizes where design.layout(for: widgetSize) != nil {
+            for dark in [false, true] {
+                let view = WidgetView(
+                    design: design,
+                    size: widgetSize,
+                    now: .now,
+                    timeZone: .current,
+                    colorScheme: dark ? .dark : .light
+                )
+                .frame(width: widgetSize.referenceWidth, height: widgetSize.referenceHeight)
+                let renderer = ImageRenderer(content: view)
+                renderer.scale = 2
+                guard let png = renderer.uiImage?.pngData() else { continue }
+                images.append(RemoteRenderImage(size: widgetSize, dark: dark, data: png))
+            }
+        }
+        return images
     }
 
     func send() {
@@ -106,8 +160,61 @@ final class SillChatSession {
             do {
                 try await Task.sleep(for: delay)
                 try Task.checkCancellation()
-                await deliver(turn)
+                if let asyncGenerator {
+                    await deliverRemote(turn, using: asyncGenerator)
+                } else {
+                    await deliver(turn)
+                }
             } catch {}
+        }
+    }
+
+    /// Live bridge path: stream the reply, show checker-passing partials,
+    /// and land the design when `done` arrives. The failure switches from
+    /// UI tests apply here too so retry and stop stay exercised.
+    private func deliverRemote(_ turn: WidgetChatTurn, using service: any AsyncWidgetGenerating) async {
+        guard state.inFlightTurnID == turn.id else { return }
+        if shouldFailOnce {
+            shouldFailOnce = false
+            state.fail(ChatCompletion.interruptedMessage)
+            generation = nil
+            return
+        }
+
+        let prompt = turn.prompt
+        let existing = state.design
+        let requestedSizes = sizes
+        do {
+            let result = try await service.generate(
+                prompt: prompt, sizes: requestedSizes, existing: existing
+            ) { [weak self] event in
+                // The bridge calls this from its URLSession task; state is
+                // main-actor isolated, so hop before touching it.
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    switch event {
+                    case .delta(let text):
+                        self.state.setStreamingReply(text, to: turn.id)
+                    case .partial(let data):
+                        if let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
+                            self.state.setPartialDesign(design)
+                        }
+                    case .error(let message):
+                        self.state.fail(message)
+                    default:
+                        break
+                    }
+                }
+            }
+            guard state.inFlightTurnID == turn.id else { return }
+            state.complete(turn.id, result: result)
+            generation = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            guard state.inFlightTurnID == turn.id else { return }
+            state.fail(error.localizedDescription)
+            generation = nil
         }
     }
 

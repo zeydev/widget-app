@@ -137,7 +137,7 @@ jobs:
           xcodebuild archive \
             -project Sill.xcodeproj \
             -scheme App \
-            -configuration Release \
+            -configuration TestFlight \
             -destination "generic/platform=iOS" \
             -derivedDataPath .derivedData \
             -onlyUsePackageVersionsFromResolvedFile \

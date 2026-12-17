@@ -299,7 +299,14 @@ Deno.test("edit mode sends the current design to the provider", async () => {
   assert.equal(events.at(-1)?.event, "done");
 
   assert.equal(provider.requests.length, 1);
-  const message = provider.requests[0].messages[0]?.content ?? "";
+  const rawContent = provider.requests[0].messages[0]?.content ?? "";
+  const message =
+    typeof rawContent === "string"
+      ? rawContent
+      : rawContent
+          .filter((part) => part.type === "text")
+          .map((part) => part.text)
+          .join("");
   assert.match(message, /Current design:/);
   assert.match(message, /Fake widget/);
   assert.match(message, /make it darker/);

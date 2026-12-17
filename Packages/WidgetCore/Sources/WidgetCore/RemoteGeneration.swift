@@ -1,0 +1,166 @@
+import Foundation
+
+// MARK: - Bridge event
+
+/// One event from the generation stream. The bridge wraps the pipeline's
+/// events in a `render-request` envelope; `done`, `error`, `checked`,
+/// `repair`, `revise`, and `judge` pass through untouched.
+public enum RemoteGenerationEvent: Sendable, Equatable {
+    case delta(String)
+    case partial(Data)
+    case checked(Bool)
+    case repair
+    case revise(images: Int)
+    case judge(pick: Int, count: Int)
+    case renderRequest(id: String, design: Data, sizes: [WidgetSize])
+    case done(design: Data, ok: Bool)
+    case error(String)
+    case other(type: String)
+
+    /// Parses one SSE `data:` payload. Returns nil for malformed input so a
+    /// garbled line never stalls the chat.
+    public static func parse(_ text: String) -> RemoteGenerationEvent? {
+        guard let data = text.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data),
+              let dictionary = object as? [String: Any],
+              let type = dictionary["type"] as? String
+        else { return nil }
+
+        switch type {
+        case "delta":
+            return .delta(dictionary["text"] as? String ?? "")
+        case "partial":
+            guard let design = dictionary["design"] as? [String: Any],
+                  let data = try? JSONSerialization.data(withJSONObject: design)
+            else { return nil }
+            return .partial(data)
+        case "checked":
+            let result = dictionary["result"] as? [String: Any]
+            return .checked(result?["ok"] as? Bool ?? false)
+        case "repair":
+            return .repair
+        case "revise":
+            return .revise(images: dictionary["images"] as? Int ?? 0)
+        case "judge":
+            return .judge(
+                pick: dictionary["pick"] as? Int ?? 0,
+                count: dictionary["count"] as? Int ?? 0
+            )
+        case "render-request":
+            guard let id = dictionary["id"] as? String,
+                  let design = dictionary["design"] as? [String: Any],
+                  let data = try? JSONSerialization.data(withJSONObject: design),
+                  let rawSizes = dictionary["sizes"] as? [String]
+            else { return nil }
+            let sizes = rawSizes.compactMap(WidgetSize.init(rawValue:))
+            guard !sizes.isEmpty else { return nil }
+            return .renderRequest(id: id, design: data, sizes: sizes)
+        case "done":
+            guard let design = dictionary["design"] as? [String: Any],
+                  let data = try? JSONSerialization.data(withJSONObject: design)
+            else { return nil }
+            return .done(design: data, ok: dictionary["ok"] as? Bool ?? true)
+        case "error":
+            return .error(dictionary["message"] as? String ?? "Generation failed.")
+        default:
+            return .other(type: type)
+        }
+    }
+}
+
+// MARK: - SSE line splitting
+
+/// Splits a byte stream into SSE event payloads. `\r\n\r\n` also ends an
+/// event, matching the HTTP transport the bridge runs on.
+public struct SSEEventSplitter: Sendable {
+    private var buffer = Data()
+
+    public init() {}
+
+    public mutating func append(_ chunk: Data) -> [String] {
+        buffer.append(chunk)
+        var events: [String] = []
+        while let range = Self.eventRange(in: buffer) {
+            let block = buffer.subdata(in: buffer.startIndex..<range.lowerBound)
+            buffer = buffer.subdata(in: range.upperBound..<buffer.endIndex)
+            if let payload = Self.payload(in: block) {
+                events.append(payload)
+            }
+        }
+        return events
+    }
+
+    private static func eventRange(in data: Data) -> Range<Data.Index>? {
+        let doubleLF = Data([0x0A, 0x0A])
+        let crlfCrlf = Data([0x0D, 0x0A, 0x0D, 0x0A])
+        // `\n\n` also matches inside `\r\n\r\n`, so take whichever boundary
+        // starts first rather than preferring one kind outright.
+        switch (data.range(of: doubleLF), data.range(of: crlfCrlf)) {
+        case let (lf?, crlf?):
+            return lf.lowerBound <= crlf.lowerBound ? lf : crlf
+        case let (lf?, nil):
+            return lf
+        case let (nil, crlf?):
+            return crlf
+        case (nil, nil):
+            return nil
+        }
+    }
+
+    private static func payload(in block: Data) -> String? {
+        guard let text = String(data: block, encoding: .utf8) else { return nil }
+        var lines: [String] = []
+        for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            var line = String(rawLine)
+            if line.hasSuffix("\r") { line.removeLast() }
+            if line.hasPrefix("data:") {
+                var value = String(line.dropFirst(5))
+                if value.hasPrefix(" ") { value.removeFirst() }
+                lines.append(value)
+            }
+        }
+        let joined = lines.joined()
+        return joined.isEmpty ? nil : joined
+    }
+}
+
+// MARK: - Request and render-back bodies
+
+public struct RemoteGenerationRequest: Encodable, Sendable {
+    public let mode: String
+    public let prompt: String
+    public let sizes: [String]
+    public let model: String?
+
+    public init(mode: String, prompt: String, sizes: [WidgetSize], model: String?) {
+        self.mode = mode
+        self.prompt = prompt
+        self.sizes = sizes.map(\.rawValue)
+        self.model = model
+    }
+}
+
+/// One rendered appearance handed back to the bridge for a render request.
+public struct RemoteRenderImage: Encodable, Sendable {
+    public let size: String
+    public let dark: Bool
+    public let mediaType: String
+    public let data: String
+
+    public init(size: WidgetSize, dark: Bool, data: Data) {
+        self.size = size.rawValue
+        self.dark = dark
+        self.mediaType = "image/png"
+        self.data = data.base64EncodedString()
+    }
+}
+
+public struct RemoteRenderBack: Encodable, Sendable {
+    public let id: String
+    public let images: [RemoteRenderImage]
+
+    public init(id: String, images: [RemoteRenderImage]) {
+        self.id = id
+        self.images = images
+    }
+}

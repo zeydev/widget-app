@@ -18,7 +18,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
+import { createProviderForSelector, defaultModelGroups } from "../ai/providers/index.ts";
 import type { CheckResult } from "../lang/checker.ts";
+import { check as checkDesign } from "../lang/checker.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, "..");
@@ -29,6 +31,54 @@ const MAX_PROMPT = 2000;
 const MAX_MODEL = 200;
 
 const SIZE_ORDER: Size[] = ["small", "medium", "large"];
+
+// Personal bridge limits. The app posts rendered PNGs back for vision
+// revision and judging, so the body cap is larger than the studio's.
+const MAX_BRIDGE_BODY_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGES = 12;
+const MAX_IMAGE_DATA = 2 * 1024 * 1024;
+const RENDER_TIMEOUT_MS = 120_000;
+
+export type StudioRenderImage = {
+  size: string;
+  dark: boolean;
+  mediaType: "image/png" | "image/jpeg";
+  data: string;
+};
+
+type RenderPending = {
+  design: unknown;
+  sizes: Size[];
+  resolve: (images: StudioRenderImage[]) => void;
+  timer: ReturnType<typeof setTimeout>;
+};
+
+type BridgeOptions = {
+  token?: string;
+  host?: string;
+  vision?: boolean;
+  visionRounds?: number;
+  judgeRounds?: number;
+  renderTimeoutMs?: number;
+};
+
+function parseRenderImages(value: unknown): StudioRenderImage[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_IMAGES) return null;
+  const out: StudioRenderImage[] = [];
+  for (const entry of value) {
+    if (!isObject(entry)) return null;
+    const size = entry["size"];
+    const dark = entry["dark"];
+    const mediaType = entry["mediaType"];
+    const data = entry["data"];
+    if (size !== "small" && size !== "medium" && size !== "large") return null;
+    if (typeof dark !== "boolean") return null;
+    if (mediaType !== "image/png" && mediaType !== "image/jpeg") return null;
+    if (typeof data !== "string" || data.length === 0 || data.length > MAX_IMAGE_DATA) return null;
+    out.push({ size, dark, mediaType, data });
+  }
+  return out;
+}
 
 // Browser modules the studio may load. Everything here is pure logic and runs
 // without Node built-ins.
@@ -60,6 +110,8 @@ export type StudioOptions = {
   root?: string;
   outDir?: string;
   defaultModel?: string;
+  /** Personal bridge settings. Absent means the studio page only. */
+  bridge?: BridgeOptions;
 };
 
 export type StudioHandle = {
@@ -223,6 +275,10 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   const fixedProvider = options.provider;
   const moduleCache = new Map<string, CachedModule>();
   const providers = new Map<string, Provider>();
+  const bridge = options.bridge;
+  const renderTimeoutMs = bridge?.renderTimeoutMs ?? RENDER_TIMEOUT_MS;
+  let renderCounter = 0;
+  const renderPending = new Map<string, RenderPending>();
 
   let busy = false;
   let closed = false;
@@ -233,7 +289,11 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     if (options.createProvider !== undefined) return options.createProvider(model);
     const existing = providers.get(model);
     if (existing !== undefined) return existing;
-    const created = createOpencodeCliProvider({ model });
+    // Prefixed selectors (proxy:, claude:, codex:) route through the multi-CLI
+    // selector. Plain ids keep the historical OpenCode path.
+    const created = model.includes(":")
+      ? createProviderForSelector(model)
+      : createOpencodeCliProvider({ model });
     providers.set(model, created);
     return created;
   }
@@ -296,6 +356,96 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     res.write(`data: ${JSON.stringify(event)}\n\n`);
   }
 
+  function sendRawEvent(res: ServerResponse, payload: unknown): void {
+    if (res.writableEnded || res.destroyed) return;
+    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  }
+
+  // Personal bridge render-back: ask the app to render a design, then wait
+  // for its PNGs. One pending render at a time because generation is
+  // single-flight. Any failure (timeout, wrong token, closed socket)
+  // resolves empty, and generate.ts then falls back to the latest valid
+  // design. The bridge never trusts pixels for a design the checker has
+  // not accepted, so a stale or forged id cannot steer the pipeline.
+  function renderForBridge(
+    res: ServerResponse,
+    design: unknown,
+    sizes: Size[],
+    now: Date,
+  ): Promise<StudioRenderImage[]> {
+    if (bridge === undefined) return Promise.resolve([]);
+    if (!checkDesign(design, { now }).ok) return Promise.resolve([]);
+    const id = `r${++renderCounter}-${Date.now().toString(36)}`;
+    return new Promise<StudioRenderImage[]>((resolve) => {
+      const timer = setTimeout(() => {
+        if (renderPending.delete(id)) resolve([]);
+      }, renderTimeoutMs);
+      renderPending.set(id, { design, sizes, resolve, timer });
+      sendRawEvent(res, { type: "render-request", id, design, sizes });
+    });
+  }
+
+  function handleRenderBack(req: IncomingMessage, res: ServerResponse): void {
+    if (bridge?.token === undefined || bridge.token.length === 0) {
+      sendJson(res, 404, { error: "Not found." });
+      return;
+    }
+    if (req.headers["authorization"] !== `Bearer ${bridge.token}`) {
+      sendJson(res, 401, { error: "unauthorized" });
+      return;
+    }
+    void (async () => {
+      let raw: string;
+      try {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        for await (const chunk of req) {
+          const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          size += buffer.length;
+          if (size > MAX_BRIDGE_BODY_BYTES) {
+            sendJson(res, 413, { error: "The request body is too large." });
+            return;
+          }
+          chunks.push(buffer);
+        }
+        raw = Buffer.concat(chunks).toString("utf8");
+      } catch {
+        sendJson(res, 400, { error: "Could not read the body." });
+        return;
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(raw) as unknown;
+      } catch {
+        sendJson(res, 400, { error: "The body is not JSON." });
+        return;
+      }
+      if (!isObject(body)) {
+        sendJson(res, 400, { error: "The body must be a JSON object." });
+        return;
+      }
+      const id = body["id"];
+      if (typeof id !== "string" || id.length === 0) {
+        sendJson(res, 400, { error: "The body needs a render id." });
+        return;
+      }
+      const images = parseRenderImages(body["images"]);
+      if (images === null) {
+        sendJson(res, 400, { error: "The images are invalid." });
+        return;
+      }
+      const pending = renderPending.get(id);
+      if (pending === undefined) {
+        sendJson(res, 404, { error: "No render is pending." });
+        return;
+      }
+      renderPending.delete(id);
+      clearTimeout(pending.timer);
+      pending.resolve(images);
+      sendJson(res, 200, { ok: true });
+    })();
+  }
+
   async function saveSession(record: SessionRecord): Promise<string> {
     await mkdir(outDir, { recursive: true });
     const path = resolve(outDir, `${timestampName(new Date(record.createdAt))}.json`);
@@ -332,7 +482,14 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     let settled = false;
 
     res.on("close", () => {
-      if (!settled) controller.abort();
+      if (!settled) {
+        controller.abort();
+        for (const [id, pending] of renderPending) {
+          clearTimeout(pending.timer);
+          renderPending.delete(id);
+          pending.resolve([]);
+        }
+      }
     });
     res.on("error", () => {
       if (!settled) controller.abort();
@@ -352,6 +509,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     let capturedRunInfo: { variantRequested: string | null; variantObserved: string | null; providerIDObserved: string | null; modelIDObserved: string | null } | undefined;
     try {
       const provider = await providerFor(parsed.model);
+      const vision = bridge !== undefined && bridge.vision !== false;
       result = await generateWidget({
         provider,
         mode: parsed.mode,
@@ -360,6 +518,13 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         current: parsed.current,
         signal: controller.signal,
         now: startedAt,
+        visionRevise: vision,
+        visionRounds: bridge?.visionRounds ?? 2,
+        judgeSelect: vision,
+        judgeRounds: bridge?.judgeRounds ?? 2,
+        renderForReview: vision
+          ? (design, sizes) => renderForBridge(res, design, sizes, startedAt)
+          : undefined,
         onEvent: (event) => {
           if (event.type === "delta" && firstDeltaMs === null) {
             firstDeltaMs = Date.now() - startedMs;
@@ -429,7 +594,26 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         return;
       }
       if (pathname === "/api/config") {
-        sendJson(res, 200, { model: defaultModel, sizes: SIZE_ORDER });
+        sendJson(res, 200, {
+          model: defaultModel,
+          sizes: SIZE_ORDER,
+          groups: defaultModelGroups().map((group) => {
+            const bare = (model: string) => model.split("#")[0];
+            return {
+              kind: group.kind,
+              label: group.label,
+              // Bare full selectors (no `#effort`): the effort picker
+              // composes `kind:model#effort` from the descriptors below.
+              models: group.models.map((model) => `${group.kind}:${bare(model)}`),
+              optionDescriptors: Object.fromEntries(
+                Object.entries(group.optionDescriptors ?? {}).map(([model, descriptors]) => [
+                  `${group.kind}:${bare(model)}`,
+                  descriptors,
+                ]),
+              ),
+            };
+          }),
+        });
         return;
       }
       if (pathname === "/api/examples") {
@@ -467,6 +651,11 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       return;
     }
 
+    if (pathname === "/api/render-back" && req.method === "POST") {
+      handleRenderBack(req, res);
+      return;
+    }
+
     sendJson(res, 404, { error: "Not found." });
   }
 
@@ -479,23 +668,30 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   });
 
   function listen(port = DEFAULT_PORT): Promise<StudioHandle> {
+    const host = bridge?.host ?? HOST;
     return new Promise((resolveListen, reject) => {
       const onError = (error: Error): void => reject(error);
       server.once("error", onError);
-      server.listen(port, HOST, () => {
+      server.listen(port, host, () => {
         server.removeListener("error", onError);
         const address = server.address();
         if (address === null || typeof address === "string") {
           reject(new Error("The studio server did not bind to a port."));
           return;
         }
-        resolveListen({ port: address.port, url: `http://${HOST}:${address.port}` });
+        resolveListen({ port: address.port, url: `http://${host}:${address.port}` });
       });
     });
   }
 
   async function close(): Promise<void> {
     closed = true;
+    for (const [id, pending] of renderPending) {
+      renderPending.delete(id);
+      clearTimeout(pending.timer);
+      pending.resolve([]);
+    }
+    renderPending.clear();
     active?.abort();
     await new Promise<void>((resolveClose) => {
       server.close(() => resolveClose());
@@ -514,7 +710,23 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
 
 const invoked = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invoked) {
-  const studio = createStudioServer();
+  const bridgeMode = process.argv.includes("--bridge");
+  const { randomBytes: bridgeRandomBytes } = await import("node:crypto");
+  const token = process.env["SILL_BRIDGE_TOKEN"] ?? (bridgeMode ? bridgeRandomBytes(18).toString("base64url") : "");
+  const host = process.env["SILL_BRIDGE_HOST"] ?? (bridgeMode ? "0.0.0.0" : HOST);
+  const { bridgeDefaultModel } = await import("../ai/providers/index.ts");
+  const studio = createStudioServer({
+    defaultModel: bridgeMode ? bridgeDefaultModel() : undefined,
+    bridge: bridgeMode
+      ? {
+          token,
+          host,
+          vision: process.env["SILL_BRIDGE_VISION"] !== "0",
+          visionRounds: 2,
+          judgeRounds: 2,
+        }
+      : undefined,
+  });
   const port = Number(process.env["SILL_STUDIO_PORT"] ?? DEFAULT_PORT);
   if (!Number.isFinite(port) || port <= 0) {
     console.error("SILL_STUDIO_PORT must be a positive number.");
@@ -523,6 +735,11 @@ if (invoked) {
     try {
       const handle = await studio.listen(port);
       console.log(`Sill studio at ${handle.url}`);
+      if (bridgeMode) {
+        console.log("Personal bridge: the debug app posts renders to /api/render-back.");
+        console.log(`Render-back token: ${token}`);
+        console.log("Set SILL_GENERATION_TOKEN to this value in Config.xcconfig.");
+      }
       console.log("One generation at a time. Press Ctrl+C to stop.");
       let stopping = false;
       const stop = (): void => {

@@ -1881,64 +1881,466 @@
     }
   },
   {
-    "prompt": "sunset in Alentejo, no numbers",
-    "size": "large",
+    "prompt": "quiet harbour at sunset",
+    "size": "small",
     "design": {
       "version": 1,
-      "name": "Alentejo sunset",
+      "name": "Harbour sunset full bleed",
       "data": {
-        "place": "Alentejo",
-        "time": "8:17 PM",
-        "temp": 23,
-        "note": "Sunset at 8:31 PM",
-        "wind": "Light breeze"
+        "place": "Harbour",
+        "note": "Calm water"
+      },
+      "bindings": {
+        "sun": {
+          "lat": 50.68,
+          "lon": 1.61
+        }
       },
       "palette": {
-        "ground": "#232047",
-        "horizon": "#C65A4A",
-        "glow": "#F2A65A",
-        "ink": "#FFF4E0",
-        "accent": "#F7C873",
-        "muted": "#EFC39A",
-        "hill": "#141126",
-        "line": "#4A3A5E",
-        "track": "#4A3A5E"
+        "skyTop": "#33244A",
+        "skyRose": "#8E4458",
+        "horizon": "#E07A4A",
+        "glow": "#F7B267",
+        "ink": "#FFF3DE",
+        "accent": "#FFCF87",
+        "muted": "#F3C9A8",
+        "sun": "#FFC46B",
+        "sail": "#FFF1D6",
+        "ridgeFar": "#96606E",
+        "ridgeMid": "#56334C",
+        "water": "#2C1E38",
+        "deep": "#1B1226"
       },
       "paletteDark": {
-        "ground": "#0D0B26",
-        "horizon": "#7A2E3A",
-        "glow": "#D97E4A",
-        "ink": "#FFF4E0",
-        "accent": "#F7B873",
-        "muted": "#C9A184",
-        "hill": "#07061A",
-        "line": "#2A2348",
-        "track": "#2A2348"
+        "skyTop": "#17102E",
+        "skyRose": "#4E2A45",
+        "horizon": "#B3553E",
+        "glow": "#E08A4E",
+        "ink": "#FFF3DE",
+        "accent": "#FFCF87",
+        "muted": "#D9B096",
+        "sun": "#FFB85C",
+        "sail": "#F7E8CC",
+        "ridgeFar": "#4A2C46",
+        "ridgeMid": "#2C1B33",
+        "water": "#170F24",
+        "deep": "#0D0817"
+      },
+      "layouts": {
+        "small": {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "scene",
+              "frame": {
+                "width": 170,
+                "height": 170
+              },
+              "sky": {
+                "kind": "linear",
+                "angle": 180,
+                "stops": [
+                  {
+                    "color": "skyTop",
+                    "at": 0
+                  },
+                  {
+                    "color": "skyRose",
+                    "at": 0.48
+                  },
+                  {
+                    "color": "horizon",
+                    "at": 0.74
+                  }
+                ]
+              },
+              "ridges": [
+                {
+                  "color": "ridgeFar",
+                  "points": [
+                    [
+                      0,
+                      0.6
+                    ],
+                    [
+                      0.35,
+                      0.54
+                    ],
+                    [
+                      0.7,
+                      0.62
+                    ],
+                    [
+                      1,
+                      0.56
+                    ]
+                  ]
+                },
+                {
+                  "color": "ridgeMid",
+                  "points": [
+                    [
+                      0,
+                      0.72
+                    ],
+                    [
+                      0.4,
+                      0.66
+                    ],
+                    [
+                      0.75,
+                      0.74
+                    ],
+                    [
+                      1,
+                      0.68
+                    ]
+                  ]
+                }
+              ],
+              "water": {
+                "y": 0.74,
+                "color": "water",
+                "reflectSun": false
+              },
+              "subjects": [
+                {
+                  "kind": "boat",
+                  "x": 0.34,
+                  "baseY": 0.81,
+                  "height": 0.3,
+                  "hull": "deep",
+                  "sail": "sail"
+                }
+              ]
+            },
+            {
+              "type": "arc",
+              "center": {
+                "x": 0.5,
+                "y": 0.82
+              },
+              "radius": 0.62,
+              "start": 232,
+              "end": 322,
+              "stroke": {
+                "kind": "linear",
+                "stops": [
+                  {
+                    "color": "#6FA8D8",
+                    "at": 0
+                  },
+                  {
+                    "color": "#F59A3C",
+                    "at": 1
+                  }
+                ]
+              },
+              "strokeWidth": 3,
+              "marker": {
+                "at": "sun.progress",
+                "size": 0.07,
+                "fill": "sun",
+                "halo": 0.13,
+                "haloColor": "glow",
+                "rays": true,
+                "lift": 0.03
+              },
+              "frame": {
+                "width": 170,
+                "height": 170
+              }
+            },
+            {
+              "type": "vstack",
+              "alignment": "leading",
+              "spacing": 4,
+              "padding": 14,
+              "frame": {
+                "width": 170,
+                "height": 170,
+                "alignment": "topLeading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.place }}",
+                  "font": {
+                    "size": 17,
+                    "weight": "semibold"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m · {{ sun.sunsetLabel }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "ink"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "prompt": "a focus timer that leaves me alone",
+    "size": "medium",
+    "design": {
+      "version": 1,
+      "name": "Focus timer",
+      "data": {
+        "session": "Deep work",
+        "remaining": "18:24",
+        "round": 2,
+        "rounds": 4,
+        "progress": 0.26,
+        "task": "Draft chapter notes",
+        "breakAt": "1:10 PM",
+        "dots": [
+          true,
+          true,
+          false,
+          false
+        ]
+      },
+      "palette": {
+        "ground": "#FFFFFF",
+        "ink": "#0A0A0B",
+        "accent": "#2447F9",
+        "muted": "#6C7079",
+        "card": "#F4F5F7",
+        "line": "#E7E7EA",
+        "track": "#E7E7EA"
+      },
+      "paletteDark": {
+        "ground": "#0B0C0F",
+        "ink": "#FFFFFF",
+        "accent": "#5B7CFF",
+        "muted": "#A2A6AF",
+        "card": "#17171A",
+        "line": "#2A2A2F",
+        "track": "#2A2A2F"
       },
       "layouts": {
         "small": {
           "type": "vstack",
           "spacing": 5,
           "alignment": "leading",
-          "background": {
-            "kind": "linear",
-            "angle": 180,
-            "stops": [
-              {
-                "color": "ground",
-                "at": 0
-              },
-              {
-                "color": "horizon",
-                "at": 0.5
-              },
-              {
-                "color": "glow",
-                "at": 1
-              }
-            ]
-          },
+          "background": "ground",
           "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Focus",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "maxWidth": "infinity"
+              },
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.progress",
+                  "lineWidth": 9,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 92,
+                    "height": 92
+                  },
+                  "overlay": {
+                    "type": "text",
+                    "value": "{{ data.remaining }}",
+                    "font": {
+                      "size": 19,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ data.session }} · {{ data.round }} of {{ data.rounds }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "center",
+              "frame": {
+                "maxWidth": "infinity"
+              }
+            }
+          ]
+        },
+        "medium": {
+          "type": "hstack",
+          "spacing": 20,
+          "alignment": "center",
+          "background": "ground",
+          "padding": {
+            "horizontal": 20,
+            "vertical": 16
+          },
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity"
+          },
+          "children": [
+            {
+              "type": "ring",
+              "progress": "data.progress",
+              "lineWidth": 10,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 112,
+                "height": 112
+              },
+              "overlay": {
+                "type": "vstack",
+                "spacing": 1,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{ data.remaining }}",
+                    "font": {
+                      "size": 21,
+                      "weight": "semibold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true
+                  },
+                  {
+                    "type": "text",
+                    "value": "left",
+                    "font": {
+                      "size": 11,
+                      "weight": "regular"
+                    },
+                    "color": "muted",
+                    "align": "center"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 8
+            },
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Focus timer",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.session }}",
+                  "font": {
+                    "size": 24,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.task }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 4,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.dots",
+                      "child": {
+                        "type": "zstack",
+                        "alignment": "center",
+                        "frame": {
+                          "width": 14,
+                          "height": 14
+                        },
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "circle",
+                            "frame": {
+                              "width": 11,
+                              "height": 11
+                            },
+                            "fill": "accent",
+                            "if": "item"
+                          },
+                          {
+                            "type": "shape",
+                            "shape": "circle",
+                            "frame": {
+                              "width": 11,
+                              "height": 11
+                            },
+                            "stroke": "muted",
+                            "strokeWidth": 1,
+                            "if": "!item"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "large": {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "background": "ground",
+          "padding": 20,
           "frame": {
             "maxWidth": "infinity",
             "maxHeight": "infinity",
@@ -1952,9 +2354,9 @@
               "children": [
                 {
                   "type": "text",
-                  "value": "{{ upper(data.place) }}",
+                  "value": "Focus",
                   "font": {
-                    "size": 11,
+                    "size": 12,
                     "weight": "semibold"
                   },
                   "color": "accent",
@@ -1966,25 +2368,193 @@
                   "minLength": 8
                 },
                 {
-                  "type": "shape",
-                  "shape": "circle",
-                  "frame": {
-                    "width": 24,
-                    "height": 24
+                  "type": "text",
+                  "value": "{{ data.round }} of {{ data.rounds }} rounds",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
                   },
-                  "fill": "accent"
+                  "color": "muted"
                 }
               ]
             },
             {
-              "type": "spacer",
-              "minLength": 6
+              "type": "zstack",
+              "alignment": "center",
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 168
+              },
+              "children": [
+                {
+                  "type": "ring",
+                  "progress": "data.progress",
+                  "lineWidth": 12,
+                  "color": "accent",
+                  "track": "track",
+                  "frame": {
+                    "width": 152,
+                    "height": 152
+                  },
+                  "overlay": {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ data.remaining }}",
+                        "font": {
+                          "size": 34,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "align": "center",
+                        "monospacedDigits": true
+                      },
+                      {
+                        "type": "text",
+                        "value": "remaining",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted",
+                        "align": "center"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "hstack",
+              "spacing": 10,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.task }}",
+                  "font": {
+                    "size": 15,
+                    "weight": "regular"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.session }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
             },
             {
               "type": "text",
-              "value": "{{ data.time }}",
+              "value": "Break at {{ data.breakAt }}",
               "font": {
-                "size": 38,
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "prompt": "water tracker for the desk",
+    "size": "small",
+    "design": {
+      "version": 1,
+      "name": "Water at the desk",
+      "data": {
+        "glassesMl": 250,
+        "goalMl": 2000,
+        "glasses": [
+          {
+            "done": true
+          },
+          {
+            "done": true
+          },
+          {
+            "done": true
+          },
+          {
+            "done": true
+          },
+          {
+            "done": true
+          },
+          {
+            "done": false
+          },
+          {
+            "done": false
+          },
+          {
+            "done": false
+          }
+        ]
+      },
+      "palette": {
+        "ground": "#E3F0F7",
+        "ink": "#0A0A0B",
+        "accent": "#1C64D9",
+        "muted": "#4B5A66",
+        "line": "#C9DCEA",
+        "track": "#C9DCEA"
+      },
+      "paletteDark": {
+        "ground": "#0E1E2E",
+        "ink": "#EAF4FF",
+        "accent": "#6FB1FF",
+        "muted": "#9AB4C8",
+        "line": "#22384E",
+        "track": "#22384E"
+      },
+      "layouts": {
+        "small": {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "background": "ground",
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Water",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.glasses, \"done\") }} of {{ len(data.glasses) }}",
+              "font": {
+                "size": 34,
                 "weight": "regular"
               },
               "color": "ink",
@@ -1992,60 +2562,55 @@
               "monospacedDigits": true
             },
             {
+              "type": "hstack",
+              "spacing": 2,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.glasses",
+                  "child": {
+                    "type": "zstack",
+                    "alignment": "center",
+                    "frame": {
+                      "width": 16,
+                      "height": 16
+                    },
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "frame": {
+                          "width": 14,
+                          "height": 14
+                        },
+                        "fill": "accent",
+                        "if": "item.done"
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "frame": {
+                          "width": 14,
+                          "height": 14
+                        },
+                        "stroke": "muted",
+                        "strokeWidth": 1,
+                        "if": "!item.done"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "type": "text",
-              "value": "{{ data.note }}",
+              "value": "{{ count(data.glasses, \"done\") * data.glassesMl }} ml so far",
               "font": {
-                "size": 12,
+                "size": 11,
                 "weight": "regular"
               },
               "color": "muted"
-            },
-            {
-              "type": "path",
-              "commands": [
-                {
-                  "move": [
-                    0,
-                    0.85
-                  ]
-                },
-                {
-                  "quad": [
-                    0.3,
-                    0.15,
-                    0.62,
-                    0.55
-                  ]
-                },
-                {
-                  "quad": [
-                    0.82,
-                    0.8,
-                    1,
-                    0.45
-                  ]
-                },
-                {
-                  "line": [
-                    1,
-                    1
-                  ]
-                },
-                {
-                  "line": [
-                    0,
-                    1
-                  ]
-                },
-                {
-                  "close": true
-                }
-              ],
-              "fill": "hill",
-              "frame": {
-                "height": 24,
-                "maxWidth": "infinity"
-              }
             }
           ]
         },
@@ -2053,24 +2618,7 @@
           "type": "hstack",
           "spacing": 20,
           "alignment": "center",
-          "background": {
-            "kind": "linear",
-            "angle": 180,
-            "stops": [
-              {
-                "color": "ground",
-                "at": 0
-              },
-              {
-                "color": "horizon",
-                "at": 0.5
-              },
-              {
-                "color": "glow",
-                "at": 1
-              }
-            ]
-          },
+          "background": "ground",
           "padding": {
             "horizontal": 20,
             "vertical": 16
@@ -2087,7 +2635,7 @@
               "children": [
                 {
                   "type": "text",
-                  "value": "{{ upper(data.place) }}",
+                  "value": "Water",
                   "font": {
                     "size": 11,
                     "weight": "semibold"
@@ -2098,18 +2646,20 @@
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.time }}",
+                  "value": "{{ count(data.glasses, \"done\") }} of {{ len(data.glasses) }} glasses",
                   "font": {
-                    "size": 42,
-                    "weight": "regular"
+                    "size": 24,
+                    "weight": "semibold"
                   },
                   "color": "ink",
                   "lineLimit": 1,
-                  "monospacedDigits": true
+                  "frame": {
+                    "width": 160
+                  }
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.note }} · {{ data.wind }}",
+                  "value": "{{ format(data.goalMl - count(data.glasses, \"done\") * data.glassesMl, \"#,##0\") }} ml to go",
                   "font": {
                     "size": 12,
                     "weight": "regular"
@@ -2120,71 +2670,63 @@
             },
             {
               "type": "spacer",
-              "minLength": 8
+              "minLength": 6
             },
             {
               "type": "vstack",
-              "spacing": 4,
-              "alignment": "center",
-              "frame": {
-                "width": 130
-              },
+              "spacing": 8,
+              "alignment": "leading",
               "children": [
                 {
-                  "type": "shape",
-                  "shape": "circle",
-                  "frame": {
-                    "width": 76,
-                    "height": 76
-                  },
-                  "fill": "accent"
+                  "type": "hstack",
+                  "spacing": 2,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "data.glasses",
+                      "child": {
+                        "type": "zstack",
+                        "alignment": "center",
+                        "frame": {
+                          "width": 17,
+                          "height": 17
+                        },
+                        "children": [
+                          {
+                            "type": "shape",
+                            "shape": "circle",
+                            "frame": {
+                              "width": 15,
+                              "height": 15
+                            },
+                            "fill": "accent",
+                            "if": "item.done"
+                          },
+                          {
+                            "type": "shape",
+                            "shape": "circle",
+                            "frame": {
+                              "width": 15,
+                              "height": 15
+                            },
+                            "stroke": "muted",
+                            "strokeWidth": 1,
+                            "if": "!item.done"
+                          }
+                        ]
+                      }
+                    }
+                  ]
                 },
                 {
-                  "type": "path",
-                  "commands": [
-                    {
-                      "move": [
-                        0,
-                        0.85
-                      ]
-                    },
-                    {
-                      "quad": [
-                        0.3,
-                        0.15,
-                        0.62,
-                        0.55
-                      ]
-                    },
-                    {
-                      "quad": [
-                        0.82,
-                        0.8,
-                        1,
-                        0.45
-                      ]
-                    },
-                    {
-                      "line": [
-                        1,
-                        1
-                      ]
-                    },
-                    {
-                      "line": [
-                        0,
-                        1
-                      ]
-                    },
-                    {
-                      "close": true
-                    }
-                  ],
-                  "fill": "hill",
-                  "frame": {
-                    "height": 30,
-                    "maxWidth": "infinity"
-                  }
+                  "type": "text",
+                  "value": "{{ data.glassesMl }} ml a glass · {{ format(data.goalMl, \"#,##0\") }} ml goal",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
                 }
               ]
             }
@@ -2192,26 +2734,9 @@
         },
         "large": {
           "type": "vstack",
-          "spacing": 8,
+          "spacing": 10,
           "alignment": "leading",
-          "background": {
-            "kind": "linear",
-            "angle": 180,
-            "stops": [
-              {
-                "color": "ground",
-                "at": 0
-              },
-              {
-                "color": "horizon",
-                "at": 0.5
-              },
-              {
-                "color": "glow",
-                "at": 1
-              }
-            ]
-          },
+          "background": "ground",
           "padding": 20,
           "frame": {
             "maxWidth": "infinity",
@@ -2226,7 +2751,7 @@
               "children": [
                 {
                   "type": "text",
-                  "value": "{{ upper(data.place) }}",
+                  "value": "Water",
                   "font": {
                     "size": 12,
                     "weight": "semibold"
@@ -2241,7 +2766,7 @@
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.wind }}",
+                  "value": "{{ format(data.goalMl, \"#,##0\") }} ml goal",
                   "font": {
                     "size": 12,
                     "weight": "regular"
@@ -2251,89 +2776,1448 @@
               ]
             },
             {
-              "type": "zstack",
-              "alignment": "center",
-              "frame": {
-                "maxWidth": "infinity",
-                "height": 104
-              },
-              "children": [
-                {
-                  "type": "shape",
-                  "shape": "circle",
-                  "frame": {
-                    "width": 92,
-                    "height": 92
-                  },
-                  "fill": "accent"
-                }
-              ]
-            },
-            {
-              "type": "path",
-              "commands": [
-                {
-                  "move": [
-                    0,
-                    0.85
-                  ]
-                },
-                {
-                  "quad": [
-                    0.3,
-                    0.15,
-                    0.62,
-                    0.55
-                  ]
-                },
-                {
-                  "quad": [
-                    0.82,
-                    0.8,
-                    1,
-                    0.45
-                  ]
-                },
-                {
-                  "line": [
-                    1,
-                    1
-                  ]
-                },
-                {
-                  "line": [
-                    0,
-                    1
-                  ]
-                },
-                {
-                  "close": true
-                }
-              ],
-              "fill": "hill",
-              "frame": {
-                "height": 64,
-                "maxWidth": "infinity"
-              }
-            },
-            {
               "type": "text",
-              "value": "{{ data.time }}",
+              "value": "{{ count(data.glasses, \"done\") }} of {{ len(data.glasses) }}",
               "font": {
-                "size": 34,
+                "size": 52,
                 "weight": "regular"
               },
               "color": "ink",
+              "lineLimit": 1,
               "monospacedDigits": true
             },
             {
               "type": "text",
-              "value": "{{ data.note }} · {{ data.temp }}° and falling",
+              "value": "glasses today",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "hstack",
+              "spacing": 4,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.glasses",
+                  "child": {
+                    "type": "zstack",
+                    "alignment": "center",
+                    "frame": {
+                      "width": 24,
+                      "height": 24
+                    },
+                    "children": [
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "frame": {
+                          "width": 21,
+                          "height": 21
+                        },
+                        "fill": "accent",
+                        "if": "item.done"
+                      },
+                      {
+                        "type": "shape",
+                        "shape": "circle",
+                        "frame": {
+                          "width": 21,
+                          "height": 21
+                        },
+                        "stroke": "muted",
+                        "strokeWidth": 1,
+                        "if": "!item.done"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Drunk",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "frame": {
+                    "width": 70
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ format(count(data.glasses, \"done\") * data.glassesMl, \"#,##0\") }} ml",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true
+                }
+              ]
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "To go",
+                  "font": {
+                    "size": 13,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "frame": {
+                    "width": 70
+                  }
+                },
+                {
+                  "type": "text",
+                  "value": "{{ format(data.goalMl - count(data.glasses, \"done\") * data.glassesMl, \"#,##0\") }} ml",
+                  "font": {
+                    "size": 14,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "monospacedDigits": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "{{ count(data.glasses, \"done\") == len(data.glasses) ? \"Goal reached\" : \"Next glass is 250 ml\" }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "accent",
+              "if": "count(data.glasses, \"done\") < len(data.glasses)"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "prompt": "weather in Bergen right now",
+    "size": "small",
+    "design": {
+      "version": 1,
+      "name": "Weather coat (small)",
+      "data": {
+        "note": "Light jacket by evening."
+      },
+      "palette": {
+        "ground": "#1E40AF",
+        "ink": "#FFFFFF",
+        "accent": "#FDE68A",
+        "muted": "#DBEAFE",
+        "card": "#2563EB",
+        "glow": "#3B82F6",
+        "line": "#FFFFFF"
+      },
+      "paletteDark": {
+        "ground": "#0A1633",
+        "ink": "#FFFFFF",
+        "accent": "#93C5FD",
+        "muted": "#BFDBFE",
+        "card": "#1E3A8A",
+        "glow": "#1D4ED8",
+        "line": "#2B3A67"
+      },
+      "layouts": {
+        "small": {
+          "type": "vstack",
+          "spacing": 3,
+          "alignment": "leading",
+          "background": {
+            "kind": "linear",
+            "angle": 125,
+            "stops": [
+              {
+                "color": "ground",
+                "at": 0
+              },
+              {
+                "color": "card",
+                "at": 1
+              }
+            ]
+          },
+          "padding": 11,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "{{ upper(weather.place) }} · {{ weather.condition }}",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "symbol",
+              "name": "cloud.sun.fill",
+              "color": "ink",
+              "fontSize": 36
+            },
+            {
+              "type": "text",
+              "value": "{{ weather.temp }}°",
+              "font": {
+                "size": 50,
+                "weight": "medium"
+              },
+              "color": "ink",
+              "monospacedDigits": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.note }}",
               "font": {
                 "size": 13,
                 "weight": "regular"
               },
+              "color": "ink"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "prompt": "the time in Lisbon and Kyoto",
+    "size": "medium",
+    "design": {
+      "version": 1,
+      "name": "Lisbon and Kyoto",
+      "data": {
+        "cities": [
+          {
+            "name": "Lisbon",
+            "code": "LIS",
+            "offset": 0
+          },
+          {
+            "name": "Kyoto",
+            "code": "KYO",
+            "offset": 8
+          }
+        ],
+        "note": "Kyoto is 8 hours ahead of Lisbon."
+      },
+      "palette": {
+        "ground": "#FFFFFF",
+        "ink": "#0A0A0B",
+        "accent": "#2447F9",
+        "muted": "#6C7079",
+        "line": "#E7E7EA",
+        "track": "#E7E7EA"
+      },
+      "paletteDark": {
+        "ground": "#17171A",
+        "ink": "#FFFFFF",
+        "accent": "#8FA2FF",
+        "muted": "#A2A6AF",
+        "line": "#2A2A2F",
+        "track": "#2A2A2F"
+      },
+      "layouts": {
+        "small": {
+          "type": "vstack",
+          "spacing": 6,
+          "alignment": "leading",
+          "background": "ground",
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Lisbon · Kyoto",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
+              "font": {
+                "size": 40,
+                "weight": "regular"
+              },
+              "color": "ink",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            },
+            {
+              "type": "text",
+              "value": "Kyoto {{ pad((date.hour + 8) % 24, 2) }}:{{ pad(date.minute, 2) }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "monospacedDigits": true
+            },
+            {
+              "type": "spacer",
+              "minLength": 4
+            },
+            {
+              "type": "text",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "font": {
+                "size": 11,
+                "weight": "regular"
+              },
               "color": "muted"
+            }
+          ]
+        },
+        "medium": {
+          "type": "hstack",
+          "spacing": 20,
+          "alignment": "center",
+          "background": "ground",
+          "padding": {
+            "horizontal": 20,
+            "vertical": 16
+          },
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity"
+          },
+          "children": [
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "World clock",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "text",
+                  "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
+                  "font": {
+                    "size": 36,
+                    "weight": "regular"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1,
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.note }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "vstack",
+              "spacing": 6,
+              "alignment": "leading",
+              "frame": {
+                "width": 180
+              },
+              "children": [
+                {
+                  "type": "foreach",
+                  "items": "data.cities",
+                  "child": {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "padding": {
+                      "vertical": 3
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 14,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "frame": {
+                          "width": 62
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.code }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted"
+                      },
+                      {
+                        "type": "spacer",
+                        "minLength": 8
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ pad((date.hour + item.offset + 24) % 24, 2) }}:{{ pad(date.minute, 2) }}",
+                        "font": {
+                          "size": 19,
+                          "weight": "regular"
+                        },
+                        "color": "ink",
+                        "monospacedDigits": true
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "large": {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "background": "ground",
+          "padding": 20,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "World clock",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            },
+            {
+              "type": "foreach",
+              "items": "data.cities",
+              "child": {
+                "type": "vstack",
+                "spacing": 3,
+                "alignment": "leading",
+                "padding": {
+                  "vertical": 6
+                },
+                "children": [
+                  {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "{{ item.name }}",
+                        "font": {
+                          "size": 20,
+                          "weight": "semibold"
+                        },
+                        "color": "ink"
+                      },
+                      {
+                        "type": "spacer",
+                        "minLength": 8
+                      },
+                      {
+                        "type": "text",
+                        "value": "{{ item.code }}",
+                        "font": {
+                          "size": 12,
+                          "weight": "regular"
+                        },
+                        "color": "muted"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ pad((date.hour + item.offset + 24) % 24, 2) }}:{{ pad(date.minute, 2) }}",
+                    "font": {
+                      "size": 44,
+                      "weight": "regular"
+                    },
+                    "color": "ink",
+                    "lineLimit": 1,
+                    "monospacedDigits": true
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ item.offset == 0 ? \"Local time\" : \"8 hours ahead\" }}",
+                    "font": {
+                      "size": 12,
+                      "weight": "regular"
+                    },
+                    "color": "muted"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "text",
+              "value": "{{ data.note }}",
+              "font": {
+                "size": 12,
+                "weight": "regular"
+              },
+              "color": "muted"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "prompt": "what is playing, and nothing more",
+    "size": "medium",
+    "design": {
+      "version": 1,
+      "name": "Now playing",
+      "data": {
+        "title": "Midnight Run",
+        "artist": "Nadia Sol",
+        "album": "Harbor Lights",
+        "elapsed": "2:14",
+        "left": "-3:04",
+        "waveform": [
+          0.4,
+          0.7,
+          0.5,
+          0.9,
+          0.6,
+          0.8,
+          0.45,
+          0.75
+        ]
+      },
+      "palette": {
+        "ground": "#FFFFFF",
+        "ink": "#0A0A0B",
+        "accent": "#1F6F5B",
+        "muted": "#6C7079",
+        "onAccent": "#FFFFFF",
+        "coverA": "#C9653E",
+        "coverB": "#1F6F5B",
+        "line": "#E7E7EA",
+        "track": "#E7E7EA"
+      },
+      "paletteDark": {
+        "ground": "#17171A",
+        "ink": "#FFFFFF",
+        "accent": "#7FC8A9",
+        "muted": "#A2A6AF",
+        "onAccent": "#FFFFFF",
+        "coverA": "#E07A52",
+        "coverB": "#2E8B6E",
+        "line": "#2A2A2F",
+        "track": "#2A2A2F"
+      },
+      "layouts": {
+        "small": {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "leading",
+          "background": {
+            "kind": "linear",
+            "angle": 45,
+            "stops": [
+              {
+                "color": "coverB",
+                "at": 0
+              },
+              {
+                "color": "coverA",
+                "at": 1
+              }
+            ]
+          },
+          "padding": 16,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Now playing",
+              "font": {
+                "size": 11,
+                "weight": "semibold"
+              },
+              "color": "onAccent",
+              "tracking": 0.13,
+              "uppercase": true
+            },
+            {
+              "type": "text",
+              "value": "{{ data.title }}",
+              "font": {
+                "size": 22,
+                "weight": "semibold"
+              },
+              "color": "onAccent",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.artist }}",
+              "font": {
+                "size": 13,
+                "weight": "regular"
+              },
+              "color": "onAccent",
+              "opacity": 0.85
+            },
+            {
+              "type": "bars",
+              "values": "data.waveform",
+              "color": "onAccent",
+              "highlightIndex": 3,
+              "gap": 3,
+              "radius": 2,
+              "frame": {
+                "height": 30,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.elapsed }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "onAccent",
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.left }}",
+                  "font": {
+                    "size": 11,
+                    "weight": "regular"
+                  },
+                  "color": "onAccent",
+                  "monospacedDigits": true
+                }
+              ]
+            }
+          ]
+        },
+        "medium": {
+          "type": "hstack",
+          "spacing": 20,
+          "alignment": "center",
+          "background": "ground",
+          "padding": {
+            "horizontal": 20,
+            "vertical": 16
+          },
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity"
+          },
+          "children": [
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 14,
+              "fill": {
+                "kind": "linear",
+                "angle": 45,
+                "stops": [
+                  {
+                    "color": "coverB",
+                    "at": 0
+                  },
+                  {
+                    "color": "coverA",
+                    "at": 1
+                  }
+                ]
+              },
+              "frame": {
+                "width": 112,
+                "height": 112
+              },
+              "overlay": {
+                "type": "symbol",
+                "name": "play.fill",
+                "color": "onAccent",
+                "fontSize": 26
+              }
+            },
+            {
+              "type": "spacer",
+              "minLength": 6
+            },
+            {
+              "type": "vstack",
+              "spacing": 5,
+              "alignment": "leading",
+              "frame": {
+                "width": 180
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Now playing",
+                  "font": {
+                    "size": 11,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.title }}",
+                  "font": {
+                    "size": 23,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.artist }} · {{ data.album }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "lineLimit": 1
+                },
+                {
+                  "type": "bars",
+                  "values": "data.waveform",
+                  "color": "accent",
+                  "highlightIndex": 3,
+                  "gap": 3,
+                  "radius": 2,
+                  "frame": {
+                    "height": 28,
+                    "maxWidth": "infinity"
+                  }
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 8,
+                  "alignment": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ data.elapsed }}",
+                      "font": {
+                        "size": 11,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "monospacedDigits": true
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "text",
+                      "value": "{{ data.left }}",
+                      "font": {
+                        "size": 11,
+                        "weight": "regular"
+                      },
+                      "color": "muted",
+                      "monospacedDigits": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "large": {
+          "type": "vstack",
+          "spacing": 10,
+          "alignment": "leading",
+          "background": "ground",
+          "padding": 20,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "leading"
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Now playing",
+                  "font": {
+                    "size": 12,
+                    "weight": "semibold"
+                  },
+                  "color": "accent",
+                  "tracking": 0.13,
+                  "uppercase": true
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.album }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted"
+                }
+              ]
+            },
+            {
+              "type": "shape",
+              "shape": "roundedRect",
+              "radius": 18,
+              "fill": {
+                "kind": "linear",
+                "angle": 45,
+                "stops": [
+                  {
+                    "color": "coverB",
+                    "at": 0
+                  },
+                  {
+                    "color": "coverA",
+                    "at": 1
+                  }
+                ]
+              },
+              "frame": {
+                "maxWidth": "infinity",
+                "height": 150
+              },
+              "overlay": {
+                "type": "symbol",
+                "name": "play.fill",
+                "color": "onAccent",
+                "fontSize": 36
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.title }}",
+              "font": {
+                "size": 28,
+                "weight": "semibold"
+              },
+              "color": "ink",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "{{ data.artist }}",
+              "font": {
+                "size": 15,
+                "weight": "regular"
+              },
+              "color": "muted"
+            },
+            {
+              "type": "bars",
+              "values": "data.waveform",
+              "color": "accent",
+              "highlightIndex": 3,
+              "gap": 4,
+              "radius": 3,
+              "frame": {
+                "height": 42,
+                "maxWidth": "infinity"
+              }
+            },
+            {
+              "type": "divider",
+              "color": "line"
+            },
+            {
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.elapsed }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.left }}",
+                  "font": {
+                    "size": 12,
+                    "weight": "regular"
+                  },
+                  "color": "muted",
+                  "monospacedDigits": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "prompt": "my garden in June, tomatoes ripening",
+    "size": "medium",
+    "design": {
+      "version": 1,
+      "name": "Garden tomatoes full bleed",
+      "data": {
+        "season": "My garden in June",
+        "crop": "Tomatoes ripening",
+        "note": "Turning red in the sun"
+      },
+      "palette": {
+        "skyTop": "#93B9E2",
+        "skyMid": "#CDE0C0",
+        "skyWarm": "#F7E3AE",
+        "sun": "#F2A83B",
+        "far": "#ADC8A4",
+        "mid": "#729B6A",
+        "near": "#406E3E",
+        "fore": "#21402A",
+        "trail": "#DECFA6",
+        "ink": "#17291C",
+        "muted": "#3F5947",
+        "accent": "#B03A1E",
+        "fruit": "#C93A22",
+        "leaf": "#2F6136",
+        "stake": "#7A5230",
+        "cream": "#FFF6E0"
+      },
+      "paletteDark": {
+        "skyTop": "#27425F",
+        "skyMid": "#43685C",
+        "skyWarm": "#C9A86A",
+        "sun": "#FFCB6B",
+        "far": "#3D5C4B",
+        "mid": "#2E5138",
+        "near": "#1E3D29",
+        "fore": "#0F2417",
+        "trail": "#8A7A52",
+        "ink": "#EFF6E9",
+        "muted": "#B7CDB4",
+        "accent": "#FF9A7A",
+        "fruit": "#E85A3C",
+        "leaf": "#2E6B3E",
+        "stake": "#8A6238",
+        "cream": "#FFF3D9"
+      },
+      "layouts": {
+        "medium": {
+          "type": "zstack",
+          "alignment": "center",
+          "children": [
+            {
+              "type": "scene",
+              "frame": {
+                "width": 364,
+                "height": 170
+              },
+              "sky": {
+                "kind": "linear",
+                "angle": 180,
+                "stops": [
+                  {
+                    "color": "skyTop",
+                    "at": 0
+                  },
+                  {
+                    "color": "skyMid",
+                    "at": 0.55
+                  },
+                  {
+                    "color": "skyWarm",
+                    "at": 1
+                  }
+                ]
+              },
+              "sun": {
+                "x": 0.84,
+                "y": 0.28,
+                "r": 0.13,
+                "color": "sun"
+              },
+              "ridges": [
+                {
+                  "color": "far",
+                  "points": [
+                    [
+                      0,
+                      0.56
+                    ],
+                    [
+                      0.4,
+                      0.5
+                    ],
+                    [
+                      1,
+                      0.6
+                    ]
+                  ]
+                },
+                {
+                  "color": "mid",
+                  "points": [
+                    [
+                      0,
+                      0.7
+                    ],
+                    [
+                      0.5,
+                      0.64
+                    ],
+                    [
+                      1,
+                      0.72
+                    ]
+                  ]
+                },
+                {
+                  "color": "near",
+                  "points": [
+                    [
+                      0,
+                      0.84
+                    ],
+                    [
+                      0.5,
+                      0.79
+                    ],
+                    [
+                      1,
+                      0.86
+                    ]
+                  ]
+                }
+              ],
+              "subjects": [
+                {
+                  "kind": "mound",
+                  "x": 0.45,
+                  "baseY": 0.97,
+                  "height": 0.15,
+                  "color": "near",
+                  "shade": "fore"
+                },
+                {
+                  "kind": "bush",
+                  "x": 0.5,
+                  "baseY": 0.88,
+                  "height": 0.38,
+                  "canopy": "leaf",
+                  "shade": "fore",
+                  "fruit": 6,
+                  "fruitColor": "fruit"
+                },
+                {
+                  "kind": "bush",
+                  "x": 0.68,
+                  "baseY": 0.92,
+                  "height": 0.3,
+                  "canopy": "leaf",
+                  "shade": "fore",
+                  "fruit": 4,
+                  "fruitColor": "fruit"
+                },
+                {
+                  "kind": "vine",
+                  "x": 0.86,
+                  "baseY": 0.94,
+                  "height": 0.44,
+                  "fruit": 6,
+                  "fruitColor": "fruit",
+                  "leafColor": "leaf",
+                  "stemColor": "fore",
+                  "trellis": "stake"
+                },
+                {
+                  "kind": "lantern",
+                  "x": 0.3,
+                  "baseY": 0.95,
+                  "height": 0.28,
+                  "color": "sun",
+                  "post": "stake"
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "alignment": "leading",
+              "spacing": 4,
+              "padding": 14,
+              "frame": {
+                "width": 364,
+                "height": 170,
+                "alignment": "topLeading"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "{{ data.season }}",
+                  "font": {
+                    "size": 13,
+                    "weight": "semibold"
+                  },
+                  "color": "ink",
+                  "uppercase": true,
+                  "tracking": 0.08
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.crop }}",
+                  "font": {
+                    "size": 26,
+                    "weight": "bold",
+                    "design": "serif"
+                  },
+                  "color": "ink"
+                },
+                {
+                  "type": "text",
+                  "value": "{{ data.note }}",
+                  "font": {
+                    "size": 13
+                  },
+                  "color": "muted"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "prompt": "sunset countdown, just the arc",
+    "size": "small",
+    "design": {
+      "version": 1,
+      "name": "Sunset arc",
+      "bindings": {
+        "sun": {
+          "lat": 59.91,
+          "lon": 10.75
+        }
+      },
+      "palette": {
+        "ground": "#F6E9D8",
+        "ink": "#2A1E17",
+        "accent": "#C75B21",
+        "muted": "#7A6A5C",
+        "line": "#E3D3B8",
+        "track": "#E3D3B8"
+      },
+      "paletteDark": {
+        "ground": "#101E38",
+        "ink": "#F3EFE6",
+        "accent": "#F08A3C",
+        "muted": "#A9B4CC",
+        "line": "#26365A",
+        "track": "#26365A"
+      },
+      "layouts": {
+        "small": {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "center",
+          "background": {
+            "kind": "radial",
+            "center": {
+              "x": 0.5,
+              "y": 0.62
+            },
+            "stops": [
+              {
+                "color": "#F7D9A8",
+                "at": 0
+              },
+              {
+                "color": "ground",
+                "at": 1
+              }
+            ]
+          },
+          "padding": 14,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Sunset",
+              "font": {
+                "size": 20,
+                "weight": "medium"
+              },
+              "color": "ink",
+              "align": "center",
+              "lineLimit": 1
+            },
+            {
+              "type": "text",
+              "value": "in {{ floor(sun.sunsetInMinutes / 60) }} hr, {{ pad(sun.sunsetInMinutes % 60, 2) }} min",
+              "font": {
+                "size": 14,
+                "weight": "regular"
+              },
+              "color": "muted",
+              "align": "center",
+              "lineLimit": 1,
+              "monospacedDigits": true
+            },
+            {
+              "type": "arc",
+              "center": {
+                "x": 0.5,
+                "y": 0.95
+              },
+              "radius": 0.66,
+              "start": 240,
+              "end": 312,
+              "stroke": {
+                "kind": "linear",
+                "stops": [
+                  {
+                    "color": "#6FA8D8",
+                    "at": 0
+                  },
+                  {
+                    "color": "#F59A3C",
+                    "at": 1
+                  }
+                ]
+              },
+              "strokeWidth": 3.5,
+              "marker": {
+                "at": "sun.progress",
+                "size": 0.16,
+                "fill": "accent",
+                "rays": true,
+                "lift": 0.05
+              },
+              "frame": {
+                "width": 142,
+                "height": 72
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "prompt": "phone battery level",
+    "size": "small",
+    "design": {
+      "version": 1,
+      "name": "Phone battery (small)",
+      "data": {
+        "pct": 78,
+        "charging": true
+      },
+      "palette": {
+        "ground": "#EDF6EF",
+        "ink": "#14261A",
+        "accent": "#14713B",
+        "muted": "#5F7268",
+        "track": "#CFE3D4"
+      },
+      "paletteDark": {
+        "ground": "#0E1E14",
+        "ink": "#F0F6EE",
+        "accent": "#6BD598",
+        "muted": "#A7C3B0",
+        "track": "#3A5C4A"
+      },
+      "layouts": {
+        "small": {
+          "type": "vstack",
+          "spacing": 5,
+          "alignment": "center",
+          "background": "ground",
+          "padding": 14,
+          "frame": {
+            "maxWidth": "infinity",
+            "maxHeight": "infinity",
+            "alignment": "center"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Battery",
+              "font": {
+                "size": 10,
+                "weight": "semibold"
+              },
+              "color": "muted",
+              "tracking": 0.12,
+              "uppercase": true,
+              "lineLimit": 1
+            },
+            {
+              "type": "ring",
+              "progress": "min(1, max(0, data.pct / 100))",
+              "lineWidth": 11,
+              "color": "accent",
+              "track": "track",
+              "frame": {
+                "width": 92,
+                "height": 92
+              },
+              "overlay": {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "bolt.fill",
+                    "color": "accent",
+                    "fontSize": 24,
+                    "if": "data.charging"
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{ data.pct }}%",
+                    "font": {
+                      "size": 24,
+                      "weight": "bold"
+                    },
+                    "color": "ink",
+                    "align": "center",
+                    "monospacedDigits": true,
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "value": "{{ data.charging ? \"Charging\" : \"Not charging\" }}",
+              "font": {
+                "size": 13,
+                "weight": "semibold"
+              },
+              "color": "accent",
+              "lineLimit": 1
             }
           ]
         }

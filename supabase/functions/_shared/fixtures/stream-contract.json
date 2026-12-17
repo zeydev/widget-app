@@ -42,7 +42,7 @@
     "success": [
       {
         "type": "delta",
-        "text": "{\"version\":1,\"name\":\"Fake widget\",\"palette\":{\"ground\":\"#0A0A0B\",\"ink\":\"#FFFFFF\"},\"layouts\":{\"small\":{\"type\":\"vstack\",\"spaci"
+        "text": "{\"version\":1,\"name\":\"Fake widget\",\"palette\":{\"ground\":\"#0A0A0B\",\"ink\":\"#FFFFFF\"},\"paletteDark\":{\"ground\":\"#F5F0E8\",\"ink\":\"#1A1712\"},\"layouts"
       },
       {
         "type": "partial",
@@ -53,16 +53,15 @@
             "ground": "#0A0A0B",
             "ink": "#FFFFFF"
           },
-          "layouts": {
-            "small": {
-              "type": "vstack"
-            }
+          "paletteDark": {
+            "ground": "#F5F0E8",
+            "ink": "#1A1712"
           }
         }
       },
       {
         "type": "delta",
-        "text": "ng\":6,\"alignment\":\"leading\",\"background\":\"ground\",\"padding\":16,\"frame\":{\"maxWidth\":\"infinity\",\"maxHeight\":\"infinity\",\"align"
+        "text": "\":{\"small\":{\"type\":\"vstack\",\"spacing\":6,\"alignment\":\"leading\",\"background\":\"ground\",\"padding\":16,\"frame\":{\"maxWidth\":\"infinity\",\"maxHeight\":"
       },
       {
         "type": "partial",
@@ -72,6 +71,10 @@
           "palette": {
             "ground": "#0A0A0B",
             "ink": "#FFFFFF"
+          },
+          "paletteDark": {
+            "ground": "#F5F0E8",
+            "ink": "#1A1712"
           },
           "layouts": {
             "small": {
@@ -81,8 +84,7 @@
               "background": "ground",
               "padding": 16,
               "frame": {
-                "maxWidth": "infinity",
-                "maxHeight": "infinity"
+                "maxWidth": "infinity"
               }
             }
           }
@@ -90,7 +92,7 @@
       },
       {
         "type": "delta",
-        "text": "ment\":\"leading\"},\"children\":[{\"type\":\"text\",\"value\":\"Fake widget\",\"font\":{\"size\":15,\"weight\":\"semibold\"},\"color\":\"ink\"}]}}}"
+        "text": "\"infinity\",\"alignment\":\"leading\"},\"children\":[{\"type\":\"text\",\"value\":\"Fake widget\",\"font\":{\"size\":15,\"weight\":\"semibold\"},\"color\":\"ink\"}]}}}"
       },
       {
         "type": "partial",
@@ -100,6 +102,10 @@
           "palette": {
             "ground": "#0A0A0B",
             "ink": "#FFFFFF"
+          },
+          "paletteDark": {
+            "ground": "#F5F0E8",
+            "ink": "#1A1712"
           },
           "layouts": {
             "small": {
@@ -144,6 +150,10 @@
           "palette": {
             "ground": "#0A0A0B",
             "ink": "#FFFFFF"
+          },
+          "paletteDark": {
+            "ground": "#F5F0E8",
+            "ink": "#1A1712"
           },
           "layouts": {
             "small": {

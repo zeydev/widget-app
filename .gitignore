@@ -17,3 +17,7 @@ Widget/Info.generated.plist
 build/
 out/
 __pycache__/
+# Eval run outputs stay local; only summary.md in each run folder is committed.
+evals/runs/*/results.json
+evals/runs/*/designs/
+evals/runs/*/.lock

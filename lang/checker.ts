@@ -54,19 +54,21 @@ const NODE_FIELDS: { [k: string]: string[] } = {
   symbol: ["name", "color", "fontSize"],
   shape: ["shape", "fill", "stroke", "strokeWidth", "radius"],
   path: ["commands", "fill", "stroke", "strokeWidth"],
+  arc: ["center", "radius", "start", "end", "stroke", "strokeWidth", "marker"],
   gradient: ["gradient"],
   spacer: ["minLength"],
   ring: ["progress", "lineWidth", "color", "track"],
   bars: ["values", "color", "highlightIndex", "gap", "radius"],
   divider: ["color"],
   button: ["label", "symbol", "action", "stateKey", "amount", "value"],
+  scene: ["sky", "sun", "ridges", "water", "subjects"],
 };
 const NODE_REQUIRED: { [k: string]: string[] } = {
   vstack: ["children"], hstack: ["children"], zstack: ["children"],
   foreach: ["items", "child"], text: ["value", "font"], image: [],
-  symbol: ["name"], shape: ["shape"], path: ["commands"],
+  symbol: ["name"], shape: ["shape"], path: ["commands"], arc: ["center", "radius"],
   gradient: ["gradient"], spacer: [], ring: ["progress"],
-  bars: ["values"], divider: [], button: ["action", "stateKey"],
+  bars: ["values"], divider: [], button: ["action", "stateKey"], scene: [],
 };
 
 const FRAME_ALIGNMENTS = ["leading", "center", "trailing", "top", "bottom", "topLeading", "topTrailing", "bottomLeading", "bottomTrailing"];
@@ -225,6 +227,24 @@ function contrastRatio(fg: Rgb, bg: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+function hueDegrees(c: Rgb): number {
+  const r = c.r / 255, g = c.g / 255, b = c.b / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const d = max - min;
+  if (d === 0) return 0;
+  let h = 0;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h *= 60;
+  return h < 0 ? h + 360 : h;
+}
+
+function hueDiff(a: Rgb, b: Rgb): number {
+  const d = Math.abs(hueDegrees(a) - hueDegrees(b));
+  return Math.min(d, 360 - d);
+}
+
 function blendOver(fg: Rgb, bg: Rgb): Rgb {
   const a = fg.a;
   return {
@@ -247,6 +267,7 @@ class Checker {
   paletteNames: Set<string> = new Set();
   now: Date;
   sampleCtx: ReturnType<typeof buildContext>;
+  contrastSeen: Set<string> = new Set();
 
   constructor(design: { [k: string]: unknown }, now: Date) {
     this.design = design;
@@ -270,16 +291,23 @@ class Checker {
     this.errors.push({ path, code, message });
   }
   warn(path: string, code: string, message: string): void {
+    if (code === "contrast-low" || code === "symbol-contrast-low" || code === "contrast-gradient") {
+      const key = `${code}|${path}|${message}`;
+      if (this.contrastSeen.has(key)) return;
+      this.contrastSeen.add(key);
+    }
     this.warnings.push({ path, code, message });
   }
 
-  resolveColor(value: string, depth = 0): Rgb | null {
+  resolveColor(value: string, appearance: "light" | "dark" = "light", depth = 0): Rgb | null {
     if (depth > 6) return null;
     const hex = parseHex(value);
     if (hex) return hex;
-    const next = this.paletteLight[value] ?? this.paletteDark[value];
+    const next = appearance === "dark"
+      ? (this.paletteDark[value] ?? this.paletteLight[value])
+      : (this.paletteLight[value] ?? this.paletteDark[value]);
     if (typeof next !== "string") return null;
-    return this.resolveColor(next, depth + 1);
+    return this.resolveColor(next, appearance, depth + 1);
   }
 
   knownPaletteList(): string {
@@ -322,7 +350,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar and reminders exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders and sun exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -556,6 +584,24 @@ class Checker {
       } else if ((wb["refreshMinutes"] as number) < WEB_MIN_REFRESH_MINUTES) {
         this.error("bindings.web.refreshMinutes", "schema-bad-value", `web refreshMinutes must be at least ${WEB_MIN_REFRESH_MINUTES}.`);
       }
+    }
+    if ("sun" in v && v["sun"] !== undefined) {
+      const s = v["sun"];
+      if (!isObj(s)) {
+        this.error("bindings.sun", "schema-wrong-type", "bindings.sun must be an object.");
+        return;
+      }
+      for (const key of Object.keys(s)) {
+        if (key !== "lat" && key !== "lon") this.error(`bindings.sun.${key}`, "schema-unknown-field", `Unknown sun binding field "${key}".`);
+      }
+      const lat = s["lat"];
+      const lon = s["lon"];
+      if (lat === undefined) this.error("bindings.sun.lat", "schema-missing-field", "bindings.sun.lat is required.");
+      else if (!isNum(lat)) this.error("bindings.sun.lat", "schema-wrong-type", "sun lat must be a number.");
+      else if (lat < -66 || lat > 66) this.error("bindings.sun.lat", "schema-bad-value", "sun lat must be between -66 and 66.");
+      if (lon === undefined) this.error("bindings.sun.lon", "schema-missing-field", "bindings.sun.lon is required.");
+      else if (!isNum(lon)) this.error("bindings.sun.lon", "schema-wrong-type", "sun lon must be a number.");
+      else if (lon < -180 || lon > 180) this.error("bindings.sun.lon", "schema-bad-value", "sun lon must be between -180 and 180.");
     }
   }
 
@@ -889,7 +935,7 @@ class Checker {
                   if (!isObj(n)) return;
                   if (n["type"] === "text") hasText = true;
                   if (n["type"] === "foreach") hasNestedForeach = true;
-                  if (n["type"] === "shape" || n["type"] === "path" || n["type"] === "ring" || n["type"] === "bars") hasShape = true;
+                  if (n["type"] === "shape" || n["type"] === "path" || n["type"] === "arc" || n["type"] === "ring" || n["type"] === "bars") hasShape = true;
                   Object.values(n).forEach(walk);
                 };
                 walk(c["child"]);
@@ -984,7 +1030,7 @@ class Checker {
       case "shape": {
         this.enumField(node, "shape", path, ["rect", "roundedRect", "capsule", "circle"]);
         if (node["fill"] !== undefined) this.checkFill(node["fill"], `${path}.fill`);
-        if (node["stroke"] !== undefined) this.checkColorValue(node["stroke"], `${path}.stroke`);
+        if (node["stroke"] !== undefined) this.checkFill(node["stroke"], `${path}.stroke`);
         this.numField(node, "strokeWidth", path, 0);
         this.numField(node, "radius", path, 0, MAX_CORNER_RADIUS);
         if (node["fill"] === undefined && node["stroke"] === undefined) {
@@ -1006,7 +1052,7 @@ class Checker {
           }
         }
         if (node["fill"] !== undefined) this.checkFill(node["fill"], `${path}.fill`);
-        if (node["stroke"] !== undefined) this.checkColorValue(node["stroke"], `${path}.stroke`);
+        if (node["stroke"] !== undefined) this.checkFill(node["stroke"], `${path}.stroke`);
         this.numField(node, "strokeWidth", path, 0);
         if (node["stroke"] !== undefined) {
           const sw = node["strokeWidth"];
@@ -1030,6 +1076,10 @@ class Checker {
             this.warn(path, "path-jagged", "Filled path built from straight line peaks reads as jagged sawteeth. Use quad or curve segments for ridges and waves.");
           }
         }
+        break;
+      }
+      case "arc": {
+        this.checkArc(node, path);
         break;
       }
       case "gradient": {
@@ -1121,10 +1171,84 @@ class Checker {
         }
         break;
       }
+      case "scene": {
+        this.checkScene(node, path);
+        break;
+      }
     }
 
     if (node["overlay"] !== undefined) {
       this.validateNode(node["overlay"], `${path}.overlay`, depth + 1);
+    }
+  }
+
+  checkArc(node: { [k: string]: unknown }, path: string): void {
+    const center = node["center"];
+    if (center !== undefined) {
+      if (!isObj(center)) {
+        this.error(`${path}.center`, "schema-wrong-type", "center must be an object with x and y.");
+      } else {
+        for (const key of Object.keys(center)) {
+          if (key !== "x" && key !== "y") this.error(`${path}.center.${key}`, "schema-unknown-field", `Unknown center field "${key}".`);
+        }
+        for (const axis of ["x", "y"] as const) {
+          const v = center[axis];
+          if (!isNum(v)) this.error(`${path}.center.${axis}`, "schema-missing-field", `center.${axis} is required and must be a number.`);
+          else if (v < -2 || v > 3) this.error(`${path}.center.${axis}`, "schema-bad-value", `center.${axis} must be between -2 and 3 (frame fractions; values outside 0 to 1 crop the arc at the frame edge).`);
+        }
+      }
+    }
+    this.numField(node, "radius", path, 0.05, 4);
+    for (const key of ["start", "end"] as const) {
+      const v = node[key];
+      if (v !== undefined && (!isNum(v) || v < -360 || v > 720)) {
+        this.error(`${path}.${key}`, "schema-bad-value", `${key} must be a number of degrees between -360 and 720 (0 is east, angles increase clockwise).`);
+      }
+    }
+    const start = isNum(node["start"]) ? (node["start"] as number) : 180;
+    const end = isNum(node["end"]) ? (node["end"] as number) : 360;
+    const sweep = end - start;
+    if (sweep <= 0 || sweep > 360) {
+      this.error(path, "arc-sweep", `Arc sweep from start ${start} to end ${end} must be positive and at most 360 degrees.`);
+    }
+    if (node["stroke"] !== undefined) this.checkFill(node["stroke"], `${path}.stroke`);
+    this.numField(node, "strokeWidth", path, 0);
+    if (node["stroke"] !== undefined) {
+      const sw = node["strokeWidth"];
+      if (sw === undefined || (isNum(sw) && sw < 2.5)) {
+        this.warn(path, "arc-hairline", "Arc stroke is under 2.5pt and renders as a dirty hairline. Raise strokeWidth or drop the stroke.");
+      }
+    }
+    const marker = node["marker"];
+    if (marker !== undefined) {
+      if (!isObj(marker)) {
+        this.error(`${path}.marker`, "schema-wrong-type", "marker must be an object with at least at.");
+      } else {
+        for (const key of Object.keys(marker)) {
+          if (!["at", "size", "fill", "halo", "haloColor", "rays", "lift"].includes(key)) {
+            this.error(`${path}.marker.${key}`, "schema-unknown-field", `Unknown marker field "${key}".`);
+          }
+        }
+        if (marker["rays"] !== undefined && typeof marker["rays"] !== "boolean") {
+          this.error(`${path}.marker.rays`, "schema-wrong-type", "marker.rays must be a boolean.");
+        }
+        this.numField(marker, "lift", `${path}.marker`, 0, 0.5);
+        const at = marker["at"];
+        if (isNum(at)) {
+          if (at < 0 || at > 1) this.error(`${path}.marker.at`, "schema-bad-value", "marker.at as a number must be the fraction along the arc, from 0 to 1.");
+        } else if (typeof at === "string") {
+          if (at.length === 0) this.error(`${path}.marker.at`, "schema-bad-value", "marker.at must not be empty.");
+        } else {
+          this.error(`${path}.marker.at`, "schema-missing-field", "marker.at is required: a fraction 0 to 1 or an expression such as sun.progress.");
+        }
+        this.numField(marker, "size", `${path}.marker`, 0.01, 0.6);
+        this.numField(marker, "halo", `${path}.marker`, 0.01, 1.5);
+        if (marker["fill"] !== undefined) this.checkColorValue(marker["fill"], `${path}.marker.fill`);
+        if (marker["haloColor"] !== undefined) this.checkColorValue(marker["haloColor"], `${path}.marker.haloColor`);
+      }
+    }
+    if (node["stroke"] === undefined && marker === undefined) {
+      this.warn(path, "arc-empty", "Arc has neither stroke nor marker, so it draws nothing.");
     }
   }
 
@@ -1190,6 +1314,12 @@ class Checker {
   hasReminders(): boolean {
     const b = this.design["bindings"];
     return isObj(b) && isObj(b["reminders"]);
+  }
+
+  hasSun(): boolean {
+    const b = this.design["bindings"];
+    if (!isObj(b) || !isObj(b["sun"])) return false;
+    return isNum(b["sun"]["lat"]) && isNum(b["sun"]["lon"]);
   }
 
   checkExpr(src: string, path: string, scope: Scope): void {
@@ -1264,6 +1394,9 @@ class Checker {
     if (type === "ring" && typeof node["progress"] === "string") {
       this.checkExpr(node["progress"], `${path}.progress`, scope);
     }
+    if (type === "arc" && isObj(node["marker"]) && typeof node["marker"]["at"] === "string") {
+      this.checkExpr(node["marker"]["at"], `${path}.marker.at`, scope);
+    }
     if (type === "bars") {
       if (typeof node["values"] === "string") this.checkExpr(node["values"], `${path}.values`, scope);
       if (typeof node["highlightIndex"] === "string") this.checkExpr(node["highlightIndex"], `${path}.highlightIndex`, scope);
@@ -1288,13 +1421,40 @@ class Checker {
 
   // ---------- contrast (rule 6) ----------
 
-  bgColor(fill: unknown): Rgb | null {
-    if (typeof fill === "string") return this.resolveColor(fill);
-    if (isObj(fill) && Array.isArray(fill["stops"]) && fill["stops"].length > 0) {
-      const first = fill["stops"][0];
-      if (isObj(first) && typeof first["color"] === "string") return this.resolveColor(first["color"]);
+  bgColors(fill: unknown, appearance: "light" | "dark"): Rgb[] {
+    if (typeof fill === "string") {
+      const c = this.resolveColor(fill, appearance);
+      return c ? [c] : [];
     }
-    return null;
+    if (isObj(fill) && Array.isArray(fill["stops"])) {
+      const out: Rgb[] = [];
+      for (const s of fill["stops"]) {
+        if (isObj(s) && typeof s["color"] === "string") {
+          const c = this.resolveColor(s["color"], appearance);
+          if (c) out.push(c);
+        }
+      }
+      return out;
+    }
+    return [];
+  }
+
+  bgColor(fill: unknown, appearance: "light" | "dark" = "light"): Rgb | null {
+    const all = this.bgColors(fill, appearance);
+    return all.length > 0 ? all[0] : null;
+  }
+
+  worstBg(fill: unknown, appearance: "light" | "dark", fg: Rgb): Rgb {
+    const stops = this.bgColors(fill, appearance);
+    const norm = stops.map((c) => (c.a < 1 ? blendOver(c, { r: 255, g: 255, b: 255, a: 1 }) : c));
+    if (norm.length === 0) return { r: 255, g: 255, b: 255, a: 1 };
+    let worst = norm[0];
+    let worstRatio = contrastRatio(fg.a < 1 ? blendOver(fg, worst) : fg, worst);
+    for (const c of norm.slice(1)) {
+      const ratio = contrastRatio(fg.a < 1 ? blendOver(fg, c) : fg, c);
+      if (ratio < worstRatio) { worst = c; worstRatio = ratio; }
+    }
+    return worst;
   }
 
   checkGradientStopsDiffer(fill: unknown, path: string): void {
@@ -1313,7 +1473,7 @@ class Checker {
     }
   }
 
-  walkContrast(node: unknown, path: string, inheritedBg: unknown): void {
+  walkContrast(node: unknown, path: string, inheritedBg: unknown, appearance: "light" | "dark" = "light"): void {
     if (!isObj(node)) return;
     const effBg: unknown = node["background"] !== undefined ? node["background"] : inheritedBg;
     if (node["background"] !== undefined) this.checkGradientStopsDiffer(node["background"], `${path}.background`);
@@ -1322,11 +1482,9 @@ class Checker {
       const size = isObj(font) && isNum(font["size"]) ? (font["size"] as number) : null;
       if (size !== null) {
         const fgRaw = typeof node["color"] === "string" ? (node["color"] as string) : "#000000";
-        const fg = this.resolveColor(fgRaw);
-        let bg = this.bgColor(effBg);
-        if (bg === null) bg = { r: 255, g: 255, b: 255, a: 1 };
-        else if (bg.a < 1) bg = blendOver(bg, { r: 255, g: 255, b: 255, a: 1 });
+        const fg = this.resolveColor(fgRaw, appearance);
         if (fg) {
+          const bg = this.worstBg(effBg, appearance, fg);
           const blended = fg.a < 1 ? blendOver(fg, bg) : fg;
           const ratio = contrastRatio(blended, bg);
           const threshold = size >= 18 ? 3 : 4.5;
@@ -1336,11 +1494,56 @@ class Checker {
         }
       }
     }
-    if (Array.isArray(node["children"])) {
-      node["children"].forEach((c, i) => this.walkContrast(c, `${path}.children[${i}]`, effBg));
+    if (node["type"] === "symbol") {
+      const fgRaw = typeof node["color"] === "string" ? (node["color"] as string) : "#000000";
+      const fg = this.resolveColor(fgRaw, appearance);
+      if (fg) {
+        const bg = this.worstBg(effBg, appearance, fg);
+        const blended = fg.a < 1 ? blendOver(fg, bg) : fg;
+        const ratio = contrastRatio(blended, bg);
+        // Complementary intentional pairs (sun on sky) are exempt: hue gate.
+        if (ratio < 3 && hueDiff(blended, bg) <= 120) {
+          this.warn(path, "symbol-contrast-low", `Symbol contrast ${ratio.toFixed(2)}:1 is below 3:1 against its background.`);
+        }
+      }
     }
-    if (node["child"] !== undefined) this.walkContrast(node["child"], `${path}.child`, effBg);
-    if (node["overlay"] !== undefined) this.walkContrast(node["overlay"], `${path}.overlay`, effBg);
+    if (Array.isArray(node["children"])) {
+      if (node["type"] === "zstack") {
+        // In a zstack, a sibling renders over earlier ones, so a shape fill
+        // (the today-circle idiom: accent circle, onAccent numeral) is the
+        // effective background for the next sibling whose `if` matches the
+        // shape's (or either side has none). Siblings in between whose `if`
+        // differs are mutually exclusive variants: they keep the inherited
+        // background and do not consume the pending fill, so a matching
+        // variant listed after them still inherits it.
+        let pendingBg: unknown = effBg;
+        let pendingIf: unknown = undefined;
+        let hasPending = false;
+        node["children"].forEach((c, i) => {
+          let useBg: unknown = effBg;
+          if (hasPending) {
+            const childIf = isObj(c) ? c["if"] : undefined;
+            if (pendingIf === undefined || childIf === undefined || childIf === pendingIf) {
+              useBg = pendingBg;
+              hasPending = false;
+            }
+          }
+          this.walkContrast(c, `${path}.children[${i}]`, useBg, appearance);
+          if (isObj(c)) {
+            const cand = c["fill"] !== undefined ? c["fill"] : c["background"];
+            if (cand !== undefined && this.bgColor(cand, appearance) !== null) {
+              pendingBg = cand;
+              pendingIf = c["if"];
+              hasPending = true;
+            }
+          }
+        });
+      } else {
+        node["children"].forEach((c, i) => this.walkContrast(c, `${path}.children[${i}]`, effBg, appearance));
+      }
+    }
+    if (node["child"] !== undefined) this.walkContrast(node["child"], `${path}.child`, effBg, appearance);
+    if (node["overlay"] !== undefined) this.walkContrast(node["overlay"], `${path}.overlay`, effBg, appearance);
   }
 
   // ---------- overflow (rule 7, estimate only) ----------
@@ -1502,6 +1705,227 @@ class Checker {
     if (node["overlay"] !== undefined) this.walkOverflow(node["overlay"], `${path}.overlay`, inner, canvasH);
   }
 
+  // A scene built only from three or more full-width filled bands with no
+  // gradient sky reads as stacked stripes: no plane overlaps another and
+  // nothing anchors the eye. Gradient skies and fewer bands exempt it;
+  // grammar v2 scenes need a gradient, a focal occluder, or both.
+  checkSceneStripes(root: unknown, path: string): void {
+    let bands = 0;
+    let firstBand = "";
+    let hasGradient = false;
+    const walk = (node: unknown, p: string): void => {
+      if (!isObj(node)) return;
+      if (node["type"] === "gradient") hasGradient = true;
+      // Gradient skies also arrive as fills/backgrounds on shapes and paths
+      // (for example a rect with a linear stops fill), not only as
+      // standalone gradient nodes.
+      for (const cand of [node["fill"], node["background"]]) {
+        if (isObj(cand) && Array.isArray(cand["stops"]) && cand["stops"].length > 0) hasGradient = true;
+        if (isObj(cand) && (cand["kind"] === "linear" || cand["kind"] === "radial")) hasGradient = true;
+      }
+      if (node["type"] === "path" && node["fill"] !== undefined && isObj(node["frame"])) {
+        const frame = node["frame"];
+        const h = frame["height"];
+        const w = frame["maxWidth"] ?? frame["width"];
+        const wide = w === "infinity" || (isNum(w) && w >= 240);
+        if (wide && isNum(h) && h <= 120) {
+          bands++;
+          if (firstBand === "") firstBand = p;
+        }
+      }
+      for (const [k, v] of Object.entries(node)) {
+        if (Array.isArray(v)) v.forEach((c, i) => walk(c, `${p}.${k}[${i}]`));
+        else if (isObj(v)) walk(v, `${p}.${k}`);
+      }
+    };
+    walk(root, path);
+    if (bands >= 3 && !hasGradient) {
+      this.warn(firstBand || path, "scene-stripes", `${bands} full-width filled bands and no gradient sky read as stacked stripes. Build the scene in depth planes: gradient sky, staggered ridges, a focal element, and a foreground occluder.`);
+    }
+  }
+
+  collectUsedColors(node: unknown, out: Set<string>): void {
+    if (!isObj(node)) return;
+    for (const f of ["color", "fill", "background", "stroke", "track"]) {
+      const v = node[f];
+      if (typeof v === "string") out.add(v);
+      else if (isObj(v) && Array.isArray(v["stops"])) {
+        for (const s of v["stops"]) if (isObj(s) && typeof s["color"] === "string") out.add(s["color"]);
+      }
+    }
+    if (isObj(node["gradient"]) && Array.isArray(node["gradient"]["stops"])) {
+      for (const s of node["gradient"]["stops"]) if (isObj(s) && typeof s["color"] === "string") out.add(s["color"]);
+    }
+    for (const key of ["children", "child", "overlay"]) {
+      const v = node[key];
+      if (Array.isArray(v)) v.forEach((c) => this.collectUsedColors(c, out));
+      else if (v !== undefined) this.collectUsedColors(v, out);
+    }
+  }
+
+  checkAppearanceSame(layouts: { [k: string]: unknown }): void {
+    const used = new Set<string>();
+    for (const size of SIZES) {
+      if (layouts[size] !== undefined) this.collectUsedColors(layouts[size], used);
+    }
+    if (used.size === 0) return;
+    const first = SIZES.find((s) => layouts[s] !== undefined) ?? "small";
+    let allIdentical = true;
+    for (const value of used) {
+      const light = this.resolveColor(value, "light");
+      const dark = this.resolveColor(value, "dark");
+      if (!light || !dark) { allIdentical = false; break; }
+      if (light.r !== dark.r || light.g !== dark.g || light.b !== dark.b || light.a !== dark.a) { allIdentical = false; break; }
+    }
+    if (allIdentical) {
+      this.warn(`layouts.${first}`, "appearance-same-both-modes", "Every color resolves identically in light and dark mode, so the two sheets will look the same. Ship a paletteDark with a visibly different ground, or differing accents on an intentional dark tile.");
+      return;
+    }
+    // Ground near-tier: a dark ground in the light palette whose dark-mode
+    // counterpart is barely darker ships two near-identical dark sheets.
+    const lightGround = this.resolveColor("ground", "light");
+    const darkGround = this.resolveColor("ground", "dark");
+    if (lightGround && darkGround) {
+      const lg = luminance(lightGround);
+      if (lg < 0.12 && contrastRatio(lightGround, darkGround) < 1.5) {
+        this.warn(`layouts.${first}`, "appearance-same-both-modes", "The light-mode ground is dark and barely differs from the dark-mode ground, so the light sheet will read as a dark tile. Give the light palette a visibly light ground, unless a dark tile in both modes is intentional.");
+      }
+    }
+  }
+
+  sceneCoord(v: unknown, path: string): void {
+    if (!isNum(v)) {
+      this.error(path, "schema-wrong-type", "Scene coordinates must be numbers between 0 and 1.");
+      return;
+    }
+    if (v < -0.2 || v > 1.2) this.error(path, "schema-bad-value", "Scene coordinates must stay within the scene frame (0 to 1).");
+  }
+
+  checkScene(node: { [k: string]: unknown }, path: string): void {
+    if (node["sky"] !== undefined) this.checkFill(node["sky"], `${path}.sky`);
+    const sun = node["sun"];
+    if (sun !== undefined) {
+      if (!isObj(sun)) {
+        this.error(`${path}.sun`, "schema-wrong-type", "sun must be an object with x, y, r, color.");
+      } else {
+        this.sceneCoord(sun["x"], `${path}.sun.x`);
+        this.sceneCoord(sun["y"], `${path}.sun.y`);
+        this.numField(sun, "r", `${path}.sun`, 0.01, 0.6);
+        if (sun["color"] !== undefined) this.checkColorValue(sun["color"], `${path}.sun.color`);
+        else this.error(`${path}.sun.color`, "schema-missing-field", "sun.color is required.");
+      }
+    }
+    const ridges = node["ridges"];
+    if (ridges !== undefined) {
+      if (!Array.isArray(ridges)) {
+        this.error(`${path}.ridges`, "schema-wrong-type", "ridges must be an array.");
+      } else {
+        if (ridges.length > 6) this.error(`${path}.ridges`, "limit-ridges", "A scene holds at most 6 ridges.");
+        ridges.forEach((ridge, i) => {
+          const rp = `${path}.ridges[${i}]`;
+          if (!isObj(ridge)) {
+            this.error(rp, "schema-wrong-type", "Each ridge must be an object with color and points.");
+            return;
+          }
+          if (ridge["color"] === undefined) this.error(`${rp}.color`, "schema-missing-field", "ridge.color is required.");
+          else this.checkFill(ridge["color"], `${rp}.color`);
+          const pts = ridge["points"];
+          if (!Array.isArray(pts) || pts.length < 2) {
+            this.error(`${rp}.points`, "schema-bad-value", "Each ridge needs at least 2 points.");
+          } else {
+            if (pts.length > 12) this.error(`${rp}.points`, "limit-ridge-points", "A ridge holds at most 12 points.");
+            pts.forEach((p, j) => {
+              if (!Array.isArray(p) || p.length < 2) {
+                this.error(`${rp}.points[${j}]`, "schema-bad-value", "Ridge points are [x, y] pairs.");
+              } else {
+                this.sceneCoord(p[0], `${rp}.points[${j}][0]`);
+                this.sceneCoord(p[1], `${rp}.points[${j}][1]`);
+              }
+            });
+          }
+        });
+      }
+    }
+    const water = node["water"];
+    if (water !== undefined) {
+      if (!isObj(water)) {
+        this.error(`${path}.water`, "schema-wrong-type", "water must be an object with y and color.");
+      } else {
+        this.sceneCoord(water["y"], `${path}.water.y`);
+        if (water["color"] === undefined) this.error(`${path}.water.color`, "schema-missing-field", "water.color is required.");
+        else this.checkFill(water["color"], `${path}.water.color`);
+        if (water["reflectSun"] !== undefined && typeof water["reflectSun"] !== "boolean") {
+          this.error(`${path}.water.reflectSun`, "schema-wrong-type", "reflectSun must be a boolean.");
+        }
+      }
+    }
+    const subjects = node["subjects"];
+    if (subjects !== undefined) {
+      if (!Array.isArray(subjects)) {
+        this.error(`${path}.subjects`, "schema-wrong-type", "subjects must be an array.");
+      } else {
+        if (subjects.length > 8) this.error(`${path}.subjects`, "limit-subjects", "A scene holds at most 8 subjects.");
+        subjects.forEach((subject, i) => {
+          const sp = `${path}.subjects[${i}]`;
+          if (!isObj(subject)) {
+            this.error(sp, "schema-wrong-type", "Each subject must be an object with a kind.");
+            return;
+          }
+          const kind = subject["kind"];
+          if (kind !== "boat" && kind !== "plant" && kind !== "tree" && kind !== "mound" && kind !== "lantern" && kind !== "bush" && kind !== "vine") {
+            this.error(`${sp}.kind`, "schema-bad-value", `Unknown scene subject kind "${String(kind)}". Known: boat, plant, tree, mound, lantern, bush, vine.`);
+            return;
+          }
+          this.sceneCoord(subject["x"], `${sp}.x`);
+          this.sceneCoord(subject["baseY"], `${sp}.baseY`);
+          const h = subject["height"];
+          if (!isNum(h) || h <= 0 || h > 1) this.error(`${sp}.height`, "schema-bad-value", "Subject height must be a number between 0 and 1.");
+          if (kind === "boat") {
+            if (subject["hull"] === undefined) this.error(`${sp}.hull`, "schema-missing-field", "boat.hull is required.");
+            else this.checkColorValue(subject["hull"], `${sp}.hull`);
+            if (subject["sail"] !== undefined) this.checkColorValue(subject["sail"], `${sp}.sail`);
+          } else if (kind === "plant") {
+            for (const key of ["fruitColor", "leafColor", "stemColor"]) {
+              if (subject[key] !== undefined) this.checkColorValue(subject[key], `${sp}.${key}`);
+            }
+            if (subject["fruit"] !== undefined) this.numField(subject, "fruit", sp, 0, 8);
+          } else if (kind === "mound") {
+            if (subject["color"] === undefined) this.error(`${sp}.color`, "schema-missing-field", "mound.color is required.");
+            else this.checkColorValue(subject["color"], `${sp}.color`);
+            if (subject["shade"] !== undefined) this.checkColorValue(subject["shade"], `${sp}.shade`);
+          } else if (kind === "lantern") {
+            if (subject["color"] !== undefined) this.checkColorValue(subject["color"], `${sp}.color`);
+            if (subject["post"] !== undefined) this.checkColorValue(subject["post"], `${sp}.post`);
+          } else if (kind === "vine") {
+            for (const key of ["fruitColor", "leafColor", "stemColor", "trellis"]) {
+              if (subject[key] !== undefined) this.checkColorValue(subject[key], `${sp}.${key}`);
+            }
+            if (subject["fruit"] !== undefined) this.numField(subject, "fruit", sp, 0, 10);
+          } else if (kind === "bush") {
+            if (subject["canopy"] === undefined) this.error(`${sp}.canopy`, "schema-missing-field", "bush.canopy is required.");
+            else this.checkColorValue(subject["canopy"], `${sp}.canopy`);
+            if (subject["shade"] !== undefined) this.checkColorValue(subject["shade"], `${sp}.shade`);
+            if (subject["fruitColor"] !== undefined) this.checkColorValue(subject["fruitColor"], `${sp}.fruitColor`);
+            if (subject["fruit"] !== undefined) this.numField(subject, "fruit", sp, 0, 10);
+          } else {
+            if (subject["canopy"] === undefined) this.error(`${sp}.canopy`, "schema-missing-field", "tree.canopy is required.");
+            else this.checkColorValue(subject["canopy"], `${sp}.canopy`);
+            if (subject["trunk"] !== undefined) this.checkColorValue(subject["trunk"], `${sp}.trunk`);
+            if (subject["fruitColor"] !== undefined) this.checkColorValue(subject["fruitColor"], `${sp}.fruitColor`);
+            if (subject["fruit"] !== undefined) this.numField(subject, "fruit", sp, 0, 10);
+            if (isNum(subject["fruit"]) && (subject["fruit"] as number) > 0) {
+              this.warn(sp, "scene-tree-fruit", "Fruit dots in a tree canopy read as apples in an orchard, whatever the label says. For tomatoes and berries use vine subjects (fruit hanging on the trellis stem) or bushes with fruit seated on the canopy.");
+            }
+          }
+        });
+        const treeCount = subjects.filter((s) => isObj(s) && s["kind"] === "tree").length;
+        if (treeCount >= 3) {
+          this.warn(`${path}.subjects`, "scene-tree-row", "A scene with 3 or more trees reads as an orchard row of cloned specimens. Keep at most one background tree and mass bushes, vines, and mound beds instead.");
+        }
+      }
+    }
+  }
+
   run(): CheckResult {
     this.checkStringLengths(this.design, "");
     this.checkTop();
@@ -1515,15 +1939,19 @@ class Checker {
       webAliases: this.webAliases(),
       hasCalendar: this.hasCalendar(),
       hasReminders: this.hasReminders(),
+      hasSun: this.hasSun(),
       itemFields: null,
     };
     for (const size of SIZES) {
       const node = layouts[size];
       if (node === undefined) continue;
       this.walkExpressions(node, `layouts.${size}`, baseScope);
-      this.walkContrast(node, `layouts.${size}`, undefined);
+      this.walkContrast(node, `layouts.${size}`, undefined, "light");
+      this.walkContrast(node, `layouts.${size}`, undefined, "dark");
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
+      this.checkSceneStripes(node, `layouts.${size}`);
     }
+    this.checkAppearanceSame(layouts);
     // Image byte and dimension caps cannot be proved from a design
     // alone (rule 10). They are enforced when the app stores a per-user
     // photo ref (JPEG, at most 1600px longest side and MAX_IMAGE_BYTES).

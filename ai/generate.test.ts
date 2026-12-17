@@ -164,7 +164,7 @@ test("generateWidget spends the repair turn on fit warnings in a valid design", 
   if (repair?.type === "repair") {
     assert.ok(repair.errors.some((issue) => issue.code === "text-overflow"));
   }
-  assert.equal(result.check?.warnings.length ?? 0, 0);
+  assert.equal(result.check?.warnings.filter((w) => w.code !== "appearance-same-both-modes").length ?? 0, 0);
 });
 
 test("generateWidget spends the fit repair on attempt two after an error repair", async () => {
@@ -189,7 +189,7 @@ test("generateWidget spends the fit repair on attempt two after an error repair"
   assert.equal(result.ok, true);
   assert.equal(result.attempts, 3);
   assert.equal(events.filter((event) => event.type === "repair").length, 2);
-  assert.equal(result.check?.warnings.length ?? 0, 0);
+  assert.equal(result.check?.warnings.filter((w) => w.code !== "appearance-same-both-modes").length ?? 0, 0);
 });
 
 test("generateWidget verifies the requested sizes and repairs an extra layout", async () => {
@@ -347,6 +347,158 @@ test("generateWidget stops after one repair when the design still fails", async 
   assert.equal(provider.calls, 2);
   const checked = events.filter((event) => event.type === "checked");
   assert.equal(checked.length, 2);
+});
+
+test("vision revision sends renders and accepts a clean revision", async () => {
+  const first = smallDesign();
+  const revised = structuredClone(first) as { palette: { [key: string]: unknown } };
+  revised.palette["accent"] = "#E07A2E";
+  const provider = fakeProvider([JSON.stringify(first), JSON.stringify(revised)]);
+  const events: GenerateEvent[] = [];
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent: (event) => events.push(event),
+    visionRevise: true,
+    renderForReview: async () => [
+      { size: "small", dark: false, mediaType: "image/png", data: "AAAA" },
+      { size: "small", dark: true, mediaType: "image/png", data: "BBBB" },
+    ],
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  assert.equal(provider.calls, 2);
+  assert.ok(events.some((event) => event.type === "revise"));
+  assert.deepEqual(result.design, revised);
+  const second = provider.requests[1];
+  assert.match(second.system, /Revising a Sill widget/);
+  const parts = second.messages[0].content;
+  assert.ok(Array.isArray(parts));
+  const images = parts.filter((p) => p.type === "image");
+  assert.equal(images.length, 2);
+});
+
+test("vision revision falls back when the revision fails the checker", async () => {
+  const first = smallDesign();
+  const broken = structuredClone(first) as { version: number };
+  broken.version = 2;
+  const provider = fakeProvider([JSON.stringify(first), JSON.stringify(broken)]);
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    visionRevise: true,
+    renderForReview: () => [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }],
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.design, first);
+});
+
+test("vision revision is off by default", async () => {
+  const provider = fakeProvider([JSON.stringify(smallDesign())]);
+  let renders = 0;
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    renderForReview: () => {
+      renders++;
+      return [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }];
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(provider.calls, 1);
+  assert.equal(renders, 0);
+});
+
+test("judge select picks among versions by renders", async () => {
+  const first = smallDesign();
+  const revised = structuredClone(first) as { palette: { [key: string]: unknown } };
+  revised.palette["accent"] = "#E07A2E";
+  const provider = fakeProvider([
+    JSON.stringify(first),
+    JSON.stringify(revised),
+    JSON.stringify({ scores: [5, 3] }),
+  ]);
+  const events: GenerateEvent[] = [];
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent: (event) => events.push(event),
+    visionRevise: true,
+    judgeSelect: true,
+    renderForReview: () => [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }],
+  });
+  assert.equal(result.ok, true);
+  assert.equal(provider.calls, 3);
+  assert.deepEqual(result.design, first);
+  const judge = events.find((event) => event.type === "judge");
+  assert.deepEqual(judge, { type: "judge", pick: 0, count: 2 });
+  const judgeRequest = provider.requests[2];
+  assert.match(judgeRequest.system, /Judging Sill widget versions/);
+  const parts = judgeRequest.messages[0].content;
+  assert.ok(Array.isArray(parts));
+  assert.equal(parts.filter((p) => p.type === "image").length, 2);
+});
+
+test("judge ensemble sums scores across rounds", async () => {
+  const first = smallDesign();
+  const revised = structuredClone(first) as { palette: { [key: string]: unknown } };
+  revised.palette["accent"] = "#E07A2E";
+  const provider = fakeProvider([
+    JSON.stringify(first),
+    JSON.stringify(revised),
+    JSON.stringify({ scores: [9, 3] }),
+    JSON.stringify({ scores: [1, 8] }),
+  ]);
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    visionRevise: true,
+    judgeSelect: true,
+    judgeRounds: 2,
+    renderForReview: () => [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }],
+  });
+  assert.equal(result.ok, true);
+  assert.equal(provider.calls, 4);
+  // Sums 10-11: the revision wins the ensemble despite losing round one.
+  assert.deepEqual(result.design, revised);
+});
+
+test("judge select falls back to latest version on a bad pick", async () => {
+  const first = smallDesign();
+  const revised = structuredClone(first) as { palette: { [key: string]: unknown } };
+  revised.palette["accent"] = "#E07A2E";
+  const provider = fakeProvider([
+    JSON.stringify(first),
+    JSON.stringify(revised),
+    JSON.stringify({ scores: [5] }),
+  ]);
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown to Kyoto",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    visionRevise: true,
+    judgeSelect: true,
+    renderForReview: () => [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }],
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.design, revised);
 });
 
 test("the reference countdown example passes the checker", () => {

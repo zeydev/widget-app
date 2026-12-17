@@ -1,30 +1,17 @@
 # Sill widget language reference
 
-A design is one JSON object. Unknown fields are rejected at every level. This reference lists every valid field.
+A design is one JSON object. Unknown fields are rejected at every level.
 
 ## Document
 
-```json
-{
-  "version": 1,
-  "name": "Kyoto countdown",
-  "data": { "trip": "Kyoto" },
-  "bindings": { "countdown": { "target": "2027-03-14T09:00:00" } },
-  "palette": { "ground": "#0A0A0B", "ink": "#FFFFFF", "muted": "#A2A6AF", "accent": "#C9653E" },
-  "paletteDark": { "ground": "#0A0A0B", "ink": "#FFFFFF", "muted": "#A2A6AF", "accent": "#E07A52" },
-  "layouts": { "small": { "...": "root node" } }
-}
-```
+Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindings`, `palette`, `paletteDark`, `layouts`.
 
 | Field | Required | Notes |
 |---|---|---|
-| `version` | Yes | Must be `1`. |
-| `name` | Yes | Human name, 1 to 400 characters. |
-| `data` | No | Constants for the design. Read as `data.*`. Objects have at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys are `countdown`, `weather`, `health`, `calendar`, and `reminders`. All are app-owned: designs do not write them. |
-| `palette` | No | Light mode colors. At most 16 entries. |
-| `paletteDark` | No | Dark mode colors. At most 16 entries. |
-| `layouts` | Yes | Keys are `small`, `medium`, `large`. At least one. Each value is a root node. |
+| `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
+| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`. All app-owned. |
+| `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
+| `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
 
 Each layout root fills the widget. The root may set `background`, which becomes the widget background.
 
@@ -34,11 +21,7 @@ Colors accept `#RRGGBB`, `#RRGGBBAA`, or a palette name. A palette name must exi
 
 ## Countdown binding
 
-```json
-"bindings": { "countdown": { "target": "2027-06-06T09:00:00" } }
-```
-
-`target` is an ISO date or date time string. `countdown.*` used without this binding is a checker error.
+`bindings.countdown.target` is an ISO date or date time string. `countdown.*` without it is a checker error.
 
 ## Nodes
 
@@ -70,15 +53,14 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 | `symbol` | `name`, `color`, `fontSize` |
 | `shape` | `shape`, `fill`, `stroke`, `strokeWidth`, `radius` |
 | `path` | `commands`, `fill`, `stroke`, `strokeWidth` |
+| `arc` | `center`, `radius`, `start`, `end`, `stroke`, `strokeWidth`, `marker` |
 | `gradient` | `gradient` |
 | `spacer` | `minLength` |
 | `ring` | `progress`, `lineWidth`, `color`, `track` |
 | `bars` | `values`, `color`, `highlightIndex`, `gap`, `radius` |
 | `divider` | `color` |
 | `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` |
-| `image` | `asset` or `ref`, `contentMode` |
-
-Do not use `asset`: the bundled asset catalog is empty, so `asset` fails the checker. Use `image` with `ref` only when the app supplies a featured photo asset id for it; never invent a `ref` value.
+| `image` | `ref` (app-supplied photo id; never invent one), `contentMode` |
 
 #### text
 
@@ -99,11 +81,11 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 #### symbol
 
-`name` is a lowercase SF Symbol name such as `sun.max.fill`, `airplane`, `checkmark.circle.fill`, `mappin.and.ellipse`, `moon.fill`, `star.fill`, `heart.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `flame.fill`, `wind`, `snowflake`. `fontSize` follows the text size limits. Unknown names warn but do not fail.
+`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `tomato.fill`. The system prompt closes with the full known-symbol list grouped by need; search it by subject word. Filled forms read at smaller sizes than outline forms. `fontSize` follows the text size limits. Unknown names warn but do not fail.
 
 #### shape
 
-`shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `fill` is a color or gradient. `stroke` is a color. `strokeWidth` is in points. `radius` applies to `roundedRect`, 0 to 60. A shape with no fill and no stroke is a warning.
+`shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `fill` is a color or gradient. `stroke` is a color or a gradient. `strokeWidth` is in points. `radius` applies to `roundedRect`, 0 to 60. A shape with no fill and no stroke is a warning.
 
 #### path
 
@@ -118,6 +100,19 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 Allowed commands: `move` two numbers, `line` two numbers, `quad` four numbers, `curve` six numbers, `close` true. Each command object has exactly one key.
 
+#### arc
+
+An elliptical sun-path arc. `center` {x, y} and `radius` (required) are frame fractions (radii scale with frame width and height). The center may sit outside 0 to 1, but keep both endpoints inside the frame. `start`/`end` are degrees (0 east, clockwise, top 270; defaults 180/360); sweep positive, at most 360. `stroke` takes a color or gradient; `strokeWidth` in points (about 3 for a sun path). `marker` `{at, size, fill, halo, haloColor, rays, lift}`: `at` is a fraction or an expression such as `sun.progress`, seated on the curve; `size` and `halo` are fractions of frame height (sun about 0.07, halo at most twice the marker); `rays` draws short rays; `lift` (0 to 0.5) offsets outward above the stroke. Needs a numeric frame. Prefer it over a hand path plus offset symbol for sun paths.
+
+```json
+{ "type": "arc", "center": { "x": 0.5, "y": 0.95 }, "radius": 0.66,
+  "start": 240, "end": 312,
+  "stroke": { "kind": "linear", "stops": [{ "color": "#6FA8D8", "at": 0 }, { "color": "#F59A3C", "at": 1 }] },
+  "strokeWidth": 3.5,
+  "marker": { "at": "sun.progress", "size": 0.16, "fill": "accent", "rays": true, "lift": 0.05 },
+  "frame": { "width": 142, "height": 72 } }
+```
+
 #### gradient
 
 ```json
@@ -127,7 +122,7 @@ Allowed commands: `move` two numbers, `line` two numbers, `quad` four numbers, `
 
 `kind` is `linear` or `radial`. A linear gradient may set `angle` in degrees. A radial gradient may set `center: { "x": 0.5, "y": 0.4 }` and `radius` from 0 to 1. Each stop has `color` and optional `at` from 0 to 1. At most 6 stops.
 
-A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, or a path `fill`.
+A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, a path `fill`, a shape `stroke`, or a path `stroke`. A path `stroke` also takes `strokeWidth` in points.
 
 #### spacer
 
@@ -147,12 +142,16 @@ A gradient may stand alone as a `gradient` node, or fill a `background`, a shape
 
 #### button
 
-Tapping writes `state.<stateKey>` (see Bindings). `action` is `increment`, `decrement`, `toggle`, or `set`. `stateKey` is required and matches `[A-Za-z][A-Za-z0-9_]*`. At least one of `label` (display text, `{{ }}` interpolation as in text) or `symbol` (SF Symbol name) is required. `amount` is a number, default 1, only for `increment` and `decrement`. `value` is a number, boolean, or string, required for `set` and only for `set`. `toggle` takes neither.
+Tapping writes `state.<stateKey>`. `action` is `increment`, `decrement`, `toggle`, or `set`. `stateKey` is required and matches `[A-Za-z][A-Za-z0-9_]*`. At least one of `label` (text with `{{ }}` interpolation) or `symbol` (SF Symbol name) is required. `amount` (default 1) only for `increment` and `decrement`; `value` (number, boolean, or string) required for `set` and only for `set`.
 
 ```json
 { "type": "button", "label": "+1", "symbol": "plus",
   "action": "increment", "stateKey": "glasses", "amount": 1 }
 ```
+
+#### scene
+
+A landscape with seating by construction. Coordinates are frame fractions (0 to 1); the node needs an explicit numeric `frame`. `sky` is a Fill painted first. `sun` `{x, y, r, color}` (r is a fraction of frame height). `ridges`: up to 6 `{color, points}` layers back to front; points are `[x, y]` pairs (2 to 12) smoothed into a landmass reaching the frame bottom. `water` `{y, color, reflectSun}`: a plane from y down, with a reflection smear under the sun when `reflectSun` is true. `subjects`: up to 8 seated figures (each grounded at `baseY`, so nothing floats): `boat` `{x, baseY, height, hull, sail}` (hull bottom at baseY, mast from hull centre; put baseY at the waterline), `plant` `{x, baseY, height, fruit, fruitColor, leafColor, stemColor}` (staked vine: stem, attached leaves, fruit hanging from the stem), `tree` `{x, baseY, height, canopy, trunk, fruit, fruitColor}` (grounded trunk, canopy with seated fruit), `mound` `{x, baseY, height, color, shade}` (shaded ground dome for beds), `lantern` `{x, baseY, height, color, post}` (grounded post, glowing head, the dusk focal point), `bush` `{x, baseY, height, canopy, shade, fruit, fruitColor}` (leafy cluster, fruit seated on the canopy; mass 2 to 3 on a mound for berry gardens), `vine` `{x, baseY, height, fruit, fruitColor, leafColor, stemColor, trellis}` (trellised tomato vine, fruit in clusters below the rails). Use `vine` or `bush` for tomatoes and berries, never a fruiting `tree` (canopy fruit reads as orchard apples), and keep at most one tree. Prefer one scene node over hand-stacked shapes for harbour, garden, coast, and sunset subjects.
 
 ## Common modifiers
 
@@ -174,19 +173,9 @@ Modifiers are flat optional fields on every node. Renderers apply them in this o
 
 Frame alignments: `leading`, `center`, `trailing`, `top`, `bottom`, `topLeading`, `topTrailing`, `bottomLeading`, `bottomTrailing`.
 
-A full-bleed root usually looks like:
-
-```json
-{ "type": "vstack", "spacing": 8, "alignment": "leading", "background": "ground",
-  "padding": 16, "frame": { "maxWidth": "infinity", "maxHeight": "infinity", "alignment": "leading" },
-  "children": [] }
-```
-
 ## Expressions
 
-Expressions appear inside `{{ }}` in text and button labels, in `if`, in `items`, in `progress`, in `values`, and in a string `highlightIndex`. An expression is at most 200 characters.
-
-Grammar: number, double quoted string, `true`, `false`, `null`, member access (`date.hour`, `item.name`), numeric indexing (`data.habits[0]`), `+ - * / %`, `== != < <= > >=`, `&& || !`, ternary `a ? b : c`, and parentheses. There is no assignment, no loop, no function definition, no network, and no regex.
+Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress`, `values`, and a string `highlightIndex`, at most 200 characters each. Grammar: numbers, double-quoted strings, `true`, `false`, `null`, member access, numeric indexing, arithmetic, comparison, logic, ternary, and parentheses. No assignment, loops, function definitions, network, or regex.
 
 ### Functions
 
@@ -203,7 +192,7 @@ Grammar: number, double quoted string, `true`, `false`, `null`, member access (`
 | `daysUntil(isoDate)` | Whole days from today to an ISO date. Negative in the past. |
 | `plural(n, singular, plural)` | Picks the word for the number. |
 
-Allowed `dateFormat` patterns are built from `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, and `a`, joined by spaces, commas, colons, slashes, or dashes. Examples: `"EEE"`, `"MMM d"`, `"MMMM d"`, `"HH:mm"`, `"h:mm a"`, `"EEE, MMM d"`, `"EEE HH:mm"`. Any other pattern is a checker error.
+Allowed `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`). Any other pattern errors.
 
 Examples:
 
@@ -214,7 +203,7 @@ Examples:
 {{ weather.high > weather.temp ? "Warm" : "Cool" }}
 ```
 
-Failure rule: unknown identifiers, member access on null, out of range indexes, and type errors evaluate to null. In text, null renders as empty. In `if`, null is falsy. The checker still reports these as errors, so avoid them.
+Failure rule: unknown identifiers, member access on null, out-of-range indexes, and type errors evaluate to null (empty in text, falsy in `if`); the checker still reports them, so avoid them.
 
 ## Bindings
 
@@ -226,21 +215,25 @@ Failure rule: unknown identifiers, member access on null, out of range indexes, 
 
 Requires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 23), `countdown.minutes` (0 to 59), `countdown.totalHours`, `countdown.isPast`, `countdown.targetLabel` (for example `Jun 6, 2027`).
 
+### sun
+
+Requires `bindings.sun` `{lat, lon}` in degrees (lat -66 to 66, lon -180 to 180). Fields: `sun.sunrise`, `sun.sunset` (dates for the entry date and place), `sun.sunriseLabel`, `sun.sunsetLabel` (such as `7:58 PM`), `sun.isDay`, `sun.progress` (0 to 1 between sunrise and sunset), `sun.sunsetInMinutes`, `sun.sunriseInMinutes` (whole minutes, negative once past), `sun.dayLengthMinutes`. For a sunset headline write the remaining time from the numbers, for example `in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m`. Computed sun values need no Sample tag.
+
 ### weather
 
-`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (items with `hour`, `temp`, `symbol`). Weather is live: the app fetches a snapshot for the widget's `bindings.weather` place and the widget shows it. When no snapshot exists yet, the renderer falls back to sample weather (Lisbon, 21, clear), so design for the fields above, not for that sample city.
+`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (items have `hour`, `temp`, `symbol`). The app fetches a live snapshot for the `bindings.weather` place; with no snapshot yet the renderer falls back to sample weather (Lisbon, 21, clear), so design for the fields, not the sample city.
 
 ### health
 
-Requires `bindings.health.metrics`, a non-empty list with no duplicates, each item `steps`, `distance`, or `sleep`. `health.steps` is the step count today. `health.distance` is meters today. `health.sleepMinutes` is last night's sleep in minutes. `health.sleepAverageMinutes` is the average over the last 7 nights with data, in minutes. `health.sleepLabel` is a night range label such as `Dec 9 - Dec 10`. `health.*` without that binding is a checker error. When health data is missing, or permission is denied, the whole `health` namespace is absent, so expressions read `null` and render empty. Never invent zeros or sample values for health, and never fake health values through `data`.
+Requires `bindings.health.metrics`: a non-empty list without duplicates, each item `steps`, `distance`, or `sleep`. Fields: `health.steps` (today), `health.distance` (meters today), `health.sleepMinutes` (last night), `health.sleepAverageMinutes` (last 7 nights with data), `health.sleepLabel` (such as `Dec 9 - Dec 10`). Without the binding `health.*` is a checker error. Missing data or denied permission removes the whole namespace: expressions read `null` and render empty. Never invent zeros or sample values, and never fake health values through `data`.
 
 ### calendar
 
-Requires `bindings.calendar` (`calendarID` plus `lookaheadDays`, 1 to 30). Fields: `calendar.events` (today's events in the context time zone, items with `title`, `start`, `end`, `location`, `isAllDay`), `calendar.next` (the next upcoming event, or null fields when there is none), `calendar.todayCount`, `calendar.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `calendar.hasAccess`. Calendar data stays on the device. Branch on `calendar.hasAccess` or `calendar.status`: without access, events are empty and the counts are 0. With a binding but no snapshot yet, the status is `unavailable`; there is no sample calendar to design against. `calendar.*` without the binding is a checker error.
+Requires `bindings.calendar` (`calendarID` plus `lookaheadDays`, 1 to 30). Fields: `calendar.events` (today's events in the context time zone; items have `title`, `start`, `end`, `location`, `isAllDay`), `calendar.next` (next upcoming event, or null fields), `calendar.todayCount`, `calendar.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `calendar.hasAccess`. Data stays on the device. Branch on `hasAccess` or `status`: without access events are empty and counts are 0; with a binding but no snapshot the status is `unavailable` and there is no sample. `calendar.*` without the binding errors.
 
 ### reminders
 
-Requires `bindings.reminders` (`{}` with no fields; its presence is the opt-in). Fields: `reminders.openCount`, `reminders.dueTodayCount`, `reminders.overdueCount`, `reminders.dueToday` and `reminders.overdue` (items with `title`, `dueDate`), `reminders.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `reminders.hasAccess`. Reminders are read on-device. Branch on `reminders.hasAccess` or `reminders.status` the same way. `reminders.*` without the binding is a checker error.
+Requires `bindings.reminders` (`{}`; presence is the opt-in). Fields: `reminders.openCount`, `reminders.dueTodayCount`, `reminders.overdueCount`, `reminders.dueToday`, `reminders.overdue` (items have `title`, `dueDate`), `reminders.status`, `reminders.hasAccess`. Read on-device; branch on `hasAccess` or `status` as with calendar. Without the binding it errors.
 
 ### data
 
@@ -248,7 +241,7 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 ### state
 
-`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget of it. Keys are design-defined; there is no declaration step. `state.<key>ChangedAt` is the date of the last write to that key. A key nobody tapped yet is `null` and renders empty. Guard it with the ternary: `{{ state.glasses == null ? 0 : state.glasses }}`. Arithmetic or `format` on `null` gives `null`, so wrap state in that ternary first. Writes serialize under a lock when it is taken; if the lock times out a write proceeds unlocked and may lose a tap, reset and tap resolve in lock order, and changedAt has whole-second precision.
+`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget. Keys are design-defined with no declaration step. `state.<key>ChangedAt` dates the last write. An untapped key is `null` and renders empty; guard it: `{{ state.glasses == null ? 0 : state.glasses }}` (arithmetic on `null` stays `null`). Writes serialize under a lock; a timed-out write proceeds unlocked and may lose a tap, and `changedAt` has whole-second precision.
 
 ## Hard limits
 
@@ -272,22 +265,10 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 Errors block a design. Warnings do not.
 
-Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 points or over 96, too many nodes or children, expressions with unknown identifiers or bad patterns, `countdown.*`, `health.*`, `calendar.*`, or `reminders.*` without its binding, a `foreach` over a non-array, and node depth over 12.
+Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 or over 96 points, too many nodes or children, bad expressions, `countdown.*`, `sun.*`, `health.*`, `web.*`, `calendar.*`, or `reminders.*` without its binding, a `foreach` over a non-array, and depth over 12.
 
 Warnings include low text contrast, estimated text overflow, a shape with no fill or stroke, an unknown SF Symbol, and a gradient whose stops differ widely. Aim to avoid warnings too.
 
 ## Design data example
 
-```json
-"data": {
-  "trip": "Kyoto",
-  "habits": [
-    { "name": "Read", "done": true },
-    { "name": "Walk", "done": true },
-    { "name": "Stretch", "done": false }
-  ],
-  "temps": [18, 19, 21, 20, 22]
-}
-```
-
-A `foreach` over `data.habits` may read `item.name` and `item.done`. A `foreach` over `data.temps` may read `item` as a number.
+`data` holds constants such as `"trip": "Kyoto"`, a `habits` array of objects, and a `temps` array of numbers. A `foreach` over `data.habits` may read `item.name` and `item.done`; over `data.temps`, `item` is a number.

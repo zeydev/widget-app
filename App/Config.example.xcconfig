@@ -8,3 +8,8 @@ REVENUECAT_API_KEY = appl_your_revenuecat_key
 POSTHOG_API_KEY = phc_your_posthog_key
 POSTHOG_HOST = https:$(SLASH)$(SLASH)us.i.posthog.com
 APP_URL_SCHEME = sill
+// Personal local AI bridge (debug builds only). Run `npm run bridge` on your
+// PC, then point the debug app at its Tailscale address. Leave blank to use
+// the bundled samples. See docs/local-bridge.md.
+SILL_GENERATION_URL =
+SILL_GENERATION_TOKEN =

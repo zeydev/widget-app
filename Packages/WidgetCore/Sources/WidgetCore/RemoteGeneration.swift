@@ -93,8 +93,18 @@ public struct SSEEventSplitter: Sendable {
     private static func eventRange(in data: Data) -> Range<Data.Index>? {
         let doubleLF = Data([0x0A, 0x0A])
         let crlfCrlf = Data([0x0D, 0x0A, 0x0D, 0x0A])
-        if let range = data.range(of: doubleLF) { return range }
-        return data.range(of: crlfCrlf)
+        // `\n\n` also matches inside `\r\n\r\n`, so take whichever boundary
+        // starts first rather than preferring one kind outright.
+        switch (data.range(of: doubleLF), data.range(of: crlfCrlf)) {
+        case let (lf?, crlf?):
+            return lf.lowerBound <= crlf.lowerBound ? lf : crlf
+        case let (lf?, nil):
+            return lf
+        case let (nil, crlf?):
+            return crlf
+        case (nil, nil):
+            return nil
+        }
     }
 
     private static func payload(in block: Data) -> String? {

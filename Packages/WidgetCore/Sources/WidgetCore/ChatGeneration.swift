@@ -231,7 +231,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
 
         for try await chunk in bytes {
             try Task.checkCancellation()
-            let payloads = splitter.append(chunk)
+            let payloads = splitter.append(Data([chunk]))
             for text in payloads {
                 guard let event = RemoteGenerationEvent.parse(text) else { continue }
                 switch event {

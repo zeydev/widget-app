@@ -1386,6 +1386,7 @@ public struct SceneSubjectFields: Codable, Sendable, Equatable {
     public var fruitColor: String?
     public var leafColor: String?
     public var stemColor: String?
+    public var trellis: String?
     public var color: String?
     public var shade: String?
     public var post: String?
@@ -1395,6 +1396,7 @@ public struct SceneSubjectFields: Codable, Sendable, Equatable {
         hull: String? = nil, sail: String? = nil, canopy: String? = nil,
         trunk: String? = nil, fruit: Double? = nil, fruitColor: String? = nil,
         leafColor: String? = nil, stemColor: String? = nil,
+        trellis: String? = nil,
         color: String? = nil, shade: String? = nil, post: String? = nil
     ) {
         self.kind = kind
@@ -1409,6 +1411,7 @@ public struct SceneSubjectFields: Codable, Sendable, Equatable {
         self.fruitColor = fruitColor
         self.leafColor = leafColor
         self.stemColor = stemColor
+        self.trellis = trellis
         self.color = color
         self.shade = shade
         self.post = post
@@ -1871,6 +1874,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
         case let .foreach(fields, _):
             return Self.containsButton(fields.child)
         case .text, .image, .symbol, .shape, .path, .gradient,
+             .arc, .scene,
              .spacer, .ring, .bars, .divider:
             return false
         }

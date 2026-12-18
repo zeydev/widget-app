@@ -82,6 +82,7 @@ targets:
         NSPhotoLibraryAddUsageDescription: Save an image from the app to your photo library.
         NSFaceIDUsageDescription: Unlock the app with Face ID.
         NSHealthShareUsageDescription: "Sill reads your steps, distance, and sleep to show them on your widgets."
+        NSHealthUpdateUsageDescription: "Sill saves steps, distance, and sleep to your widgets and keeps them up to date."
         NSCalendarsFullAccessUsageDescription: Show events from a calendar you pick in your widgets.
         NSRemindersFullAccessUsageDescription: Show open tasks from your Reminders list in your widgets.
         CFBundleURLTypes:

@@ -181,17 +181,55 @@ struct TemplateApp: App {
 
     /// The environment the Developer menu needs. Built only when the loaded
     /// config and account exist; the library gear stays hidden otherwise.
+    /// TestFlight builds ship placeholder Supabase values (the workflow
+    /// writes examples when secrets are absent), so AppConfig.load() throws
+    /// and loadedConfig stays nil there. Under SILL_TESTFLIGHT, fall back to
+    /// a placeholder-safe local config so the gear and bridge still work for
+    /// personal testing. Production launch behavior is unchanged.
     private var developerEnvironment: AppEnvironment? {
-        guard let loadedConfig, let account else { return nil }
+        if let loadedConfig, let account {
+            return AppEnvironment(
+                config: loadedConfig,
+                account: account,
+                billing: billing ?? BillingService(apiKey: ""),
+                store: library?.store,
+                sync: nil,
+                router: router,
+                network: network
+            )
+        }
+        #if DEBUG || SILL_TESTFLIGHT
+        guard let fallback = try? AppConfig(values: [
+            "SUPABASE_URL": "https://placeholder.supabase.co",
+            "SUPABASE_ANON_KEY": "placeholder-anon-key",
+            "REVENUECAT_API_KEY": "",
+            "POSTHOG_API_KEY": "",
+            "POSTHOG_HOST": "",
+            "APP_URL_SCHEME": "sill",
+            "AppGroupID": "group.com.zeydev.sill",
+            "PRIVACY_POLICY_URL": "",
+            "TERMS_OF_SERVICE_URL": "",
+            "APP_STORE_URL": "",
+            "SILL_GENERATION_URL": "",
+            "SILL_GENERATION_TOKEN": "",
+        ], requireProductionKeys: false) else { return nil }
+        let fallbackAccount = account ?? AccountService(config: AccountConfig(
+            supabaseURL: fallback.supabaseURL,
+            anonKey: fallback.supabaseAnonKey,
+            urlScheme: fallback.urlScheme
+        ))
         return AppEnvironment(
-            config: loadedConfig,
-            account: account,
+            config: fallback,
+            account: fallbackAccount,
             billing: billing ?? BillingService(apiKey: ""),
             store: library?.store,
             sync: nil,
             router: router,
             network: network
         )
+        #else
+        return nil
+        #endif
     }
 
     @ViewBuilder

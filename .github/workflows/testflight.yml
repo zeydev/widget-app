@@ -175,6 +175,11 @@ jobs:
           find .derivedData -path "*WidgetExtension.build/DerivedSources/Entitlements.plist" -print -exec cat {} \; 2>/dev/null | head -n 80 || true
           echo "[DEBUG-ent] === resolved profiles ==="
           ls -1 ~/Library/Developer/Xcode/UserData/"Provisioning Profiles"/ 2>/dev/null || true
+          for prof in ~/Library/Developer/Xcode/UserData/"Provisioning Profiles"/*.mobileprovision; do
+            [ -f "$prof" ] || continue
+            echo "[DEBUG-ent] --- $prof ---"
+            security cms -D -i "$prof" 2>/dev/null | plutil -extract Entitlements xml1 -o - - 2>/dev/null || echo "[DEBUG-ent] (no Entitlements dict)"
+          done
           echo "[DEBUG-ent] === effective signing settings (App) ==="
           xcodebuild -project Sill.xcodeproj -target App -configuration TestFlight -showBuildSettings 2>/dev/null | grep -E "CODE_SIGN|PROVISIONING_PROFILE|ENTITLEMENTS|DEVELOPMENT_TEAM" || true
 

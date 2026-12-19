@@ -265,12 +265,15 @@ def api_get(token, path, params=None):
 
 def check_app_group(token, bundle_api_id):
     status, payload = api_get(token, f"/v1/bundleIds/{bundle_api_id}/capabilities")
+    print(f"[DEBUG-ent] capabilities HTTP {status} for bundleId {bundle_api_id}")
     if status == 200:
         result = app_group_status_from_capabilities(payload)
         if result is not None:
             return result
     # Fall back to the appGroups relationship when capabilities expose nothing.
     status, payload = api_get(token, f"/v1/bundleIds/{bundle_api_id}/appGroups")
+    print(f"[DEBUG-ent] appGroups HTTP {status} for bundleId {bundle_api_id}: "
+          f"{json.dumps(payload)[:400]}")
     if status == 200:
         return app_group_status_from_list(payload)
     return None

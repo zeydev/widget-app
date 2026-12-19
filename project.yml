@@ -48,6 +48,20 @@ targets:
         buildPhase: resources
     entitlements:
       path: App/App.entitlements
+      # XcodeGen regenerates this file from these properties on every
+      # `xcodegen` run, clobbering whatever is on disk. Keep the values
+      # here, not just in the file. aps-environment is rewritten to
+      # production by distribution profiles at signing time. The widget
+      # extension never imports HealthKit; it reads snapshots the app
+      # fetched. Sign in with Apple needs the Sign in with Apple
+      # capability on the App ID or the authorization sheet fails.
+      properties:
+        com.apple.security.application-groups:
+          - group.com.zeydev.sill
+        com.apple.developer.applesignin:
+          - Default
+        com.apple.developer.healthkit: true
+        aps-environment: development
     info:
       path: App/Info.generated.plist
       properties:
@@ -139,6 +153,11 @@ targets:
         excludes: ["*.md", "*.plist", "*.entitlements"]
     entitlements:
       path: Widget/WidgetExtension.entitlements
+      # XcodeGen regenerates this file from these properties on every
+      # `xcodegen` run. Must match the App target's group.
+      properties:
+        com.apple.security.application-groups:
+          - group.com.zeydev.sill
     info:
       path: Widget/Info.generated.plist
       properties:

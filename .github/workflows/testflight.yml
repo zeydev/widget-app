@@ -206,26 +206,6 @@ jobs:
             -skipPackagePluginValidation -skipMacroValidation \
             2>&1 | tee archive.log
 
-      # TEMP probe [DEBUG-ent3]: full settings diff across configs, then a
-      # fresh no-cache archive to test whether restored build outputs
-      # (DerivedData / compilation cache) poison the derived entitlements.
-      - name: "Probe entitlements cache vs config [DEBUG-ent3]"
-        if: always()
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          set +e
-          echo "[DEBUG-ent6] === entitlements BEFORE xcodegen (post-checkout) ==="
-          wc -c App/App.entitlements Widget/WidgetExtension.entitlements
-          python3 -c "import plistlib; print('app-before:', plistlib.load(open('App/App.entitlements','rb')))" 2>&1 | head -n 3
-          python3 tools/write_app_config.py
-          xcodegen
-          echo "[DEBUG-ent6] === entitlements AFTER xcodegen ==="
-          wc -c App/App.entitlements Widget/WidgetExtension.entitlements
-          python3 -c "import plistlib; print('app-after:', plistlib.load(open('App/App.entitlements','rb'))); print('widget-after:', plistlib.load(open('Widget/WidgetExtension.entitlements','rb')))" 2>&1 | head -n 5
-          echo "[DEBUG-ent6] === git status after xcodegen (who dirtied the tree) ==="
-          git status --short | head -n 20
-
       - name: Print bundle versions
         if: always()
         run: |

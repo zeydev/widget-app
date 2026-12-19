@@ -92,9 +92,7 @@ jobs:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_PRIVATE_KEY_PATH: ${{ runner.temp }}/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
-        run: |
-          echo "ASC_KEY_ID=$ASC_KEY_ID"
-          python3 tools/testflight_preflight.py
+        run: python3 tools/testflight_preflight.py
 
       - name: Generate project
         env:
@@ -225,22 +223,23 @@ jobs:
           grep -q "\*\* EXPORT SUCCEEDED \*\*" export.log
 
       # The signed entitlements decide whether the App Group container
-      # exists on device. Dump them from the exported IPA so a profile
-      # missing application-groups fails here instead of silently on the
-      # phone ("no container for group.com.zeydev.sill").
-      - name: Verify exported entitlements
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      # exists on device. The uploaded IPA is deleted by xcodebuild
+      # after upload (destination: upload), so verify against the
+      # archive, which still exists on the runner: dump the codesign
+      # entitlements and each embedded profile's Entitlements dict for
+      # the app and the widget extension. A profile missing
+      # application-groups fails here instead of silently on the phone
+      # ("no container for group.com.zeydev.sill").
+      - name: Verify archived entitlements
         run: |
           set -o pipefail
-          echo "ASC_KEY_ID=$ASC_KEY_ID"
-          ipa=$(find "$RUNNER_TEMP/export" -name '*.ipa' -print -quit)
-          echo "IPA: $ipa"
           work="$RUNNER_TEMP/verify-payload"
           rm -rf "$work"; mkdir -p "$work"
-          unzip -q "$ipa" -d "$work"
+          archive="$RUNNER_TEMP/Sill.xcarchive"
+          echo "archive: $archive"
+          ls "$archive/Products/Applications" || true
           fail=0
-          bundles=$(find "$work/Payload" \( -name '*.app' -o -name '*.appex' \) -print)
+          bundles=$(find "$archive/Products/Applications" \( -name '*.app' -o -name '*.appex' \) -print)
           echo "bundles:"; echo "$bundles"
           while IFS= read -r bundle; do
             [ -n "$bundle" ] || continue
@@ -253,8 +252,12 @@ jobs:
               echo "profile: $(plutil -extract Name raw -o - "$work/profile.plist" 2>/dev/null || echo '?') ($(plutil -extract UUID raw -o - "$work/profile.plist" 2>/dev/null || echo '?'))"
               plutil -extract Entitlements xml1 -o - "$work/profile.plist" 2>/dev/null || echo "(profile has no Entitlements dict)"
             fi
+            if ! grep -q 'group\.com\.zeydev\.sill' "$work/profile.plist"; then
+              echo "::error::group.com.zeydev.sill missing from embedded profile of $bundle. The App Group container will be nil on device; fix the provisioning profile (regenerate it, use an Admin API key, or switch to manual profiles)."
+              fail=1
+            fi
             if ! grep -q 'group\.com\.zeydev\.sill' "$work/ent.plist"; then
-              echo "::error::group.com.zeydev.sill missing from signed entitlements of $bundle. The App Group container will be nil on device; fix the provisioning profile (regenerate it, use an Admin API key, or switch to manual profiles)."
+              echo "::error::group.com.zeydev.sill missing from signed entitlements of $bundle."
               fail=1
             fi
           done <<< "$bundles"

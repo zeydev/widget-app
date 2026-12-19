@@ -110,6 +110,12 @@ jobs:
           xcodegen --version
           python3 tools/write_app_config.py
           xcodegen
+          # XcodeGen does not emit the App Groups SystemCapability, without
+          # which Xcode strips application-groups from the signed
+          # entitlements at archive/export even though the profile grants
+          # it (App Group container nil on device). See the tool header.
+          python3 tools/patch_capabilities.py --self-test
+          python3 tools/patch_capabilities.py
           if [ -f Package.resolved ]; then
             mkdir -p Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
             cp Package.resolved Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved

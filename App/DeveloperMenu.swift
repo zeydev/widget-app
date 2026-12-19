@@ -24,6 +24,7 @@ struct DeveloperMenu: View {
     @State private var selectedEffort = BridgeSettings.split(selector: BridgeSettings.model).effort
 
     @State private var widgetSummary = "None"
+    @State private var publishedSummary = "Not loaded yet"
     @State private var note: String?
 
     private var config: AppConfig { environment.config }
@@ -80,6 +81,7 @@ struct DeveloperMenu: View {
 
                 Section("Widget") {
                     LabeledContent("Snapshot", value: widgetSummary)
+                    LabeledContent("Published designs", value: publishedSummary)
                     Button("Clear widget snapshot") {
                         WidgetBridge.clear(appGroup: config.appGroupID)
                         refreshWidget()
@@ -150,5 +152,21 @@ struct DeveloperMenu: View {
     private func refreshWidget() {
         let snapshot = SharedStore(appGroup: config.appGroupID)?.read()
         widgetSummary = snapshot.map { "\($0.title), \($0.rows.count) row(s)" } ?? "None"
+        publishedSummary = Self.publishedSummaryText(appGroup: config.appGroupID)
+    }
+
+    /// What the widget picker's query sees: the App Group index the app
+    /// published. "no store" means the App Group container is unreachable
+    /// from this process; "no index" means publish() never wrote one.
+    private static func publishedSummaryText(appGroup: String) -> String {
+        guard let appGroupID = Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String,
+              let store = DesignStore(appGroup: appGroupID)
+        else { return "no store" }
+        guard let index = store.readIndex() else {
+            return "no index at \(store.indexURL.lastPathComponent)"
+        }
+        return index.designs.isEmpty
+            ? "0 published"
+            : index.designs.map { "\($0.name) [\($0.sizes.joined(separator: ","))]" }.joined(separator: "; ")
     }
 }

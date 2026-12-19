@@ -180,7 +180,7 @@ jobs:
             .derivedData
           key: ${{ runner.os }}-${{ steps.toolchain.outputs.toolchain }}-testflight-${{ hashFiles('Package.resolved') }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
 
-      - name: Export and upload
+      - name: Export IPA
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -199,7 +199,7 @@ jobs:
             <key>teamID</key>
             <string>${APPLE_TEAM_ID}</string>
             <key>destination</key>
-            <string>upload</string>
+            <string>export</string>
             <key>signingStyle</key>
             <string>automatic</string>
             <key>manageAppVersionAndBuildNumber</key>
@@ -222,24 +222,24 @@ jobs:
             2>&1 | tee export.log
           grep -q "\*\* EXPORT SUCCEEDED \*\*" export.log
 
-      # The signed entitlements decide whether the App Group container
-      # exists on device. The uploaded IPA is deleted by xcodebuild
-      # after upload (destination: upload), so verify against the
-      # archive, which still exists on the runner: dump the codesign
-      # entitlements and each embedded profile's Entitlements dict for
-      # the app and the widget extension. A profile missing
-      # application-groups fails here instead of silently on the phone
-      # ("no container for group.com.zeydev.sill").
-      - name: Verify archived entitlements
+      # The signed entitlements of the exported IPA decide whether the
+      # App Group container exists on device. Export locally first
+      # (destination: export keeps the .ipa on the runner), dump the
+      # codesign entitlements and each embedded profile's Entitlements
+      # dict for the app and the widget extension, and fail here if
+      # application-groups is missing instead of silently on the phone
+      # ("no container for group.com.zeydev.sill"). Upload happens only
+      # after this check passes.
+      - name: Verify exported entitlements
         run: |
           set -o pipefail
           work="$RUNNER_TEMP/verify-payload"
           rm -rf "$work"; mkdir -p "$work"
-          archive="$RUNNER_TEMP/Sill.xcarchive"
-          echo "archive: $archive"
-          ls "$archive/Products/Applications" || true
+          ipa=$(find "$RUNNER_TEMP/export" -name '*.ipa' -print -quit)
+          echo "IPA: $ipa"
+          unzip -q "$ipa" -d "$work"
           fail=0
-          bundles=$(find "$archive/Products/Applications" \( -name '*.app' -o -name '*.appex' \) -print)
+          bundles=$(find "$work/Payload" \( -name '*.app' -o -name '*.appex' \) -print)
           echo "bundles:"; echo "$bundles"
           while IFS= read -r bundle; do
             [ -n "$bundle" ] || continue
@@ -262,6 +262,26 @@ jobs:
             fi
           done <<< "$bundles"
           exit "$fail"
+
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          AUTH_KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          export_options="$RUNNER_TEMP/ExportOptions.plist"
+          /usr/libexec/PlistBuddy -c "Set :destination upload" "$export_options"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Sill.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$export_options" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$AUTH_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee export.log
+          grep -q "\*\* EXPORT SUCCEEDED \*\*" export.log
 
       - name: Upload xcodebuild logs
         if: failure()

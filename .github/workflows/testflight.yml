@@ -215,16 +215,21 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set +e
-          echo "[DEBUG-ent3] === SDK entitlement tooling hunt ==="
-          sdk=$(xcrun --sdk iphoneos --show-sdk-path)
-          echo "[DEBUG-ent3] SDK=$sdk"
-          find "$sdk" -iname "*entitlement*" 2>/dev/null | head -n 30
-          find "$(xcode-select -p)" -iname "*entitlement*" -not -path "*/SDKs/*" 2>/dev/null | head -n 30
-          ls "$(xcode-select -p)/usr/libexec" 2>/dev/null | head -n 40
-          for f in $(find "$sdk" -iname "*entitlement*" -type f 2>/dev/null | head -n 5); do
-            echo "[DEBUG-ent3] --- $f (first 120 lines) ---"
-            head -n 120 "$f" 2>/dev/null
-          done
+          echo "[DEBUG-ent4] === packaging commands (ProcessProductPackaging) ==="
+          grep -oE "builtin-productPackagingUtility.*|EXPANDED_CODE_SIGN_ENTITLEMENTS=[^ ]*" archive.log | head -n 20
+          echo "[DEBUG-ent4] === staging entitlements (the .app built by archive) ==="
+          codesign -d --entitlements :- "$RUNNER_TEMP/Sill.xcarchive/Products/Applications/App.app" 2>/dev/null || echo "[DEBUG-ent4] no archive app"
+          echo "[DEBUG-ent4] === widget staging entitlements ==="
+          wapp=$(find "$RUNNER_TEMP/Sill.xcarchive/Products/Applications/App.app" -name "*.appex" -print -quit)
+          echo "[DEBUG-ent4] appex=$wapp"
+          [ -n "$wapp" ] && codesign -d --entitlements :- "$wapp" 2>/dev/null || echo "[DEBUG-ent4] no appex"
+          echo "[DEBUG-ent4] === profile resolved at build time (provisioning inputs) ==="
+          grep -E "Provisioning Profile|PROVISIONING_PROFILE" archive.log | head -n 10
+          aprof=$(xcodebuild -project Sill.xcodeproj -target App -configuration TestFlight -showBuildSettings 2>/dev/null | awk -F'= ' '/PROVISIONING_PROFILE /{print $2}')
+          echo "[DEBUG-ent4] App PROVISIONING_PROFILE=$aprof"
+          echo "[DEBUG-ent4] === entitlements file the build saw ==="
+          plutil -p App/App.entitlements 2>/dev/null || echo "[DEBUG-ent4] cannot parse App.entitlements on runner"
+          plutil -p Widget/WidgetExtension.entitlements 2>/dev/null || echo "[DEBUG-ent4] cannot parse Widget entitlements on runner"
 
       - name: Print bundle versions
         if: always()

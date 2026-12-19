@@ -215,25 +215,16 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set +e
-          for cfg in Debug Release TestFlight; do
-            xcodebuild -project Sill.xcodeproj -target App -configuration "$cfg" -showBuildSettings 2>/dev/null | sed -E 's/^[[:space:]]+//' | sort > "$RUNNER_TEMP/settings-$cfg.txt"
+          echo "[DEBUG-ent3] === SDK entitlement tooling hunt ==="
+          sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+          echo "[DEBUG-ent3] SDK=$sdk"
+          find "$sdk" -iname "*entitlement*" 2>/dev/null | head -n 30
+          find "$(xcode-select -p)" -iname "*entitlement*" -not -path "*/SDKs/*" 2>/dev/null | head -n 30
+          ls "$(xcode-select -p)/usr/libexec" 2>/dev/null | head -n 40
+          for f in $(find "$sdk" -iname "*entitlement*" -type f 2>/dev/null | head -n 5); do
+            echo "[DEBUG-ent3] --- $f (first 120 lines) ---"
+            head -n 120 "$f" 2>/dev/null
           done
-          echo "[DEBUG-ent3] === full settings diff Release vs TestFlight (first 60 diff lines) ==="
-          diff "$RUNNER_TEMP/settings-release.txt" "$RUNNER_TEMP/settings-testflight.txt" | head -n 60
-          echo "[DEBUG-ent3] === fresh no-cache archive ==="
-          xcodebuild archive -project Sill.xcodeproj -scheme App -configuration TestFlight \
-            -destination "generic/platform=iOS" \
-            -derivedDataPath "$RUNNER_TEMP/fresh-derived" \
-            -archivePath "$RUNNER_TEMP/Fresh.xcarchive" \
-            -onlyUsePackageVersionsFromResolvedFile -disableAutomaticPackageResolution \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            COMPILATION_CACHE_ENABLE_CACHING=NO COMPILER_INDEX_STORE_ENABLE=NO \
-            -skipPackagePluginValidation -skipMacroValidation 2>&1 | tail -n 4
-          echo "[DEBUG-ent3] === fresh DerivedSources Entitlements.plist (App) ==="
-          find "$RUNNER_TEMP/fresh-derived" -path "*App.build/DerivedSources/Entitlements.plist" -exec cat {} \; 2>/dev/null || echo "[DEBUG-ent3] no derived entitlements file"
-          echo "[DEBUG-ent3] === fresh archive signed entitlements ==="
-          codesign -d --entitlements :- "$RUNNER_TEMP/Fresh.xcarchive/Products/Applications/App.app" 2>/dev/null || echo "[DEBUG-ent3] no archive app"
 
       - name: Print bundle versions
         if: always()

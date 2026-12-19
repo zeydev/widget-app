@@ -33,9 +33,20 @@ def target_uuids(text):
     """Map target name to pbxproj UUID for native targets."""
     found = {}
     for name in TARGETS:
+        # XcodeGen emits "isa = PBXNativeTarget;" on the line after "{".
         match = re.search(
-            r"([0-9A-F]{24}) /\* " + re.escape(name) + r" \*/ = \{isa = PBXNativeTarget;",
+            r"([0-9A-F]{24}) /\* " + re.escape(name) + r" \*/ = \{\s*isa = PBXNativeTarget;",
             text,
+        )
+        if match:
+            found[name] = match.group(1)
+            continue
+        # Fallback: no comment form; match the block by its name field.
+        match = re.search(
+            r"([0-9A-F]{24})(?: /\*[^*]*\*/)? = \{[^}]*?isa = PBXNativeTarget;[^}]*?\bname = "
+            + re.escape(name) + r";",
+            text,
+            re.DOTALL,
         )
         if match:
             found[name] = match.group(1)
@@ -66,7 +77,13 @@ def patch(text):
     uuids = target_uuids(text)
     missing = [name for name in TARGETS if name not in uuids]
     if missing:
-        raise ValueError(f"targets not found in pbxproj: {missing}")
+        snippet = ""
+        idx = text.find("PBXNativeTarget")
+        if idx >= 0:
+            snippet = text[max(0, idx - 120):idx + 200]
+        raise ValueError(
+            f"targets not found in pbxproj: {missing}; context around PBXNativeTarget: {snippet!r}"
+        )
 
     match = re.search(r"TargetAttributes = \{", text)
     if match:
@@ -118,8 +135,8 @@ def patch(text):
 
 def self_test():
     sample = (
-        "AA11BB22CC33DD44EE55FF66 /* App */ = {isa = PBXNativeTarget;\n"
-        "11AA22BB33CC44DD55EE66FF /* WidgetExtension */ = {isa = PBXNativeTarget;\n"
+        "AA11BB22CC33DD44EE55FF66 /* App */ = {\n\tisa = PBXNativeTarget;\n"
+        "11AA22BB33CC44DD55EE66FF /* WidgetExtension */ = {\n\tisa = PBXNativeTarget;\n"
         "/* project */\n"
         "99AA88BB77CC66DD55EE44FF /* Project object */ = {\n"
         "\tisa = PBXProject;\n"

@@ -156,14 +156,17 @@ struct DeveloperMenu: View {
     }
 
     /// What the widget picker's query sees: the App Group index the app
-    /// published. "no store" means the App Group container is unreachable
-    /// from this process; "no index" means publish() never wrote one.
+    /// published. Splits the failure modes: no plist key, no container
+    /// (entitlement/profile), or no index file (publish never wrote one).
     private static func publishedSummaryText(appGroup: String) -> String {
-        guard let appGroupID = Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String,
-              let store = DesignStore(appGroup: appGroupID)
-        else { return "no store" }
+        guard let plistGroup = Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String else {
+            return "no AppGroupID in Info.plist"
+        }
+        guard let store = DesignStore(appGroup: plistGroup) else {
+            return "no container for \(plistGroup)"
+        }
         guard let index = store.readIndex() else {
-            return "no index at \(store.indexURL.lastPathComponent)"
+            return "no index at \(store.indexURL.path)"
         }
         return index.designs.isEmpty
             ? "0 published"

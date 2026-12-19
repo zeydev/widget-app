@@ -155,6 +155,11 @@ jobs:
           # it (App Group container nil on device). See the tool header.
           python3 tools/patch_capabilities.py --self-test
           python3 tools/patch_capabilities.py
+          # XcodeGen also omits PBXFileReferences for the entitlements
+          # files; without them llbuild drops application-groups when
+          # generating the derived entitlements. See the tool header.
+          python3 tools/patch_entitlements_refs.py --self-test
+          python3 tools/patch_entitlements_refs.py
           if [ -f Package.resolved ]; then
             mkdir -p Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
             cp Package.resolved Sill.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
@@ -200,29 +205,6 @@ jobs:
             COMPILATION_CACHE_ENABLE_CACHING=YES \
             -skipPackagePluginValidation -skipMacroValidation \
             2>&1 | tee archive.log
-
-      # TEMP probe [DEBUG-ent2]: is the custom TestFlight configuration the
-      # variable that drops application-groups? Compare effective settings
-      # TestFlight vs Release, then build the App target in Release and
-      # inspect its derived entitlements.
-      - name: "Probe Release config entitlements [DEBUG-ent2]"
-        if: always()
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          set +e
-          xcodebuild -project Sill.xcodeproj -target App -configuration TestFlight -showBuildSettings 2>/dev/null | sort > "$RUNNER_TEMP/settings-testflight.txt"
-          xcodebuild -project Sill.xcodeproj -target App -configuration Release -showBuildSettings 2>/dev/null | sort > "$RUNNER_TEMP/settings-release.txt"
-          echo "[DEBUG-ent2] === settings diff (TestFlight vs Release), signing lines ==="
-          diff "$RUNNER_TEMP/settings-release.txt" "$RUNNER_TEMP/settings-testflight.txt" | grep -iE 'entitle|sign|provision|capab' || echo "[DEBUG-ent2] no signing-related diff"
-          echo "[DEBUG-ent2] === Release build (App target only) ==="
-          xcodebuild build -project Sill.xcodeproj -target App -configuration Release \
-            -destination "generic/platform=iOS" \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
-            PROVISIONING_PROFILE_SPECIFIER="Sill App Store Manual" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" 2>&1 | tail -n 5
-          echo "[DEBUG-ent2] === Release DerivedSources Entitlements.plist ==="
-          find ~/Library/Developer/Xcode/DerivedData -path "*App.build/DerivedSources/Entitlements.plist" -exec cat {} \; 2>/dev/null || echo "[DEBUG-ent2] no derived entitlements file"
 
       - name: Print bundle versions
         if: always()

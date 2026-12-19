@@ -162,6 +162,22 @@ jobs:
             -skipPackagePluginValidation -skipMacroValidation \
             2>&1 | tee archive.log
 
+      # TEMP diagnostic (remove once the entitlement merge is understood):
+      # localize where application-groups gets dropped. [DEBUG-ent] tags.
+      - name: "Dump signing diagnostics [DEBUG-ent]"
+        if: always()
+        run: |
+          echo "[DEBUG-ent] === TargetAttributes in generated pbxproj ==="
+          grep -n -A30 "TargetAttributes" Sill.xcodeproj/project.pbxproj || true
+          echo "[DEBUG-ent] === DerivedSources Entitlements.plist (App) ==="
+          find .derivedData -path "*App.build/DerivedSources/Entitlements.plist" -print -exec cat {} \; 2>/dev/null | head -n 80 || true
+          echo "[DEBUG-ent] === DerivedSources Entitlements.plist (WidgetExtension) ==="
+          find .derivedData -path "*WidgetExtension.build/DerivedSources/Entitlements.plist" -print -exec cat {} \; 2>/dev/null | head -n 80 || true
+          echo "[DEBUG-ent] === resolved profiles ==="
+          ls -1 ~/Library/Developer/Xcode/UserData/"Provisioning Profiles"/ 2>/dev/null || true
+          echo "[DEBUG-ent] === effective signing settings (App) ==="
+          xcodebuild -project Sill.xcodeproj -target App -configuration TestFlight -showBuildSettings 2>/dev/null | grep -E "CODE_SIGN|PROVISIONING_PROFILE|ENTITLEMENTS|DEVELOPMENT_TEAM" || true
+
       - name: Print bundle versions
         if: always()
         run: |

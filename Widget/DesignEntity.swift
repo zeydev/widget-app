@@ -1,15 +1,20 @@
 import AppIntents
+import OSLog
 import SharedStore
 import WidgetCore
 
+private let pickerLog = Logger(subsystem: "com.zeydev.sill.widget", category: "DesignPicker")
+
 /// A saved Sill design, as the Edit Widget picker sees it. The id is the saved
 /// widget's id, so the timeline provider can load `designs/<id>.json`.
-struct DesignEntity: AppEntity, Equatable, Sendable {
+///
+/// One entity type per widget family: WidgetKit resolves the picker through
+/// the entity's `defaultQuery`, so each family needs its own entity type with
+/// its own size-filtered query. (A per-parameter `query:` with a stored size
+/// property failed on device: the sheet flashed "Loading..." and retracted.)
+struct SmallDesignEntity: AppEntity, Equatable, Sendable {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design")
-
-    // The three widget intents pass their own size-filtered query, so this
-    // default is only a fallback for the framework.
-    static var defaultQuery = DesignQuery(size: .small)
+    static var defaultQuery = SmallDesignQuery()
 
     let id: String
     let name: String
@@ -24,67 +29,134 @@ struct DesignEntity: AppEntity, Equatable, Sendable {
     }
 }
 
-/// Reads the App Group index, never the app database. `suggestedEntities` is
-/// what Edit Widget lists, so it only offers designs with a layout for this
-/// widget's size.
-struct DesignQuery: EntityQuery {
-    let size: WidgetSize
+struct MediumDesignEntity: AppEntity, Equatable, Sendable {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design")
+    static var defaultQuery = MediumDesignQuery()
 
-    /// The protocol requires a zero-argument initializer. Every widget intent
-    /// passes its own size-filtered query; this one is only a fallback.
-    init() {
-        size = .small
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)")
     }
 
-    init(size: WidgetSize) {
-        self.size = size
+    init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+struct LargeDesignEntity: AppEntity, Equatable, Sendable {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design")
+    static var defaultQuery = LargeDesignQuery()
+
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)")
     }
 
-    private var store: DesignStore? {
-        DesignStore(appGroup: Bundle.main.appGroupID)
+    init(id: String, name: String) {
+        self.id = id
+        self.name = name
     }
+}
 
-    func entities(for identifiers: [String]) async throws -> [DesignEntity] {
-        guard let store else { return [] }
-        let index = store.readIndex()
-        let removed = store.readRemoved()
-        return identifiers.compactMap { id in
-            if let summary = index?.summary(id: id) {
-                return DesignEntity(id: summary.id, name: summary.name)
-            }
-            // A tombstone resolves too, so a placed widget can tell "deleted"
-            // apart from "never chosen" and draw the removed placeholder.
-            if let tombstone = removed.first(where: { $0.id == id }) {
-                return DesignEntity(id: tombstone.id, name: tombstone.name)
-            }
-            return nil
+/// Shared picker reads. The size is a type-level constant per conforming
+/// query (no stored property), so the framework can always reconstruct the
+/// query in the extension process.
+private func resolveDesigns(ids: [String]) -> [(id: String, name: String)] {
+    guard let store = DesignStore(appGroup: Bundle.main.appGroupID) else {
+        pickerLog.error("resolve: no App Group store (appGroupID=\(Bundle.main.appGroupID ?? "nil", privacy: .public))")
+        return []
+    }
+    let index = store.readIndex()
+    let removed = store.readRemoved()
+    pickerLog.debug("resolve ids=\(ids, privacy: .public) index=\(index == nil ? "nil" : "\(index!.designs.count)") removed=\(removed.count)")
+    return ids.compactMap { id in
+        if let summary = index?.summary(id: id) {
+            return (summary.id, summary.name)
         }
+        // A tombstone resolves too, so a placed widget can tell "deleted"
+        // apart from "never chosen" and draw the removed placeholder.
+        if let tombstone = removed.first(where: { $0.id == id }) {
+            return (tombstone.id, tombstone.name)
+        }
+        return nil
+    }
+}
+
+private func suggestedDesigns(size: WidgetSize) -> [(id: String, name: String)] {
+    guard let store = DesignStore(appGroup: Bundle.main.appGroupID) else {
+        pickerLog.error("suggested \(size.rawValue, privacy: .public): no App Group store (appGroupID=\(Bundle.main.appGroupID ?? "nil", privacy: .public))")
+        return []
+    }
+    guard let index = store.readIndex() else {
+        pickerLog.error("suggested \(size.rawValue, privacy: .public): index.json missing/unreadable at \(store.indexURL.path, privacy: .public)")
+        return []
+    }
+    let out = index.designs
+        .filter { $0.sizes.contains(size.rawValue) }
+        .map { (id: $0.id, name: $0.name) }
+    pickerLog.debug("suggested \(size.rawValue, privacy: .public): \(out.count, privacy: .public) of \(index.designs.count, privacy: .public) published")
+    return out
+}
+
+struct SmallDesignQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [SmallDesignEntity] {
+        resolveDesigns(ids: identifiers).map { SmallDesignEntity(id: $0.id, name: $0.name) }
     }
 
-    func suggestedEntities() async throws -> [DesignEntity] {
-        guard let store, let index = store.readIndex() else { return [] }
-        return index.designs
-            .filter { $0.sizes.contains(size.rawValue) }
-            .map { DesignEntity(id: $0.id, name: $0.name) }
+    func suggestedEntities() async throws -> [SmallDesignEntity] {
+        suggestedDesigns(size: .small).map { SmallDesignEntity(id: $0.id, name: $0.name) }
     }
 
     /// Without a default the system cannot construct the configuration
     /// intent for a freshly added widget, and the Edit Widget sheet spins
     /// on "Loading..." forever (seen on device; every Apple sample
     /// implements this). First suggested design for this size wins.
-    func defaultResult() async -> DesignEntity? {
+    func defaultResult() async -> SmallDesignEntity? {
         try? await suggestedEntities().first
     }
 }
 
-/// What one widget family needs from its configuration intent.
-protocol DesignSelecting {
-    var design: DesignEntity? { get }
+struct MediumDesignQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [MediumDesignEntity] {
+        resolveDesigns(ids: identifiers).map { MediumDesignEntity(id: $0.id, name: $0.name) }
+    }
+
+    func suggestedEntities() async throws -> [MediumDesignEntity] {
+        suggestedDesigns(size: .medium).map { MediumDesignEntity(id: $0.id, name: $0.name) }
+    }
+
+    func defaultResult() async -> MediumDesignEntity? {
+        try? await suggestedEntities().first
+    }
 }
 
-// One intent per family. App Intents resolves an entity parameter through the
-// query attached to that parameter, so a shared intent cannot filter by family.
-// The picker therefore offers only designs that fit the widget being edited.
+struct LargeDesignQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [LargeDesignEntity] {
+        resolveDesigns(ids: identifiers).map { LargeDesignEntity(id: $0.id, name: $0.name) }
+    }
+
+    func suggestedEntities() async throws -> [LargeDesignEntity] {
+        suggestedDesigns(size: .large).map { LargeDesignEntity(id: $0.id, name: $0.name) }
+    }
+
+    func defaultResult() async -> LargeDesignEntity? {
+        try? await suggestedEntities().first
+    }
+}
+
+/// What one widget family needs from its configuration intent: the chosen
+/// design's id, whatever entity type the family uses.
+protocol DesignSelecting {
+    var designID: String? { get }
+}
+
+// One intent per family, each bound to its family's entity type whose
+// defaultQuery filters by that family's size.
 
 struct SelectSmallDesignIntent: WidgetConfigurationIntent, DesignSelecting {
     static var title: LocalizedStringResource { "Small widget design" }
@@ -92,10 +164,10 @@ struct SelectSmallDesignIntent: WidgetConfigurationIntent, DesignSelecting {
         IntentDescription("Choose the design this small Sill widget draws.")
     }
 
-    // VERIFY: the `query:` form of @Parameter is the documented way to attach a
-    // size-filtered EntityQuery to one parameter.
-    @Parameter(title: "Design", query: DesignQuery(size: .small))
-    var design: DesignEntity?
+    @Parameter(title: "Design")
+    var design: SmallDesignEntity?
+
+    var designID: String? { design?.id }
 
     init() {}
 }
@@ -106,8 +178,10 @@ struct SelectMediumDesignIntent: WidgetConfigurationIntent, DesignSelecting {
         IntentDescription("Choose the design this medium Sill widget draws.")
     }
 
-    @Parameter(title: "Design", query: DesignQuery(size: .medium))
-    var design: DesignEntity?
+    @Parameter(title: "Design")
+    var design: MediumDesignEntity?
+
+    var designID: String? { design?.id }
 
     init() {}
 }
@@ -118,8 +192,10 @@ struct SelectLargeDesignIntent: WidgetConfigurationIntent, DesignSelecting {
         IntentDescription("Choose the design this large Sill widget draws.")
     }
 
-    @Parameter(title: "Design", query: DesignQuery(size: .large))
-    var design: DesignEntity?
+    @Parameter(title: "Design")
+    var design: LargeDesignEntity?
+
+    var designID: String? { design?.id }
 
     init() {}
 }

@@ -28,8 +28,8 @@ The provider reads the index, loads the chosen design, builds one `WidgetContext
 Each family uses `AppIntentConfiguration` with its own `WidgetConfigurationIntent`:
 
 - `SelectSmallDesignIntent`, `SelectMediumDesignIntent`, `SelectLargeDesignIntent`.
-- Each has one `@Parameter` named Design, of type `DesignEntity`, with a `DesignQuery` bound to that family's size.
-- `DesignQuery.suggestedEntities()` reads the App Group index and offers only designs that have a layout for that size. `entities(for:)` also resolves tombstones, so a placed widget can tell a deleted design from an unchosen one.
+- Each has one `@Parameter` named Design, of its family's entity type (`SmallDesignEntity`, `MediumDesignEntity`, `LargeDesignEntity`), whose `defaultQuery` offers only designs that have a layout for that size. (A shared entity with per-parameter `query:` instances failed on device.)
+- Each query's `entities(for:)` also resolves tombstones, so a placed widget can tell a deleted design from an unchosen one. `defaultResult()` returns the first suggested design so a fresh widget draws something.
 - One intent per family exists because App Intents resolves an entity parameter through the query attached to that parameter. A shared intent cannot vary its query by widget family.
 - The choice is stored per placed widget.
 

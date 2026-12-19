@@ -88,16 +88,16 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         }
 
         let dates = DesignTimeline.entries(designJSON: designJSON, now: now)
-        let weather = weatherValues(designID: configuration.design?.id)
-        let health = healthSnapshot(designID: configuration.design?.id)
-        let web = webSnapshot(designID: configuration.design?.id)
-        let calendar = calendarValues(designID: configuration.design?.id)
-        let state = stateValues(designID: configuration.design?.id)
+        let weather = weatherValues(designID: configuration.designID)
+        let health = healthSnapshot(designID: configuration.designID)
+        let web = webSnapshot(designID: configuration.designID)
+        let calendar = calendarValues(designID: configuration.designID)
+        let state = stateValues(designID: configuration.designID)
         let entries = dates.map { item in
             DesignEntry(
                 date: item.date,
                 content: .design(design),
-                designID: configuration.design?.id,
+                designID: configuration.designID,
                 placeholderPreviewID: nil,
                 weather: weather,
                 health: health,
@@ -112,23 +112,23 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
 
     /// Nil when there is no choice or the chosen design is gone.
     private func designJSON(for configuration: Intent) -> Data? {
-        guard let store, let entity = configuration.design else { return nil }
-        guard let index = store.readIndex(), index.summary(id: entity.id) != nil else {
+        guard let store, let designID = configuration.designID else { return nil }
+        guard let index = store.readIndex(), index.summary(id: designID) != nil else {
             return nil
         }
-        return store.readDesign(id: entity.id)
+        return store.readDesign(id: designID)
     }
 
     private func entry(for configuration: Intent, at date: Date) -> DesignEntry {
-        let weather = weatherValues(designID: configuration.design?.id)
-        let health = healthSnapshot(designID: configuration.design?.id)
-        let web = webSnapshot(designID: configuration.design?.id)
-        let calendar = calendarValues(designID: configuration.design?.id)
-        let state = stateValues(designID: configuration.design?.id)
+        let weather = weatherValues(designID: configuration.designID)
+        let health = healthSnapshot(designID: configuration.designID)
+        let web = webSnapshot(designID: configuration.designID)
+        let calendar = calendarValues(designID: configuration.designID)
+        let state = stateValues(designID: configuration.designID)
         let noSelectionEntry = DesignEntry(
             date: date,
             content: .noSelection,
-            designID: configuration.design?.id,
+            designID: configuration.designID,
             placeholderPreviewID: nil,
             weather: nil,
             health: nil,
@@ -136,12 +136,12 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             calendar: nil,
             state: nil
         )
-        guard let store, let entity = configuration.design else { return noSelectionEntry }
-        guard let index = store.readIndex(), index.summary(id: entity.id) != nil else {
+        guard let store, let designID = configuration.designID else { return noSelectionEntry }
+        guard let index = store.readIndex(), index.summary(id: designID) != nil else {
             return DesignEntry(
                 date: date,
                 content: .removed,
-                designID: entity.id,
+                designID: designID,
                 placeholderPreviewID: nil,
                 weather: nil,
                 health: nil,
@@ -150,14 +150,14 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 state: nil
             )
         }
-        guard let data = store.readDesign(id: entity.id),
+        guard let data = store.readDesign(id: designID),
               let design = try? JSONDecoder().decode(WidgetDesign.self, from: data),
               design.layout(for: size) != nil
         else { return noSelectionEntry }
         return DesignEntry(
             date: date,
             content: .design(design),
-            designID: entity.id,
+            designID: designID,
             placeholderPreviewID: nil,
             weather: weather,
             health: health,

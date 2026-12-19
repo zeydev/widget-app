@@ -206,6 +206,35 @@ jobs:
             -skipPackagePluginValidation -skipMacroValidation \
             2>&1 | tee archive.log
 
+      # TEMP probe [DEBUG-ent3]: full settings diff across configs, then a
+      # fresh no-cache archive to test whether restored build outputs
+      # (DerivedData / compilation cache) poison the derived entitlements.
+      - name: "Probe entitlements cache vs config [DEBUG-ent3]"
+        if: always()
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set +e
+          for cfg in Debug Release TestFlight; do
+            xcodebuild -project Sill.xcodeproj -target App -configuration "$cfg" -showBuildSettings 2>/dev/null | sed -E 's/^[[:space:]]+//' | sort > "$RUNNER_TEMP/settings-$cfg.txt"
+          done
+          echo "[DEBUG-ent3] === full settings diff Release vs TestFlight (first 60 diff lines) ==="
+          diff "$RUNNER_TEMP/settings-release.txt" "$RUNNER_TEMP/settings-testflight.txt" | head -n 60
+          echo "[DEBUG-ent3] === fresh no-cache archive ==="
+          xcodebuild archive -project Sill.xcodeproj -scheme App -configuration TestFlight \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$RUNNER_TEMP/fresh-derived" \
+            -archivePath "$RUNNER_TEMP/Fresh.xcarchive" \
+            -onlyUsePackageVersionsFromResolvedFile -disableAutomaticPackageResolution \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            COMPILATION_CACHE_ENABLE_CACHING=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            -skipPackagePluginValidation -skipMacroValidation 2>&1 | tail -n 4
+          echo "[DEBUG-ent3] === fresh DerivedSources Entitlements.plist (App) ==="
+          find "$RUNNER_TEMP/fresh-derived" -path "*App.build/DerivedSources/Entitlements.plist" -exec cat {} \; 2>/dev/null || echo "[DEBUG-ent3] no derived entitlements file"
+          echo "[DEBUG-ent3] === fresh archive signed entitlements ==="
+          codesign -d --entitlements :- "$RUNNER_TEMP/Fresh.xcarchive/Products/Applications/App.app" 2>/dev/null || echo "[DEBUG-ent3] no archive app"
+
       - name: Print bundle versions
         if: always()
         run: |

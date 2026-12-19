@@ -91,6 +91,12 @@ targets:
           - com.zeydev.sill.weather-refresh
         UIBackgroundModes:
           - fetch
+        # The personal bridge runs plain HTTP over Tailscale. iOS ATS
+        # blocks cleartext loads by default (the "secure connection"
+        # failure on device), so allow arbitrary loads. App Store review
+        # may ask about this; the bridge is a personal testing endpoint.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zeydev.sill

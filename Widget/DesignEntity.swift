@@ -67,6 +67,14 @@ struct DesignQuery: EntityQuery {
             .filter { $0.sizes.contains(size.rawValue) }
             .map { DesignEntity(id: $0.id, name: $0.name) }
     }
+
+    /// Without a default the system cannot construct the configuration
+    /// intent for a freshly added widget, and the Edit Widget sheet spins
+    /// on "Loading..." forever (seen on device; every Apple sample
+    /// implements this). First suggested design for this size wins.
+    func defaultResult() async -> DesignEntity? {
+        try? await suggestedEntities().first
+    }
 }
 
 /// What one widget family needs from its configuration intent.

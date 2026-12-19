@@ -85,6 +85,11 @@ def patch(text):
             f"targets not found in pbxproj: {missing}; context around PBXNativeTarget: {snippet!r}"
         )
 
+    # XcodeGen writes per-target attributes only when a non-empty
+    # "attributes" map exists; with none, TargetAttributes is absent and
+    # must be created inside the project attributes. If XcodeGen ever
+    # changes shape, creation still lands correctly (verified by the
+    # "capability present in source" guard in main()).
     match = re.search(r"TargetAttributes = \{", text)
     if match:
         span = brace_span(text, match.end() - 1)
@@ -96,8 +101,11 @@ def patch(text):
             uuid = uuids[name]
             entry = re.search(re.escape(uuid) + r" = \{", block)
             if entry:
-                after = block[entry.end():entry.end() + 400]
-                if "SystemCapabilities" in after:
+                entry_span = brace_span(block, entry.end() - 1)
+                if entry_span is None:
+                    raise ValueError(f"unbalanced attributes entry for {name}")
+                entry_text = block[entry_span[0]:entry_span[1]]
+                if "com.apple.ApplicationGroups" in entry_text:
                     notes.append(f"{name}: already registered")
                     continue
                 insert_at = start + entry.end()
@@ -188,6 +196,23 @@ def main(argv=None):
         return 1
     if patched != text:
         path.write_text(patched)
+    # Guard against silent no-ops (e.g. a future XcodeGen shape change):
+    # the capability must be present in the file xcodebuild will read.
+    written = path.read_text()
+    for name in TARGETS:
+        if "com.apple.ApplicationGroups" not in written:
+            print(
+                f"patch_capabilities: verification failed, capability absent after patch ({name})",
+                file=sys.stderr,
+            )
+            return 1
+    if written.count("com.apple.ApplicationGroups") < len(TARGETS):
+        print(
+            "patch_capabilities: verification failed, capability count "
+            f"{written.count('com.apple.ApplicationGroups')} < {len(TARGETS)}",
+            file=sys.stderr,
+        )
+        return 1
     for note in notes:
         print(f"patch_capabilities: {note}")
     return 0

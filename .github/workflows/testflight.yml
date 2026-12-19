@@ -182,6 +182,12 @@ jobs:
           done
           echo "[DEBUG-ent] === effective signing settings (App) ==="
           xcodebuild -project Sill.xcodeproj -target App -configuration TestFlight -showBuildSettings 2>/dev/null | grep -E "CODE_SIGN|PROVISIONING_PROFILE|ENTITLEMENTS|DEVELOPMENT_TEAM" || true
+          echo "[DEBUG-ent] === pbxproj entitlements references ==="
+          grep -n "entitlements" Sill.xcodeproj/project.pbxproj | head -n 20 || true
+          echo "[DEBUG-ent] === manual packaging utility run ==="
+          which builtin-productPackagingUtility || true
+          builtin-productPackagingUtility App/App.entitlements -entitlements -format xml -o "$RUNNER_TEMP/manual.xcent" 2>&1 || true
+          cat "$RUNNER_TEMP/manual.xcent" 2>/dev/null || true
 
       - name: Print bundle versions
         if: always()

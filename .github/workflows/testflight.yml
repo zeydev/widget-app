@@ -215,24 +215,16 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set +e
-          echo "[DEBUG-ent5] === entitlements file bytes on runner ==="
-          ls -la App/App.entitlements Widget/WidgetExtension.entitlements
+          echo "[DEBUG-ent6] === entitlements BEFORE xcodegen (post-checkout) ==="
           wc -c App/App.entitlements Widget/WidgetExtension.entitlements
-          file App/App.entitlements
-          head -c 300 App/App.entitlements | od -c | head -n 12
-          echo "[DEBUG-ent5] === multi-parser check ==="
-          plutil -lint App/App.entitlements
-          plutil -lint App/Info.generated.plist
-          echo "[DEBUG-ent5] --- plutil -p Info.generated.plist (control) ---"
-          plutil -p App/Info.generated.plist 2>&1 | head -n 15
-          echo "[DEBUG-ent5] --- plutil -convert json entitlements ---"
-          plutil -convert json -o - App/App.entitlements 2>&1 | head -c 400; echo
-          echo "[DEBUG-ent5] --- python3 plistlib entitlements ---"
-          python3 -c "import plistlib; print(plistlib.load(open('App/App.entitlements','rb'))); print(plistlib.load(open('Widget/WidgetExtension.entitlements','rb')))" 2>&1 | head -n 10
-          echo "[DEBUG-ent5] === CODE_SIGN_ENTITLEMENTS setting + pbxproj ==="
-          grep -E "CODE_SIGN_ENTITLEMENTS" Sill.xcodeproj/project.pbxproj | head -n 6
-          xcodebuild -project Sill.xcodeproj -target App -configuration TestFlight -showBuildSettings 2>/dev/null | grep -E "CODE_SIGN_ENTITLEMENTS|EXPANDED" | head -n 6
-          xcodebuild -project Sill.xcodeproj -target WidgetExtension -configuration TestFlight -showBuildSettings 2>/dev/null | grep -E "CODE_SIGN_ENTITLEMENTS|EXPANDED" | head -n 6
+          python3 -c "import plistlib; print('app-before:', plistlib.load(open('App/App.entitlements','rb')))" 2>&1 | head -n 3
+          python3 tools/write_app_config.py
+          xcodegen
+          echo "[DEBUG-ent6] === entitlements AFTER xcodegen ==="
+          wc -c App/App.entitlements Widget/WidgetExtension.entitlements
+          python3 -c "import plistlib; print('app-after:', plistlib.load(open('App/App.entitlements','rb'))); print('widget-after:', plistlib.load(open('Widget/WidgetExtension.entitlements','rb')))" 2>&1 | head -n 5
+          echo "[DEBUG-ent6] === git status after xcodegen (who dirtied the tree) ==="
+          git status --short | head -n 20
 
       - name: Print bundle versions
         if: always()

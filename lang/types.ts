@@ -386,7 +386,27 @@ export type CalendarBinding = {
 
 export type RemindersBinding = Record<string, never>;
 
-export type HealthMetric = "steps" | "distance" | "sleep";
+export type HealthMetric =
+  | "steps"
+  | "distance"
+  | "sleep"
+  | "heartRate"
+  | "restingHeartRate"
+  | "hrv"
+  | "spo2"
+  | "respiratoryRate"
+  | "vo2Max"
+  | "activeEnergy"
+  | "basalEnergy"
+  | "exerciseMinutes"
+  | "standHours"
+  | "weight"
+  | "height"
+  | "flightsClimbed"
+  | "walkingSpeed"
+  | "stepLength"
+  | "bodyMassIndex"
+  | "workouts";
 
 export type HealthBinding = {
   metrics: HealthMetric[];
@@ -403,6 +423,8 @@ export type SunBinding = {
   lon: number;
 };
 
+export type LocationBinding = Record<string, never>;
+
 export type Bindings = {
   countdown?: CountdownBinding;
   weather?: WeatherBinding;
@@ -411,6 +433,7 @@ export type Bindings = {
   health?: HealthBinding;
   web?: WebBinding;
   sun?: SunBinding;
+  location?: LocationBinding;
 };
 
 export type Layouts = {

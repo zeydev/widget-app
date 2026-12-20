@@ -435,16 +435,59 @@ Health is the user's own HealthKit data, read by the app and handed to the rende
 | `health.sleepMinutes` | number | Last night's sleep, in minutes. |
 | `health.sleepAverageMinutes` | number | Sleep average over the last 7 nights with data, in minutes. |
 | `health.sleepLabel` | string | Night range label, for example `Dec 9 – Dec 10`. |
+| `health.deepSleepMinutes` | number | Deep-sleep minutes in the same last night, in minutes. Only when stage data exists. |
+| `health.remSleepMinutes` | number | REM-sleep minutes in the same last night, in minutes. Only when stage data exists. |
+| `health.coreSleepMinutes` | number | Core-sleep minutes in the same last night, in minutes. Only when stage data exists. |
+| `health.awakeMinutes` | number | Awake minutes inside that night window, in minutes. Only when awake samples exist. |
+| `health.heartRate` | number | Latest heart rate today, in beats per minute. |
+| `health.restingHeartRate` | number | Latest resting heart rate, in beats per minute. |
+| `health.hrv` | number | Latest heart-rate variability (SDNN), in milliseconds. |
+| `health.spo2` | number | Latest blood oxygen saturation as a fraction 0 to 1. |
+| `health.respiratoryRate` | number | Latest respiratory rate, in breaths per minute. |
+| `health.vo2Max` | number | Latest VO2 max estimate, in ml/kg/min. |
+| `health.activeEnergy` | number | Active energy today, in kilocalories. |
+| `health.basalEnergy` | number | Basal (resting) energy today, in kilocalories. |
+| `health.exerciseMinutes` | number | Exercise minutes today, in minutes. |
+| `health.standHours` | number | Stand hours today, in hours. |
+| `health.weight` | number | Latest body weight, in kilograms. |
+| `health.height` | number | Latest body height, in meters. |
+| `health.flightsClimbed` | number | Flights climbed today. |
+| `health.walkingSpeed` | number | Latest walking speed, in meters per second. |
+| `health.stepLength` | number | Latest average step length, in meters. |
+| `health.bodyMassIndex` | number | Latest body mass index, in kg/m². |
+| `health.latestWorkoutMinutesAgo` | number | Minutes since the most recent workout ended, in minutes. |
 
 `health.*` requires a health binding. The binding is the per widget config, and the strict decoder and the TypeScript checker accept exactly this shape:
 
 | Field | Type | Notes |
 |---|---|---|
-| `bindings.health.metrics` | array | Required, non-empty, no duplicates. Each item is `"steps"`, `"distance"`, or `"sleep"`. |
+| `bindings.health.metrics` | array | Required, non-empty, no duplicates. Each item is one of `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, `workouts`. |
+
+Only the fields whose metric the binding asks for reach the context: a `steps`-only widget never sees sleep or heart values. The sleep stage fields (`health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes`) ride the `sleep` metric. `latestWorkoutMinutesAgo` rides the `workouts` metric.
 
 Without `bindings.health.metrics` the fields above are `null` and the checker errors with `health-missing-binding`. With no health data (permission denied, or no sample for a metric) the `health` namespace is omitted entirely, never filled with a sample or zeros, so expressions read as `null` and render as empty text. When permission is denied the widget shows its empty state.
 
-Expression gating for health is checker-enforced: using `health.*` without `bindings.health.metrics` is a `health-missing-binding` error, and an unknown health field is an `expr-unknown-field` error. The Swift decoder validates the binding shape itself (non-empty, duplicate-free `metrics` of `steps`, `distance`, `sleep`), and at render time a missing binding or metric simply reads as `null`.
+Expression gating for health is checker-enforced: using `health.*` without `bindings.health.metrics` is a `health-missing-binding` error, and an unknown health field is an `expr-unknown-field` error. The Swift decoder validates the binding shape itself (non-empty, duplicate-free `metrics`), and at render time a missing binding or metric simply reads as `null`.
+
+### Location
+
+Location is the device's current fix, read by the app with CoreLocation on-device and handed to the renderer as a snapshot. Like health there is no sample: a denied permission means the `location` namespace is absent, never a fake coordinate. The widget extension never locates; it only reads the snapshot the app wrote. A fix older than a day still renders (its `location.ageMinutes` says how old), because location here is a day-scale fact for auto-placed weather and sun, not a live tracker.
+
+| Field | Type | Notes |
+|---|---|---|
+| `location.latitude` | number | Latitude in degrees, -90 to 90. |
+| `location.longitude` | number | Longitude in degrees, -180 to 180. |
+| `location.place` | string | Reverse-geocoded place name, such as a city. Absent when geocoding has no answer. |
+| `location.accuracyMeters` | number | Horizontal accuracy of the fix, in meters. Absent when unknown. |
+| `location.speedMetersPerSecond` | number | Speed over ground, in meters per second. Absent when stationary or unknown. |
+| `location.altitudeMeters` | number | Altitude, in meters. Absent when unknown. |
+| `location.courseDegrees` | number | Course over ground, in degrees. Absent when stationary or unknown. |
+| `location.timestamp` | date | When the fix was taken. |
+| `location.ageMinutes` | number | Minutes between the fix and the entry time, in minutes. Computed per entry. |
+
+`location.*` requires `bindings.location`. The binding carries no fields; its presence is the opt-in: `{}`. Any key inside it is a schema error.
+
+Without `bindings.location` the fields above are `null` and the checker errors with `location-missing-binding`. With no location permission, or no fix yet, the `location` namespace is omitted entirely, so expressions read as `null` and render as empty text. There is no sample fallback.
 
 ### Web
 

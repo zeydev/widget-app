@@ -9,7 +9,7 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | Field | Required | Notes |
 |---|---|---|
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`. All app-owned. |
+| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
 | `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
 
@@ -225,7 +225,7 @@ Requires `bindings.sun` `{lat, lon}` in degrees (lat -66 to 66, lon -180 to 180)
 
 ### health
 
-Requires `bindings.health.metrics`: a non-empty list without duplicates, each item `steps`, `distance`, or `sleep`. Fields: `health.steps` (today), `health.distance` (meters today), `health.sleepMinutes` (last night), `health.sleepAverageMinutes` (last 7 nights with data), `health.sleepLabel` (such as `Dec 9 - Dec 10`). Without the binding `health.*` is a checker error. Missing data or denied permission removes the whole namespace: expressions read `null` and render empty. Never invent zeros or sample values, and never fake health values through `data`.
+Requires `bindings.health.metrics`: a non-empty list without duplicates, each item `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, or `workouts`. Fields: `health.steps` (today), `health.distance` (meters today), `health.sleepMinutes` (last night), `health.sleepAverageMinutes` (last 7 nights with data), `health.sleepLabel` (such as `Dec 9 - Dec 10`), `health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes` (stages of the same last night; only when stage data exists; they ride `sleep`), `health.heartRate` (latest today, bpm), `health.restingHeartRate` (latest, bpm), `health.hrv` (latest SDNN, milliseconds), `health.spo2` (latest fraction 0 to 1), `health.respiratoryRate` (latest, breaths per minute), `health.vo2Max` (latest, ml/kg/min), `health.activeEnergy` (kilocalories today), `health.basalEnergy` (kilocalories today), `health.exerciseMinutes` (minutes today), `health.standHours` (hours today), `health.weight` (latest, kilograms), `health.height` (latest, meters), `health.flightsClimbed` (today), `health.walkingSpeed` (latest, meters per second), `health.stepLength` (latest, meters), `health.bodyMassIndex` (latest), `health.latestWorkoutMinutesAgo` (minutes since the last workout ended; rides `workouts`). Only fields whose metric the binding asks for reach the context. Without the binding `health.*` is a checker error. Missing data or denied permission removes the whole namespace: expressions read `null` and render empty. Never invent zeros or sample values, and never fake health values through `data`.
 
 ### calendar
 
@@ -234,6 +234,10 @@ Requires `bindings.calendar` (`calendarID` plus `lookaheadDays`, 1 to 30). Field
 ### reminders
 
 Requires `bindings.reminders` (`{}`; presence is the opt-in). Fields: `reminders.openCount`, `reminders.dueTodayCount`, `reminders.overdueCount`, `reminders.dueToday`, `reminders.overdue` (items have `title`, `dueDate`), `reminders.status`, `reminders.hasAccess`. Read on-device; branch on `hasAccess` or `status` as with calendar. Without the binding it errors.
+
+### location
+
+Requires `bindings.location` (`{}`; presence is the opt-in). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). The device's current place, read on-device; use it to place weather and sun where the user is instead of a fixed city. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
 
 ### data
 
@@ -265,7 +269,7 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 Errors block a design. Warnings do not.
 
-Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 or over 96 points, too many nodes or children, bad expressions, `countdown.*`, `sun.*`, `health.*`, `web.*`, `calendar.*`, or `reminders.*` without its binding, a `foreach` over a non-array, and depth over 12.
+Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 or over 96 points, too many nodes or children, bad expressions, `countdown.*`, `sun.*`, `health.*`, `web.*`, `calendar.*`, `reminders.*`, or `location.*` without its binding, a `foreach` over a non-array, and depth over 12.
 
 Warnings include low text contrast, estimated text overflow, a shape with no fill or stroke, an unknown SF Symbol, and a gradient whose stops differ widely. Aim to avoid warnings too.
 

@@ -184,19 +184,82 @@ public struct HealthData: Sendable, Equatable {
     public var sleepMinutes: Double?
     public var sleepAverageMinutes: Double?
     public var sleepLabel: String?
+    public var heartRate: Double?
+    public var restingHeartRate: Double?
+    public var hrv: Double?
+    public var spo2: Double?
+    public var respiratoryRate: Double?
+    public var vo2Max: Double?
+    public var activeEnergy: Double?
+    public var basalEnergy: Double?
+    public var exerciseMinutes: Double?
+    public var standHours: Double?
+    public var weight: Double?
+    public var height: Double?
+    public var flightsClimbed: Double?
+    public var walkingSpeed: Double?
+    public var stepLength: Double?
+    public var bodyMassIndex: Double?
+    public var latestWorkoutMinutesAgo: Double?
+    public var deepSleepMinutes: Double?
+    public var remSleepMinutes: Double?
+    public var coreSleepMinutes: Double?
+    public var awakeMinutes: Double?
 
     public init(
         steps: Double? = nil,
         distance: Double? = nil,
         sleepMinutes: Double? = nil,
         sleepAverageMinutes: Double? = nil,
-        sleepLabel: String? = nil
+        sleepLabel: String? = nil,
+        heartRate: Double? = nil,
+        restingHeartRate: Double? = nil,
+        hrv: Double? = nil,
+        spo2: Double? = nil,
+        respiratoryRate: Double? = nil,
+        vo2Max: Double? = nil,
+        activeEnergy: Double? = nil,
+        basalEnergy: Double? = nil,
+        exerciseMinutes: Double? = nil,
+        standHours: Double? = nil,
+        weight: Double? = nil,
+        height: Double? = nil,
+        flightsClimbed: Double? = nil,
+        walkingSpeed: Double? = nil,
+        stepLength: Double? = nil,
+        bodyMassIndex: Double? = nil,
+        latestWorkoutMinutesAgo: Double? = nil,
+        deepSleepMinutes: Double? = nil,
+        remSleepMinutes: Double? = nil,
+        coreSleepMinutes: Double? = nil,
+        awakeMinutes: Double? = nil
     ) {
         self.steps = steps
         self.distance = distance
         self.sleepMinutes = sleepMinutes
         self.sleepAverageMinutes = sleepAverageMinutes
         self.sleepLabel = sleepLabel
+        self.heartRate = heartRate
+        self.restingHeartRate = restingHeartRate
+        self.hrv = hrv
+        self.spo2 = spo2
+        self.respiratoryRate = respiratoryRate
+        self.vo2Max = vo2Max
+        self.activeEnergy = activeEnergy
+        self.basalEnergy = basalEnergy
+        self.exerciseMinutes = exerciseMinutes
+        self.standHours = standHours
+        self.weight = weight
+        self.height = height
+        self.flightsClimbed = flightsClimbed
+        self.walkingSpeed = walkingSpeed
+        self.stepLength = stepLength
+        self.bodyMassIndex = bodyMassIndex
+        self.latestWorkoutMinutesAgo = latestWorkoutMinutesAgo
+        self.deepSleepMinutes = deepSleepMinutes
+        self.remSleepMinutes = remSleepMinutes
+        self.coreSleepMinutes = coreSleepMinutes
+        self.awakeMinutes = awakeMinutes
     }
 
     /// Nil fields are omitted, never coerced to 0, so a missing metric
@@ -217,6 +280,133 @@ public struct HealthData: Sendable, Equatable {
         }
         if let sleepLabel {
             fields["sleepLabel"] = .string(sleepLabel)
+        }
+        if let heartRate {
+            fields["heartRate"] = .number(heartRate)
+        }
+        if let restingHeartRate {
+            fields["restingHeartRate"] = .number(restingHeartRate)
+        }
+        if let hrv {
+            fields["hrv"] = .number(hrv)
+        }
+        if let spo2 {
+            fields["spo2"] = .number(spo2)
+        }
+        if let respiratoryRate {
+            fields["respiratoryRate"] = .number(respiratoryRate)
+        }
+        if let vo2Max {
+            fields["vo2Max"] = .number(vo2Max)
+        }
+        if let activeEnergy {
+            fields["activeEnergy"] = .number(activeEnergy)
+        }
+        if let basalEnergy {
+            fields["basalEnergy"] = .number(basalEnergy)
+        }
+        if let exerciseMinutes {
+            fields["exerciseMinutes"] = .number(exerciseMinutes)
+        }
+        if let standHours {
+            fields["standHours"] = .number(standHours)
+        }
+        if let weight {
+            fields["weight"] = .number(weight)
+        }
+        if let height {
+            fields["height"] = .number(height)
+        }
+        if let flightsClimbed {
+            fields["flightsClimbed"] = .number(flightsClimbed)
+        }
+        if let walkingSpeed {
+            fields["walkingSpeed"] = .number(walkingSpeed)
+        }
+        if let stepLength {
+            fields["stepLength"] = .number(stepLength)
+        }
+        if let bodyMassIndex {
+            fields["bodyMassIndex"] = .number(bodyMassIndex)
+        }
+        if let latestWorkoutMinutesAgo {
+            fields["latestWorkoutMinutesAgo"] = .number(latestWorkoutMinutesAgo)
+        }
+        if let deepSleepMinutes {
+            fields["deepSleepMinutes"] = .number(deepSleepMinutes)
+        }
+        if let remSleepMinutes {
+            fields["remSleepMinutes"] = .number(remSleepMinutes)
+        }
+        if let coreSleepMinutes {
+            fields["coreSleepMinutes"] = .number(coreSleepMinutes)
+        }
+        if let awakeMinutes {
+            fields["awakeMinutes"] = .number(awakeMinutes)
+        }
+        return .object(fields)
+    }
+}
+
+/// The `location` root: the device's current fix, present only when the
+/// design binds location and a snapshot exists. A stale fix still shows
+/// (its `ageMinutes` says how old), but a widget never sees coordinates
+/// from a denied permission: the namespace is absent then.
+public struct LocationData: Sendable, Equatable {
+    public var latitude: Double
+    public var longitude: Double
+    public var place: String?
+    public var accuracyMeters: Double?
+    public var speedMetersPerSecond: Double?
+    public var altitudeMeters: Double?
+    public var courseDegrees: Double?
+    public var timestamp: Date
+
+    public init(
+        latitude: Double,
+        longitude: Double,
+        place: String? = nil,
+        accuracyMeters: Double? = nil,
+        speedMetersPerSecond: Double? = nil,
+        altitudeMeters: Double? = nil,
+        courseDegrees: Double? = nil,
+        timestamp: Date
+    ) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.place = place
+        self.accuracyMeters = accuracyMeters
+        self.speedMetersPerSecond = speedMetersPerSecond
+        self.altitudeMeters = altitudeMeters
+        self.courseDegrees = courseDegrees
+        self.timestamp = timestamp
+    }
+
+    /// Builds the eval object at `now` so `ageMinutes` is honest per
+    /// timeline entry, not at fetch time. Speed/course/altitude omit when
+    /// the fix does not carry them (a stationary fix reports speed < 0 in
+    /// CoreLocation, which the fetcher maps to nil before this point).
+    public func evalValue(at now: Date) -> EvalValue {
+        var fields: [String: EvalValue] = [
+            "latitude": .number(latitude),
+            "longitude": .number(longitude),
+            "timestamp": .date(timestamp),
+            "ageMinutes": .number(max(0, now.timeIntervalSince(timestamp) / 60)),
+        ]
+        if let place {
+            fields["place"] = .string(place)
+        }
+        if let accuracyMeters {
+            fields["accuracyMeters"] = .number(accuracyMeters)
+        }
+        if let speedMetersPerSecond {
+            fields["speedMetersPerSecond"] = .number(speedMetersPerSecond)
+        }
+        if let altitudeMeters {
+            fields["altitudeMeters"] = .number(altitudeMeters)
+        }
+        if let courseDegrees {
+            fields["courseDegrees"] = .number(courseDegrees)
         }
         return .object(fields)
     }
@@ -245,6 +435,7 @@ public struct WidgetContext: Sendable {
         health: HealthData? = nil,
         web: [String: JSONValue]? = nil,
         calendarData: CalendarContextData? = nil,
+        location: LocationData? = nil,
         state: WidgetInteractionState? = nil
     ) -> WidgetContext {
         let resolvedWeather = weather ?? WeatherData.sample(now: now, timeZone: timeZone)
@@ -312,6 +503,61 @@ public struct WidgetContext: Sendable {
                 filtered.sleepMinutes = nil
                 filtered.sleepAverageMinutes = nil
                 filtered.sleepLabel = nil
+                filtered.deepSleepMinutes = nil
+                filtered.remSleepMinutes = nil
+                filtered.coreSleepMinutes = nil
+                filtered.awakeMinutes = nil
+            }
+            if !binding.metrics.contains(.heartRate) {
+                filtered.heartRate = nil
+            }
+            if !binding.metrics.contains(.restingHeartRate) {
+                filtered.restingHeartRate = nil
+            }
+            if !binding.metrics.contains(.hrv) {
+                filtered.hrv = nil
+            }
+            if !binding.metrics.contains(.spo2) {
+                filtered.spo2 = nil
+            }
+            if !binding.metrics.contains(.respiratoryRate) {
+                filtered.respiratoryRate = nil
+            }
+            if !binding.metrics.contains(.vo2Max) {
+                filtered.vo2Max = nil
+            }
+            if !binding.metrics.contains(.activeEnergy) {
+                filtered.activeEnergy = nil
+            }
+            if !binding.metrics.contains(.basalEnergy) {
+                filtered.basalEnergy = nil
+            }
+            if !binding.metrics.contains(.exerciseMinutes) {
+                filtered.exerciseMinutes = nil
+            }
+            if !binding.metrics.contains(.standHours) {
+                filtered.standHours = nil
+            }
+            if !binding.metrics.contains(.weight) {
+                filtered.weight = nil
+            }
+            if !binding.metrics.contains(.height) {
+                filtered.height = nil
+            }
+            if !binding.metrics.contains(.flightsClimbed) {
+                filtered.flightsClimbed = nil
+            }
+            if !binding.metrics.contains(.walkingSpeed) {
+                filtered.walkingSpeed = nil
+            }
+            if !binding.metrics.contains(.stepLength) {
+                filtered.stepLength = nil
+            }
+            if !binding.metrics.contains(.bodyMassIndex) {
+                filtered.bodyMassIndex = nil
+            }
+            if !binding.metrics.contains(.workouts) {
+                filtered.latestWorkoutMinutesAgo = nil
             }
             values["health"] = filtered.evalValue
         }
@@ -328,6 +574,9 @@ public struct WidgetContext: Sendable {
         }
         if let sun = design.bindings?.sun {
             values["sun"] = sunFields(lat: sun.lat, lon: sun.lon, now: now, timeZone: timeZone)
+        }
+        if design.bindings?.location != nil, let location {
+            values["location"] = location.evalValue(at: now)
         }
         return WidgetContext(values: values, timeZone: timeZone, now: now)
     }

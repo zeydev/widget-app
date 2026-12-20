@@ -1,4 +1,6 @@
 import AVFoundation
+import Contacts
+import CoreLocation
 import EventKit
 import HealthKit
 import Photos
@@ -14,6 +16,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case calendar
     case reminders
     case health
+    case location
+    case contacts
 
     public var title: String {
         switch self {
@@ -23,6 +27,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .calendar: return "Use your calendar"
         case .reminders: return "Use your reminders"
         case .health: return "Use your health data"
+        case .location: return "Use your location"
+        case .contacts: return "Use your contacts"
         }
     }
 
@@ -40,6 +46,10 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Show open tasks from your Reminders list, like what's due today."
         case .health:
             return "Show today's steps, distance, and sleep on your widgets. Your health data stays on this device."
+        case .location:
+            return "Place weather and sun widgets where you are, and show your current place name. Your location stays on this device."
+        case .contacts:
+            return "Show birthdays countdowns from your contacts. Your contacts stay on this device."
         }
     }
 
@@ -52,6 +62,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .calendar: return "calendar"
         case .reminders: return "checklist"
         case .health: return "heart.fill"
+        case .location: return "location.fill"
+        case .contacts: return "person.crop.circle"
         }
     }
 }
@@ -74,6 +86,23 @@ public enum HealthPermissionMetric: String, CaseIterable, Sendable {
     case steps
     case distance
     case sleep
+    case heartRate
+    case restingHeartRate
+    case hrv
+    case spo2
+    case respiratoryRate
+    case vo2Max
+    case activeEnergy
+    case basalEnergy
+    case exerciseMinutes
+    case standHours
+    case weight
+    case height
+    case flightsClimbed
+    case walkingSpeed
+    case stepLength
+    case bodyMassIndex
+    case workouts
 }
 
 /// Reads and requests the system permission. No prompt is shown unless the OS
@@ -93,6 +122,10 @@ public enum PermissionCenter {
             return map(EKEventStore.authorizationStatus(for: .reminder))
         case .health:
             return healthStatus()
+        case .location:
+            return map(CLLocationManager().authorizationStatus)
+        case .contacts:
+            return map(CNContactStore.authorizationStatus(for: .contacts))
         }
     }
 
@@ -119,10 +152,20 @@ public enum PermissionCenter {
             // VERIFY: iOS 17 async full-access request on EKEventStore.
             _ = try? await EKEventStore().requestFullAccessToReminders()
         case .health:
-            // Privacy: the primer requests the three v1 read types; the App
-            // fetcher queries only the metrics each widget asked for and
-            // never prompts itself.
+            // Privacy: the primer requests the read types for the metrics
+            // the widget asked for; the App fetcher queries only those
+            // and never prompts itself.
             _ = await requestHealth(metrics: Set(HealthPermissionMetric.allCases))
+        case .location:
+            // One-shot prompt: request when-in-use, then read the answer
+            // back through status(for:) below. The manager must stay
+            // alive for the prompt, so it is held for the whole call.
+            let manager = CLLocationManager()
+            manager.requestWhenInUseAuthorization()
+            _ = manager
+            try? await Task.sleep(nanoseconds: 300_000_000)
+        case .contacts:
+            _ = try? await CNContactStore().requestAccess(for: .contacts)
         }
         return await status(for: kind)
     }
@@ -192,8 +235,10 @@ public enum PermissionCenter {
         }
     }
 
-    /// The HealthKit object type for each requested metric, or nil when any
-    /// requested type cannot be resolved.
+    /// The HealthKit object type for each requested metric, or nil when
+    /// any requested type cannot be resolved. Building the whole set
+    /// fails closed: an unresolvable new identifier denies every metric
+    /// rather than silently dropping one (mirrors the v1 behaviour).
     private static func healthTypes(
         for metrics: Set<HealthPermissionMetric>
     ) -> [HealthPermissionMetric: HKObjectType]? {
@@ -204,21 +249,101 @@ public enum PermissionCenter {
             case .steps: result[metric] = types.stepCount
             case .distance: result[metric] = types.distance
             case .sleep: result[metric] = types.sleep
+            case .heartRate: result[metric] = types.heartRate
+            case .restingHeartRate: result[metric] = types.restingHeartRate
+            case .hrv: result[metric] = types.hrv
+            case .spo2: result[metric] = types.spo2
+            case .respiratoryRate: result[metric] = types.respiratoryRate
+            case .vo2Max: result[metric] = types.vo2Max
+            case .activeEnergy: result[metric] = types.activeEnergy
+            case .basalEnergy: result[metric] = types.basalEnergy
+            case .exerciseMinutes: result[metric] = types.exerciseMinutes
+            case .standHours: result[metric] = types.standHours
+            case .weight: result[metric] = types.weight
+            case .height: result[metric] = types.height
+            case .flightsClimbed: result[metric] = types.flightsClimbed
+            case .walkingSpeed: result[metric] = types.walkingSpeed
+            case .stepLength: result[metric] = types.stepLength
+            case .bodyMassIndex: result[metric] = types.bodyMassIndex
+            case .workouts: result[metric] = types.workouts
             }
         }
         return result
     }
 
-    private static func healthReadTypes()
-        -> (stepCount: HKQuantityType, distance: HKQuantityType, sleep: HKCategoryType)? {
-        // VERIFY: quantityType(forIdentifier:) / categoryType(forIdentifier:)
-        // return non-nil for .stepCount, .distanceWalkingRunning, and
-        // .sleepAnalysis on iOS 17. Guarded either way: no force-unwrap.
+    private struct HealthReadTypes {
+        var stepCount: HKQuantityType
+        var distance: HKQuantityType
+        var sleep: HKCategoryType
+        var heartRate: HKQuantityType
+        var restingHeartRate: HKQuantityType
+        var hrv: HKQuantityType
+        var spo2: HKQuantityType
+        var respiratoryRate: HKQuantityType
+        var vo2Max: HKQuantityType
+        var activeEnergy: HKQuantityType
+        var basalEnergy: HKQuantityType
+        var exerciseMinutes: HKQuantityType
+        var standHours: HKQuantityType
+        var weight: HKQuantityType
+        var height: HKQuantityType
+        var flightsClimbed: HKQuantityType
+        var walkingSpeed: HKQuantityType
+        var stepLength: HKQuantityType
+        var bodyMassIndex: HKQuantityType
+        var workouts: HKObjectType
+    }
+
+    private static func healthReadTypes() -> HealthReadTypes? {
+        // VERIFY: quantityType(forIdentifier:) returns non-nil for every
+        // identifier below on iOS 17 (heartRate, restingHeartRate,
+        // heartRateVariabilitySDNN, oxygenSaturation, respiratoryRate,
+        // vo2Max, activeEnergyBurned, basalEnergyBurned,
+        // appleExerciseTime, appleStandTime, bodyMass, height,
+        // flightsClimbed, walkingSpeed, stepLength, bodyMassIndex).
+        // Guarded either way: no force-unwrap.
         guard let stepCount = HKQuantityType.quantityType(forIdentifier: .stepCount),
               let distance = HKQuantityType.quantityType(forIdentifier: .distanceWalkingRunning),
-              let sleep = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis)
+              let sleep = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis),
+              let heartRate = HKQuantityType.quantityType(forIdentifier: .heartRate),
+              let restingHeartRate = HKQuantityType.quantityType(forIdentifier: .restingHeartRate),
+              let hrv = HKQuantityType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
+              let spo2 = HKQuantityType.quantityType(forIdentifier: .oxygenSaturation),
+              let respiratoryRate = HKQuantityType.quantityType(forIdentifier: .respiratoryRate),
+              let vo2Max = HKQuantityType.quantityType(forIdentifier: .vo2Max),
+              let activeEnergy = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned),
+              let basalEnergy = HKQuantityType.quantityType(forIdentifier: .basalEnergyBurned),
+              let exerciseMinutes = HKQuantityType.quantityType(forIdentifier: .appleExerciseTime),
+              let standHours = HKQuantityType.quantityType(forIdentifier: .appleStandTime),
+              let weight = HKQuantityType.quantityType(forIdentifier: .bodyMass),
+              let height = HKQuantityType.quantityType(forIdentifier: .height),
+              let flightsClimbed = HKQuantityType.quantityType(forIdentifier: .flightsClimbed),
+              let walkingSpeed = HKQuantityType.quantityType(forIdentifier: .walkingSpeed),
+              let stepLength = HKQuantityType.quantityType(forIdentifier: .stepLength),
+              let bodyMassIndex = HKQuantityType.quantityType(forIdentifier: .bodyMassIndex)
         else { return nil }
-        return (stepCount, distance, sleep)
+        return HealthReadTypes(
+            stepCount: stepCount,
+            distance: distance,
+            sleep: sleep,
+            heartRate: heartRate,
+            restingHeartRate: restingHeartRate,
+            hrv: hrv,
+            spo2: spo2,
+            respiratoryRate: respiratoryRate,
+            vo2Max: vo2Max,
+            activeEnergy: activeEnergy,
+            basalEnergy: basalEnergy,
+            exerciseMinutes: exerciseMinutes,
+            standHours: standHours,
+            weight: weight,
+            height: height,
+            flightsClimbed: flightsClimbed,
+            walkingSpeed: walkingSpeed,
+            stepLength: stepLength,
+            bodyMassIndex: bodyMassIndex,
+            workouts: HKWorkoutType.workoutType()
+        )
     }
 
     private static func notificationStatus() async -> PermissionAuthorization {
@@ -260,6 +385,24 @@ public enum PermissionCenter {
         case .notDetermined: return .notDetermined
         case .authorized: return .authorized
         case .limited: return .limited
+        case .denied, .restricted: return .denied
+        @unknown default: return .denied
+        }
+    }
+
+    private static func map(_ status: CLAuthorizationStatus) -> PermissionAuthorization {
+        switch status {
+        case .notDetermined: return .notDetermined
+        case .authorizedWhenInUse, .authorizedAlways: return .authorized
+        case .denied, .restricted: return .denied
+        @unknown default: return .denied
+        }
+    }
+
+    private static func map(_ status: CNAuthorizationStatus) -> PermissionAuthorization {
+        switch status {
+        case .notDetermined: return .notDetermined
+        case .authorized: return .authorized
         case .denied, .restricted: return .denied
         @unknown default: return .denied
         }

@@ -18,6 +18,7 @@ struct TemplateApp: App {
     private let healthFetcher: HealthFetcher?
     private let webFetcher: WebFetcher?
     private let calendarFetcher: CalendarFetcher?
+    private let locationFetcher: LocationFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -72,10 +73,12 @@ struct TemplateApp: App {
                 let healthFetcher = HealthFetcher(store: store, appGroup: appGroup)
                 let webFetcher = WebFetcher(store: store, appGroup: appGroup)
                 let calFetcher = CalendarFetcher(store: store, appGroup: appGroup)
+                let locFetcher = LocationFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
                 self.healthFetcher = healthFetcher
                 self.webFetcher = webFetcher
                 calendarFetcher = calFetcher
+                locationFetcher = locFetcher
                 let lib = library
                 library?.onPublish = { [weak lib] in
                     Task {
@@ -92,6 +95,9 @@ struct TemplateApp: App {
                         if let report = await calFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
+                        if let report = await locFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
                         if refreshed {
                             lib?.refreshPublishedPreviews()
                         }
@@ -105,14 +111,15 @@ struct TemplateApp: App {
                     }
                 }
                 WeatherBackgroundRefresh.register(
-                    fetcher: fetcher, healthFetcher: healthFetcher, webFetcher: webFetcher, calendarFetcher: calFetcher)
+                    fetcher: fetcher, healthFetcher: healthFetcher, webFetcher: webFetcher, calendarFetcher: calFetcher, locationFetcher: locFetcher)
             } else {
                 weatherFetcher = nil
                 healthFetcher = nil
                 webFetcher = nil
                 calendarFetcher = nil
+                locationFetcher = nil
                 WeatherBackgroundRefresh.register(
-                    fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil)
+                    fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil, locationFetcher: nil)
             }
             WeatherBackgroundRefresh.schedule()
         } else {
@@ -120,6 +127,7 @@ struct TemplateApp: App {
             healthFetcher = nil
             webFetcher = nil
             calendarFetcher = nil
+            locationFetcher = nil
         }
 
         let config = testOptions.enabled ? nil : try? AppConfig.load()
@@ -158,6 +166,7 @@ struct TemplateApp: App {
                                 await healthFetcher?.refreshAll()
                                 await webFetcher?.refreshAll()
                                 await calendarFetcher?.refreshAll()
+                                await locationFetcher?.refreshAll()
                             }
                         }
                     }

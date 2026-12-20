@@ -9,6 +9,23 @@ public enum HealthMetric: String, Codable, Sendable, Equatable, CaseIterable {
     case steps
     case distance
     case sleep
+    case heartRate
+    case restingHeartRate
+    case hrv
+    case spo2
+    case respiratoryRate
+    case vo2Max
+    case activeEnergy
+    case basalEnergy
+    case exerciseMinutes
+    case standHours
+    case weight
+    case height
+    case flightsClimbed
+    case walkingSpeed
+    case stepLength
+    case bodyMassIndex
+    case workouts
 }
 
 /// Alias for App-target call sites: `SharedStore.HealthMetric` does not
@@ -18,28 +35,103 @@ public typealias HealthQueryMetric = HealthMetric
 
 /// The display-ready health values for one widget.
 ///
-/// Units: `steps` is a count for today, `distance` is meters for today, and
-/// the sleep fields are minutes. A nil per metric means no data for that
-/// metric, never zero.
+/// Units: `steps` is a count for today, `distance` is meters for today,
+/// sleep fields are minutes, `heartRate`/`restingHeartRate` are bpm
+/// (latest sample today), `hrv` is milliseconds (latest sample in the
+/// last 7 days), `spo2` is a fraction 0...1 (latest in the last 7 days),
+/// `respiratoryRate` is breaths per minute (latest in the last 7 days),
+/// `vo2Max` is ml/kg/min (latest), energies are kilocalories for today,
+/// `exerciseMinutes` is minutes today, `standHours` is hours today,
+/// `weight` is kilograms (latest), `height` is meters (latest),
+/// `flightsClimbed` is a count for today, `walkingSpeed` is m/s (latest
+/// in the last 7 days), `stepLength` is meters (latest in the last 7
+/// days), `bodyMassIndex` is kg/m² (latest), and
+/// `latestWorkoutMinutesAgo` is minutes since the most recent workout
+/// ended (any time). A nil per metric means no data for that metric,
+/// never zero. Fields added after v1 decode as nil from old snapshot
+/// files (synthesized Codable treats missing optional keys as nil).
 public struct HealthSnapshotValues: Codable, Equatable, Sendable {
     public var steps: Double?
     public var distance: Double?
     public var sleepMinutes: Double?
     public var sleepAverageMinutes: Double?
     public var sleepLabel: String?
+    public var heartRate: Double?
+    public var restingHeartRate: Double?
+    public var hrv: Double?
+    public var spo2: Double?
+    public var respiratoryRate: Double?
+    public var vo2Max: Double?
+    public var activeEnergy: Double?
+    public var basalEnergy: Double?
+    public var exerciseMinutes: Double?
+    public var standHours: Double?
+    public var weight: Double?
+    public var height: Double?
+    public var flightsClimbed: Double?
+    public var walkingSpeed: Double?
+    public var stepLength: Double?
+    public var bodyMassIndex: Double?
+    public var latestWorkoutMinutesAgo: Double?
+    public var deepSleepMinutes: Double?
+    public var remSleepMinutes: Double?
+    public var coreSleepMinutes: Double?
+    public var awakeMinutes: Double?
 
     public init(
         steps: Double? = nil,
         distance: Double? = nil,
         sleepMinutes: Double? = nil,
         sleepAverageMinutes: Double? = nil,
-        sleepLabel: String? = nil
+        sleepLabel: String? = nil,
+        heartRate: Double? = nil,
+        restingHeartRate: Double? = nil,
+        hrv: Double? = nil,
+        spo2: Double? = nil,
+        respiratoryRate: Double? = nil,
+        vo2Max: Double? = nil,
+        activeEnergy: Double? = nil,
+        basalEnergy: Double? = nil,
+        exerciseMinutes: Double? = nil,
+        standHours: Double? = nil,
+        weight: Double? = nil,
+        height: Double? = nil,
+        flightsClimbed: Double? = nil,
+        walkingSpeed: Double? = nil,
+        stepLength: Double? = nil,
+        bodyMassIndex: Double? = nil,
+        latestWorkoutMinutesAgo: Double? = nil,
+        deepSleepMinutes: Double? = nil,
+        remSleepMinutes: Double? = nil,
+        coreSleepMinutes: Double? = nil,
+        awakeMinutes: Double? = nil
     ) {
         self.steps = steps
         self.distance = distance
         self.sleepMinutes = sleepMinutes
         self.sleepAverageMinutes = sleepAverageMinutes
         self.sleepLabel = sleepLabel
+        self.heartRate = heartRate
+        self.restingHeartRate = restingHeartRate
+        self.hrv = hrv
+        self.spo2 = spo2
+        self.respiratoryRate = respiratoryRate
+        self.vo2Max = vo2Max
+        self.activeEnergy = activeEnergy
+        self.basalEnergy = basalEnergy
+        self.exerciseMinutes = exerciseMinutes
+        self.standHours = standHours
+        self.weight = weight
+        self.height = height
+        self.flightsClimbed = flightsClimbed
+        self.walkingSpeed = walkingSpeed
+        self.stepLength = stepLength
+        self.bodyMassIndex = bodyMassIndex
+        self.latestWorkoutMinutesAgo = latestWorkoutMinutesAgo
+        self.deepSleepMinutes = deepSleepMinutes
+        self.remSleepMinutes = remSleepMinutes
+        self.coreSleepMinutes = coreSleepMinutes
+        self.awakeMinutes = awakeMinutes
     }
 
     /// True when at least one display metric is present.
@@ -49,6 +141,27 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
             || sleepMinutes != nil
             || sleepAverageMinutes != nil
             || sleepLabel != nil
+            || heartRate != nil
+            || restingHeartRate != nil
+            || hrv != nil
+            || spo2 != nil
+            || respiratoryRate != nil
+            || vo2Max != nil
+            || activeEnergy != nil
+            || basalEnergy != nil
+            || exerciseMinutes != nil
+            || standHours != nil
+            || weight != nil
+            || height != nil
+            || flightsClimbed != nil
+            || walkingSpeed != nil
+            || stepLength != nil
+            || bodyMassIndex != nil
+            || latestWorkoutMinutesAgo != nil
+            || deepSleepMinutes != nil
+            || remSleepMinutes != nil
+            || coreSleepMinutes != nil
+            || awakeMinutes != nil
     }
 }
 
@@ -134,6 +247,12 @@ public struct WidgetHealthSnapshot: Codable, Equatable, Sendable {
         }
         copy.steps = nil
         copy.distance = nil
+        copy.heartRate = nil
+        copy.activeEnergy = nil
+        copy.basalEnergy = nil
+        copy.exerciseMinutes = nil
+        copy.standHours = nil
+        copy.flightsClimbed = nil
         return copy.hasAnyMetric ? copy : nil
     }
 
@@ -282,18 +401,51 @@ public struct HealthSnapshotStore: Sendable {
     }
 }
 
+/// Sleep-stage minutes for the most recent night with sleep, split by
+/// stage. `asleepUnspecified` covers asleep samples with unknown stage.
+public struct HealthSleepStages: Equatable, Sendable {
+    public var minutes: Double
+    public var averageMinutes: Double
+    public var label: String?
+    public var deepMinutes: Double?
+    public var remMinutes: Double?
+    public var coreMinutes: Double?
+    public var awakeMinutes: Double?
+
+    public init(
+        minutes: Double,
+        averageMinutes: Double,
+        label: String?,
+        deepMinutes: Double? = nil,
+        remMinutes: Double? = nil,
+        coreMinutes: Double? = nil,
+        awakeMinutes: Double? = nil
+    ) {
+        self.minutes = minutes
+        self.averageMinutes = averageMinutes
+        self.label = label
+        self.deepMinutes = deepMinutes
+        self.remMinutes = remMinutes
+        self.coreMinutes = coreMinutes
+        self.awakeMinutes = awakeMinutes
+    }
+}
+
 /// One sleep or awake sample, already converted for SharedStore. `isSleep`
 /// false covers the awake and in-bed samples HealthKit reports alongside
-/// asleep samples.
+/// asleep samples. `stageRawValue` is the raw HKCategoryValueSleepAnalysis
+/// integer, or nil when the caller only knows asleep vs awake.
 public struct HealthSleepSample: Sendable, Equatable {
     public var start: Date
     public var end: Date
     public var isSleep: Bool
+    public var stageRawValue: Int?
 
-    public init(start: Date, end: Date, isSleep: Bool) {
+    public init(start: Date, end: Date, isSleep: Bool, stageRawValue: Int? = nil) {
         self.start = start
         self.end = end
         self.isSleep = isSleep
+        self.stageRawValue = stageRawValue
     }
 }
 
@@ -326,6 +478,141 @@ public enum HealthSleep {
     // VERIFY: HKCategoryValueSleepAnalysis raw values (0 inBed, 5 awake).
     public static func classify(categoryRawValue: Int) -> Bool {
         categoryRawValue != 0 && categoryRawValue != 5
+    }
+
+    /// Stage-split summary over the seven night windows ending today:
+    /// total asleep minutes plus per-stage minutes for the most recent
+    /// night. Deep/REM/core come from samples whose stage raw value is
+    /// known (2 asleepREM, 3 asleepCore, 4 asleepDeep — iOS 16+ stage
+    /// values); awake minutes are the union of awake samples (raw 5) in
+    /// that window. A stage field is nil when no sample in the window
+    /// carries that stage, never zero, so a pre-stage-era night shows no
+    /// fake zeros. Window and union rules match `summarize` below.
+    // VERIFY: HKCategoryValueSleepAnalysis stage raw values (2 REM,
+    // 3 core, 4 deep, 5 awake) on iOS 17+.
+    public static func stages(
+        samples: [HealthSleepSample],
+        now: Date,
+        calendar: Calendar
+    ) -> HealthSleepStages {
+        struct WindowResult {
+            var day: Date
+            var minutes: Double
+            var deep: Double
+            var rem: Double
+            var core: Double
+            var awake: Double
+            var hasDeep: Bool
+            var hasRem: Bool
+            var hasCore: Bool
+            var hasAwake: Bool
+        }
+
+        func noon(onDayStart dayStart: Date) -> Date {
+            var components = calendar.dateComponents([.year, .month, .day], from: dayStart)
+            components.hour = 12
+            components.minute = 0
+            components.second = 0
+            components.timeZone = calendar.timeZone
+            if let noon = calendar.date(from: components) {
+                return noon
+            }
+            return calendar.date(byAdding: .hour, value: 12, to: dayStart) ?? dayStart
+        }
+
+        func unionMinutes(_ intervals: [(start: Date, end: Date)]) -> Double {
+            var result = 0.0
+            var mergedStart: Date?
+            var mergedEnd: Date?
+            let sorted = intervals.sorted { $0.start < $1.start }
+            for interval in sorted {
+                guard let currentStart = mergedStart, let currentEnd = mergedEnd else {
+                    mergedStart = interval.start
+                    mergedEnd = interval.end
+                    continue
+                }
+                if interval.start <= currentEnd {
+                    mergedEnd = max(currentEnd, interval.end)
+                } else {
+                    result += currentEnd.timeIntervalSince(currentStart) / 60
+                    mergedStart = interval.start
+                    mergedEnd = interval.end
+                }
+            }
+            if let mergedStart, let mergedEnd {
+                result += mergedEnd.timeIntervalSince(mergedStart) / 60
+            }
+            return result
+        }
+
+        let today = calendar.startOfDay(for: now)
+        var windows: [WindowResult] = []
+        windows.reserveCapacity(7)
+
+        for offset in 0..<7 {
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
+            guard let previousDay = calendar.date(byAdding: .day, value: -1, to: day) else { continue }
+            let windowStart = noon(onDayStart: previousDay)
+            let windowEnd = noon(onDayStart: day)
+
+            var asleep: [(start: Date, end: Date)] = []
+            var deep: [(start: Date, end: Date)] = []
+            var rem: [(start: Date, end: Date)] = []
+            var core: [(start: Date, end: Date)] = []
+            var awake: [(start: Date, end: Date)] = []
+            for sample in samples where sample.end > sample.start {
+                let clippedStart = max(sample.start, windowStart)
+                let clippedEnd = min(sample.end, windowEnd)
+                guard clippedEnd > clippedStart else { continue }
+                let clipped = (start: clippedStart, end: clippedEnd)
+                if sample.isSleep {
+                    asleep.append(clipped)
+                    switch sample.stageRawValue {
+                    case 4: deep.append(clipped)
+                    case 2: rem.append(clipped)
+                    case 3: core.append(clipped)
+                    default: break
+                    }
+                } else if sample.stageRawValue == 5 {
+                    awake.append(clipped)
+                }
+            }
+            windows.append(WindowResult(
+                day: day,
+                minutes: unionMinutes(asleep),
+                deep: unionMinutes(deep),
+                rem: unionMinutes(rem),
+                core: unionMinutes(core),
+                awake: unionMinutes(awake),
+                hasDeep: !deep.isEmpty,
+                hasRem: !rem.isEmpty,
+                hasCore: !core.isEmpty,
+                hasAwake: !awake.isEmpty
+            ))
+        }
+
+        let nights = windows.filter { $0.minutes > 0 }
+        guard let lastNight = nights.first else {
+            return HealthSleepStages(minutes: 0, averageMinutes: 0, label: nil)
+        }
+        let averageMinutes = nights.reduce(0.0) { $0 + $1.minutes } / Double(nights.count)
+        var label: String? = nil
+        if let previousDay = calendar.date(byAdding: .day, value: -1, to: lastNight.day) {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "MMM d"
+            formatter.timeZone = calendar.timeZone
+            label = "\(formatter.string(from: previousDay)) \u{2013} \(formatter.string(from: lastNight.day))"
+        }
+        return HealthSleepStages(
+            minutes: lastNight.minutes,
+            averageMinutes: averageMinutes,
+            label: label,
+            deepMinutes: lastNight.hasDeep ? lastNight.deep : nil,
+            remMinutes: lastNight.hasRem ? lastNight.rem : nil,
+            coreMinutes: lastNight.hasCore ? lastNight.core : nil,
+            awakeMinutes: lastNight.hasAwake ? lastNight.awake : nil
+        )
     }
 
     /// Summarises sleep over the seven night windows ending today and the six

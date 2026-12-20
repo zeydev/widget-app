@@ -36,6 +36,15 @@ export const KNOWN_ASSETS: string[] = [];
 // because the Swift renderer may find the real SF Symbol.
 export const KNOWN_SYMBOLS = KNOWN_SYMBOL_NAMES;
 
+// The health metric names the binding accepts. Mirrors HealthMetric in
+// types.ts, WidgetCore, and SharedStore; keep the three in sync.
+const HEALTH_METRIC_NAMES = [
+  "steps", "distance", "sleep", "heartRate", "restingHeartRate", "hrv",
+  "spo2", "respiratoryRate", "vo2Max", "activeEnergy", "basalEnergy",
+  "exerciseMinutes", "standHours", "weight", "height", "flightsClimbed",
+  "walkingSpeed", "stepLength", "bodyMassIndex", "workouts",
+];
+
 const SIZES = ["small", "medium", "large"] as const;
 const CANVAS: { [k: string]: { w: number; h: number } } = {
   small: { w: 170, h: 170 },
@@ -350,7 +359,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders and sun exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun and location exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -449,6 +458,16 @@ class Checker {
         }
       }
     }
+    if ("location" in v && v["location"] !== undefined) {
+      const l = v["location"];
+      if (!isObj(l)) {
+        this.error("bindings.location", "schema-wrong-type", "bindings.location must be an object.");
+      } else {
+        for (const key of Object.keys(l)) {
+          this.error(`bindings.location.${key}`, "schema-unknown-field", `Unknown location binding field "${key}".`);
+        }
+      }
+    }
     if ("health" in v && v["health"] !== undefined) {
       const h = v["health"];
       if (!isObj(h)) {
@@ -474,8 +493,8 @@ class Checker {
               this.error("bindings.health.metrics", "schema-wrong-type", "health metrics must be strings.");
               continue;
             }
-            if (item !== "steps" && item !== "distance" && item !== "sleep") {
-              this.error("bindings.health.metrics", "schema-bad-value", `health metrics value "${item}" is not valid. Known: steps, distance, sleep.`);
+            if (!HEALTH_METRIC_NAMES.includes(item)) {
+              this.error("bindings.health.metrics", "schema-bad-value", `health metrics value "${item}" is not valid. Known: ${HEALTH_METRIC_NAMES.join(", ")}.`);
               continue;
             }
             if (seen.has(item)) {
@@ -1322,6 +1341,11 @@ class Checker {
     return isNum(b["sun"]["lat"]) && isNum(b["sun"]["lon"]);
   }
 
+  hasLocation(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["location"]);
+  }
+
   checkExpr(src: string, path: string, scope: Scope): void {
     for (const issue of staticCheckDetailed(src, scope)) {
       this.error(path, issue.code, issue.message);
@@ -1940,6 +1964,7 @@ class Checker {
       hasCalendar: this.hasCalendar(),
       hasReminders: this.hasReminders(),
       hasSun: this.hasSun(),
+      hasLocation: this.hasLocation(),
       itemFields: null,
     };
     for (const size of SIZES) {

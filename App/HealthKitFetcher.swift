@@ -57,6 +57,27 @@ struct HealthKitHealthClient: HealthClient {
         var sleepMinutes: Double?
         var sleepAverageMinutes: Double?
         var sleepLabel: String?
+        var deepSleepMinutes: Double?
+        var remSleepMinutes: Double?
+        var coreSleepMinutes: Double?
+        var awakeMinutes: Double?
+        var heartRate: Double?
+        var restingHeartRate: Double?
+        var hrv: Double?
+        var spo2: Double?
+        var respiratoryRate: Double?
+        var vo2Max: Double?
+        var activeEnergy: Double?
+        var basalEnergy: Double?
+        var exerciseMinutes: Double?
+        var standHours: Double?
+        var weight: Double?
+        var height: Double?
+        var flightsClimbed: Double?
+        var walkingSpeed: Double?
+        var stepLength: Double?
+        var bodyMassIndex: Double?
+        var latestWorkoutMinutesAgo: Double?
         var authorizedMetrics: Set<HealthQueryMetric> = []
 
         // VERIFY: HKHealthStore.authorizationStatus(for:) and the
@@ -86,6 +107,77 @@ struct HealthKitHealthClient: HealthClient {
             sleepMinutes = summary.minutes
             sleepAverageMinutes = summary.averageMinutes
             sleepLabel = summary.label
+            let stages = HealthSleep.stages(samples: samples, now: now, calendar: calendar)
+            deepSleepMinutes = stages.deepMinutes
+            remSleepMinutes = stages.remMinutes
+            coreSleepMinutes = stages.coreMinutes
+            awakeMinutes = stages.awakeMinutes
+        }
+
+        // Latest-sample metrics. Each is queried only when its metric was
+        // requested and the type is authorized; a missing type or sample
+        // leaves the field nil (never zero). Windows: heart rate is a
+        // today value; the slower vitals look back 7 days; weight/height/
+        // BMI/VO2 max take the latest sample ever (they change slowly).
+        func latest(
+            _ metric: HealthQueryMetric,
+            _ identifier: HKQuantityTypeIdentifier,
+            unit: HKUnit,
+            windowDays: Int?
+        ) async -> Double? {
+            guard metrics.contains(metric),
+                  let type = HKQuantityType.quantityType(forIdentifier: identifier),
+                  healthStore.authorizationStatus(for: type) == .sharingAuthorized
+            else { return nil }
+            authorizedMetrics.insert(metric)
+            return try? await latestValue(
+                type: type, unit: unit, store: healthStore, now: now,
+                windowDays: windowDays
+            )
+        }
+
+        heartRate = await latest(.heartRate, .heartRate, unit: .count().unitDivided(by: .minute()), windowDays: 0)
+        restingHeartRate = await latest(.restingHeartRate, .restingHeartRate, unit: .count().unitDivided(by: .minute()), windowDays: nil)
+        hrv = await latest(.hrv, .heartRateVariabilitySDNN, unit: .secondUnit(with: .milli), windowDays: 7)
+        spo2 = await latest(.spo2, .oxygenSaturation, unit: .percent(), windowDays: 7)
+        respiratoryRate = await latest(.respiratoryRate, .respiratoryRate, unit: .count().unitDivided(by: .minute()), windowDays: 7)
+        vo2Max = await latest(.vo2Max, .vo2Max, unit: HKUnit(from: "ml/(kg*min)"), windowDays: nil)
+        weight = await latest(.weight, .bodyMass, unit: .gramUnit(with: .kilo), windowDays: nil)
+        height = await latest(.height, .height, unit: .meter(), windowDays: nil)
+        walkingSpeed = await latest(.walkingSpeed, .walkingSpeed, unit: .meter().unitDivided(by: .second()), windowDays: 7)
+        stepLength = await latest(.stepLength, .stepLength, unit: .meter(), windowDays: 7)
+        bodyMassIndex = await latest(.bodyMassIndex, .bodyMassIndex, unit: .count(), windowDays: nil)
+
+        // Today-total metrics beyond steps/distance ride the same
+        // cumulative-statistics path.
+        func today(
+            _ metric: HealthQueryMetric,
+            _ identifier: HKQuantityTypeIdentifier,
+            unit: HKUnit
+        ) async -> Double? {
+            guard metrics.contains(metric),
+                  let type = HKQuantityType.quantityType(forIdentifier: identifier),
+                  healthStore.authorizationStatus(for: type) == .sharingAuthorized
+            else { return nil }
+            authorizedMetrics.insert(metric)
+            return try? await todayTotal(
+                type: type, unit: unit, store: healthStore, now: now, calendar: calendar
+            )
+        }
+
+        activeEnergy = await today(.activeEnergy, .activeEnergyBurned, unit: .kilocalorie())
+        basalEnergy = await today(.basalEnergy, .basalEnergyBurned, unit: .kilocalorie())
+        exerciseMinutes = await today(.exerciseMinutes, .appleExerciseTime, unit: .minute())
+        standHours = await today(.standHours, .appleStandTime, unit: .minute()).map { $0 / 60 }
+        flightsClimbed = await today(.flightsClimbed, .flightsClimbed, unit: .count())
+
+        // Latest workout: minutes since the most recent workout ended.
+        if metrics.contains(.workouts),
+           healthStore.authorizationStatus(for: HKWorkoutType.workoutType()) == .sharingAuthorized {
+            authorizedMetrics.insert(.workouts)
+            if let lastEnd = try? await latestWorkoutEnd(store: healthStore, now: now) {
+                latestWorkoutMinutesAgo = max(0, now.timeIntervalSince(lastEnd) / 60)
+            }
         }
 
         guard !authorizedMetrics.isEmpty else { throw HealthFetchError.notAuthorized }
@@ -94,10 +186,99 @@ struct HealthKitHealthClient: HealthClient {
             distance: distance,
             sleepMinutes: sleepMinutes,
             sleepAverageMinutes: sleepAverageMinutes,
-            sleepLabel: sleepLabel
+            sleepLabel: sleepLabel,
+            heartRate: heartRate,
+            restingHeartRate: restingHeartRate,
+            hrv: hrv,
+            spo2: spo2,
+            respiratoryRate: respiratoryRate,
+            vo2Max: vo2Max,
+            activeEnergy: activeEnergy,
+            basalEnergy: basalEnergy,
+            exerciseMinutes: exerciseMinutes,
+            standHours: standHours,
+            weight: weight,
+            height: height,
+            flightsClimbed: flightsClimbed,
+            walkingSpeed: walkingSpeed,
+            stepLength: stepLength,
+            bodyMassIndex: bodyMassIndex,
+            latestWorkoutMinutesAgo: latestWorkoutMinutesAgo,
+            deepSleepMinutes: deepSleepMinutes,
+            remSleepMinutes: remSleepMinutes,
+            coreSleepMinutes: coreSleepMinutes,
+            awakeMinutes: awakeMinutes
         )
         guard values.hasAnyMetric else { throw HealthFetchError.noData }
         return values
+    }
+
+    /// The most recent sample value for a quantity type in the window.
+    /// `windowDays` 0 means today only, nil means no lower bound. A nil
+    /// result stays nil; it is never coerced to a fake zero.
+    // VERIFY: HKSampleQuery with end-date sort, limit 1, on iOS 17.
+    private func latestValue(
+        type: HKQuantityType,
+        unit: HKUnit,
+        store: HKHealthStore,
+        now: Date,
+        windowDays: Int?
+    ) async throws -> Double? {
+        let start: Date
+        if let windowDays {
+            let calendar = Calendar.current
+            start = calendar.date(byAdding: .day, value: -windowDays, to: calendar.startOfDay(for: now)) ?? now
+        } else {
+            start = .distantPast
+        }
+        let predicate = HKQuery.predicateForSamples(
+            withStart: start, end: now, options: .strictStartDate
+        )
+        let sort = [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]
+        return try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<Double?, Error>) in
+            let query = HKSampleQuery(
+                sampleType: type,
+                predicate: predicate,
+                limit: 1,
+                sortDescriptors: sort
+            ) { (_: HKSampleQuery, samples: [HKSample]?, error: Error?) in
+                if let error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                let value = (samples?.first as? HKQuantitySample)?.quantity.doubleValue(for: unit)
+                continuation.resume(returning: value)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// The end date of the most recent workout, or throws when none exists.
+    // VERIFY: HKWorkoutQuery / HKSampleQuery over HKWorkoutType on iOS 17.
+    private func latestWorkoutEnd(store: HKHealthStore, now: Date) async throws -> Date {
+        let sort = [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]
+        return try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<Date, Error>) in
+            let query = HKSampleQuery(
+                sampleType: HKWorkoutType.workoutType(),
+                predicate: nil,
+                limit: 1,
+                sortDescriptors: sort
+            ) { (_: HKSampleQuery, samples: [HKSample]?, error: Error?) in
+                if let error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                guard let end = samples?.first?.endDate else {
+                    continuation.resume(throwing: HealthFetchError.noData)
+                    return
+                }
+                _ = now
+                continuation.resume(returning: end)
+            }
+            store.execute(query)
+        }
     }
 
     /// Today's cumulative total for one quantity type. A nil statistics
@@ -172,7 +353,8 @@ struct HealthKitHealthClient: HealthClient {
                     // 5 awake, see HealthSleep.classify).
                     let isSleep = HealthSleep.classify(categoryRawValue: sample.value)
                     return HealthSleepSample(
-                        start: sample.startDate, end: sample.endDate, isSleep: isSleep
+                        start: sample.startDate, end: sample.endDate, isSleep: isSleep,
+                        stageRawValue: sample.value
                     )
                 }
                 continuation.resume(returning: mapped)
@@ -274,7 +456,28 @@ extension WidgetHealthSnapshot {
             distance: values.distance,
             sleepMinutes: values.sleepMinutes,
             sleepAverageMinutes: values.sleepAverageMinutes,
-            sleepLabel: values.sleepLabel
+            sleepLabel: values.sleepLabel,
+            heartRate: values.heartRate,
+            restingHeartRate: values.restingHeartRate,
+            hrv: values.hrv,
+            spo2: values.spo2,
+            respiratoryRate: values.respiratoryRate,
+            vo2Max: values.vo2Max,
+            activeEnergy: values.activeEnergy,
+            basalEnergy: values.basalEnergy,
+            exerciseMinutes: values.exerciseMinutes,
+            standHours: values.standHours,
+            weight: values.weight,
+            height: values.height,
+            flightsClimbed: values.flightsClimbed,
+            walkingSpeed: values.walkingSpeed,
+            stepLength: values.stepLength,
+            bodyMassIndex: values.bodyMassIndex,
+            latestWorkoutMinutesAgo: values.latestWorkoutMinutesAgo,
+            deepSleepMinutes: values.deepSleepMinutes,
+            remSleepMinutes: values.remSleepMinutes,
+            coreSleepMinutes: values.coreSleepMinutes,
+            awakeMinutes: values.awakeMinutes
         )
     }
 }

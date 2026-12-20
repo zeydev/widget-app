@@ -218,7 +218,7 @@ test("health binding errors name the bad metric and the duplicate", () => {
   unknown.layouts.small.children[0].value = "{{ health.steps }}";
   const unknownResult = check(unknown);
   const unknownHit = unknownResult.errors.find((e) => e.code === "schema-bad-value" && e.path === "bindings.health.metrics");
-  assert.equal(unknownHit?.message, 'health metrics value "calories" is not valid. Known: steps, distance, sleep.');
+  assert.equal(unknownHit?.message, 'health metrics value "calories" is not valid. Known: steps, distance, sleep, heartRate, restingHeartRate, hrv, spo2, respiratoryRate, vo2Max, activeEnergy, basalEnergy, exerciseMinutes, standHours, weight, height, flightsClimbed, walkingSpeed, stepLength, bodyMassIndex, workouts.');
 
   const dup = validDesign();
   dup.bindings.health = { metrics: ["steps", "steps"] };

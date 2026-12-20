@@ -31,6 +31,8 @@ struct DesignEntry: TimelineEntry {
     let web: WidgetWebSnapshot?
     /// Latest calendar snapshot for the design, when one exists.
     let calendar: WidgetCalendarSnapshot?
+    /// Latest location snapshot for the design, when one exists.
+    let location: WidgetLocationSnapshot?
     /// Latest button interaction state for the design, when one exists.
     let state: WidgetInteractionState?
 
@@ -65,6 +67,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             health: nil,
             web: nil,
             calendar: nil,
+            location: nil,
             state: nil
         )
     }
@@ -92,6 +95,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let health = healthSnapshot(designID: configuration.designID)
         let web = webSnapshot(designID: configuration.designID)
         let calendar = calendarValues(designID: configuration.designID)
+        let location = locationSnapshot(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let entries = dates.map { item in
             DesignEntry(
@@ -103,6 +107,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 health: health,
                 web: web,
                 calendar: calendar,
+                location: location,
                 state: state
             )
         }
@@ -124,6 +129,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let health = healthSnapshot(designID: configuration.designID)
         let web = webSnapshot(designID: configuration.designID)
         let calendar = calendarValues(designID: configuration.designID)
+        let location = locationSnapshot(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let noSelectionEntry = DesignEntry(
             date: date,
@@ -134,6 +140,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             health: nil,
             web: nil,
             calendar: nil,
+            location: nil,
             state: nil
         )
         guard let store, let designID = configuration.designID else { return noSelectionEntry }
@@ -147,6 +154,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 health: nil,
                 web: nil,
                 calendar: nil,
+                location: nil,
                 state: nil
             )
         }
@@ -163,6 +171,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             health: health,
             web: web,
             calendar: calendar,
+            location: location,
             state: state
         )
     }
@@ -184,6 +193,11 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func calendarValues(designID: String?) -> WidgetCalendarSnapshot? {
         guard let designID else { return nil }
         return CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func locationSnapshot(designID: String?) -> WidgetLocationSnapshot? {
+        guard let designID else { return nil }
+        return LocationSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
     private func stateValues(designID: String?) -> WidgetInteractionState? {
@@ -298,6 +312,7 @@ struct SillWidgetView: View {
                     health: entry.health?.healthData(at: entry.date, calendar: Calendar.current),
                     web: entry.web?.values?.widgetCoreFields,
                     calendarData: entry.calendar?.contextData,
+                    location: entry.location?.locationData(at: entry.date),
                     colorScheme: colorScheme,
                     imageResolver: { resolvedImage(id: $0) },
                     designID: entry.designID,
@@ -412,8 +427,46 @@ extension WidgetHealthSnapshot {
             distance: values.distance,
             sleepMinutes: values.sleepMinutes,
             sleepAverageMinutes: values.sleepAverageMinutes,
-            sleepLabel: values.sleepLabel
+            sleepLabel: values.sleepLabel,
+            heartRate: values.heartRate,
+            restingHeartRate: values.restingHeartRate,
+            hrv: values.hrv,
+            spo2: values.spo2,
+            respiratoryRate: values.respiratoryRate,
+            vo2Max: values.vo2Max,
+            activeEnergy: values.activeEnergy,
+            basalEnergy: values.basalEnergy,
+            exerciseMinutes: values.exerciseMinutes,
+            standHours: values.standHours,
+            weight: values.weight,
+            height: values.height,
+            flightsClimbed: values.flightsClimbed,
+            walkingSpeed: values.walkingSpeed,
+            stepLength: values.stepLength,
+            bodyMassIndex: values.bodyMassIndex,
+            latestWorkoutMinutesAgo: values.latestWorkoutMinutesAgo,
+            deepSleepMinutes: values.deepSleepMinutes,
+            remSleepMinutes: values.remSleepMinutes,
+            coreSleepMinutes: values.coreSleepMinutes,
+            awakeMinutes: values.awakeMinutes
         )
     }
 }
 
+// Duplicated from App/LocationFetcher.swift, which this extension target
+// cannot import. Keep the two copies in sync.
+extension WidgetLocationSnapshot {
+    func locationData(at now: Date) -> LocationData? {
+        guard let values, freshness(at: now) != .none else { return nil }
+        return LocationData(
+            latitude: values.latitude,
+            longitude: values.longitude,
+            place: values.place,
+            accuracyMeters: values.accuracyMeters,
+            speedMetersPerSecond: values.speedMetersPerSecond,
+            altitudeMeters: values.altitudeMeters,
+            courseDegrees: values.courseDegrees,
+            timestamp: values.timestamp
+        )
+    }
+}

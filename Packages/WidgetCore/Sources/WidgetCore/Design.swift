@@ -679,7 +679,26 @@ extension CalendarBinding {
 }
 
 public enum HealthMetric: String, Codable, Sendable, Equatable, CaseIterable {
-    case steps, distance, sleep
+    case steps
+    case distance
+    case sleep
+    case heartRate
+    case restingHeartRate
+    case hrv
+    case spo2
+    case respiratoryRate
+    case vo2Max
+    case activeEnergy
+    case basalEnergy
+    case exerciseMinutes
+    case standHours
+    case weight
+    case height
+    case flightsClimbed
+    case walkingSpeed
+    case stepLength
+    case bodyMassIndex
+    case workouts
 }
 
 public struct HealthBinding: Codable, Sendable, Equatable {
@@ -739,6 +758,18 @@ extension SunBinding {
     }
 }
 
+/// Presence only: the location binding carries no fields of its own. Any
+/// key inside it is unknown and rejected.
+public struct LocationBinding: Codable, Sendable, Equatable {
+    public init() {}
+}
+
+extension LocationBinding {
+    public init(from decoder: Decoder) throws {
+        try rejectUnknownKeys(decoder, allowed: [], context: "location binding")
+    }
+}
+
 public struct Bindings: Codable, Sendable, Equatable {
     public var countdown: CountdownBinding?
     public var weather: WeatherBinding?
@@ -747,6 +778,7 @@ public struct Bindings: Codable, Sendable, Equatable {
     public var health: HealthBinding?
     public var web: WebBinding?
     public var sun: SunBinding?
+    public var location: LocationBinding?
 
     public init(
         countdown: CountdownBinding? = nil,
@@ -755,7 +787,8 @@ public struct Bindings: Codable, Sendable, Equatable {
         reminders: RemindersBinding? = nil,
         health: HealthBinding? = nil,
         web: WebBinding? = nil,
-        sun: SunBinding? = nil
+        sun: SunBinding? = nil,
+        location: LocationBinding? = nil
     ) {
         self.countdown = countdown
         self.weather = weather
@@ -764,16 +797,17 @@ public struct Bindings: Codable, Sendable, Equatable {
         self.health = health
         self.web = web
         self.sun = sun
+        self.location = location
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun }
+    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun"],
+            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location"],
             context: "bindings"
         )
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
@@ -783,6 +817,7 @@ extension Bindings {
         health = try container.decodeIfPresent(HealthBinding.self, forKey: .health)
         web = try container.decodeIfPresent(WebBinding.self, forKey: .web)
         sun = try container.decodeIfPresent(SunBinding.self, forKey: .sun)
+        location = try container.decodeIfPresent(LocationBinding.self, forKey: .location)
     }
 }
 

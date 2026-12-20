@@ -779,6 +779,7 @@ export type Scope = {
   hasCalendar?: boolean;
   hasReminders?: boolean;
   hasSun?: boolean;
+  hasLocation?: boolean;
   itemFields?: string[] | null;
   itemValue?: unknown;
 };
@@ -788,13 +789,21 @@ export type StaticIssue = { code: string; message: string };
 export const DATE_FIELDS = ["now", "year", "month", "day", "weekday", "hour", "minute", "monthName", "weekdayName", "dayOfYear", "isWeekend"];
 export const COUNTDOWN_FIELDS = ["days", "hours", "minutes", "totalHours", "isPast", "targetLabel"];
 export const WEATHER_FIELDS = ["temp", "high", "low", "condition", "symbol", "place", "hourly"];
-export const HEALTH_FIELDS = ["steps", "distance", "sleepMinutes", "sleepAverageMinutes", "sleepLabel"];
+export const HEALTH_FIELDS = [
+  "steps", "distance", "sleepMinutes", "sleepAverageMinutes", "sleepLabel",
+  "heartRate", "restingHeartRate", "hrv", "spo2", "respiratoryRate",
+  "vo2Max", "activeEnergy", "basalEnergy", "exerciseMinutes", "standHours",
+  "weight", "height", "flightsClimbed", "walkingSpeed", "stepLength",
+  "bodyMassIndex", "latestWorkoutMinutesAgo", "deepSleepMinutes",
+  "remSleepMinutes", "coreSleepMinutes", "awakeMinutes",
+];
 export const CALENDAR_FIELDS = ["events", "next", "todayCount", "status", "hasAccess"];
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
 export const SUN_FIELDS = ["sunrise", "sunset", "sunriseLabel", "sunsetLabel", "isDay", "progress", "sunsetInMinutes", "sunriseInMinutes", "dayLengthMinutes"];
+export const LOCATION_FIELDS = ["latitude", "longitude", "place", "accuracyMeters", "speedMetersPerSecond", "altitudeMeters", "courseDegrees", "timestamp", "ageMinutes"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "data", "state"];
+  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "location", "data", "state"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -866,6 +875,13 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "location" && scope.hasLocation === false) {
+    issues.push({
+      code: "location-missing-binding",
+      message: "location needs bindings.location. Add a location binding or remove location expressions.",
+    });
+    return;
+  }
   if (name === "date" && first?.type === "field" && !DATE_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown date field "${first.field}". Known: ${DATE_FIELDS.join(", ")}.` });
     return;
@@ -896,6 +912,10 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "reminders" && first?.type === "field" && !REMINDERS_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown reminders field "${first.field}". Known: ${REMINDERS_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "location" && first?.type === "field" && !LOCATION_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown location field "${first.field}". Known: ${LOCATION_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "item" && scope.inForeach && first?.type === "field" && scope.itemFields != null) {
@@ -995,6 +1015,10 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "sun" && scope.hasSun === false) {
         issues.push({ code: "sun-missing-binding", message: "sun needs bindings.sun {lat, lon}. Add sun coordinates or remove sun expressions." });
+        return;
+      }
+      if (name === "location" && scope.hasLocation === false) {
+        issues.push({ code: "location-missing-binding", message: "location needs bindings.location. Add a location binding or remove location expressions." });
         return;
       }
       if (!knownRoots(scope).includes(name)) {

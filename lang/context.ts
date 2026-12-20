@@ -33,6 +33,38 @@ export type HealthSample = {
   sleepMinutes?: number;
   sleepAverageMinutes?: number;
   sleepLabel?: string;
+  heartRate?: number;
+  restingHeartRate?: number;
+  hrv?: number;
+  spo2?: number;
+  respiratoryRate?: number;
+  vo2Max?: number;
+  activeEnergy?: number;
+  basalEnergy?: number;
+  exerciseMinutes?: number;
+  standHours?: number;
+  weight?: number;
+  height?: number;
+  flightsClimbed?: number;
+  walkingSpeed?: number;
+  stepLength?: number;
+  bodyMassIndex?: number;
+  latestWorkoutMinutesAgo?: number;
+  deepSleepMinutes?: number;
+  remSleepMinutes?: number;
+  coreSleepMinutes?: number;
+  awakeMinutes?: number;
+};
+
+export type LocationSample = {
+  latitude: number;
+  longitude: number;
+  place?: string;
+  accuracyMeters?: number;
+  speedMetersPerSecond?: number;
+  altitudeMeters?: number;
+  courseDegrees?: number;
+  timestamp: Date;
 };
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -193,7 +225,7 @@ function clockLabel(date: Date, tz: string): string {
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; state?: WidgetStateInput },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; state?: WidgetStateInput },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -224,6 +256,7 @@ export function buildContext(
   let countdownTarget: string | null = null;
   let hasCalendarBinding = false;
   let hasRemindersBinding = false;
+  let hasLocationBinding = false;
   let healthMetrics: unknown[] | null = null;
   let webAliases: string[] | null = null;
   let sunLat: number | null = null;
@@ -238,6 +271,7 @@ export function buildContext(
     if (isPlainObject(bindings)) {
       hasCalendarBinding = isPlainObject(bindings["calendar"]);
       hasRemindersBinding = isPlainObject(bindings["reminders"]);
+      hasLocationBinding = isPlainObject(bindings["location"]);
     }
     // The health binding counts only with a non-empty metrics array,
     // matching the Swift decoder, which rejects an empty metrics list.
@@ -332,6 +366,35 @@ export function buildContext(
       if (typeof sample.sleepLabel === "string" && sample.sleepLabel.length > 0) {
         healthObj["sleepLabel"] = sample.sleepLabel;
       }
+      for (const key of ["deepSleepMinutes", "remSleepMinutes", "coreSleepMinutes", "awakeMinutes"] as const) {
+        const v = sample[key];
+        if (typeof v === "number" && Number.isFinite(v)) healthObj[key] = v;
+      }
+    }
+    // One-metric fields: binding metric name maps to sample field name.
+    const single: Array<[string, keyof HealthSample]> = [
+      ["heartRate", "heartRate"],
+      ["restingHeartRate", "restingHeartRate"],
+      ["hrv", "hrv"],
+      ["spo2", "spo2"],
+      ["respiratoryRate", "respiratoryRate"],
+      ["vo2Max", "vo2Max"],
+      ["activeEnergy", "activeEnergy"],
+      ["basalEnergy", "basalEnergy"],
+      ["exerciseMinutes", "exerciseMinutes"],
+      ["standHours", "standHours"],
+      ["weight", "weight"],
+      ["height", "height"],
+      ["flightsClimbed", "flightsClimbed"],
+      ["walkingSpeed", "walkingSpeed"],
+      ["stepLength", "stepLength"],
+      ["bodyMassIndex", "bodyMassIndex"],
+      ["workouts", "latestWorkoutMinutesAgo"],
+    ];
+    for (const [metric, field] of single) {
+      if (!bound(metric)) continue;
+      const v = sample[field];
+      if (typeof v === "number" && Number.isFinite(v)) healthObj[field] = v;
     }
     ctx["health"] = healthObj;
   }
@@ -416,6 +479,33 @@ export function buildContext(
         hasAccess: status === "ok",
       };
     }
+  }
+
+  if (hasLocationBinding && opts.location !== undefined && opts.location !== null) {
+    const loc = opts.location;
+    // Mirrors Swift LocationData.evalValue: ageMinutes is computed at the
+    // entry time, and optional fields appear only when the fix carries
+    // them. The namespace is omitted entirely without a binding or a fix.
+    const locObj: { [k: string]: Value } = {
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      timestamp: loc.timestamp,
+      ageMinutes: Math.max(0, (now.getTime() - loc.timestamp.getTime()) / 60000),
+    };
+    if (typeof loc.place === "string" && loc.place.length > 0) locObj["place"] = loc.place;
+    if (typeof loc.accuracyMeters === "number" && Number.isFinite(loc.accuracyMeters)) {
+      locObj["accuracyMeters"] = loc.accuracyMeters;
+    }
+    if (typeof loc.speedMetersPerSecond === "number" && Number.isFinite(loc.speedMetersPerSecond)) {
+      locObj["speedMetersPerSecond"] = loc.speedMetersPerSecond;
+    }
+    if (typeof loc.altitudeMeters === "number" && Number.isFinite(loc.altitudeMeters)) {
+      locObj["altitudeMeters"] = loc.altitudeMeters;
+    }
+    if (typeof loc.courseDegrees === "number" && Number.isFinite(loc.courseDegrees)) {
+      locObj["courseDegrees"] = loc.courseDegrees;
+    }
+    ctx["location"] = locObj;
   }
 
   ctx["data"] = dataObj;

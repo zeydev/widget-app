@@ -190,6 +190,7 @@ jobs:
           BUILD_NUMBER="${{ github.run_id }}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" App/Info.generated.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" Widget/Info.generated.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ShareExtension/Info.generated.plist
           xcodebuild archive \
             -project Sill.xcodeproj \
             -scheme App \

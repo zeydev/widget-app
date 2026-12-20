@@ -145,7 +145,7 @@ struct HealthKitHealthClient: HealthClient {
         weight = await latest(.weight, .bodyMass, unit: .gramUnit(with: .kilo), windowDays: nil)
         height = await latest(.height, .height, unit: .meter(), windowDays: nil)
         walkingSpeed = await latest(.walkingSpeed, .walkingSpeed, unit: .meter().unitDivided(by: .second()), windowDays: 7)
-        stepLength = await latest(.stepLength, .stepLength, unit: .meter(), windowDays: 7)
+        stepLength = await latest(.stepLength, .walkingStepLength, unit: .meter(), windowDays: 7)
         bodyMassIndex = await latest(.bodyMassIndex, .bodyMassIndex, unit: .count(), windowDays: nil)
 
         // Today-total metrics beyond steps/distance ride the same

@@ -118,7 +118,7 @@ fileprivate extension Node {
             if replaced {
                 var nextMods = mods
                 nextMods.overlay = overlay
-                return .vstack(VStackFields(alignment: fields.alignment, spacing: fields.spacing, children: children), nextMods)
+                return .vstack(VStackFields(spacing: fields.spacing, alignment: fields.alignment, children: children), nextMods)
             }
             return self
         case let .hstack(fields, mods):
@@ -133,7 +133,7 @@ fileprivate extension Node {
             if replaced {
                 var nextMods = mods
                 nextMods.overlay = overlay
-                return .hstack(HStackFields(alignment: fields.alignment, spacing: fields.spacing, children: children), nextMods)
+                return .hstack(HStackFields(spacing: fields.spacing, alignment: fields.alignment, children: children), nextMods)
             }
             return self
         case let .zstack(fields, mods):

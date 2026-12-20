@@ -319,7 +319,7 @@ public enum PermissionCenter {
               let height = HKQuantityType.quantityType(forIdentifier: .height),
               let flightsClimbed = HKQuantityType.quantityType(forIdentifier: .flightsClimbed),
               let walkingSpeed = HKQuantityType.quantityType(forIdentifier: .walkingSpeed),
-              let stepLength = HKQuantityType.quantityType(forIdentifier: .stepLength),
+              let stepLength = HKQuantityType.quantityType(forIdentifier: .walkingStepLength),
               let bodyMassIndex = HKQuantityType.quantityType(forIdentifier: .bodyMassIndex)
         else { return nil }
         return HealthReadTypes(

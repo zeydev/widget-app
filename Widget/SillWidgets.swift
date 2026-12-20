@@ -108,9 +108,6 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let web = webSnapshot(designID: configuration.designID)
         let calendar = calendarValues(designID: configuration.designID)
         let location = locationSnapshot(designID: configuration.designID)
-        let photo = photoSnapshot(designID: configuration.designID)
-        let motion = motionSnapshot(designID: configuration.designID)
-        let feed = feedData(designID: configuration.designID)
         let contacts = contactsSnapshot(designID: configuration.designID)
         let photo = photoSnapshot(designID: configuration.designID)
         let motion = motionSnapshot(designID: configuration.designID)
@@ -154,6 +151,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let calendar = calendarValues(designID: configuration.designID)
         let location = locationSnapshot(designID: configuration.designID)
         let contacts = contactsSnapshot(designID: configuration.designID)
+        let photo = photoSnapshot(designID: configuration.designID)
+        let motion = motionSnapshot(designID: configuration.designID)
+        let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let noSelectionEntry = DesignEntry(
             date: date,
@@ -183,7 +183,10 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 web: nil,
                 calendar: nil,
                 location: nil,
-            contacts: nil,
+                contacts: nil,
+                photo: nil,
+                motion: nil,
+                feed: nil,
                 state: nil
             )
         }
@@ -202,6 +205,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             calendar: calendar,
             location: location,
             contacts: contacts,
+            photo: photo,
+            motion: motion,
+            feed: feed,
             state: state
         )
     }
@@ -354,7 +360,7 @@ struct SillWidgetView: View {
                 // entry instead of showing the fetch day's numbers as
                 // today's.
                 WidgetView(
-                    design: entry.photo.map { design.featuringPhotoData(assetID: \.assetID) } ?? design,
+                    design: (entry.photo?.values).flatMap { $0.assetID.isEmpty ? nil : design.featuringPhotoData(assetID: $0.assetID) } ?? design,
                     size: size,
                     now: entry.date,
                     timeZone: .current,
@@ -533,10 +539,10 @@ extension WidgetLocationSnapshot {
 extension WidgetContactsSnapshot {
     var contextData: ContactsContextData {
         ContactsContextData(
-            birthdays: (birthdays ?? []).map {
+            birthdays: (birthdays ?? []).map { birthday in
                 BirthdayContextData(
-                    name: .name, nextDate: .nextDate,
-                    turningAge: .turningAge, daysUntil: .daysUntil
+                    name: birthday.name, nextDate: birthday.nextDate,
+                    turningAge: birthday.turningAge, daysUntil: birthday.daysUntil
                 )
             },
             status: status.rawValue

@@ -632,7 +632,7 @@ final class DesignTests: XCTestCase {
     }
 
     func testHealthBindingRejectsUnknownMetric() {
-        let data = designDataWithHealth(#"{"metrics":["heartRate"]}"#)
+        let data = designDataWithHealth(#"{"metrics":["bogus"]}"#)
         XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: data))
     }
 

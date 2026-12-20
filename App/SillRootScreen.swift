@@ -165,6 +165,9 @@ struct SillRootScreen: View {
                     onSaveReminders: { saveRemindersEnabled($0, widget: widget) },
                     onSaveLocation: { saveLocationEnabled($0, widget: widget) },
                     onSaveContacts: { saveContacts($0, widget: widget) },
+                    onSavePhotos: { savePhotos($0, widget: widget) },
+                    onSaveMotion: { saveMotionEnabled($0, widget: widget) },
+                    onSaveFeed: { saveFeed($0, widget: widget) },
                     onResetState: { library.resetState(id: widget.id) }
                 )
             } else {
@@ -448,6 +451,61 @@ struct SillRootScreen: View {
             reload()
         } catch {
             failure = "Your birthdays choice couldn't be saved. Try again."
+        }
+    }
+
+    private func savePhotos(_ binding: PhotosBinding?, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        var bindings = design.bindings ?? Bindings()
+        bindings.photos = binding
+        design.bindings = bindings
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(
+                id: widget.id, design: json,
+                note: binding == nil ? "Photo removed" : "Photo")
+            reload()
+        } catch {
+            failure = "Your photo choice couldn't be saved. Try again."
+        }
+    }
+
+    private func saveMotionEnabled(_ enabled: Bool, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        var bindings = design.bindings ?? Bindings()
+        bindings.motion = enabled ? MotionBinding() : nil
+        design.bindings = bindings
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(id: widget.id, design: json, note: "Motion")
+            reload()
+        } catch {
+            failure = "Your motion choice couldn't be saved. Try again."
+        }
+    }
+
+    private func saveFeed(_ binding: FeedBinding?, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        var bindings = design.bindings ?? Bindings()
+        bindings.feed = binding
+        design.bindings = bindings
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(
+                id: widget.id, design: json,
+                note: binding == nil ? "Feed removed" : "Feed")
+            reload()
+        } catch {
+            failure = "Your feed choice couldn't be saved. Try again."
         }
     }
 

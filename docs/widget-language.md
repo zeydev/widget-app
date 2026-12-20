@@ -509,6 +509,64 @@ Location is the device's current fix, read by the app with CoreLocation on-devic
 
 Without `bindings.location` the fields above are `null` and the checker errors with `location-missing-binding`. With no location permission, or no fix yet, the `location` namespace is omitted entirely, so expressions read as `null` and render as empty text. There is no sample fallback.
 
+### Photos
+
+Photos are a library photo the app copies on-device into the App Group asset store and rotates on refresh. The image itself rides the normal asset pipeline: when a widget binds `photos` and a snapshot exists, the provider substitutes the snapshot's `assetID` for the design's first image `ref` at render time, so the design never names a library id and never reads photo bytes through expressions. The copy is downsampled by `PhotoEncoding` under the same image caps (`MAX_IMAGE_BYTES`, `MAX_IMAGE_DIMENSION`) as an authored photo ref.
+
+| Field | Type | Notes |
+|---|---|---|
+| `photos.assetID` | string | App Group asset id of the downsampled copy (`photo-<component(widgetID)>`). |
+| `photos.mode` | string | How the fetcher picked it: `random`, `recent`, `onThisDay`, `favourite`. |
+| `photos.takenAt` | date | The asset's creation date. Absent when unknown. |
+| `photos.place` | string | Reverse-geocoded city of the asset's location. Absent when the asset has none. |
+
+`photos.*` requires `bindings.photos`. The binding carries one required field:
+
+| Field | Type | Notes |
+|---|---|---|
+| `bindings.photos.mode` | string | One of `random`, `recent`, `onThisDay`, `favourite`. Unknown values are schema errors. |
+
+Modes: `random` picks a random library image and rotates on each refresh (excluding the currently shown library id when alternatives exist); `recent` is the newest image; `onThisDay` is a same month/day photo from any year; `favourite` picks from favourite images. Without the binding the design's image refs render as authored and the checker errors with `photos-missing-binding`. Without photo access there is no snapshot: the namespace is absent, expressions read `null`, and the design's refs render as authored. The per-widget asset file joins the publish orphan sweep's keep-set, so a publish right after a rotation can never delete the live photo.
+
+### Motion
+
+Motion is today totals and current activity from the motion coprocessor, read by the app with CoreMotion on-device. Like location there is no sample fallback: a denied or unavailable coprocessor means the `motion` namespace is absent, never a fake zero. The widget extension never queries the coprocessor; it reads the snapshot the app wrote.
+
+| Field | Type | Notes |
+|---|---|---|
+| `motion.steps` | number | Steps today. Absent when no step data. |
+| `motion.floorsAscended` | number | Floors climbed today. Absent when no data. |
+| `motion.floorsDescended` | number | Floors descended today. Absent when no data. |
+| `motion.distanceMeters` | number | Distance today, in meters. Absent when no data. |
+| `motion.activity` | string | Current classified activity: `walking`, `running`, `cycling`, `automotive`, `stationary`. Absent when unclassified. |
+| `motion.isStationary` | boolean | Whether the device reports itself stationary. |
+
+`motion.*` requires `bindings.motion`. The binding carries no fields; its presence is the opt-in: `{}`. Any key inside it is a schema error. Without `bindings.motion` the fields above are `null` and the checker errors with `motion-missing-binding`. Motion needs no permission prompt: queries run only when the fetcher was asked for a motion-bound widget, and a denied or unavailable coprocessor throws, so the coordinator keeps the last snapshot.
+
+### Feed
+
+Feed is values pushed onto the device by a Shortcut (or the share sheet) and read like the web namespace, but nothing is fetched: the app appends a pushed item to the widget's feed store and reloads its timeline. `feed.*` requires `bindings.feed.mappings` (alias to JSON path, the same grammar and limits as the web binding, with `MAX_FEED_MAPPINGS`, `MAX_FEED_PATH_LENGTH`, `MAX_FEED_PATH_SEGMENTS`). The strict decoder and the TypeScript checker accept exactly this shape:
+
+| Field | Type | Notes |
+|---|---|---|
+| `bindings.feed.mappings` | object | Required, 1 to `MAX_FEED_MAPPINGS` entries. Each key is an alias, each value a JSON path. |
+
+An alias is a letter followed by up to 31 letters, digits, or underscores. A path's first segment is the feed key the Shortcut supplied, and the remainder walks the pushed value: a Shortcut that pushes `{"temp": 21}` under key `room` with mapping `"roomTemp": "room.temp"` makes `feed.roomTemp` read `21`. A plain-text push arrives as a string value under its key, so a path with one segment reads the whole push. Extraction mirrors web: a missing key, a wrong-type step, a `null` in the middle, or an out-of-range index makes only that alias read as `null`. Only aliases listed in the mappings reach the context, and an alias outside the mappings is an `expr-unknown-field` error naming the known aliases (`feed-missing-binding` when there is no feed binding at all).
+
+Pushing. The app handles `sill://feed/<widget id>?key=<k>&value=<v>`: a Shortcut's Open URL action appends one item, parsing `value` as JSON first (so objects and arrays push whole) and falling back to a plain string. Items are pruned at 30 days, so a Shortcut that stops sending cannot pin stale facts forever. The share extension receives text or one web URL, stores it under the key `shared`, and appends it to the newest feed-bound widget; both paths reload timelines after the write. The widget extension never writes feed data.
+
+### Battery
+
+Battery is the device battery level and charging state. It needs no binding and no permission: the app process reads UIKit (`UIDevice.batteryLevel`, `batteryState`) on every refresh cycle and publishes the last read to the App Group defaults; the widget extension reads that copy. Only the app can enable battery monitoring, so the values are only as fresh as the last app refresh (foreground, publish, or the background task). `battery.*` is a day-scale fact (low battery, charging), not a live gauge; designs should not promise minute-fresh precision.
+
+| Field | Type | Notes |
+|---|---|---|
+| `battery.level` | number | Fraction 0 to 1. Absent when UIKit reports the level unknown (-1). |
+| `battery.isCharging` | boolean | True while charging or full. |
+| `battery.state` | string | `charging`, `full`, `unplugged`, or `unknown` (the UIKit state names). |
+
+There is no `battery-missing-binding` error: the namespace is always available when a read has been published, and absent (expressions read `null`) until the first successful read lands. Unknown `battery.*` fields are still `expr-unknown-field` errors.
+
 ### Web
 
 A web binding points a widget at one JSON endpoint. The app fetches the endpoint, extracts the mapped fields, and hands them to the renderer as the `web` namespace, so any JSON API can feed a widget with no per-provider code and no custom code of any kind. The widget extension never fetches.
@@ -594,6 +652,7 @@ WidgetKit asks for a timeline of entries at chosen times. The app picks those ti
 5. Weather bindings do not change entry spacing. The app fetches on a 30 minute target and reloads timelines after a fetch in which at least one widget succeeded.
 6. Calendar and reminders bindings do not change entry spacing either (entries follow the rules above). The app refreshes the snapshots when it comes to the foreground and from background refresh, and reloads timelines after a save or edit. The calendar snapshot window is `lookaheadDays`, and the today/next and due splits are recomputed per entry date from that snapshot, so they roll over at the next entry.
 7. Location and contacts bindings do not change entry spacing either. The app refreshes their snapshots on foreground, after a save or edit, and from background refresh. `location.ageMinutes` and the contacts day counts are computed per entry from the snapshot, so they stay honest as entries roll over.
+8. Photos, motion, and feed bindings do not change entry spacing either. The app refreshes photo and motion snapshots on foreground, after a save or edit, and from background refresh (a photos-bound widget's image rotates on each refresh). Feed entries reload when a Shortcut or the share sheet pushes an item, not on a timer. Battery needs no binding and no spacing rule: the app re-reads it on the same refresh cycles and every entry sees the last published copy.
 
 The next timeline is requested one step past the last entry.
 
@@ -629,6 +688,9 @@ All limits live in `lang/limits.ts`. The checker in A2 enforces them. The Swift 
 | `MAX_WEB_URL_LENGTH` | 400 | Characters in a web binding URL. |
 | `MAX_WEB_PATH_LENGTH` | 200 | Characters in one JSON path in a web mapping. |
 | `MAX_WEB_PATH_SEGMENTS` | 8 | Dot-separated segments in one JSON path. |
+| `MAX_FEED_MAPPINGS` | 16 | Aliases per feed binding. Mirrors `MAX_WEB_MAPPINGS`. |
+| `MAX_FEED_PATH_LENGTH` | 200 | Characters in one JSON path in a feed mapping. Mirrors `MAX_WEB_PATH_LENGTH`. |
+| `MAX_FEED_PATH_SEGMENTS` | 8 | Dot-separated segments in one JSON path. Mirrors `MAX_WEB_PATH_SEGMENTS`. |
 | `TIMELINE_DAYS` | 7 | Days of timeline the widget plans ahead. |
 
 ## Checker rules
@@ -642,7 +704,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way.
+8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way. `photos.*` without `bindings.photos` (`photos-missing-binding`), `motion.*` without `bindings.motion` (`motion-missing-binding`), and `feed.*` without `bindings.feed.mappings` (`feed-missing-binding`, with a `feed` alias outside the mappings an `expr-unknown-field` error) are errors the same way. `battery.*` needs no binding and has no missing-binding error; unknown battery fields are still `expr-unknown-field`.
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
@@ -676,7 +738,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `expr-unknown-function` | A call names a function outside the whitelist. |
 | `expr-arity` | A whitelisted function got the wrong number of arguments. |
 | `expr-unknown-identifier` | An expression root is not a known binding name. |
-| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, `location`, `contacts`, or `item` field does not exist. For `web`, the message names the mapped aliases. |
+| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, `location`, `contacts`, `photos`, `motion`, `feed`, `battery`, or `item` field does not exist. For `web` and `feed`, the message names the mapped aliases. |
 | `expr-unknown-data-key` | A `data.*` key or index does not exist in the design data. |
 | `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
 | `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
@@ -687,6 +749,9 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `reminders-missing-binding` | `reminders.*` is used without `bindings.reminders` (rule 8). |
 | `location-missing-binding` | `location.*` is used without `bindings.location` (rule 8). |
 | `contacts-missing-binding` | `contacts.*` is used without `bindings.contacts` (rule 8). |
+| `photos-missing-binding` | `photos.*` is used without `bindings.photos` (rule 8). |
+| `motion-missing-binding` | `motion.*` is used without `bindings.motion` (rule 8). |
+| `feed-missing-binding` | `feed.*` is used without `bindings.feed.mappings` (rule 8). |
 | `sun-missing-binding` | `sun.*` is used without `bindings.sun` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |
 | `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |

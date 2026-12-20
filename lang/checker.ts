@@ -19,7 +19,8 @@ import type { Ctx, Scope, Value } from "./expr.ts";
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
-  MAX_DEPTH, MAX_GRADIENT_STOPS, MAX_LIST_ITEMS, MAX_NODES,
+  MAX_DEPTH, MAX_FEED_MAPPINGS, MAX_FEED_PATH_LENGTH, MAX_FEED_PATH_SEGMENTS,
+  MAX_GRADIENT_STOPS, MAX_LIST_ITEMS, MAX_NODES,
   MAX_PADDING, MAX_PALETTE_COLORS, MAX_PATH_COMMANDS, MAX_STRING, MAX_TEXT_SIZE,
   MAX_WEB_MAPPINGS, MAX_WEB_PATH_LENGTH, MAX_WEB_PATH_SEGMENTS, MAX_WEB_URL_LENGTH,
   MIN_TEXT_SIZE, WEB_MIN_REFRESH_MINUTES,
@@ -44,6 +45,20 @@ const HEALTH_METRIC_NAMES = [
   "exerciseMinutes", "standHours", "weight", "height", "flightsClimbed",
   "walkingSpeed", "stepLength", "bodyMassIndex", "workouts",
 ];
+
+// The photo modes the binding accepts. Mirrors PhotosBinding in types.ts
+// and WidgetCore; keep the three in sync.
+const PHOTOS_MODES = ["random", "recent", "onThisDay", "favourite"];
+
+// Feed path grammar. Mirrors the web binding's path rules (alias and
+// path shapes) with feed-specific limits from limits.ts.
+function isValidFeedPath(path: string): boolean {
+  if (path.length === 0 || path.length > MAX_FEED_PATH_LENGTH) return false;
+  if (/\s/.test(path) || path.includes("\\")) return false;
+  const segments = path.split(".");
+  if (segments.length < 1 || segments.length > MAX_FEED_PATH_SEGMENTS) return false;
+  return segments.every((segment) => /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d+\])*$/.test(segment));
+}
 
 const SIZES = ["small", "medium", "large"] as const;
 const CANVAS: { [k: string]: { w: number; h: number } } = {
@@ -359,7 +374,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location and contacts exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts" && key !== "photos" && key !== "motion" && key !== "feed") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location, contacts, photos, motion and feed exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -557,6 +572,71 @@ class Checker {
     }
     // No DNS check here: private address literals are rejected below, and
     // rejecting names that resolve to private addresses is the fetcher's job.
+    if ("photos" in v && v["photos"] !== undefined) {
+      const ph = v["photos"];
+      if (!isObj(ph)) {
+        this.error("bindings.photos", "schema-wrong-type", "bindings.photos must be an object.");
+      } else {
+        for (const key of Object.keys(ph)) {
+          if (key !== "mode") {
+            this.error(`bindings.photos.${key}`, "schema-unknown-field", `Unknown photos binding field "${key}".`);
+          }
+        }
+        if (!("mode" in ph)) {
+          this.error("bindings.photos.mode", "schema-missing-field", "bindings.photos.mode is required.");
+        } else if (typeof ph["mode"] !== "string") {
+          this.error("bindings.photos.mode", "schema-wrong-type", "photos mode must be a string.");
+        } else if (!PHOTOS_MODES.includes(ph["mode"] as string)) {
+          this.error("bindings.photos.mode", "schema-bad-value", `photos mode value "${ph["mode"]}" is not valid. Known: ${PHOTOS_MODES.join(", ")}.`);
+        }
+      }
+    }
+    if ("motion" in v && v["motion"] !== undefined) {
+      const m = v["motion"];
+      if (!isObj(m)) {
+        this.error("bindings.motion", "schema-wrong-type", "bindings.motion must be an object.");
+      } else {
+        for (const key of Object.keys(m)) {
+          this.error(`bindings.motion.${key}`, "schema-unknown-field", `Unknown motion binding field "${key}".`);
+        }
+      }
+    }
+    if ("feed" in v && v["feed"] !== undefined) {
+      const fb = v["feed"];
+      if (!isObj(fb)) {
+        this.error("bindings.feed", "schema-wrong-type", "bindings.feed must be an object.");
+        return;
+      }
+      for (const key of Object.keys(fb)) {
+        if (key !== "mappings") {
+          this.error(`bindings.feed.${key}`, "schema-unknown-field", `Unknown feed binding field "${key}".`);
+        }
+      }
+      if (!("mappings" in fb)) {
+        this.error("bindings.feed.mappings", "schema-missing-field", "bindings.feed.mappings is required.");
+      } else if (!isObj(fb["mappings"])) {
+        this.error("bindings.feed.mappings", "schema-wrong-type", "feed mappings must be an object.");
+      } else {
+        const mappings = fb["mappings"] as { [k: string]: unknown };
+        const entries = Object.entries(mappings);
+        if (entries.length === 0) {
+          this.error("bindings.feed.mappings", "schema-bad-value", "feed mappings must not be empty.");
+        }
+        if (entries.length > MAX_FEED_MAPPINGS) {
+          this.error("bindings.feed.mappings", "schema-bad-value", `feed mappings must contain at most ${MAX_FEED_MAPPINGS} entries.`);
+        }
+        for (const [alias, path] of entries) {
+          if (!WEB_ALIAS_RE.test(alias)) {
+            this.error(`bindings.feed.mappings.${alias}`, "schema-bad-value", `feed alias "${alias}" is not valid.`);
+          }
+          if (typeof path !== "string") {
+            this.error(`bindings.feed.mappings.${alias}`, "schema-wrong-type", `feed path for "${alias}" must be a string.`);
+          } else if (!isValidFeedPath(path as string)) {
+            this.error(`bindings.feed.mappings.${alias}`, "schema-bad-value", `feed path "${path}" is not valid.`);
+          }
+        }
+      }
+    }
     if ("web" in v && v["web"] !== undefined) {
       const wb = v["web"];
       if (!isObj(wb)) {
@@ -1400,6 +1480,25 @@ class Checker {
     return isObj(b) && isObj(b["contacts"]);
   }
 
+  hasPhotos(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["photos"]);
+  }
+
+  hasMotion(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["motion"]);
+  }
+
+  feedAliases(): string[] | null {
+    const b = this.design["bindings"];
+    if (!isObj(b) || !isObj(b["feed"])) return null;
+    const m = b["feed"]["mappings"];
+    if (!isObj(m)) return null;
+    const aliases = Object.keys(m);
+    return aliases.length === 0 ? null : aliases;
+  }
+
   checkExpr(src: string, path: string, scope: Scope): void {
     for (const issue of staticCheckDetailed(src, scope)) {
       this.error(path, issue.code, issue.message);
@@ -2020,6 +2119,9 @@ class Checker {
       hasSun: this.hasSun(),
       hasLocation: this.hasLocation(),
       hasContacts: this.hasContacts(),
+      hasPhotos: this.hasPhotos(),
+      hasMotion: this.hasMotion(),
+      feedAliases: this.feedAliases(),
       itemFields: null,
     };
     for (const size of SIZES) {

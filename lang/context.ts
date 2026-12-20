@@ -69,6 +69,9 @@ export type LocationSample = {
 
 export type BirthdaySample = { name: string; nextDate: Date; turningAge: number | null; daysUntil: number };
 export type ContactsSample = { birthdays: BirthdaySample[]; status: string };
+export type PhotoSample = { assetID: string; mode: string; takenAt?: Date; place?: string };
+export type MotionSample = { steps?: number; floorsAscended?: number; floorsDescended?: number; distanceMeters?: number; activity?: string; isStationary?: boolean };
+export type BatterySample = { level?: number; isCharging: boolean; state: string };
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -228,7 +231,7 @@ function clockLabel(date: Date, tz: string): string {
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; state?: WidgetStateInput },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; photos?: PhotoSample; motion?: MotionSample; feed?: { [alias: string]: Value }; battery?: BatterySample; state?: WidgetStateInput },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -261,6 +264,9 @@ export function buildContext(
   let hasRemindersBinding = false;
   let hasLocationBinding = false;
   let hasContactsBinding = false;
+  let hasPhotosBinding = false;
+  let hasMotionBinding = false;
+  let feedAliases: string[] | null = null;
   let healthMetrics: unknown[] | null = null;
   let webAliases: string[] | null = null;
   let sunLat: number | null = null;
@@ -277,6 +283,16 @@ export function buildContext(
       hasRemindersBinding = isPlainObject(bindings["reminders"]);
       hasLocationBinding = isPlainObject(bindings["location"]);
       hasContactsBinding = isPlainObject(bindings["contacts"]);
+      hasPhotosBinding = isPlainObject(bindings["photos"]);
+      hasMotionBinding = isPlainObject(bindings["motion"]);
+    }
+    // The feed binding counts only with a non-empty mappings object,
+    // mirroring the web gate above (the schema requires at least one mapping).
+    if (isPlainObject(bindings) && isPlainObject(bindings["feed"])) {
+      const mappings = bindings["feed"]["mappings"];
+      if (isPlainObject(mappings) && Object.keys(mappings).length > 0) {
+        feedAliases = Object.keys(mappings);
+      }
     }
     // The health binding counts only with a non-empty metrics array,
     // matching the Swift decoder, which rejects an empty metrics list.
@@ -530,6 +546,56 @@ export function buildContext(
       status,
       hasAccess: status === "ok",
     };
+  }
+
+  if (hasPhotosBinding && opts.photos !== undefined && opts.photos !== null) {
+    const ph = opts.photos;
+    const photoObj: { [k: string]: Value } = {
+      assetID: ph.assetID,
+      mode: ph.mode,
+    };
+    if (ph.takenAt !== undefined) photoObj["takenAt"] = ph.takenAt;
+    if (typeof ph.place === "string" && ph.place.length > 0) photoObj["place"] = ph.place;
+    ctx["photos"] = photoObj;
+  }
+
+  if (hasMotionBinding && opts.motion !== undefined && opts.motion !== null) {
+    // Only fields the sample carries reach the context; nil stays absent.
+    const mo = opts.motion;
+    const motionObj: { [k: string]: Value } = {};
+    for (const key of ["steps", "floorsAscended", "floorsDescended", "distanceMeters"] as const) {
+      const v = mo[key];
+      if (typeof v === "number" && Number.isFinite(v)) motionObj[key] = v;
+    }
+    if (typeof mo.activity === "string" && mo.activity.length > 0) {
+      motionObj["activity"] = mo.activity;
+    }
+    if (typeof mo.isStationary === "boolean") motionObj["isStationary"] = mo.isStationary;
+    ctx["motion"] = motionObj;
+  }
+
+  if (feedAliases !== null && opts.feed !== undefined && opts.feed !== null) {
+    // Only aliases the binding maps reach the context, mirroring web.
+    const feedObj: { [k: string]: Value } = {};
+    for (const alias of feedAliases) {
+      if (Object.prototype.hasOwnProperty.call(opts.feed, alias)) {
+        feedObj[alias] = opts.feed[alias];
+      }
+    }
+    ctx["feed"] = feedObj;
+  }
+
+  // Battery needs no binding: the app publishes the last read, and the
+  // namespace is absent until the first successful read lands.
+  if (opts.battery !== undefined && opts.battery !== null) {
+    const batObj: { [k: string]: Value } = {
+      isCharging: opts.battery.isCharging,
+      state: opts.battery.state,
+    };
+    if (typeof opts.battery.level === "number" && Number.isFinite(opts.battery.level)) {
+      batObj["level"] = opts.battery.level;
+    }
+    ctx["battery"] = batObj;
   }
 
   ctx["data"] = dataObj;

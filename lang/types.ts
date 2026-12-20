@@ -430,6 +430,18 @@ export type ContactsBinding = {
   limit: number;
 };
 
+export type PhotosMode = "random" | "recent" | "onThisDay" | "favourite";
+
+export type PhotosBinding = {
+  mode: PhotosMode;
+};
+
+export type MotionBinding = Record<string, never>;
+
+export type FeedBinding = {
+  mappings: { [alias: string]: string };
+};
+
 export type Bindings = {
   countdown?: CountdownBinding;
   weather?: WeatherBinding;
@@ -440,6 +452,9 @@ export type Bindings = {
   sun?: SunBinding;
   location?: LocationBinding;
   contacts?: ContactsBinding;
+  photos?: PhotosBinding;
+  motion?: MotionBinding;
+  feed?: FeedBinding;
 };
 
 export type Layouts = {

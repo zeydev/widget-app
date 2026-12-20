@@ -9,7 +9,7 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | Field | Required | Notes |
 |---|---|---|
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`. All app-owned. |
+| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `feed`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
 | `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
 
@@ -243,6 +243,22 @@ Requires `bindings.location` (`{}`; presence is the opt-in). Fields: `location.l
 
 Requires `bindings.contacts` (`contactIDs` plus `limit`, 1 to 50). Fields: `contacts.birthdays` (upcoming birthdays soonest first; items have `name`, `nextDate`, `turningAge` (null for year-less birthdays), `daysUntil`), `contacts.next` (the soonest birthday, or null fields), `contacts.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `contacts.hasAccess`. An empty `contactIDs` means every upcoming birthday; otherwise only the picked contacts. Data stays on the device. Branch on `hasAccess` or `status`: without access the list is empty and `next` fields are null; there is no sample fallback. `contacts.*` without the binding errors.
 
+### photos
+
+Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`). Fields: `photos.assetID` (the downsampled App Group asset id the renderer substitutes for the design's first image ref; the photo itself is not read through expressions), `photos.mode`, `photos.takenAt` (creation date, absent when unknown), `photos.place` (reverse-geocoded city of the photo's location, absent when the asset has none). The app copies one library photo per refresh (random rotates each refresh; recent is the newest; onThisDay is same month/day any year; favourite). Without the binding the design's image refs render as authored and `photos.*` errors. Without access there is no snapshot and the namespace is absent.
+
+### motion
+
+Requires `bindings.motion` (`{}`; presence is the opt-in). Fields: `motion.steps` (today), `motion.floorsAscended`, `motion.floorsDescended`, `motion.distanceMeters` (today), `motion.activity` (`walking`, `running`, `cycling`, `automotive`, `stationary`; absent when unclassified), `motion.isStationary`. Read on-device from the motion coprocessor; absent fields are null, never zero. Without the binding `motion.*` errors.
+
+### feed
+
+Requires `bindings.feed.mappings` (alias to JSON path, same grammar as web). Fields: `feed.<alias>` is the value a Shortcut (or the share sheet, under key `shared`) pushed on this device, resolved through the alias's path; values that are plain text arrive as strings, JSON pushes arrive as objects. A design reads `feed.*` like `web.*` but nothing is fetched: the app only reloads after a push. Unknown aliases error; without the binding `feed.*` errors.
+
+### battery
+
+Needs no binding and no permission. Fields: `battery.level` (fraction 0 to 1, absent when UIKit reports unknown), `battery.isCharging`, `battery.state` (`charging`, `full`, `unplugged`, `unknown`). The app reads it on refresh and the extension reuses the last published copy, so it is a day-scale fact, not a live gauge. The namespace is absent until the first successful read lands.
+
 ### data
 
 Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside a `foreach`, use `item.field` and `index`.
@@ -273,7 +289,7 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 Errors block a design. Warnings do not.
 
-Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 or over 96 points, too many nodes or children, bad expressions, `countdown.*`, `sun.*`, `health.*`, `web.*`, `calendar.*`, `reminders.*`, `location.*`, or `contacts.*` without its binding, a `foreach` over a non-array, and depth over 12.
+Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 or over 96 points, too many nodes or children, bad expressions, `countdown.*`, `sun.*`, `health.*`, `web.*`, `calendar.*`, `reminders.*`, `location.*`, `contacts.*`, `photos.*`, `motion.*`, or `feed.*` without its binding, a `foreach` over a non-array, and depth over 12.
 
 Warnings include low text contrast, estimated text overflow, a shape with no fill or stroke, an unknown SF Symbol, and a gradient whose stops differ widely. Aim to avoid warnings too.
 

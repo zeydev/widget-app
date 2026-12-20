@@ -58,6 +58,13 @@ final class WidgetLibrary {
         AssetStore(appGroup: appGroup)
     }
 
+    /// True when a saved widget has this id. The feed URL handler checks
+    /// it so a Shortcut cannot create orphan feed files for widgets that
+    /// do not exist.
+    func widgetExists(id: String) -> Bool {
+        ((try? store.fetchAll(SavedWidget.self)) ?? []).contains { $0.id == id }
+    }
+
     init(store: LocalStore, appGroup: String?) {
         self.store = store
         self.appGroup = appGroup
@@ -248,6 +255,18 @@ final class WidgetLibrary {
             decodeFailed = true
         }
 
+        // The rotated photo files are not referenced by any design JSON:
+        // PhotoFetcher writes `photo-<component(widgetID)>` per photos-bound
+        // widget. Keep exactly those ids alive across the asset sweep, so a
+        // publish right after a rotation can never delete the live photo.
+        let photoStore = PhotoSnapshotStore(appGroup: appGroup)
+        for widget in widgets {
+            if let snapshot = photoStore?.read(id: widget.id),
+               let assetID = snapshot.values?.assetID, !assetID.isEmpty {
+                referencedAssetIDs.insert(assetID)
+            }
+        }
+
         // fetchAll hides quarantined rows; their photo refs are unknown,
         // so the asset sweep stays off while any exist. A failed query is
         // also "unknown", so it blocks the sweep too.
@@ -269,6 +288,11 @@ final class WidgetLibrary {
         CalendarSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         WidgetStateStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         HealthSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        LocationSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        ContactsSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        photoStore?.removeOrphans(keeping: keptIDs)
+        MotionSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        FeedStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         // Shared assets survive because referencedAssetIDs is the union over all published designs.
         // Skipped only on decode failure: the design orphan sweep above is
         // unchanged, but photos are never swept on an unknown reference set.

@@ -20,6 +20,8 @@ struct TemplateApp: App {
     private let calendarFetcher: CalendarFetcher?
     private let locationFetcher: LocationFetcher?
     private let contactsFetcher: ContactsFetcher?
+    private let photoFetcher: PhotoFetcher?
+    private let motionFetcher: MotionFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -76,12 +78,16 @@ struct TemplateApp: App {
                 let calFetcher = CalendarFetcher(store: store, appGroup: appGroup)
                 let locFetcher = LocationFetcher(store: store, appGroup: appGroup)
                 let contactsFetcher = ContactsFetcher(store: store, appGroup: appGroup)
+                let photoFetcher = PhotoFetcher(store: store, appGroup: appGroup)
+                let motionFetcher = MotionFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
                 self.healthFetcher = healthFetcher
                 self.webFetcher = webFetcher
                 calendarFetcher = calFetcher
                 locationFetcher = locFetcher
                 self.contactsFetcher = contactsFetcher
+                self.photoFetcher = photoFetcher
+                self.motionFetcher = motionFetcher
                 let lib = library
                 library?.onPublish = { [weak lib] in
                     Task {
@@ -104,6 +110,12 @@ struct TemplateApp: App {
                         if let report = await contactsFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
+                        if let report = await photoFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if let report = await motionFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
                         if refreshed {
                             lib?.refreshPublishedPreviews()
                         }
@@ -117,7 +129,7 @@ struct TemplateApp: App {
                     }
                 }
                 WeatherBackgroundRefresh.register(
-                    fetcher: fetcher, healthFetcher: healthFetcher, webFetcher: webFetcher, calendarFetcher: calFetcher, locationFetcher: locFetcher, contactsFetcher: contactsFetcher)
+                    fetcher: fetcher, healthFetcher: healthFetcher, webFetcher: webFetcher, calendarFetcher: calFetcher, locationFetcher: locFetcher, contactsFetcher: contactsFetcher, photoFetcher: photoFetcher, motionFetcher: motionFetcher)
             } else {
                 weatherFetcher = nil
                 healthFetcher = nil
@@ -125,8 +137,10 @@ struct TemplateApp: App {
                 calendarFetcher = nil
                 locationFetcher = nil
                 contactsFetcher = nil
+                photoFetcher = nil
+                motionFetcher = nil
                 WeatherBackgroundRefresh.register(
-                    fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil, locationFetcher: nil, contactsFetcher: nil)
+                    fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil, locationFetcher: nil, contactsFetcher: nil, photoFetcher: nil, motionFetcher: nil)
             }
             WeatherBackgroundRefresh.schedule()
         } else {
@@ -136,6 +150,8 @@ struct TemplateApp: App {
             calendarFetcher = nil
             locationFetcher = nil
             contactsFetcher = nil
+            photoFetcher = nil
+            motionFetcher = nil
         }
 
         let config = testOptions.enabled ? nil : try? AppConfig.load()
@@ -176,6 +192,9 @@ struct TemplateApp: App {
                                 await calendarFetcher?.refreshAll()
                                 await locationFetcher?.refreshAll()
                                 await contactsFetcher?.refreshAll()
+                                await photoFetcher?.refreshAll()
+                                await motionFetcher?.refreshAll()
+                                _ = BatteryReader.refresh(appGroup: Bundle.main.appGroupID)
                             }
                         }
                     }
@@ -264,7 +283,11 @@ struct TemplateApp: App {
     }
 
     /// Placed widgets deep-link to their detail screen. Everything else
-    /// (auth callbacks included) keeps its existing handling.
+    /// (auth callbacks included) keeps its existing handling. Shortcuts
+    /// feed pushes (`sill://feed/<widget id>?key=<k>&value=<v>`) append
+    /// one item to that widget's feed and reload its timeline: the
+    /// value is parsed as JSON first, so a Shortcut can push objects
+    /// and arrays, and plain text falls back to a string value.
     private func handleOpenURL(_ url: URL) {
         let configured = Bundle.main.object(forInfoDictionaryKey: "APP_URL_SCHEME") as? String
         // An unset xcconfig value reaches the bundle literally as
@@ -274,9 +297,35 @@ struct TemplateApp: App {
         switch route {
         case let .widget(id):
             pendingWidgetID = id
-        default:
+        case let .feed(widgetID):
+            handleFeedURL(url, widgetID: widgetID)
+        case .library, .paywall:
             break
         }
+    }
+
+    /// Appends one Shortcut-pushed item to a widget's feed snapshot.
+    /// A malformed push (missing key/value, unrecognized widget) is a
+    /// silent no-op: the handler cannot prompt the Shortcut's user.
+    private func handleFeedURL(_ url: URL, widgetID: String) {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let key = components.queryItems?.first(where: { $0.name == "key" })?.value,
+              !key.isEmpty,
+              let rawValue = components.queryItems?.first(where: { $0.name == "value" })?.value,
+              let store = FeedStore(appGroup: Bundle.main.appGroupID),
+              let library,
+              library.widgetExists(id: widgetID)
+        else { return }
+        let value: WebJSONValue
+        if let data = rawValue.data(using: .utf8),
+           let object = try? JSONSerialization.jsonObject(with: data),
+           let parsed = WebJSONValue(jsonObject: object) {
+            value = parsed
+        } else {
+            value = .string(rawValue)
+        }
+        _ = try? store.append(id: widgetID, key: key, value: value, source: "shortcuts")
+        WidgetBridge.reload()
     }
 
     /// Opens the local database, moving a corrupt file aside once instead of

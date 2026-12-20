@@ -91,3 +91,12 @@ export const MAX_WEB_PATH_LENGTH = 200;
 
 /** Most dot-separated segments in one web mapping JSON path. */
 export const MAX_WEB_PATH_SEGMENTS = 8;
+
+/** Largest number of aliases in one feed binding's mappings. */
+export const MAX_FEED_MAPPINGS = 16;
+
+/** Longest allowed feed mapping JSON path in characters. */
+export const MAX_FEED_PATH_LENGTH = 200;
+
+/** Most dot-separated segments in one feed mapping JSON path. */
+export const MAX_FEED_PATH_SEGMENTS = 8;

@@ -140,6 +140,7 @@ targets:
       - package: ShellKit
       - package: WidgetCore
       - target: WidgetExtension
+      - target: ShareExtension
     scheme:
       # Wires Store.storekit into the App scheme's run action, so a fresh
       # `xcodegen` keeps local purchase testing selected.
@@ -180,6 +181,45 @@ targets:
     dependencies:
       - package: SharedStore
       - package: WidgetCore
+
+  ShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+        excludes: ["*.md", "*.plist", "*.entitlements"]
+    entitlements:
+      path: ShareExtension/ShareExtension.entitlements
+      # Same App Group as the app and widget, so a share-sheet push lands
+      # in the same FeedStore the widget reads.
+      properties:
+        com.apple.security.application-groups:
+          - group.com.zeydev.sill
+    info:
+      path: ShareExtension/Info.generated.plist
+      properties:
+        CFBundleDisplayName: Sill
+        CFBundlePackageType: XPC!
+        AppGroupID: group.com.zeydev.sill
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionMainStoryboard: MainInterface
+          NSExtensionActivationRule:
+            NSExtensionActivationSupportsText: YES
+            NSExtensionActivationSupportsWebURLWithMaxCount: 1
+            NSExtensionActivationSupportsWebPageWithMaxCount: 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zeydev.sill.share
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_VERSION: "5.10"
+      configs:
+        # Manual signing (see App target): explicit profile so the
+        # application-groups entitlement is stamped on device builds.
+        TestFlight:
+          PROVISIONING_PROFILE_SPECIFIER: "Sill Share App Store Manual"
+    dependencies:
+      - package: SharedStore
 
   SillUITests:
     type: bundle.ui-testing

@@ -36,6 +36,18 @@ extension WidgetDesign {
         }
         return copy
     }
+
+    /// Returns a copy whose first image ref in each layout is replaced by
+    /// `assetID`, for designs carrying a `photos` binding. The generator
+    /// emits a placeholder ref (for example `photo`); the live render
+    /// swaps it for the snapshot's asset. A layout with no image node is
+    /// left untouched (the widget then simply has no photo, and the
+    /// placeholder ground shows through honestly).
+    public func featuringPhotoData(assetID: String) -> WidgetDesign {
+        var copy = self
+        copy.layouts = layouts.mapValues { $0.replacingFirstImageRef(with: assetID) }
+        return copy
+    }
 }
 
 fileprivate extension Node {
@@ -86,6 +98,118 @@ fileprivate extension Node {
             ZStackFields(alignment: nil, children: [imageNode, withoutBackground]),
             Modifiers(background: modifiers.background ?? groundBackground)
         )
+    }
+
+    /// Replaces the first image node's ref (depth-first, overlay
+    /// included) with `assetID`. Returns self unchanged when the layout
+    /// has no image node with a ref.
+    func replacingFirstImageRef(with assetID: String) -> Node {
+        switch self {
+        case let .vstack(fields, mods):
+            var replaced = false
+            let children = fields.children.map { child in
+                if replaced { return child }
+                let next = child.replacingFirstImageRefOnce(with: assetID, into: &replaced)
+                return next
+            }
+            let overlay = mods.overlay.flatMap {
+                replaced ? $0 : $0.replacingFirstImageRef(with: assetID)
+            }
+            if replaced {
+                var nextMods = mods
+                nextMods.overlay = overlay
+                return .vstack(VStackFields(alignment: fields.alignment, spacing: fields.spacing, children: children), nextMods)
+            }
+            return self
+        case let .hstack(fields, mods):
+            var replaced = false
+            let children = fields.children.map { child in
+                if replaced { return child }
+                return child.replacingFirstImageRefOnce(with: assetID, into: &replaced)
+            }
+            let overlay = mods.overlay.flatMap {
+                replaced ? $0 : $0.replacingFirstImageRef(with: assetID)
+            }
+            if replaced {
+                var nextMods = mods
+                nextMods.overlay = overlay
+                return .hstack(HStackFields(alignment: fields.alignment, spacing: fields.spacing, children: children), nextMods)
+            }
+            return self
+        case let .zstack(fields, mods):
+            var replaced = false
+            let children = fields.children.map { child in
+                if replaced { return child }
+                return child.replacingFirstImageRefOnce(with: assetID, into: &replaced)
+            }
+            let overlay = mods.overlay.flatMap {
+                replaced ? $0 : $0.replacingFirstImageRef(with: assetID)
+            }
+            if replaced {
+                var nextMods = mods
+                nextMods.overlay = overlay
+                return .zstack(ZStackFields(alignment: fields.alignment, children: children), nextMods)
+            }
+            return self
+        case let .foreach(fields, mods):
+            var replaced = false
+            let child = fields.child.replacingFirstImageRefOnce(with: assetID, into: &replaced)
+            let overlay = mods.overlay.flatMap {
+                replaced ? $0 : $0.replacingFirstImageRef(with: assetID)
+            }
+            if replaced || overlay != mods.overlay {
+                var nextMods = mods
+                nextMods.overlay = overlay
+                return .foreach(ForeachFields(items: fields.items, child: child), nextMods)
+            }
+            return self
+        case let .image(fields, mods):
+            if fields.ref != nil {
+                return .image(
+                    ImageFields(asset: nil, ref: assetID, contentMode: fields.contentMode),
+                    mods
+                )
+            }
+            return self
+        default:
+            if let overlay = modifiers.overlay {
+                let nextOverlay = overlay.replacingFirstImageRef(with: assetID)
+                if nextOverlay != overlay {
+                    var nextMods = modifiers
+                    nextMods.overlay = nextOverlay
+                    return withModifiers(nextMods)
+                }
+            }
+            return self
+        }
+    }
+
+    private func replacingFirstImageRefOnce(with assetID: String, into replaced: inout Bool) -> Node {
+        let next = replacingFirstImageRef(with: assetID)
+        if next != self { replaced = true }
+        return next
+    }
+
+    private func withModifiers(_ mods: Modifiers) -> Node {
+        switch self {
+        case let .vstack(fields, _): .vstack(fields, mods)
+        case let .hstack(fields, _): .hstack(fields, mods)
+        case let .zstack(fields, _): .zstack(fields, mods)
+        case let .foreach(fields, _): .foreach(fields, mods)
+        case let .text(fields, _): .text(fields, mods)
+        case let .image(fields, _): .image(fields, mods)
+        case let .symbol(fields, _): .symbol(fields, mods)
+        case let .shape(fields, _): .shape(fields, mods)
+        case let .path(fields, _): .path(fields, mods)
+        case let .gradient(fields, _): .gradient(fields, mods)
+        case let .spacer(fields, _): .spacer(fields, mods)
+        case let .ring(fields, _): .ring(fields, mods)
+        case let .bars(fields, _): .bars(fields, mods)
+        case let .divider(fields, _): .divider(fields, mods)
+        case let .button(fields, _): .button(fields, mods)
+        case let .arc(fields, _): .arc(fields, mods)
+        case let .scene(fields, _): .scene(fields, mods)
+        }
     }
 
     /// A copy of this node with its background modifier removed. Other

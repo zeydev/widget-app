@@ -8,6 +8,7 @@
       "DataKit",
       "DesignKit",
       "NotifyKit",
+      "ShareExtension",
       "SharedStore",
       "ShellKit",
       "TelemetryKit",
@@ -20,6 +21,9 @@
     "DataKit": [],
     "DesignKit": [],
     "NotifyKit": [],
+    "ShareExtension": [
+      "SharedStore"
+    ],
     "SharedStore": [],
     "ShellKit": [],
     "SillUITests": [
@@ -62,8 +66,12 @@
       "App",
       "UXKit"
     ],
+    "ShareExtension": [
+      "App"
+    ],
     "SharedStore": [
       "App",
+      "ShareExtension",
       "WidgetCore",
       "WidgetExtension"
     ],
@@ -148,6 +156,7 @@
       "dependencies": [],
       "dependents": [
         "App",
+        "ShareExtension",
         "WidgetCore",
         "WidgetExtension"
       ],
@@ -208,6 +217,7 @@
         "DataKit",
         "DesignKit",
         "NotifyKit",
+        "ShareExtension",
         "SharedStore",
         "ShellKit",
         "TelemetryKit",
@@ -221,6 +231,17 @@
       "sources": [
         "App",
         "App/Examples"
+      ]
+    },
+    "ShareExtension": {
+      "dependencies": [
+        "SharedStore"
+      ],
+      "dependents": [
+        "App"
+      ],
+      "sources": [
+        "ShareExtension"
       ]
     },
     "SillUITests": {

@@ -35,6 +35,12 @@ struct DesignEntry: TimelineEntry {
     let location: WidgetLocationSnapshot?
     /// Latest contacts snapshot for the design, when one exists.
     let contacts: WidgetContactsSnapshot?
+    /// Latest photo snapshot for the design, when one exists.
+    let photo: WidgetPhotoSnapshot?
+    /// Latest motion snapshot for the design, when one exists.
+    let motion: WidgetMotionSnapshot?
+    /// Latest feed data for the design, when one exists.
+    let feed: WidgetFeedData?
     /// Latest button interaction state for the design, when one exists.
     let state: WidgetInteractionState?
 
@@ -71,6 +77,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             calendar: nil,
             location: nil,
             contacts: nil,
+            photo: nil,
+            motion: nil,
+            feed: nil,
             state: nil
         )
     }
@@ -99,7 +108,13 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let web = webSnapshot(designID: configuration.designID)
         let calendar = calendarValues(designID: configuration.designID)
         let location = locationSnapshot(designID: configuration.designID)
+        let photo = photoSnapshot(designID: configuration.designID)
+        let motion = motionSnapshot(designID: configuration.designID)
+        let feed = feedData(designID: configuration.designID)
         let contacts = contactsSnapshot(designID: configuration.designID)
+        let photo = photoSnapshot(designID: configuration.designID)
+        let motion = motionSnapshot(designID: configuration.designID)
+        let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let entries = dates.map { item in
             DesignEntry(
@@ -113,6 +128,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 calendar: calendar,
                 location: location,
                 contacts: contacts,
+                photo: photo,
+                motion: motion,
+                feed: feed,
                 state: state
             )
         }
@@ -148,6 +166,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             calendar: nil,
             location: nil,
             contacts: nil,
+            photo: nil,
+            motion: nil,
+            feed: nil,
             state: nil
         )
         guard let store, let designID = configuration.designID else { return noSelectionEntry }
@@ -212,6 +233,21 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func contactsSnapshot(designID: String?) -> WidgetContactsSnapshot? {
         guard let designID else { return nil }
         return ContactsSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func photoSnapshot(designID: String?) -> WidgetPhotoSnapshot? {
+        guard let designID else { return nil }
+        return PhotoSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func motionSnapshot(designID: String?) -> WidgetMotionSnapshot? {
+        guard let designID else { return nil }
+        return MotionSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func feedData(designID: String?) -> WidgetFeedData? {
+        guard let designID else { return nil }
+        return FeedStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
     private func stateValues(designID: String?) -> WidgetInteractionState? {
@@ -318,7 +354,7 @@ struct SillWidgetView: View {
                 // entry instead of showing the fetch day's numbers as
                 // today's.
                 WidgetView(
-                    design: design,
+                    design: entry.photo.map { design.featuringPhotoData(assetID: \.assetID) } ?? design,
                     size: size,
                     now: entry.date,
                     timeZone: .current,
@@ -328,6 +364,12 @@ struct SillWidgetView: View {
                     calendarData: entry.calendar?.contextData,
                     location: entry.location?.locationData(at: entry.date),
                     contactsData: entry.contacts?.contextData,
+                    photosData: entry.photo?.contextData,
+                    motionData: entry.motion?.contextData,
+                    feedData: entry.feed.map { $0.widgetCoreFields(mappings: design.bindings?.feed?.mappings ?? [:]) },
+                    battery: BatteryStore.stored(appGroup: Bundle.main.appGroupID).map {
+                        BatteryData(level: $0.level, isCharging: $0.isCharging, state: $0.state)
+                    },
                     colorScheme: colorScheme,
                     imageResolver: { resolvedImage(id: $0) },
                     designID: entry.designID,
@@ -499,5 +541,50 @@ extension WidgetContactsSnapshot {
             },
             status: status.rawValue
         )
+    }
+}
+
+// Duplicated from App/MotionFetcher.swift and App/PhotoFetcher.swift,
+// which this extension target cannot import. Keep the copies in sync.
+extension WidgetMotionSnapshot {
+    var contextData: MotionContextData? {
+        guard let values, values.hasAnyMetric else { return nil }
+        return MotionContextData(
+            steps: values.steps,
+            floorsAscended: values.floorsAscended,
+            floorsDescended: values.floorsDescended,
+            distanceMeters: values.distanceMeters,
+            activity: values.activity,
+            isStationary: values.isStationary
+        )
+    }
+}
+
+extension WidgetPhotoSnapshot {
+    var contextData: PhotoContextData? {
+        guard let values, !values.assetID.isEmpty else { return nil }
+        return PhotoContextData(
+            assetID: values.assetID, mode: values.mode,
+            takenAt: values.takenAt, place: values.place
+        )
+    }
+}
+
+extension WidgetFeedData {
+    /// Feed fields for one render: each alias in `mappings` resolved
+    /// against the latest item stored for that alias's path root. A
+    /// feed item's key is the alias root: the Shortcut pushed a value
+    /// under that key, and the item's own value is the JSON root the
+    /// path walks. Mirrors WebSnapshotValues.widgetCoreFields.
+    func widgetCoreFields(mappings: [String: String]) -> [String: JSONValue] {
+        var fields: [String: JSONValue] = [:]
+        for (alias, path) in mappings {
+            guard let root = value(forKey: path.split(separator: ".").first.map(String.init) ?? path),
+                  let extracted = WebJSONPath.extract(root, path: path),
+                  extracted != .null
+            else { continue }
+            fields[alias] = extracted.widgetCoreValue
+        }
+        return fields
     }
 }

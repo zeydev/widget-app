@@ -7,12 +7,15 @@ enum WeatherBackgroundRefresh {
     static let targetInterval: TimeInterval = 30 * 60
 
     // VERIFY: register must run before launch finishes; if system logs otherwise move to AppDelegateAdaptor.
-    // The same task also refreshes health, web, calendar, location, and
-    // contacts snapshots after weather, so no second BG identifier is needed.
+    // The same task also refreshes health, web, calendar, location,
+    // contacts, photos and motion snapshots after weather, so no
+    // second BG identifier is needed. Battery rides along as a cheap
+    // UIKit read (no fetcher parameter needed).
     static func register(
         fetcher: WeatherFetcher?, healthFetcher: HealthFetcher? = nil,
         webFetcher: WebFetcher? = nil, calendarFetcher: CalendarFetcher? = nil,
-        locationFetcher: LocationFetcher? = nil, contactsFetcher: ContactsFetcher? = nil
+        locationFetcher: LocationFetcher? = nil, contactsFetcher: ContactsFetcher? = nil,
+        photoFetcher: PhotoFetcher? = nil, motionFetcher: MotionFetcher? = nil
     ) {
         _ = BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: nil) { task in
             guard let task = task as? BGAppRefreshTask else {
@@ -20,7 +23,7 @@ enum WeatherBackgroundRefresh {
                 return
             }
             schedule()
-            guard fetcher != nil || healthFetcher != nil || webFetcher != nil || calendarFetcher != nil || locationFetcher != nil || contactsFetcher != nil else {
+            guard fetcher != nil || healthFetcher != nil || webFetcher != nil || calendarFetcher != nil || locationFetcher != nil || contactsFetcher != nil || photoFetcher != nil || motionFetcher != nil else {
                 task.setTaskCompleted(success: false)
                 return
             }
@@ -43,6 +46,13 @@ enum WeatherBackgroundRefresh {
                 if let contactsFetcher {
                     await contactsFetcher.refreshAll()
                 }
+                if let photoFetcher {
+                    await photoFetcher.refreshAll()
+                }
+                if let motionFetcher {
+                    await motionFetcher.refreshAll()
+                }
+                _ = BatteryReader.refresh(appGroup: Bundle.main.appGroupID)
                 task.setTaskCompleted(success: !Task.isCancelled)
             }
             task.expirationHandler = { work.cancel() }

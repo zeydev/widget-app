@@ -781,6 +781,9 @@ export type Scope = {
   hasSun?: boolean;
   hasLocation?: boolean;
   hasContacts?: boolean;
+  hasPhotos?: boolean;
+  hasMotion?: boolean;
+  feedAliases?: string[] | null;
   itemFields?: string[] | null;
   itemValue?: unknown;
 };
@@ -803,9 +806,12 @@ export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "
 export const SUN_FIELDS = ["sunrise", "sunset", "sunriseLabel", "sunsetLabel", "isDay", "progress", "sunsetInMinutes", "sunriseInMinutes", "dayLengthMinutes"];
 export const LOCATION_FIELDS = ["latitude", "longitude", "place", "accuracyMeters", "speedMetersPerSecond", "altitudeMeters", "courseDegrees", "timestamp", "ageMinutes"];
 export const CONTACTS_FIELDS = ["birthdays", "next", "status", "hasAccess"];
+export const PHOTOS_FIELDS = ["assetID", "mode", "takenAt", "place"];
+export const MOTION_FIELDS = ["steps", "floorsAscended", "floorsDescended", "distanceMeters", "activity", "isStationary"];
+export const BATTERY_FIELDS = ["level", "isCharging", "state"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "location", "contacts", "data", "state"];
+  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "location", "contacts", "photos", "motion", "feed", "battery", "data", "state"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -891,6 +897,27 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "photos" && scope.hasPhotos === false) {
+    issues.push({
+      code: "photos-missing-binding",
+      message: "photos needs bindings.photos. Add a photos binding or remove photos expressions.",
+    });
+    return;
+  }
+  if (name === "motion" && scope.hasMotion === false) {
+    issues.push({
+      code: "motion-missing-binding",
+      message: "motion needs bindings.motion. Add a motion binding or remove motion expressions.",
+    });
+    return;
+  }
+  if (name === "feed" && scope.feedAliases == null) {
+    issues.push({
+      code: "feed-missing-binding",
+      message: "feed needs bindings.feed.mappings. Add a feed binding with mappings or remove feed expressions.",
+    });
+    return;
+  }
   if (name === "date" && first?.type === "field" && !DATE_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown date field "${first.field}". Known: ${DATE_FIELDS.join(", ")}.` });
     return;
@@ -929,6 +956,22 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "contacts" && first?.type === "field" && !CONTACTS_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown contacts field "${first.field}". Known: ${CONTACTS_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "photos" && first?.type === "field" && !PHOTOS_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown photos field "${first.field}". Known: ${PHOTOS_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "motion" && first?.type === "field" && !MOTION_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown motion field "${first.field}". Known: ${MOTION_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "feed" && first?.type === "field" && scope.feedAliases != null && !scope.feedAliases.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown feed field "${first.field}". Known: ${scope.feedAliases.join(", ")}.` });
+    return;
+  }
+  if (name === "battery" && first?.type === "field" && !BATTERY_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown battery field "${first.field}". Known: ${BATTERY_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "item" && scope.inForeach && first?.type === "field" && scope.itemFields != null) {
@@ -1036,6 +1079,18 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "contacts" && scope.hasContacts === false) {
         issues.push({ code: "contacts-missing-binding", message: "contacts needs bindings.contacts. Add a contacts binding or remove contacts expressions." });
+        return;
+      }
+      if (name === "photos" && scope.hasPhotos === false) {
+        issues.push({ code: "photos-missing-binding", message: "photos needs bindings.photos. Add a photos binding or remove photos expressions." });
+        return;
+      }
+      if (name === "motion" && scope.hasMotion === false) {
+        issues.push({ code: "motion-missing-binding", message: "motion needs bindings.motion. Add a motion binding or remove motion expressions." });
+        return;
+      }
+      if (name === "feed" && scope.feedAliases == null) {
+        issues.push({ code: "feed-missing-binding", message: "feed needs bindings.feed.mappings. Add a feed binding with mappings or remove feed expressions." });
         return;
       }
       if (!knownRoots(scope).includes(name)) {

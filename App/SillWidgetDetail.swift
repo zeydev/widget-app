@@ -36,6 +36,9 @@ struct SillWidgetDetail: View {
     let onSaveReminders: (Bool) -> Void
     let onSaveLocation: (Bool) -> Void
     let onSaveContacts: (ContactsBinding?) -> Void
+    let onSavePhotos: (PhotosBinding?) -> Void
+    let onSaveMotion: (Bool) -> Void
+    let onSaveFeed: (FeedBinding?) -> Void
     let onResetState: () -> Void
 
     @Environment(\.theme) private var theme
@@ -92,6 +95,16 @@ struct SillWidgetDetail: View {
     @State private var birthdayContacts: [(id: String, name: String)] = []
     @State private var seededContactsWidgetID: String?
     @State private var missingBoundCalendar = false
+    @State private var showPhotosPrimer = false
+    @State private var photosAuth: PermissionAuthorization = .notDetermined
+    @State private var photoSnapshot: WidgetPhotoSnapshot?
+    @State private var photoMode = "random"
+    @State private var seededPhotosWidgetID: String?
+    @State private var motionSnapshot: WidgetMotionSnapshot?
+    @State private var feedData: WidgetFeedData?
+    @State private var feedMappingRows: [WebMappingRow] = []
+    @State private var seededFeedWidgetID: String?
+    @State private var feedSaveError: String?
 
     private var weatherBinding: WeatherBinding? {
         design?.bindings?.weather
@@ -111,6 +124,18 @@ struct SillWidgetDetail: View {
 
     private var contactsBinding: ContactsBinding? {
         design?.bindings?.contacts
+    }
+
+    private var photosBinding: PhotosBinding? {
+        design?.bindings?.photos
+    }
+
+    private var motionBinding: MotionBinding? {
+        design?.bindings?.motion
+    }
+
+    private var feedBinding: FeedBinding? {
+        design?.bindings?.feed
     }
 
     // ponytail: literal "weather." text in the design JSON is a false positive here; acceptable because it only shows the weather card for a widget that mentions weather.
@@ -148,6 +173,24 @@ struct SillWidgetDetail: View {
     // acceptable because it only shows the contacts card for a widget that mentions contacts.
     private var showsContactsSettings: Bool {
         contactsBinding != nil || widget.designJSON.contains("contacts.")
+    }
+
+    // ponytail: literal "photos." text in the design JSON is a false positive here;
+    // acceptable because it only shows the photos card for a widget that mentions photos.
+    private var showsPhotosSettings: Bool {
+        photosBinding != nil || widget.designJSON.contains("photos.")
+    }
+
+    // ponytail: literal "motion." text in the design JSON is a false positive here;
+    // acceptable because it only shows the motion card for a widget that mentions motion.
+    private var showsMotionSettings: Bool {
+        motionBinding != nil || widget.designJSON.contains("motion.")
+    }
+
+    // ponytail: literal "feed." text in the design JSON is a false positive here;
+    // acceptable because it only shows the feed card for a widget that mentions feed.
+    private var showsFeedSettings: Bool {
+        feedBinding != nil || widget.designJSON.contains("feed.")
     }
 
     // ponytail: literal "web." text in the design JSON is a false positive here; acceptable because it only shows the web card for a widget that mentions web.
@@ -237,6 +280,18 @@ struct SillWidgetDetail: View {
                 }
                 if showsContactsSettings {
                     contactsCard
+                        .padding(.top, 16)
+                }
+                if showsPhotosSettings {
+                    photosCard
+                        .padding(.top, 16)
+                }
+                if showsMotionSettings {
+                    motionCard
+                        .padding(.top, 16)
+                }
+                if showsFeedSettings {
+                    feedCard
                         .padding(.top, 16)
                 }
                 // Minimal #54 surface; generalized settings sheet is #50.
@@ -332,6 +387,15 @@ struct SillWidgetDetail: View {
                 reloadPermissionStatuses()
                 if result == .authorized {
                     loadBirthdayContacts()
+                }
+            }
+        }
+        .sheet(isPresented: $showPhotosPrimer) {
+            PermissionPrimer(kind: .photos) { result in
+                showPhotosPrimer = false
+                reloadPermissionStatuses()
+                if result == .authorized || result == .limited {
+                    onSavePhotos(PhotosBinding(mode: photoMode))
                 }
             }
         }
@@ -1076,6 +1140,7 @@ struct SillWidgetDetail: View {
             remindersAuth = await PermissionCenter.status(for: .reminders)
             locationAuth = await PermissionCenter.status(for: .location)
             contactsAuth = await PermissionCenter.status(for: .contacts)
+            photosAuth = await PermissionCenter.status(for: .photos)
             if contactsAuth == .authorized {
                 loadBirthdayContacts()
             }
@@ -1274,6 +1339,247 @@ struct SillWidgetDetail: View {
 
     private func loadBirthdayContacts() {
         birthdayContacts = ContactsDataClient.listContactsWithBirthdays()
+    }
+
+    // MARK: Photos card
+
+    private var photosCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Photo")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("A photo from your library, picked on this device. The widget shows a downsampled copy it rotates on each refresh.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            photosPermissionArea
+            if photosBinding != nil {
+                Button("Remove photo from widget") { onSavePhotos(nil) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityIdentifier("remove-photos")
+            }
+            if photoSnapshot?.values?.assetID != nil {
+                Text(photosFreshnessText)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("photos-card")
+    }
+
+    @ViewBuilder
+    private var photosPermissionArea: some View {
+        switch photosAuth {
+        case .notDetermined:
+            Button("Enable photo access") { showPhotosPrimer = true }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("enable-photos-access")
+        case .denied:
+            Text("Photo access is off. Turn it on in Settings to show a library photo in this widget.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            Button("Open Settings") { openAppSettings() }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("open-settings-photos")
+        case .authorized, .limited:
+            Picker("Photo source", selection: $photoMode) {
+                Text("Random photo").tag("random")
+                Text("Most recent").tag("recent")
+                Text("On this day").tag("onThisDay")
+                Text("Favourite").tag("favourite")
+            }
+            .accessibilityIdentifier("photos-mode")
+            HStack {
+                Spacer()
+                Button("Save photo") {
+                    onSavePhotos(PhotosBinding(mode: photoMode))
+                }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("save-photos")
+            }
+        }
+    }
+
+    private var photosFreshnessText: String {
+        guard let snap = photoSnapshot else { return "Not fetched yet" }
+        switch snap.freshness(at: .now) {
+        case .fresh:
+            return "Updated \(dayTime(snap.fetchedAt ?? .now)) \u{00B7} Photos"
+        case .stale:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Stale \u{00B7} last try failed \(time(last))"
+            }
+            if let fetched = snap.fetchedAt {
+                return "Stale \u{00B7} updated \(dayTime(fetched))"
+            }
+            return "Stale"
+        case .none:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Not fetched \u{00B7} failed \(time(last))"
+            }
+            return "Not fetched yet"
+        }
+    }
+
+    // MARK: Motion card
+
+    private var motionCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Motion")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Today's steps, floors, distance and current activity from the motion coprocessor, read on this device. No prompt is needed: the system only reads while this widget is on.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            if motionBinding != nil {
+                Button("Remove motion from widget") { onSaveMotion(false) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityIdentifier("remove-motion")
+            } else {
+                Button("Show motion in widget") { onSaveMotion(true) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .accessibilityIdentifier("save-motion")
+            }
+            if motionSnapshot?.values?.hasAnyMetric == true {
+                Text(motionFreshnessText)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("motion-card")
+    }
+
+    private var motionFreshnessText: String {
+        guard let snap = motionSnapshot else { return "Not fetched yet" }
+        switch snap.freshness(at: .now) {
+        case .fresh:
+            return "Updated \(dayTime(snap.fetchedAt ?? .now)) \u{00B7} Motion"
+        case .stale:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Stale \u{00B7} last try failed \(time(last))"
+            }
+            if let fetched = snap.fetchedAt {
+                return "Stale \u{00B7} updated \(dayTime(fetched))"
+            }
+            return "Stale"
+        case .none:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Not fetched \u{00B7} failed \(time(last))"
+            }
+            return "Not fetched yet"
+        }
+    }
+
+    // MARK: Feed card
+
+    private var feedCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Shared feed")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Values a Shortcut pushes on this device. Map feed.<alias> to the keys your Shortcut sends. Push with an Open URL action: sill://feed/\(widget.id)?key=<key>&value=<value>")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            ForEach($feedMappingRows) { $row in
+                HStack(spacing: 8) {
+                    TextField("alias", text: $row.alias)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("feed-alias-\(row.id.uuidString)")
+                    TextField("key.path", text: $row.path)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("feed-path-\(row.id.uuidString)")
+                    Button {
+                        feedMappingRows.removeAll { $0.id == row.id }
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .accessibilityLabel("Remove mapping")
+                }
+            }
+            Button("Add mapping") { feedMappingRows.append(WebMappingRow()) }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("add-feed-mapping")
+            if let feedSaveError {
+                Text(feedSaveError)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.danger)
+            }
+            HStack {
+                Spacer()
+                Button("Clear feed") {
+                    if let store = FeedStore(appGroup: Bundle.main.appGroupID) {
+                        store.remove(id: widget.id)
+                    }
+                    feedData = nil
+                }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.danger)
+                .accessibilityIdentifier("clear-feed")
+                Button("Save feed mappings") { saveFeedMappings() }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .accessibilityIdentifier("save-feed")
+            }
+            if feedBinding != nil {
+                Button("Remove feed from widget") { onSaveFeed(nil) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityIdentifier("remove-feed")
+            }
+            if let feedData, !feedData.items.isEmpty {
+                Text("Feed has \(feedData.items.count) item\(feedData.items.count == 1 ? "" : "s") \u{00B7} latest \(feedData.items.map(\.key).joined(separator: ", "))")
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("feed-card")
+    }
+
+    private func saveFeedMappings() {
+        var mappings: [String: String] = [:]
+        for row in feedMappingRows {
+            let alias = row.alias.trimmingCharacters(in: .whitespaces)
+            let path = row.path.trimmingCharacters(in: .whitespaces)
+            guard !alias.isEmpty, !path.isEmpty else { continue }
+            mappings[alias] = path
+        }
+        guard !mappings.isEmpty else {
+            feedSaveError = "Add at least one mapping before saving."
+            return
+        }
+        guard mappings.count <= 16 else {
+            feedSaveError = "At most 16 mappings."
+            return
+        }
+        feedSaveError = nil
+        onSaveFeed(FeedBinding(mappings: mappings))
     }
 
     private func metaRow(title: String, value: String) -> some View {
@@ -1568,6 +1874,23 @@ struct SillWidgetDetail: View {
         webSnapshot = WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         locationSnapshot = LocationSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         contactsSnapshot = ContactsSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        photoSnapshot = PhotoSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        motionSnapshot = MotionSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        feedData = FeedStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        if seededPhotosWidgetID != widget.id {
+            seededPhotosWidgetID = widget.id
+            photoMode = photosBinding?.mode ?? "random"
+        }
+        if seededFeedWidgetID != widget.id {
+            seededFeedWidgetID = widget.id
+            if let binding = feedBinding {
+                feedMappingRows = binding.mappings
+                    .sorted { $0.key < $1.key }
+                    .map { WebMappingRow(alias: $0.key, path: $0.value) }
+            } else {
+                feedMappingRows = []
+            }
+        }
         if seededContactsWidgetID != widget.id {
             seededContactsWidgetID = widget.id
             if let binding = contactsBinding {

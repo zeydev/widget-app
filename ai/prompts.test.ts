@@ -30,9 +30,10 @@ test("the language reference covers buttons and state", () => {
 test("the language reference stays under about 2500 words", () => {
   const words = LANGUAGE_MD.split(/\s+/).filter((word) => word.length > 0).length;
   assert.ok(words > 800, `The language reference is unexpectedly short: ${words} words.`);
-  // Cap raised from 2500 as bindings grew (health metrics, location).
-  // It still guards against reference bloat; keep new sections terse.
-  assert.ok(words < 3000, `The language reference is ${words} words. Keep it under 3000.`);
+  // Cap raised from 2500 as bindings grew (health metrics, location,
+  // contacts, photos, motion, feed, battery). It still guards against
+  // reference bloat; keep new sections terse.
+  assert.ok(words < 3100, `The language reference is ${words} words. Keep it under 3100.`);
 });
 
 test("the few-shot set has fourteen diverse examples, at least one per reference pattern family", () => {

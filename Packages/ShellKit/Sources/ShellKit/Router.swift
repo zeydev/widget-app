@@ -6,6 +6,11 @@ public enum AppRoute: Equatable, Sendable {
     case paywall
     /// A placed widget deep link: `sill://widget/<widget id>`.
     case widget(String)
+    /// A Shortcuts push: `sill://feed/<widget id>?key=<k>&value=<v>`.
+    /// The path carries the widget id; the query carries the item.
+    /// `value` is raw text when the Shortcut supplies plain text (see
+    /// the feed handler in the app target for the JSON treatment).
+    case feed(String)
 }
 
 /// One place that turns a URL into app state. Auth callbacks are not routes: they
@@ -31,6 +36,11 @@ public final class Router {
             showsPaywall = true
         case let .widget(id):
             widgetID = id
+        case .feed:
+            // Feed pushes are handled by the app target (they write
+            // shared data, which is not router state). The route is
+            // claimed so other handlers do not also consume it.
+            break
         }
         return true
     }
@@ -52,6 +62,16 @@ public final class Router {
                   id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" })
             else { return nil }
             return .widget(id)
+        case "feed":
+            // Exactly one path component: the saved widget id, same
+            // shape as the widget route.
+            let components = url.pathComponents.filter { $0 != "/" }
+            guard components.count == 1,
+                  let id = components.first?.lowercased(),
+                  !id.isEmpty,
+                  id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" })
+            else { return nil }
+            return .feed(id)
         default: return nil
         }
     }

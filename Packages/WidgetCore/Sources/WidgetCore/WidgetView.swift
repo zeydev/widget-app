@@ -152,6 +152,10 @@ public struct WidgetView: View {
         calendarData: CalendarContextData? = nil,
         location: LocationData? = nil,
         contactsData: ContactsContextData? = nil,
+        photosData: PhotoContextData? = nil,
+        motionData: MotionContextData? = nil,
+        feedData: [String: JSONValue]? = nil,
+        battery: BatteryData? = nil,
         colorScheme: ColorScheme,
         imageResolver: @escaping ImageResolver = { _ in nil },
         designID: String? = nil,
@@ -162,7 +166,9 @@ public struct WidgetView: View {
             size: size,
             context: WidgetContext.make(
                 design: design, now: now, timeZone: timeZone, weather: weather, health: health,
-                web: web, calendarData: calendarData, location: location, contactsData: contactsData, state: state
+                web: web, calendarData: calendarData, location: location, contactsData: contactsData,
+                photosData: photosData, motionData: motionData, feedData: feedData,
+                battery: battery, state: state
             ),
             colorScheme: colorScheme,
             imageResolver: imageResolver,

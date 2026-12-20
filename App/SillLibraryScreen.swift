@@ -476,6 +476,9 @@ private struct FlowLayout: Layout {
             onSaveReminders: { _ in },
             onSaveLocation: { _ in },
             onSaveContacts: { _ in },
+            onSavePhotos: { _ in },
+            onSaveMotion: { _ in },
+            onSaveFeed: { _ in },
             onResetState: {}
         )
     }

@@ -814,6 +814,113 @@ extension ContactsBinding {
     }
 }
 
+/// Library photo rotation the widget shows. `mode` is one of `random`,
+/// `recent`, `onThisDay`, `favourite`. The fetched photo is copied into
+/// the App Group asset store and applied through `featuringPhoto`, so
+/// the design's image ref stays the placeholder asset id the generator
+/// emitted; the snapshot's `assetID` replaces it at render time.
+public struct PhotosBinding: Codable, Sendable, Equatable {
+    public var mode: String
+
+    public init(mode: String) {
+        self.mode = mode
+    }
+
+    public static let allowedModes = ["random", "recent", "onThisDay", "favourite"]
+
+    enum CodingKeys: String, CodingKey { case mode }
+}
+
+extension PhotosBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder, allowed: ["mode"], context: "photos binding")
+        mode = try container.decode(String.self, forKey: .mode)
+        guard PhotosBinding.allowedModes.contains(mode) else {
+            throw corruptedError(container, "Photos mode must be one of random, recent, onThisDay, favourite.")
+        }
+    }
+}
+
+/// Presence only: the motion binding carries no fields of its own. Any
+/// key inside it is unknown and rejected.
+public struct MotionBinding: Codable, Sendable, Equatable {
+    public init() {}
+}
+
+extension MotionBinding {
+    public init(from decoder: Decoder) throws {
+        try rejectUnknownKeys(decoder, allowed: [], context: "motion binding")
+    }
+}
+
+/// Shortcuts/share feed the widget shows. `mappings` aliases a feed key
+/// (pushed by a Shortcut via `sill://feed`) to the expression field the
+/// design reads, mirroring the web binding's alias rules.
+public struct FeedBinding: Codable, Sendable, Equatable {
+    public var mappings: [String: String]
+
+    public init(mappings: [String: String]) {
+        self.mappings = mappings
+    }
+
+    enum CodingKeys: String, CodingKey { case mappings }
+}
+
+extension FeedBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder, allowed: ["mappings"], context: "feed binding")
+        mappings = try container.decode([String: String].self, forKey: .mappings)
+        guard !mappings.isEmpty else {
+            throw corruptedError(container, "Feed mappings must not be empty.")
+        }
+        guard mappings.count <= 16 else {
+            throw corruptedError(container, "Feed mappings must contain at most 16 entries.")
+        }
+        for (alias, path) in mappings {
+            guard FeedBinding.isValidAlias(alias) else {
+                throw corruptedError(container, "Feed alias \"\(alias)\" is not valid.")
+            }
+            guard FeedBinding.isValidPath(path) else {
+                throw corruptedError(container, "Feed path \"\(path)\" is not valid.")
+            }
+        }
+    }
+
+    // Mirrors the web binding's alias/path grammar in lang/checker.ts and
+    // SharedStore's WebJSONPath. Keep the three in sync.
+    static func isValidAlias(_ alias: String) -> Bool {
+        guard (1...32).contains(alias.count), let first = alias.first else { return false }
+        guard first.isLetter else { return false }
+        return alias.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
+    }
+
+    static func isValidPath(_ path: String) -> Bool {
+        guard !path.isEmpty, path.count <= 200 else { return false }
+        guard !path.contains(where: { $0.isWhitespace || $0 == "\\" }) else { return false }
+        let segments = path.split(separator: ".", omittingEmptySubsequences: false)
+        guard (1...8).contains(segments.count) else { return false }
+        return segments.allSatisfy { segment in
+            guard !segment.isEmpty else { return false }
+            // identifier followed by zero or more [index] groups
+            var rest = segment[...]
+            guard let first = rest.first, first.isLetter || first == "_" else { return false }
+            rest = rest.dropFirst()
+            while let first = rest.first, first.isLetter || first.isNumber || first == "_" {
+                rest = rest.dropFirst()
+            }
+            while rest.first == "[" {
+                guard let close = rest.firstIndex(of: "]") else { return false }
+                let digits = rest[rest.index(after: rest.startIndex)..<close]
+                guard !digits.isEmpty, digits.allSatisfy({ $0.isNumber }) else { return false }
+                rest = rest[rest.index(after: close)...]
+            }
+            return rest.isEmpty
+        }
+    }
+}
+
 public struct Bindings: Codable, Sendable, Equatable {
     public var countdown: CountdownBinding?
     public var weather: WeatherBinding?
@@ -824,6 +931,9 @@ public struct Bindings: Codable, Sendable, Equatable {
     public var sun: SunBinding?
     public var location: LocationBinding?
     public var contacts: ContactsBinding?
+    public var photos: PhotosBinding?
+    public var motion: MotionBinding?
+    public var feed: FeedBinding?
 
     public init(
         countdown: CountdownBinding? = nil,
@@ -834,7 +944,10 @@ public struct Bindings: Codable, Sendable, Equatable {
         web: WebBinding? = nil,
         sun: SunBinding? = nil,
         location: LocationBinding? = nil,
-        contacts: ContactsBinding? = nil
+        contacts: ContactsBinding? = nil,
+        photos: PhotosBinding? = nil,
+        motion: MotionBinding? = nil,
+        feed: FeedBinding? = nil
     ) {
         self.countdown = countdown
         self.weather = weather
@@ -845,16 +958,19 @@ public struct Bindings: Codable, Sendable, Equatable {
         self.sun = sun
         self.location = location
         self.contacts = contacts
+        self.photos = photos
+        self.motion = motion
+        self.feed = feed
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location, contacts }
+    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location, contacts, photos, motion, feed }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location", "contacts"],
+            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location", "contacts", "photos", "motion", "feed"],
             context: "bindings"
         )
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
@@ -866,6 +982,9 @@ extension Bindings {
         sun = try container.decodeIfPresent(SunBinding.self, forKey: .sun)
         location = try container.decodeIfPresent(LocationBinding.self, forKey: .location)
         contacts = try container.decodeIfPresent(ContactsBinding.self, forKey: .contacts)
+        photos = try container.decodeIfPresent(PhotosBinding.self, forKey: .photos)
+        motion = try container.decodeIfPresent(MotionBinding.self, forKey: .motion)
+        feed = try container.decodeIfPresent(FeedBinding.self, forKey: .feed)
     }
 }
 

@@ -153,6 +153,11 @@ struct SettingsScreen: View {
                                 WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 WidgetStateStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                LocationSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                ContactsSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                PhotoSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                MotionSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                FeedStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 try await sync?.ownerChanged(nil)
                                 if let owner {
                                     try store.deleteAll(owner: owner)

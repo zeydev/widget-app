@@ -453,6 +453,120 @@ public struct ContactsContextData: Sendable, Equatable {
     }
 }
 
+/// The `photos` root data: the currently featured library photo. The
+/// image itself rides the normal asset pipeline (the provider
+/// substitutes `assetID` for the design's placeholder ref); this struct
+/// carries the facts a design can label.
+public struct PhotoContextData: Sendable, Equatable {
+    public var assetID: String
+    public var mode: String
+    public var takenAt: Date?
+    public var place: String?
+
+    public init(assetID: String, mode: String, takenAt: Date? = nil, place: String? = nil) {
+        self.assetID = assetID
+        self.mode = mode
+        self.takenAt = takenAt
+        self.place = place
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = [
+            "assetID": .string(assetID),
+            "mode": .string(mode),
+        ]
+        if let takenAt {
+            fields["takenAt"] = .date(takenAt)
+        }
+        if let place {
+            fields["place"] = .string(place)
+        }
+        return .object(fields)
+    }
+}
+
+/// The `motion` root data: coprocessor counts for today plus the
+/// current classified activity.
+public struct MotionContextData: Sendable, Equatable {
+    public var steps: Double?
+    public var floorsAscended: Double?
+    public var floorsDescended: Double?
+    public var distanceMeters: Double?
+    public var activity: String?
+    public var isStationary: Bool?
+
+    public init(
+        steps: Double? = nil,
+        floorsAscended: Double? = nil,
+        floorsDescended: Double? = nil,
+        distanceMeters: Double? = nil,
+        activity: String? = nil,
+        isStationary: Bool? = nil
+    ) {
+        self.steps = steps
+        self.floorsAscended = floorsAscended
+        self.floorsDescended = floorsDescended
+        self.distanceMeters = distanceMeters
+        self.activity = activity
+        self.isStationary = isStationary
+    }
+
+    /// Nil fields are omitted, never coerced to 0, so a missing metric
+    /// evaluates to null instead of a fake zero.
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = [:]
+        if let steps {
+            fields["steps"] = .number(steps)
+        }
+        if let floorsAscended {
+            fields["floorsAscended"] = .number(floorsAscended)
+        }
+        if let floorsDescended {
+            fields["floorsDescended"] = .number(floorsDescended)
+        }
+        if let distanceMeters {
+            fields["distanceMeters"] = .number(distanceMeters)
+        }
+        if let activity {
+            fields["activity"] = .string(activity)
+        }
+        if let isStationary {
+            fields["isStationary"] = .bool(isStationary)
+        }
+        return .object(fields)
+    }
+}
+
+/// The `battery` root data: the device battery level and charging
+/// state, read by the app process (UIDevice). Unlike the other
+/// namespaces it needs no binding and no permission: the app reads it
+/// on every refresh and every timeline entry sees the last read. The
+/// widget extension cannot set `isBatteryMonitoringEnabled`, so its
+/// copy is only refreshed when the app runs. `level` is a fraction
+/// 0...1, nil when the level is unknown (percent -1 from UIKit).
+public struct BatteryData: Sendable, Equatable {
+    public var level: Double?
+    public var isCharging: Bool
+    public var state: String
+
+    public init(level: Double?, isCharging: Bool, state: String) {
+        self.level = level
+        self.isCharging = isCharging
+        self.state = state
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = [
+            "isCharging": .bool(isCharging),
+            "state": .string(state),
+        ]
+        if let level {
+            fields["level"] = .number(level)
+        }
+        return .object(fields)
+    }
+}
+
 public struct WidgetContext: Sendable {
     public var values: [String: EvalValue]
     public var timeZone: TimeZone
@@ -478,6 +592,10 @@ public struct WidgetContext: Sendable {
         calendarData: CalendarContextData? = nil,
         location: LocationData? = nil,
         contactsData: ContactsContextData? = nil,
+        photosData: PhotoContextData? = nil,
+        motionData: MotionContextData? = nil,
+        feedData: [String: JSONValue]? = nil,
+        battery: BatteryData? = nil,
         state: WidgetInteractionState? = nil
     ) -> WidgetContext {
         let resolvedWeather = weather ?? WeatherData.sample(now: now, timeZone: timeZone)
@@ -634,6 +752,25 @@ public struct WidgetContext: Sendable {
                 "status": .string(status),
                 "hasAccess": .bool(status == "ok"),
             ])
+        }
+        if design.bindings?.photos != nil, let photosData {
+            values["photos"] = photosData.evalValue
+        }
+        if design.bindings?.motion != nil, let motionData {
+            values["motion"] = motionData.evalValue
+        }
+        if let binding = design.bindings?.feed, let feedData {
+            // Only aliases the binding maps reach the context, mirroring web.
+            var filtered: [String: EvalValue] = [:]
+            for alias in binding.mappings.keys {
+                if let value = feedData[alias] {
+                    filtered[alias] = value.evalValue
+                }
+            }
+            values["feed"] = .object(filtered)
+        }
+        if let battery {
+            values["battery"] = battery.evalValue
         }
         return WidgetContext(values: values, timeZone: timeZone, now: now)
     }

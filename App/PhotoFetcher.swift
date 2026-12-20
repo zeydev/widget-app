@@ -104,7 +104,7 @@ struct PhotosLibraryClient: PhotoClient {
         // returns image data plus an orientation; PhotoEncoding bakes
         // orientation via ImageIO thumbnails, so the raw bytes suffice.
         return await withCheckedContinuation { continuation in
-            PHImageManager.default().requestImageDataAndOrientation(for: asset, options: requestOptions) { data, _, _ in
+            PHImageManager.default().requestImageDataAndOrientation(for: asset, options: requestOptions) { data, _, _, _ in
                 guard let data else {
                     continuation.resume(returning: nil)
                     return

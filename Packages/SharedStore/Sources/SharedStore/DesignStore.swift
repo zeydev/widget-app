@@ -208,7 +208,7 @@ public struct DesignStore: Sendable {
 
     /// Ids come from the app, but a file name is still a boundary. Keep one bad
     /// string from reaching outside the App Group.
-    static func component(_ value: String) -> String {
+    public static func component(_ value: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
         let scalars = value.unicodeScalars.map { allowed.contains($0) ? Character($0) : "_" }
         return String(scalars)

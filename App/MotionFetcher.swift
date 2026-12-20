@@ -44,12 +44,11 @@ struct CoreMotionClient: MotionClient {
         var activity: String?
         var isStationary: Bool?
         if CMMotionActivityManager.isActivityAvailable() {
-            // queryActivityStarting(from:withHandler:) is the callback
-            // API here (no `to:` parameter in this SDK): it reports the
-            // records from `startOfDay` to now, and the last is current.
+            // The callback API reports the records for the window
+            // [startOfDay, now] in its handler; the last is current.
             let manager = CMMotionActivityManager()
             let records = await withCheckedContinuation { (continuation: CheckedContinuation<[CMMotionActivity], Never>) in
-                manager.queryActivityStarting(from: startOfDay) { activities, _ in
+                manager.queryActivityStarting(from: startOfDay, to: now) { activities, _ in
                     continuation.resume(returning: activities ?? [])
                 }
             }

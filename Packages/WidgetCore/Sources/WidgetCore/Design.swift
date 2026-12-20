@@ -770,6 +770,50 @@ extension LocationBinding {
     }
 }
 
+/// Contacts birthdays the widget shows. `contactIDs` empty means every
+/// upcoming birthday; otherwise only the picked identifiers. `limit`
+/// caps the snapshot size (1 to 50).
+public struct ContactsBinding: Codable, Sendable, Equatable {
+    public var contactIDs: [String]
+    public var limit: Int
+
+    public init(contactIDs: [String], limit: Int) {
+        self.contactIDs = contactIDs
+        self.limit = limit
+    }
+
+    enum CodingKeys: String, CodingKey { case contactIDs, limit }
+}
+
+extension ContactsBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder,
+            allowed: ["contactIDs", "limit"],
+            context: "contacts binding"
+        )
+        contactIDs = try container.decode([String].self, forKey: .contactIDs)
+        limit = try container.decode(Int.self, forKey: .limit)
+        guard contactIDs.count <= 50 else {
+            throw corruptedError(container, "Contacts contactIDs must contain at most 50 identifiers.")
+        }
+        for id in contactIDs {
+            guard !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw corruptedError(container, "Contacts contact identifier must not be empty.")
+            }
+            guard id.count <= 400 else {
+                throw corruptedError(container, "Contacts contact identifier must be at most 400 characters.")
+            }
+        }
+        guard Set(contactIDs).count == contactIDs.count else {
+            throw corruptedError(container, "Contacts contactIDs must not contain duplicates.")
+        }
+        guard (1...50).contains(limit) else {
+            throw corruptedError(container, "Contacts limit must be between 1 and 50.")
+        }
+    }
+}
+
 public struct Bindings: Codable, Sendable, Equatable {
     public var countdown: CountdownBinding?
     public var weather: WeatherBinding?
@@ -779,6 +823,7 @@ public struct Bindings: Codable, Sendable, Equatable {
     public var web: WebBinding?
     public var sun: SunBinding?
     public var location: LocationBinding?
+    public var contacts: ContactsBinding?
 
     public init(
         countdown: CountdownBinding? = nil,
@@ -788,7 +833,8 @@ public struct Bindings: Codable, Sendable, Equatable {
         health: HealthBinding? = nil,
         web: WebBinding? = nil,
         sun: SunBinding? = nil,
-        location: LocationBinding? = nil
+        location: LocationBinding? = nil,
+        contacts: ContactsBinding? = nil
     ) {
         self.countdown = countdown
         self.weather = weather
@@ -798,16 +844,17 @@ public struct Bindings: Codable, Sendable, Equatable {
         self.web = web
         self.sun = sun
         self.location = location
+        self.contacts = contacts
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location }
+    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location, contacts }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location"],
+            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location", "contacts"],
             context: "bindings"
         )
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
@@ -818,6 +865,7 @@ extension Bindings {
         web = try container.decodeIfPresent(WebBinding.self, forKey: .web)
         sun = try container.decodeIfPresent(SunBinding.self, forKey: .sun)
         location = try container.decodeIfPresent(LocationBinding.self, forKey: .location)
+        contacts = try container.decodeIfPresent(ContactsBinding.self, forKey: .contacts)
     }
 }
 

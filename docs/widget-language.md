@@ -469,6 +469,26 @@ Without `bindings.health.metrics` the fields above are `null` and the checker er
 
 Expression gating for health is checker-enforced: using `health.*` without `bindings.health.metrics` is a `health-missing-binding` error, and an unknown health field is an `expr-unknown-field` error. The Swift decoder validates the binding shape itself (non-empty, duplicate-free `metrics`), and at render time a missing binding or metric simply reads as `null`.
 
+### Contacts
+
+Contacts data stays on the device. The app reads upcoming birthdays on-device and writes a snapshot the widget reads; nothing about contacts leaves the device. `contacts.*` requires `bindings.contacts`. Without that binding the fields below are absent and the checker errors with `contacts-missing-binding`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `contacts.birthdays` | array | Upcoming birthdays soonest first. Items have `name`, `nextDate`, `turningAge` (null for year-less birthdays), and `daysUntil`. |
+| `contacts.next` | object | The soonest birthday, or an object whose fields are all null when there is none. |
+| `contacts.status` | string | One of `ok`, `notDetermined`, `denied`, or `unavailable`. |
+| `contacts.hasAccess` | boolean | True when `contacts.status` is `ok`. |
+
+`bindings.contacts` is the per widget config, edited in widget detail (picked contacts or all upcoming, plus the cap), and the strict decoder and the TypeScript checker accept exactly this shape:
+
+| Field | Type | Notes |
+|---|---|---|
+| `bindings.contacts.contactIDs` | array | Contacts identifiers to include. Empty (or absent from the picker) means every upcoming birthday. At most 50, no duplicates. |
+| `bindings.contacts.limit` | integer | Snapshot cap, 1 to 50. |
+
+When access is not determined, denied, or unavailable, `birthdays` is empty, the `next` fields are null, with `status` saying which. Branch on `contacts.hasAccess` or `contacts.status` to draw a permission state instead of blank content. With a binding but no snapshot yet, the status is `unavailable` and the list is empty; there is no sample fallback. Day counts are computed at fetch time against the fetch day; a snapshot older than a day still renders (its `nextDate` is absolute), so a widget never shows a birthday that already passed this week as upcoming without the app refreshing.
+
 ### Location
 
 Location is the device's current fix, read by the app with CoreLocation on-device and handed to the renderer as a snapshot. Like health there is no sample: a denied permission means the `location` namespace is absent, never a fake coordinate. The widget extension never locates; it only reads the snapshot the app wrote. A fix older than a day still renders (its `location.ageMinutes` says how old), because location here is a day-scale fact for auto-placed weather and sun, not a live tracker.
@@ -573,6 +593,7 @@ WidgetKit asks for a timeline of entries at chosen times. The app picks those ti
 4. If the design has a web binding, entries are spaced by its `refreshMinutes` (at least 15), up to 48 entries covering twelve hours. The per-minute rules above still win when they apply.
 5. Weather bindings do not change entry spacing. The app fetches on a 30 minute target and reloads timelines after a fetch in which at least one widget succeeded.
 6. Calendar and reminders bindings do not change entry spacing either (entries follow the rules above). The app refreshes the snapshots when it comes to the foreground and from background refresh, and reloads timelines after a save or edit. The calendar snapshot window is `lookaheadDays`, and the today/next and due splits are recomputed per entry date from that snapshot, so they roll over at the next entry.
+7. Location and contacts bindings do not change entry spacing either. The app refreshes their snapshots on foreground, after a save or edit, and from background refresh. `location.ageMinutes` and the contacts day counts are computed per entry from the snapshot, so they stay honest as entries roll over.
 
 The next timeline is requested one step past the last entry.
 
@@ -621,7 +642,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`) and `reminders.*` without `bindings.reminders` (`reminders-missing-binding`) are errors the same way.
+8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way.
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
@@ -655,7 +676,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `expr-unknown-function` | A call names a function outside the whitelist. |
 | `expr-arity` | A whitelisted function got the wrong number of arguments. |
 | `expr-unknown-identifier` | An expression root is not a known binding name. |
-| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, or `item` field does not exist. For `web`, the message names the mapped aliases. |
+| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, `location`, `contacts`, or `item` field does not exist. For `web`, the message names the mapped aliases. |
 | `expr-unknown-data-key` | A `data.*` key or index does not exist in the design data. |
 | `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
 | `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
@@ -664,6 +685,8 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `web-missing-binding` | `web.*` is used without `bindings.web.mappings` (rule 8). |
 | `calendar-missing-binding` | `calendar.*` is used without `bindings.calendar` (rule 8). |
 | `reminders-missing-binding` | `reminders.*` is used without `bindings.reminders` (rule 8). |
+| `location-missing-binding` | `location.*` is used without `bindings.location` (rule 8). |
+| `contacts-missing-binding` | `contacts.*` is used without `bindings.contacts` (rule 8). |
 | `sun-missing-binding` | `sun.*` is used without `bindings.sun` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |
 | `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |

@@ -34,6 +34,8 @@ struct SillWidgetDetail: View {
     let onSaveWeb: (WebBinding) -> Void
     let onSaveCalendar: (CalendarBinding?) -> Void
     let onSaveReminders: (Bool) -> Void
+    let onSaveLocation: (Bool) -> Void
+    let onSaveContacts: (ContactsBinding?) -> Void
     let onResetState: () -> Void
 
     @Environment(\.theme) private var theme
@@ -78,6 +80,17 @@ struct SillWidgetDetail: View {
     @State private var calendars: [(id: String, title: String)] = []
     @State private var showCalendarPrimer = false
     @State private var showRemindersPrimer = false
+    @State private var showLocationPrimer = false
+    @State private var showContactsPrimer = false
+    @State private var locationAuth: PermissionAuthorization = .notDetermined
+    @State private var contactsAuth: PermissionAuthorization = .notDetermined
+    @State private var locationSnapshot: WidgetLocationSnapshot?
+    @State private var contactsSnapshot: WidgetContactsSnapshot?
+    @State private var contactsAllEnabled = true
+    @State private var selectedContactIDs: Set<String> = []
+    @State private var contactsLimit = 10
+    @State private var birthdayContacts: [(id: String, name: String)] = []
+    @State private var seededContactsWidgetID: String?
     @State private var missingBoundCalendar = false
 
     private var weatherBinding: WeatherBinding? {
@@ -90,6 +103,14 @@ struct SillWidgetDetail: View {
 
     private var remindersBinding: RemindersBinding? {
         design?.bindings?.reminders
+    }
+
+    private var locationBinding: LocationBinding? {
+        design?.bindings?.location
+    }
+
+    private var contactsBinding: ContactsBinding? {
+        design?.bindings?.contacts
     }
 
     // ponytail: literal "weather." text in the design JSON is a false positive here; acceptable because it only shows the weather card for a widget that mentions weather.
@@ -115,6 +136,18 @@ struct SillWidgetDetail: View {
 
     private var webBinding: WebBinding? {
         design?.bindings?.web
+    }
+
+    // ponytail: literal "location." text in the design JSON is a false positive here;
+    // acceptable because it only shows the location card for a widget that mentions location.
+    private var showsLocationSettings: Bool {
+        locationBinding != nil || widget.designJSON.contains("location.")
+    }
+
+    // ponytail: literal "contacts." text in the design JSON is a false positive here;
+    // acceptable because it only shows the contacts card for a widget that mentions contacts.
+    private var showsContactsSettings: Bool {
+        contactsBinding != nil || widget.designJSON.contains("contacts.")
     }
 
     // ponytail: literal "web." text in the design JSON is a false positive here; acceptable because it only shows the web card for a widget that mentions web.
@@ -198,6 +231,14 @@ struct SillWidgetDetail: View {
                     calendarCard
                         .padding(.top, 16)
                 }
+                if showsLocationSettings {
+                    locationCard
+                        .padding(.top, 16)
+                }
+                if showsContactsSettings {
+                    contactsCard
+                        .padding(.top, 16)
+                }
                 // Minimal #54 surface; generalized settings sheet is #50.
                 if design?.bindings?.countdown != nil {
                     WidgetNotificationSettings(widgetID: widget.id, widgetName: widget.name, designJSON: widget.designJSON)
@@ -223,6 +264,8 @@ struct SillWidgetDetail: View {
         .onReceive(NotificationCenter.default.publisher(for: .sillCalendarDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillHealthDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillWebDidRefresh)) { _ in reloadDesign() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillLocationDidRefresh)) { _ in reloadDesign() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillContactsDidRefresh)) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
             selectedSize = nil
             reloadDesign()
@@ -274,6 +317,24 @@ struct SillWidgetDetail: View {
                 }
             }
         }
+        .sheet(isPresented: $showLocationPrimer) {
+            PermissionPrimer(kind: .location) { result in
+                showLocationPrimer = false
+                reloadPermissionStatuses()
+                if result == .authorized {
+                    onSaveLocation(true)
+                }
+            }
+        }
+        .sheet(isPresented: $showContactsPrimer) {
+            PermissionPrimer(kind: .contacts) { result in
+                showContactsPrimer = false
+                reloadPermissionStatuses()
+                if result == .authorized {
+                    loadBirthdayContacts()
+                }
+            }
+        }
     }
 
     private var revertVersion: WidgetVersion? {
@@ -291,7 +352,7 @@ struct SillWidgetDetail: View {
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
-            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, calendar: calendarSnapshot?.contextData, state: widgetState)
+            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, calendar: calendarSnapshot?.contextData, location: locationSnapshot?.locationData(at: .now), contacts: contactsSnapshot?.contextData, state: widgetState)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
@@ -1013,7 +1074,206 @@ struct SillWidgetDetail: View {
             }
             calendarAuth = calendarStatus
             remindersAuth = await PermissionCenter.status(for: .reminders)
+            locationAuth = await PermissionCenter.status(for: .location)
+            contactsAuth = await PermissionCenter.status(for: .contacts)
+            if contactsAuth == .authorized {
+                loadBirthdayContacts()
+            }
         }
+    }
+
+// MARK: Location card
+
+    private var locationCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Location")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Your current place, read on this device. Only this widget's snapshot is written to the app group.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            locationPermissionArea
+            if locationBinding != nil {
+                Button("Remove location from widget") { onSaveLocation(false) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityIdentifier("remove-location")
+            }
+            if let snap = locationSnapshot, snap.values != nil {
+                Text(locationFreshnessText)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("location-card")
+    }
+
+    @ViewBuilder
+    private var locationPermissionArea: some View {
+        switch locationAuth {
+        case .notDetermined:
+            Button("Enable location access") { showLocationPrimer = true }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("enable-location-access")
+        case .denied:
+            Text("Location access is off. Turn it on in Settings to show your current place in this widget.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            Button("Open Settings") { openAppSettings() }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("open-settings-location")
+        case .authorized, .limited:
+            Text("Location access is on.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+        }
+    }
+
+    private var locationFreshnessText: String {
+        guard let snap = locationSnapshot else { return "Not fetched yet" }
+        switch snap.freshness(at: .now) {
+        case .fresh:
+            return "Updated \(dayTime(snap.fetchedAt ?? .now)) \u{00B7} CoreLocation"
+        case .stale:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Stale \u{00B7} last try failed \(time(last))"
+            }
+            if let fetched = snap.fetchedAt {
+                return "Stale \u{00B7} updated \(dayTime(fetched))"
+            }
+            return "Stale"
+        case .none:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Not fetched \u{00B7} failed \(time(last))"
+            }
+            return "Not fetched yet"
+        }
+    }
+
+    // MARK: Contacts card
+
+    private var contactsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Birthdays")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Upcoming birthdays from your contacts, read on this device. Only the contacts you pick here are shown.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            contactsPermissionArea
+            if contactsBinding != nil {
+                Button("Remove birthdays from widget") { onSaveContacts(nil) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityIdentifier("remove-contacts")
+            }
+            if contactsSnapshot != nil {
+                Text(contactsFreshnessText)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("contacts-card")
+    }
+
+    @ViewBuilder
+    private var contactsPermissionArea: some View {
+        switch contactsAuth {
+        case .notDetermined:
+            Button("Enable contacts access") { showContactsPrimer = true }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("enable-contacts-access")
+        case .denied:
+            Text("Contacts access is off. Turn it on in Settings to show birthdays in this widget.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            Button("Open Settings") { openAppSettings() }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("open-settings-contacts")
+        case .authorized, .limited:
+            Toggle("All upcoming birthdays", isOn: $contactsAllEnabled)
+                .accessibilityIdentifier("contacts-all-toggle")
+            if !contactsAllEnabled {
+                if birthdayContacts.isEmpty {
+                    Text("No contacts with birthdays found")
+                        .font(theme.body(size: 15))
+                        .foregroundStyle(theme.textMuted)
+                } else {
+                    ForEach(birthdayContacts, id: \.id) { contact in
+                        Toggle(contact.name, isOn: contactToggleBinding(id: contact.id))
+                    }
+                }
+            }
+            Stepper("Show: \(contactsLimit)", value: $contactsLimit, in: 1...50)
+                .accessibilityIdentifier("contacts-limit")
+            HStack {
+                Spacer()
+                Button("Save birthdays") {
+                    onSaveContacts(ContactsBinding(
+                        contactIDs: contactsAllEnabled ? [] : Array(selectedContactIDs).sorted(),
+                        limit: contactsLimit))
+                }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("save-contacts")
+            }
+        }
+    }
+
+    private func contactToggleBinding(id: String) -> Binding<Bool> {
+        Binding(
+            get: { selectedContactIDs.contains(id) },
+            set: { newValue in
+                if newValue {
+                    selectedContactIDs.insert(id)
+                } else {
+                    selectedContactIDs.remove(id)
+                }
+            }
+        )
+    }
+
+    private var contactsFreshnessText: String {
+        guard let snap = contactsSnapshot else { return "Not fetched yet" }
+        switch snap.freshness(at: .now) {
+        case .fresh:
+            return "Updated \(dayTime(snap.fetchedAt ?? .now)) \u{00B7} Contacts"
+        case .stale:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Stale \u{00B7} last try failed \(time(last))"
+            }
+            if let fetched = snap.fetchedAt {
+                return "Stale \u{00B7} updated \(dayTime(fetched))"
+            }
+            return "Stale"
+        case .none:
+            if !snap.lastAttemptSucceeded, let last = snap.lastAttemptAt {
+                return "Not fetched \u{00B7} failed \(time(last))"
+            }
+            return "Not fetched yet"
+        }
+    }
+
+    private func loadBirthdayContacts() {
+        birthdayContacts = ContactsDataClient.listContactsWithBirthdays()
     }
 
     private func metaRow(title: String, value: String) -> some View {
@@ -1306,6 +1566,23 @@ struct SillWidgetDetail: View {
         widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         healthSnapshot = HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         webSnapshot = WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        locationSnapshot = LocationSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        contactsSnapshot = ContactsSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        if seededContactsWidgetID != widget.id {
+            seededContactsWidgetID = widget.id
+            if let binding = contactsBinding {
+                contactsAllEnabled = binding.contactIDs.isEmpty
+                selectedContactIDs = Set(binding.contactIDs)
+                contactsLimit = binding.limit
+            } else {
+                contactsAllEnabled = true
+                selectedContactIDs = []
+                contactsLimit = 10
+            }
+        }
+        if contactsAuth == .authorized {
+            loadBirthdayContacts()
+        }
         // Status-only read (never prompts) for the binding's metrics, so the
         // connect flow can hide once every metric is authorized. A result
         // for a superseded binding is dropped.

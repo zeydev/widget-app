@@ -163,6 +163,8 @@ struct SillRootScreen: View {
                     onSaveWeb: { saveWeb($0, widget: widget) },
                     onSaveCalendar: { saveCalendar($0, widget: widget) },
                     onSaveReminders: { saveRemindersEnabled($0, widget: widget) },
+                    onSaveLocation: { saveLocationEnabled($0, widget: widget) },
+                    onSaveContacts: { saveContacts($0, widget: widget) },
                     onResetState: { library.resetState(id: widget.id) }
                 )
             } else {
@@ -410,6 +412,42 @@ struct SillRootScreen: View {
             reload()
         } catch {
             failure = "Your reminders choice couldn't be saved. Try again."
+        }
+    }
+
+    private func saveLocationEnabled(_ enabled: Bool, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        var bindings = design.bindings ?? Bindings()
+        bindings.location = enabled ? LocationBinding() : nil
+        design.bindings = bindings
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(id: widget.id, design: json, note: "Location")
+            reload()
+        } catch {
+            failure = "Your location choice couldn't be saved. Try again."
+        }
+    }
+
+    private func saveContacts(_ binding: ContactsBinding?, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        var bindings = design.bindings ?? Bindings()
+        bindings.contacts = binding
+        design.bindings = bindings
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(
+                id: widget.id, design: json,
+                note: binding == nil ? "Birthdays removed" : "Birthdays")
+            reload()
+        } catch {
+            failure = "Your birthdays choice couldn't be saved. Try again."
         }
     }
 

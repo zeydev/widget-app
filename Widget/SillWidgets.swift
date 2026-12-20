@@ -33,6 +33,8 @@ struct DesignEntry: TimelineEntry {
     let calendar: WidgetCalendarSnapshot?
     /// Latest location snapshot for the design, when one exists.
     let location: WidgetLocationSnapshot?
+    /// Latest contacts snapshot for the design, when one exists.
+    let contacts: WidgetContactsSnapshot?
     /// Latest button interaction state for the design, when one exists.
     let state: WidgetInteractionState?
 
@@ -68,6 +70,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             web: nil,
             calendar: nil,
             location: nil,
+            contacts: nil,
             state: nil
         )
     }
@@ -96,6 +99,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let web = webSnapshot(designID: configuration.designID)
         let calendar = calendarValues(designID: configuration.designID)
         let location = locationSnapshot(designID: configuration.designID)
+        let contacts = contactsSnapshot(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let entries = dates.map { item in
             DesignEntry(
@@ -108,6 +112,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 web: web,
                 calendar: calendar,
                 location: location,
+                contacts: contacts,
                 state: state
             )
         }
@@ -130,6 +135,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let web = webSnapshot(designID: configuration.designID)
         let calendar = calendarValues(designID: configuration.designID)
         let location = locationSnapshot(designID: configuration.designID)
+        let contacts = contactsSnapshot(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let noSelectionEntry = DesignEntry(
             date: date,
@@ -141,6 +147,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             web: nil,
             calendar: nil,
             location: nil,
+            contacts: nil,
             state: nil
         )
         guard let store, let designID = configuration.designID else { return noSelectionEntry }
@@ -155,6 +162,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 web: nil,
                 calendar: nil,
                 location: nil,
+            contacts: nil,
                 state: nil
             )
         }
@@ -172,6 +180,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             web: web,
             calendar: calendar,
             location: location,
+            contacts: contacts,
             state: state
         )
     }
@@ -198,6 +207,11 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func locationSnapshot(designID: String?) -> WidgetLocationSnapshot? {
         guard let designID else { return nil }
         return LocationSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func contactsSnapshot(designID: String?) -> WidgetContactsSnapshot? {
+        guard let designID else { return nil }
+        return ContactsSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
     private func stateValues(designID: String?) -> WidgetInteractionState? {
@@ -313,6 +327,7 @@ struct SillWidgetView: View {
                     web: entry.web?.values?.widgetCoreFields,
                     calendarData: entry.calendar?.contextData,
                     location: entry.location?.locationData(at: entry.date),
+                    contactsData: entry.contacts?.contextData,
                     colorScheme: colorScheme,
                     imageResolver: { resolvedImage(id: $0) },
                     designID: entry.designID,
@@ -467,6 +482,22 @@ extension WidgetLocationSnapshot {
             altitudeMeters: values.altitudeMeters,
             courseDegrees: values.courseDegrees,
             timestamp: values.timestamp
+        )
+    }
+}
+
+// Duplicated from App/ContactsFetcher.swift, which this extension target
+// cannot import. Keep the two copies in sync.
+extension WidgetContactsSnapshot {
+    var contextData: ContactsContextData {
+        ContactsContextData(
+            birthdays: (birthdays ?? []).map {
+                BirthdayContextData(
+                    name: .name, nextDate: .nextDate,
+                    turningAge: .turningAge, daysUntil: .daysUntil
+                )
+            },
+            status: status.rawValue
         )
     }
 }

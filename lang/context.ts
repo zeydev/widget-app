@@ -67,6 +67,9 @@ export type LocationSample = {
   timestamp: Date;
 };
 
+export type BirthdaySample = { name: string; nextDate: Date; turningAge: number | null; daysUntil: number };
+export type ContactsSample = { birthdays: BirthdaySample[]; status: string };
+
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -225,7 +228,7 @@ function clockLabel(date: Date, tz: string): string {
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; state?: WidgetStateInput },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; state?: WidgetStateInput },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -257,6 +260,7 @@ export function buildContext(
   let hasCalendarBinding = false;
   let hasRemindersBinding = false;
   let hasLocationBinding = false;
+  let hasContactsBinding = false;
   let healthMetrics: unknown[] | null = null;
   let webAliases: string[] | null = null;
   let sunLat: number | null = null;
@@ -272,6 +276,7 @@ export function buildContext(
       hasCalendarBinding = isPlainObject(bindings["calendar"]);
       hasRemindersBinding = isPlainObject(bindings["reminders"]);
       hasLocationBinding = isPlainObject(bindings["location"]);
+      hasContactsBinding = isPlainObject(bindings["contacts"]);
     }
     // The health binding counts only with a non-empty metrics array,
     // matching the Swift decoder, which rejects an empty metrics list.
@@ -506,6 +511,25 @@ export function buildContext(
       locObj["courseDegrees"] = loc.courseDegrees;
     }
     ctx["location"] = locObj;
+  }
+
+  if (hasContactsBinding) {
+    const status = opts.contacts?.status ?? "unavailable";
+    const birthdays = status === "ok" ? (opts.contacts?.birthdays ?? []) : [];
+    const toValue = (b: BirthdaySample): { [k: string]: Value } => ({
+      name: b.name,
+      nextDate: b.nextDate,
+      turningAge: b.turningAge,
+      daysUntil: b.daysUntil,
+    });
+    ctx["contacts"] = {
+      birthdays: birthdays.map(toValue),
+      next: birthdays[0] !== undefined
+        ? toValue(birthdays[0])
+        : { name: null, nextDate: null, turningAge: null, daysUntil: null },
+      status,
+      hasAccess: status === "ok",
+    };
   }
 
   ctx["data"] = dataObj;

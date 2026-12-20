@@ -780,6 +780,7 @@ export type Scope = {
   hasReminders?: boolean;
   hasSun?: boolean;
   hasLocation?: boolean;
+  hasContacts?: boolean;
   itemFields?: string[] | null;
   itemValue?: unknown;
 };
@@ -801,9 +802,10 @@ export const CALENDAR_FIELDS = ["events", "next", "todayCount", "status", "hasAc
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
 export const SUN_FIELDS = ["sunrise", "sunset", "sunriseLabel", "sunsetLabel", "isDay", "progress", "sunsetInMinutes", "sunriseInMinutes", "dayLengthMinutes"];
 export const LOCATION_FIELDS = ["latitude", "longitude", "place", "accuracyMeters", "speedMetersPerSecond", "altitudeMeters", "courseDegrees", "timestamp", "ageMinutes"];
+export const CONTACTS_FIELDS = ["birthdays", "next", "status", "hasAccess"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "location", "data", "state"];
+  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "location", "contacts", "data", "state"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -882,6 +884,13 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "contacts" && scope.hasContacts === false) {
+    issues.push({
+      code: "contacts-missing-binding",
+      message: "contacts needs bindings.contacts. Add a contacts binding or remove contacts expressions.",
+    });
+    return;
+  }
   if (name === "date" && first?.type === "field" && !DATE_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown date field "${first.field}". Known: ${DATE_FIELDS.join(", ")}.` });
     return;
@@ -916,6 +925,10 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "location" && first?.type === "field" && !LOCATION_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown location field "${first.field}". Known: ${LOCATION_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "contacts" && first?.type === "field" && !CONTACTS_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown contacts field "${first.field}". Known: ${CONTACTS_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "item" && scope.inForeach && first?.type === "field" && scope.itemFields != null) {
@@ -1019,6 +1032,10 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "location" && scope.hasLocation === false) {
         issues.push({ code: "location-missing-binding", message: "location needs bindings.location. Add a location binding or remove location expressions." });
+        return;
+      }
+      if (name === "contacts" && scope.hasContacts === false) {
+        issues.push({ code: "contacts-missing-binding", message: "contacts needs bindings.contacts. Add a contacts binding or remove contacts expressions." });
         return;
       }
       if (!knownRoots(scope).includes(name)) {

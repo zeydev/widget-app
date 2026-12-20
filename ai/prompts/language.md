@@ -9,7 +9,7 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | Field | Required | Notes |
 |---|---|---|
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`. All app-owned. |
+| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
 | `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
 
@@ -239,6 +239,10 @@ Requires `bindings.reminders` (`{}`; presence is the opt-in). Fields: `reminders
 
 Requires `bindings.location` (`{}`; presence is the opt-in). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). The device's current place, read on-device; use it to place weather and sun where the user is instead of a fixed city. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
 
+### contacts
+
+Requires `bindings.contacts` (`contactIDs` plus `limit`, 1 to 50). Fields: `contacts.birthdays` (upcoming birthdays soonest first; items have `name`, `nextDate`, `turningAge` (null for year-less birthdays), `daysUntil`), `contacts.next` (the soonest birthday, or null fields), `contacts.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `contacts.hasAccess`. An empty `contactIDs` means every upcoming birthday; otherwise only the picked contacts. Data stays on the device. Branch on `hasAccess` or `status`: without access the list is empty and `next` fields are null; there is no sample fallback. `contacts.*` without the binding errors.
+
 ### data
 
 Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside a `foreach`, use `item.field` and `index`.
@@ -269,7 +273,7 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 Errors block a design. Warnings do not.
 
-Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 or over 96 points, too many nodes or children, bad expressions, `countdown.*`, `sun.*`, `health.*`, `web.*`, `calendar.*`, `reminders.*`, or `location.*` without its binding, a `foreach` over a non-array, and depth over 12.
+Errors include unknown fields, missing required fields, wrong types, bad enum values, unknown palette names, text under 9 or over 96 points, too many nodes or children, bad expressions, `countdown.*`, `sun.*`, `health.*`, `web.*`, `calendar.*`, `reminders.*`, `location.*`, or `contacts.*` without its binding, a `foreach` over a non-array, and depth over 12.
 
 Warnings include low text contrast, estimated text overflow, a shape with no fill or stroke, an unknown SF Symbol, and a gradient whose stops differ widely. Aim to avoid warnings too.
 

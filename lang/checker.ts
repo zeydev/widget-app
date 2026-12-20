@@ -359,7 +359,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun and location exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location and contacts exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -465,6 +465,55 @@ class Checker {
       } else {
         for (const key of Object.keys(l)) {
           this.error(`bindings.location.${key}`, "schema-unknown-field", `Unknown location binding field "${key}".`);
+        }
+      }
+    }
+    if ("contacts" in v && v["contacts"] !== undefined) {
+      const ct = v["contacts"];
+      if (!isObj(ct)) {
+        this.error("bindings.contacts", "schema-wrong-type", "bindings.contacts must be an object.");
+      } else {
+        for (const key of Object.keys(ct)) {
+          if (key !== "contactIDs" && key !== "limit") {
+            this.error(`bindings.contacts.${key}`, "schema-unknown-field", `Unknown contacts binding field "${key}".`);
+          }
+        }
+        if (!("contactIDs" in ct)) {
+          this.error("bindings.contacts.contactIDs", "schema-missing-field", "bindings.contacts.contactIDs is required.");
+        } else if (!Array.isArray(ct["contactIDs"])) {
+          this.error("bindings.contacts.contactIDs", "schema-wrong-type", "contacts contactIDs must be an array.");
+        } else {
+          const ids = ct["contactIDs"] as unknown[];
+          if (ids.length > 50) {
+            this.error("bindings.contacts.contactIDs", "schema-bad-value", "contacts contactIDs must contain at most 50 identifiers.");
+          }
+          const seen = new Set<string>();
+          for (const item of ids) {
+            if (typeof item !== "string") {
+              this.error("bindings.contacts.contactIDs", "schema-wrong-type", "contacts contactIDs must be strings.");
+              continue;
+            }
+            if ((item as string).trim().length === 0) {
+              this.error("bindings.contacts.contactIDs", "schema-bad-value", "contacts contact identifier must not be empty.");
+              continue;
+            }
+            if ((item as string).length > 400) {
+              this.error("bindings.contacts.contactIDs", "schema-bad-value", "contacts contact identifier must be at most 400 characters.");
+              continue;
+            }
+            if (seen.has(item)) {
+              this.error("bindings.contacts.contactIDs", "schema-bad-value", `contacts contact identifier "${item}" is duplicated.`);
+              continue;
+            }
+            seen.add(item);
+          }
+        }
+        if (!("limit" in ct)) {
+          this.error("bindings.contacts.limit", "schema-missing-field", "bindings.contacts.limit is required.");
+        } else if (typeof ct["limit"] !== "number" || !Number.isFinite(ct["limit"])) {
+          this.error("bindings.contacts.limit", "schema-wrong-type", "contacts limit must be a number.");
+        } else if (!Number.isInteger(ct["limit"]) || (ct["limit"] as number) < 1 || (ct["limit"] as number) > 50) {
+          this.error("bindings.contacts.limit", "schema-bad-value", "contacts limit must be an integer between 1 and 50.");
         }
       }
     }
@@ -1346,6 +1395,11 @@ class Checker {
     return isObj(b) && isObj(b["location"]);
   }
 
+  hasContacts(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["contacts"]);
+  }
+
   checkExpr(src: string, path: string, scope: Scope): void {
     for (const issue of staticCheckDetailed(src, scope)) {
       this.error(path, issue.code, issue.message);
@@ -1965,6 +2019,7 @@ class Checker {
       hasReminders: this.hasReminders(),
       hasSun: this.hasSun(),
       hasLocation: this.hasLocation(),
+      hasContacts: this.hasContacts(),
       itemFields: null,
     };
     for (const size of SIZES) {

@@ -412,6 +412,47 @@ public struct LocationData: Sendable, Equatable {
     }
 }
 
+/// One upcoming birthday for the `contacts` root.
+public struct BirthdayContextData: Sendable, Equatable {
+    public var name: String
+    public var nextDate: Date
+    public var turningAge: Int?
+    public var daysUntil: Int
+
+    public init(name: String, nextDate: Date, turningAge: Int?, daysUntil: Int) {
+        self.name = name
+        self.nextDate = nextDate
+        self.turningAge = turningAge
+        self.daysUntil = daysUntil
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = [
+            "name": .string(name),
+            "nextDate": .date(nextDate),
+            "daysUntil": .number(Double(daysUntil)),
+        ]
+        if let turningAge {
+            fields["turningAge"] = .number(Double(turningAge))
+        }
+        return .object(fields)
+    }
+}
+
+/// The `contacts` root data: the upcoming-birthday list plus the
+/// permission answer. Like calendar, the list is emptied at render time
+/// when the status is not `ok`, so a revoked permission never leaks
+/// names into a widget.
+public struct ContactsContextData: Sendable, Equatable {
+    public var birthdays: [BirthdayContextData]
+    public var status: String
+
+    public init(birthdays: [BirthdayContextData], status: String) {
+        self.birthdays = birthdays
+        self.status = status
+    }
+}
+
 public struct WidgetContext: Sendable {
     public var values: [String: EvalValue]
     public var timeZone: TimeZone
@@ -436,6 +477,7 @@ public struct WidgetContext: Sendable {
         web: [String: JSONValue]? = nil,
         calendarData: CalendarContextData? = nil,
         location: LocationData? = nil,
+        contactsData: ContactsContextData? = nil,
         state: WidgetInteractionState? = nil
     ) -> WidgetContext {
         let resolvedWeather = weather ?? WeatherData.sample(now: now, timeZone: timeZone)
@@ -577,6 +619,21 @@ public struct WidgetContext: Sendable {
         }
         if design.bindings?.location != nil, let location {
             values["location"] = location.evalValue(at: now)
+        }
+        if design.bindings?.contacts != nil {
+            let status = contactsData?.status ?? "unavailable"
+            let birthdays = status == "ok" ? (contactsData?.birthdays ?? []) : []
+            values["contacts"] = .object([
+                "birthdays": .array(birthdays.map(\.evalValue)),
+                "next": birthdays.first?.evalValue ?? .object([
+                    "name": .null,
+                    "nextDate": .null,
+                    "turningAge": .null,
+                    "daysUntil": .null,
+                ]),
+                "status": .string(status),
+                "hasAccess": .bool(status == "ok"),
+            ])
         }
         return WidgetContext(values: values, timeZone: timeZone, now: now)
     }

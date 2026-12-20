@@ -425,6 +425,11 @@ export type SunBinding = {
 
 export type LocationBinding = Record<string, never>;
 
+export type ContactsBinding = {
+  contactIDs: string[];
+  limit: number;
+};
+
 export type Bindings = {
   countdown?: CountdownBinding;
   weather?: WeatherBinding;
@@ -434,6 +439,7 @@ export type Bindings = {
   web?: WebBinding;
   sun?: SunBinding;
   location?: LocationBinding;
+  contacts?: ContactsBinding;
 };
 
 export type Layouts = {

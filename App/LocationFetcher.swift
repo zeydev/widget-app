@@ -25,16 +25,13 @@ struct CoreLocationClient: LocationClient {
     // the fix carries them (CoreLocation reports -1 for invalid).
     func fetchLocation() async throws -> LocationSnapshotValues {
         let manager = CLLocationManager()
-        let status = manager.authorizationStatus
-        guard status == .authorizedWhenInUse || status == .authorizedAlways else {
-            if status == .notDetermined {
-                // No prompt here: primers own the prompt path (see
-                // HealthKitHealthClient). A background or foreground refresh
-                // must never surprise the user with a system dialog.
-                throw LocationFetchError.denied
-            }
-            throw LocationFetchError.denied
-        }
+        // No prompt here: primers own the prompt path (see
+        // HealthKitHealthClient). A background or foreground refresh
+        // must never surprise the user with a system dialog, so every
+        // non-authorized answer is one throw.
+        guard manager.authorizationStatus == .authorizedWhenInUse
+            || manager.authorizationStatus == .authorizedAlways
+        else { throw LocationFetchError.denied }
 
         let fix = try await oneShotFix(manager: manager)
         let place = await reverseGeocode(fix)

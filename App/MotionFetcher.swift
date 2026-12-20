@@ -44,19 +44,15 @@ struct CoreMotionClient: MotionClient {
         var activity: String?
         var isStationary: Bool?
         if CMMotionActivityManager.isActivityAvailable() {
-            // CI on this SDK reports missing 'to' AND 'withHandler'
-            // for every plain call form, and missing 'withHandler'
-            // for the (from:to:) async form: the only overload the
-            // compiler resolves is the handler form below, so the
-            // handler is passed explicitly (both earlier attempts
-            // used a trailing closure, which does not bind here).
-            // It reports the records since `startOfDay`; the last
-            // one is the current activity.
+            // Signature is queryActivityStarting(from:to:to:withHandler:):
+            // TWO `to:` labels (end date, then queue). The CI "missing
+            // argument for parameter 'to'" errors were the queue slot.
+            // Records come back ordered by time; the last is current.
             let manager = CMMotionActivityManager()
             let records = await withCheckedContinuation { (continuation: CheckedContinuation<[CMMotionActivity], Never>) in
-                manager.queryActivityStarting(from: startOfDay, to: now, withHandler: { activities, _ in
+                manager.queryActivityStarting(from: startOfDay, to: now, to: OperationQueue()) { activities, _ in
                     continuation.resume(returning: activities ?? [])
-                })
+                }
             }
             if let latest = records.last {
                 activity = Self.activityName(latest)

@@ -321,6 +321,12 @@ struct TemplateApp: App {
            let object = try? JSONSerialization.jsonObject(with: data),
            let parsed = WebJSONValue(jsonObject: object) {
             value = parsed
+        } else if let data = rawValue.data(using: .utf8),
+                  let object = try? JSONSerialization.jsonObject(with: data, options: [.allowFragments]),
+                  let parsed = WebJSONValue(jsonObject: object) {
+            // Fragment fallback: a bare number/bool push parses here
+            // where the object-only form above rejects it.
+            value = parsed
         } else {
             value = .string(rawValue)
         }

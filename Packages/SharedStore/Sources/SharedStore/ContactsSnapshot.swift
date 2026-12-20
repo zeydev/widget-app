@@ -45,8 +45,11 @@ public struct WidgetContactsSnapshot: Codable, Equatable, Sendable {
     }
 
     public func freshness(at now: Date, maxAge: TimeInterval = 24 * 3600) -> ContactsFreshness {
-        guard let birthdays, !birthdays.isEmpty else { return .none }
-        guard let fetchedAt else { return .stale }
+        // An authorized-but-empty list still counts as fetched data:
+        // the user may genuinely have no contacts with birthdays, and
+        // showing "not fetched yet" forever would be dishonest. Only a
+        // never-attempted snapshot is .none.
+        guard let fetchedAt else { return .none }
         guard lastAttemptSucceeded else { return .stale }
         guard now.timeIntervalSince(fetchedAt) <= maxAge else { return .stale }
         return .fresh

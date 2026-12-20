@@ -16,17 +16,20 @@ enum PhotoFetchError: Error {
 }
 
 /// Picks one library photo for a mode and copies a downsampled JPEG into
-/// the App Group asset store under a per-widget asset id. The client is
-/// shared across widgets by mode (the coordinator dedupes), but the
-/// asset write is per widget inside `PhotoFetcher` because each widget
-/// needs its own file the orphan sweep can keep or drop independently.
-/// This client only picks; `PhotoFetcher` encodes and stores.
+/// the App Group asset store per widget. The asset write is per widget
+/// inside `PhotoFetcher` because each widget needs its own file the
+/// orphan sweep can keep or drop independently; `PhotoFetcher` encodes
+/// and stores, this client only picks. The `PhotoClient` conformance is
+/// for the protocol shape (test fakes); the fetcher never calls it.
 struct PhotosLibraryClient: PhotoClient {
     // The fetcher replaces this with a per-widget encode; modes are
     // resolved here and the asset bytes come back via `data`.
     func fetchPhoto(mode: String) async throws -> PhotoSnapshotValues {
-        // Overridden by PhotoFetcher's per-widget path; this default
-        // exists so the protocol stays usable in tests with a fake.
+        // PhotoFetcher never routes through the coordinator's fetch:
+        // each widget needs its own asset file, so the per-widget path
+        // in PhotoFetcher.runRefreshOnce does the pick, encode and
+        // write. This stub exists only so the protocol stays usable
+        // with a fake in tests; reaching it is a programming error.
         throw PhotoFetchError.noPhoto
     }
 
@@ -45,7 +48,7 @@ struct PhotosLibraryClient: PhotoClient {
         let assets: PHFetchResult<PHAsset>
         switch mode {
         case "favourite":
-            options.predicate = NSPredicate(format: "favorite == true")
+            options.predicate = NSPredicate(format: "isFavorite == true")
             assets = PHAsset.fetchAssets(with: options)
         case "onThisDay":
             // Month/day window around today, any year. The predicate is
@@ -229,12 +232,15 @@ final class PhotoFetcher {
         guard status == .authorized || status == .limited else {
             throw PhotoFetchError.denied
         }
-        let previous = snapshotStore.read(id: widgetID)?.values
-        let exclude: Set<String> = previous.map { [$0.assetID] } ?? []
-        // The snapshot assetID is our own asset-store id, not the library
-        // localIdentifier; exclusion by library id happens inside the
-        // picker via the previous pick when the library has alternatives.
-        guard let localID = PhotosLibraryClient.pickAssetID(mode: mode, excludeIDs: exclude) else {
+        // Rotation exclusion needs the previous LIBRARY id, but the
+        // snapshot's assetID is our own App Group id (`photo-<widget>`),
+        // which never matches a library localIdentifier: excluding by
+        // it silently did nothing, so `random` could re-pick the photo
+        // already showing. The library id of the currently shown asset
+        // is not stored, so exclusion is not possible from the snapshot
+        // alone; the picker picks freely and rotation relies on the
+        // library being large (a repeat is possible, never wrong).
+        guard let localID = PhotosLibraryClient.pickAssetID(mode: mode, excludeIDs: []) else {
             throw PhotoFetchError.noPhoto
         }
         guard let jpeg = await PhotosLibraryClient.jpegData(forLocalIdentifier: localID) else {

@@ -18,26 +18,42 @@ enum MotionFetchError: Error {
 /// motion-bound widget, and a denied or unavailable coprocessor throws
 /// so the coordinator keeps the last snapshot.
 struct CoreMotionClient: MotionClient {
-    // VERIFY: CMPedometer.queryPedometerData(from:to:) and
-    // CMMotionActivityManager.queryActivityStarting(from:to:) async APIs
-    // on iOS 17; authorization is implicit (no entitlement) and errors
-    // surface as thrown errors, which this fetcher treats as no data.
+    // CMPedometer.queryPedometerData(from:to:withHandler:) is the
+    // callback API; the async variant does not exist in the SDK the
+    // compiler sees (CI: "missing argument for parameter 'withHandler'").
+    // Authorization is implicit (no entitlement) and errors surface
+    // through the handler's error, which this fetcher treats as no data.
     func fetchMotion(now: Date) async throws -> MotionSnapshotValues {
         let calendar = Calendar.current
         let startOfDay = calendar.startOfDay(for: now)
 
         let pedometer = CMPedometer()
-        guard pedometer.isStepCountingAvailable else { throw MotionFetchError.unavailable }
-        let data = try await pedometer.queryPedometerData(from: startOfDay, to: now)
+        guard CMPedometer.isStepCountingAvailable() else { throw MotionFetchError.unavailable }
+        let data = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CMPedometerData, Error>) in
+            pedometer.queryPedometerData(from: startOfDay, to: now) { result, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if let result {
+                    continuation.resume(returning: result)
+                } else {
+                    continuation.resume(throwing: MotionFetchError.noData)
+                }
+            }
+        }
 
         var activity: String?
         var isStationary: Bool?
         if CMMotionActivityManager.isActivityAvailable() {
+            // queryActivityStarting(from:to:withHandler:) is the callback
+            // API here too; it returns the activity records in the window,
+            // and the last one is the current activity.
             let manager = CMMotionActivityManager()
-            if let latest = try? await manager.queryActivityStarting(from: startOfDay, to: now) {
-                // `latest` is the most recent record; queryActivityStarting
-                // returns an array in the callback API and the async variant
-                // returns the single latest activity in iOS 17. VERIFY.
+            let records = await withCheckedContinuation { (continuation: CheckedContinuation<[CMMotionActivity], Never>) in
+                manager.queryActivityStarting(from: startOfDay, to: now) { activities, _ in
+                    continuation.resume(returning: activities ?? [])
+                }
+            }
+            if let latest = records.last {
                 activity = Self.activityName(latest)
                 isStationary = latest.stationary
             }

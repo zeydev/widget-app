@@ -48,9 +48,9 @@ struct CoreMotionClient: MotionClient {
             // [startOfDay, now] in its handler; the last is current.
             let manager = CMMotionActivityManager()
             let records = await withCheckedContinuation { (continuation: CheckedContinuation<[CMMotionActivity], Never>) in
-                manager.queryActivityStarting(from: startOfDay, to: now) { activities, _ in
+                manager.queryActivityStarting(from: startOfDay, to: now, withHandler: { activities, _ in
                     continuation.resume(returning: activities ?? [])
-                }
+                })
             }
             if let latest = records.last {
                 activity = Self.activityName(latest)

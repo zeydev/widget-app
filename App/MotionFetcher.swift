@@ -44,15 +44,19 @@ struct CoreMotionClient: MotionClient {
         var activity: String?
         var isStationary: Bool?
         if CMMotionActivityManager.isActivityAvailable() {
-            // CMMotionActivityManager has no windowed query in this SDK:
-            // the only matching overload is the async
-            // queryActivityStarting(from:to:) (CI: callback forms all
-            // report a missing 'to'), which already returns the single
-            // latest record in the window.
+            // CI on this SDK reports missing 'to' AND 'withHandler'
+            // for every plain call form, and missing 'withHandler'
+            // for the (from:to:) async form: the only overload the
+            // compiler resolves is the handler form below, so the
+            // handler is passed explicitly (both earlier attempts
+            // used a trailing closure, which does not bind here).
+            // It reports the records since `startOfDay`; the last
+            // one is the current activity.
             let manager = CMMotionActivityManager()
-            if let latest = try? await manager.queryActivityStarting(from: startOfDay, to: now) {
-                activity = Self.activityName(latest)
-                isStationary = latest.stationary
+            let records = await withCheckedContinuation { (continuation: CheckedContinuation<[CMMotionActivity], Never>) in
+                manager.queryActivityStarting(from: startOfDay, to: now, withHandler: { activities, _ in
+                    continuation.resume(returning: activities ?? [])
+                })
             }
             if let latest = records.last {
                 activity = Self.activityName(latest)

@@ -2,6 +2,7 @@ import AVFoundation
 import Contacts
 import CoreLocation
 import EventKit
+import FamilyControls
 import HealthKit
 import Intents
 import MusicKit
@@ -22,6 +23,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case contacts
     case focus
     case music
+    case screenTime
 
     public var title: String {
         switch self {
@@ -35,6 +37,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .contacts: return "Use your contacts"
         case .focus: return "See your Focus"
         case .music: return "See your music"
+        case .screenTime: return "See your Screen Time"
         }
     }
 
@@ -60,6 +63,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Show whether a Focus is on in your widgets. Sill reads only on or off, not which Focus."
         case .music:
             return "Show songs you recently played or play most from Apple Music. Sill only reads, and it stays on this device."
+        case .screenTime:
+            return "Show today's estimated time in apps you pick. Sill sees only a total in 5 minute steps, never which apps."
         }
     }
 
@@ -76,6 +81,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .contacts: return "person.crop.circle"
         case .focus: return "moon.fill"
         case .music: return "music.note"
+        case .screenTime: return "hourglass"
         }
     }
 }
@@ -145,6 +151,8 @@ public enum PermissionCenter {
             return map(INFocusStatusCenter.default.authorizationStatus)
         case .music:
             return map(MusicAuthorization.currentStatus)
+        case .screenTime:
+            return await screenTimeStatus()
         }
     }
 
@@ -199,6 +207,8 @@ public enum PermissionCenter {
             // VERIFY: MusicAuthorization.request() async on iOS 17; the
             // answer is read back through status(for:) like the other kinds.
             _ = await MusicAuthorization.request()
+        case .screenTime:
+            await requestScreenTime()
         }
         return await status(for: kind)
     }
@@ -477,6 +487,27 @@ public enum PermissionCenter {
         case .denied, .restricted: return .denied
         @unknown default: return .denied
         }
+    }
+
+    // VERIFY: AuthorizationCenter.shared.authorizationStatus
+    // (.notDetermined, .denied, .approved) on iOS 17, read on the main actor.
+    @MainActor
+    private static func screenTimeStatus() -> PermissionAuthorization {
+        switch AuthorizationCenter.shared.authorizationStatus {
+        case .notDetermined: return .notDetermined
+        case .approved: return .authorized
+        case .denied: return .denied
+        @unknown default: return .denied
+        }
+    }
+
+    // VERIFY: AuthorizationCenter.requestAuthorization(for: .individual)
+    // async throws on iOS 16+. Needs the com.apple.developer.family-controls
+    // entitlement; without it the request throws and the status stays
+    // notDetermined. The answer is read back through status(for:).
+    @MainActor
+    private static func requestScreenTime() async {
+        try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
     }
 
     // VERIFY: INFocusStatusAuthorizationStatus cases on iOS 17.

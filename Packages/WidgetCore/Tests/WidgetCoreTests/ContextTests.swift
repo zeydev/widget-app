@@ -355,6 +355,63 @@ final class ContextTests: XCTestCase {
         XCTAssertNil(noSnapshot.values["focus"])
     }
 
+    func screenTimeDesign() throws -> WidgetDesign {
+        let json = """
+        {
+          "version": 1,
+          "name": "Screen Time",
+          "bindings": { "screenTime": {} },
+          "layouts": { "small": { "type": "spacer" } }
+        }
+        """
+        return try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8))
+    }
+
+    func testScreenTimeBindingDecodesAndRejectsKeys() throws {
+        XCTAssertNotNil(try screenTimeDesign().bindings?.screenTime)
+        let bad = """
+        {
+          "version": 1,
+          "name": "Screen Time",
+          "bindings": { "screenTime": { "day": "yesterday" } },
+          "layouts": { "small": { "type": "spacer" } }
+        }
+        """
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: Data(bad.utf8)))
+    }
+
+    func testScreenTimeFieldsWithBindingAndData() throws {
+        let context = WidgetContext.make(
+            design: try screenTimeDesign(), now: now, timeZone: utc,
+            screenTimeData: ScreenTimeContextData(minutes: 95, label: "Social", status: "ok")
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("screenTime.minutes", context: context), .number(95))
+        XCTAssertEqual(engine.evaluate("screenTime.label", context: context), .string("Social"))
+        XCTAssertEqual(engine.evaluate("screenTime.status", context: context), .string("ok"))
+    }
+
+    func testScreenTimeDeniedHidesMinutesButKeepsLabel() throws {
+        let context = WidgetContext.make(
+            design: try screenTimeDesign(), now: now, timeZone: utc,
+            screenTimeData: ScreenTimeContextData(minutes: 40, label: "Games", status: "denied")
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("screenTime.minutes", context: context), .null)
+        XCTAssertEqual(engine.evaluate("screenTime.label", context: context), .string("Games"))
+        XCTAssertEqual(engine.evaluate("screenTime.status", context: context), .string("denied"))
+    }
+
+    func testScreenTimeOmittedWithoutBindingOrSnapshot() throws {
+        let unbound = WidgetContext.make(
+            design: try sampleDesign(), now: now, timeZone: utc,
+            screenTimeData: ScreenTimeContextData(minutes: 5, status: "ok")
+        )
+        XCTAssertNil(unbound.values["screenTime"])
+        let noSnapshot = WidgetContext.make(design: try screenTimeDesign(), now: now, timeZone: utc)
+        XCTAssertNil(noSnapshot.values["screenTime"])
+    }
+
     func musicDesign(mode: String = "recent") throws -> WidgetDesign {
         let json = """
         {

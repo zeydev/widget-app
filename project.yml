@@ -66,6 +66,11 @@ targets:
         # Notifications capability on the App ID; the provisioning profile
         # must include it or signing fails.
         com.apple.developer.usernotifications.communication: true
+        # Screen Time (FamilyControls individual authorization and
+        # DeviceActivity monitoring). Distribution needs Apple's approval
+        # of the Family Controls (Distribution) capability on the App ID;
+        # Development works without it.
+        com.apple.developer.family-controls: true
     info:
       path: App/Info.generated.plist
       properties:
@@ -152,6 +157,7 @@ targets:
       - package: WidgetCore
       - target: WidgetExtension
       - target: ShareExtension
+      - target: ScreenTimeMonitor
     scheme:
       # Wires Store.storekit into the App scheme's run action, so a fresh
       # `xcodegen` keeps local purchase testing selected.
@@ -230,6 +236,46 @@ targets:
         # application-groups entitlement is stamped on device builds.
         TestFlight:
           PROVISIONING_PROFILE_SPECIFIER: "Sill Share App Store Manual"
+    dependencies:
+      - package: SharedStore
+
+  ScreenTimeMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ScreenTimeMonitor
+        excludes: ["*.md", "*.plist", "*.entitlements"]
+    entitlements:
+      path: ScreenTimeMonitor/ScreenTimeMonitor.entitlements
+      # Same App Group as the app and widget, so the usage the monitor
+      # writes lands where the widget reads it. Family Controls is
+      # required for DeviceActivityMonitor callbacks.
+      properties:
+        com.apple.security.application-groups:
+          - group.com.zeydev.sill
+        com.apple.developer.family-controls: true
+    info:
+      path: ScreenTimeMonitor/Info.generated.plist
+      properties:
+        CFBundleDisplayName: Sill Screen Time
+        CFBundlePackageType: XPC!
+        AppGroupID: group.com.zeydev.sill
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SillScreenTimeMonitor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zeydev.sill.screentime
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_VERSION: "5.10"
+      configs:
+        # Manual signing (see App target). TODO: create the
+        # "Sill Screen Time App Store Manual" profile for
+        # com.zeydev.sill.screentime (App Group + Family Controls) and add
+        # it as the SILL_SCREENTIME_PROFILE_BASE64 secret before the next
+        # TestFlight run.
+        TestFlight:
+          PROVISIONING_PROFILE_SPECIFIER: "Sill Screen Time App Store Manual"
     dependencies:
       - package: SharedStore
 

@@ -21,3 +21,4 @@ __pycache__/
 evals/runs/*/results.json
 evals/runs/*/designs/
 evals/runs/*/.lock
+ScreenTimeMonitor/Info.generated.plist

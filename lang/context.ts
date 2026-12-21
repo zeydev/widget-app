@@ -81,6 +81,7 @@ export type MusicSample = { items?: MusicItemSample[]; status: "ok" | "denied" |
 
 // Mirrors MusicContextData.maxItems in WidgetCore.
 export const MUSIC_MAX_ITEMS = 10;
+export type ScreenTimeSample = { minutes?: number; label?: string; status: "ok" | "denied" | "unavailable" };
 export type MotionSample = { steps?: number; floorsAscended?: number; floorsDescended?: number; distanceMeters?: number; activity?: string; isStationary?: boolean };
 export type BatterySample = { level?: number; isCharging: boolean; state: string };
 
@@ -242,7 +243,7 @@ function clockLabel(date: Date, tz: string): string {
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; photos?: PhotoSample; motion?: MotionSample; focus?: FocusSample; music?: MusicSample; feed?: { [alias: string]: Value }; battery?: BatterySample; state?: WidgetStateInput },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; photos?: PhotoSample; motion?: MotionSample; focus?: FocusSample; music?: MusicSample; screenTime?: ScreenTimeSample; feed?: { [alias: string]: Value }; battery?: BatterySample; state?: WidgetStateInput },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -279,6 +280,7 @@ export function buildContext(
   let hasMotionBinding = false;
   let hasFocusBinding = false;
   let hasMusicBinding = false;
+  let hasScreenTimeBinding = false;
   let feedAliases: string[] | null = null;
   let healthMetrics: unknown[] | null = null;
   let webAliases: string[] | null = null;
@@ -300,6 +302,7 @@ export function buildContext(
       hasMotionBinding = isPlainObject(bindings["motion"]);
       hasFocusBinding = isPlainObject(bindings["focus"]);
       hasMusicBinding = isPlainObject(bindings["music"]);
+      hasScreenTimeBinding = isPlainObject(bindings["screenTime"]);
     }
     // The feed binding counts only with a non-empty mappings object,
     // mirroring the web gate above (the schema requires at least one mapping).
@@ -620,6 +623,16 @@ export function buildContext(
       if (items[0] !== undefined) musicObj["latest"] = items[0];
     }
     ctx["music"] = musicObj;
+  }
+
+  if (hasScreenTimeBinding && opts.screenTime !== undefined && opts.screenTime !== null) {
+    // Mirrors Swift ScreenTimeContextData.evalValue: status always; minutes
+    // (today's whole-minute estimate) only when ok; a non-empty label always.
+    const st = opts.screenTime;
+    const stObj: { [k: string]: Value } = { status: st.status };
+    if (st.status === "ok" && typeof st.minutes === "number") stObj["minutes"] = Math.max(0, Math.floor(st.minutes));
+    if (typeof st.label === "string" && st.label.length > 0) stObj["label"] = st.label;
+    ctx["screenTime"] = stObj;
   }
 
   if (feedAliases !== null && opts.feed !== undefined && opts.feed !== null) {

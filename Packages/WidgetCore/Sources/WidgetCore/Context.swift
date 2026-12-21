@@ -642,6 +642,34 @@ public struct MusicContextData: Sendable, Equatable {
     }
 }
 
+/// The `screenTime` root: today's estimated usage of the apps the user
+/// picked, written by the DeviceActivityMonitor extension. `status` is
+/// `ok`, `denied`, or `unavailable`; `minutes` reaches the context only
+/// when `status` is `ok`. A non-empty `label` always reaches it. Mirrors
+/// the screenTime block in lang/context.ts.
+public struct ScreenTimeContextData: Sendable, Equatable {
+    public var minutes: Int?
+    public var label: String?
+    public var status: String
+
+    public init(minutes: Int? = nil, label: String? = nil, status: String) {
+        self.minutes = minutes
+        self.label = label
+        self.status = status
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["status": .string(status)]
+        if status == "ok", let minutes {
+            fields["minutes"] = .number(Double(max(0, minutes)))
+        }
+        if let label, !label.isEmpty {
+            fields["label"] = .string(label)
+        }
+        return .object(fields)
+    }
+}
+
 /// The `battery` root data: the device battery level and charging
 /// state, read by the app process (UIDevice). Unlike the other
 /// namespaces it needs no binding and no permission: the app reads it
@@ -701,6 +729,7 @@ public struct WidgetContext: Sendable {
         motionData: MotionContextData? = nil,
         focusData: FocusContextData? = nil,
         musicData: MusicContextData? = nil,
+        screenTimeData: ScreenTimeContextData? = nil,
         feedData: [String: JSONValue]? = nil,
         battery: BatteryData? = nil,
         state: WidgetInteractionState? = nil
@@ -882,6 +911,9 @@ public struct WidgetContext: Sendable {
         }
         if design.bindings?.music != nil, let musicData {
             values["music"] = musicData.evalValue
+        }
+        if design.bindings?.screenTime != nil, let screenTimeData {
+            values["screenTime"] = screenTimeData.evalValue
         }
         if let binding = design.bindings?.feed, let feedData {
             // Only aliases the binding maps reach the context, mirroring web.

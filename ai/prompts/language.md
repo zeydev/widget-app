@@ -9,7 +9,7 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | Field | Required | Notes |
 |---|---|---|
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `feed`. All app-owned. |
+| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `screenTime`, `feed`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
 | `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
 
@@ -245,7 +245,7 @@ Requires `bindings.contacts` (`contactIDs` plus `limit`, 1 to 50). Fields: `cont
 
 ### photos
 
-Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`). Fields: `photos.assetID` (the downsampled App Group asset id the renderer substitutes for the design's first image ref; the photo itself is not read through expressions), `photos.mode`, `photos.takenAt` (creation date, absent when unknown), `photos.place` (reverse-geocoded city of the photo's location, absent when the asset has none). The app copies one library photo per refresh (random rotates each refresh; recent is the newest; onThisDay is same month/day any year; favourite). Without the binding the design's image refs render as authored and `photos.*` errors. Without access there is no snapshot and the namespace is absent.
+Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`). Fields: `photos.assetID` (the renderer substitutes it for the design's first image ref), `photos.mode`, `photos.takenAt` (creation date, absent when unknown), `photos.place` (reverse-geocoded city of the photo's location, absent when the asset has none). The app copies one library photo per refresh (random rotates each refresh; recent is the newest; onThisDay is same month/day any year; favourite). Without the binding the design's image refs render as authored and `photos.*` errors. Without access there is no snapshot and the namespace is absent.
 
 ### motion
 
@@ -259,6 +259,10 @@ Requires `bindings.focus` (`{}`; presence is the opt-in). Fields: `focus.isOn` (
 
 Requires `bindings.music` (`mode`: `recent` or `heavyRotation`). Fields: `music.status` (`ok`, `denied`, `unavailable`), `music.items` (up to 10 of `title`, `artist`, `album`), `music.latest` (first item); both only when `ok`. Without the binding `music.*` errors.
 
+### screenTime
+
+Requires `bindings.screenTime` (`{}`). Fields: `screenTime.status` (`ok`, `denied`, `unavailable`), `screenTime.minutes` (today's estimate for apps the user picked; only when `ok`), `screenTime.label`. Without the binding it errors.
+
 ### web
 
 Requires `bindings.web`: `url` (public HTTPS JSON), `mappings` (alias to JSON path like `data.price`, `items[0].bid`, `s1.tasks`), `refreshMinutes` (at least 15). A mapped array works with `foreach`. Bind only a URL the request or connector data gives.
@@ -269,7 +273,7 @@ Requires `bindings.feed.mappings` (alias to JSON path, same grammar as web). Fie
 
 ### battery
 
-Needs no binding and no permission. Fields: `battery.level` (fraction 0 to 1, absent when UIKit reports unknown), `battery.isCharging`, `battery.state` (`charging`, `full`, `unplugged`, `unknown`). The app reads it on refresh and the extension reuses the last published copy, so it is a day-scale fact, not a live gauge. The namespace is absent until the first successful read lands.
+Needs no binding and no permission. Fields: `battery.level` (fraction 0 to 1, absent when UIKit reports unknown), `battery.isCharging`, `battery.state` (`charging`, `full`, `unplugged`, `unknown`). It updates on app refresh, so it is a day-scale fact, not a live gauge. The namespace is absent until the first successful read lands.
 
 ### data
 
@@ -277,7 +281,7 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 ### state
 
-`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget. Keys are design-defined with no declaration step. `state.<key>ChangedAt` dates the last write. An untapped key is `null` and renders empty; guard it: `{{ state.glasses == null ? 0 : state.glasses }}` (arithmetic on `null` stays `null`). Writes serialize under a lock; a timed-out write proceeds unlocked and may lose a tap, and `changedAt` has whole-second precision.
+`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget. Keys are design-defined with no declaration step. `state.<key>ChangedAt` dates the last write. An untapped key is `null` and renders empty; guard it: `{{ state.glasses == null ? 0 : state.glasses }}` (arithmetic on `null` stays `null`). `changedAt` has whole-second precision.
 
 ## Hard limits
 

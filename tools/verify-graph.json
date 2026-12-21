@@ -8,6 +8,7 @@
       "DataKit",
       "DesignKit",
       "NotifyKit",
+      "ScreenTimeMonitor",
       "ShareExtension",
       "SharedStore",
       "ShellKit",
@@ -21,6 +22,9 @@
     "DataKit": [],
     "DesignKit": [],
     "NotifyKit": [],
+    "ScreenTimeMonitor": [
+      "SharedStore"
+    ],
     "ShareExtension": [
       "SharedStore"
     ],
@@ -66,11 +70,15 @@
       "App",
       "UXKit"
     ],
+    "ScreenTimeMonitor": [
+      "App"
+    ],
     "ShareExtension": [
       "App"
     ],
     "SharedStore": [
       "App",
+      "ScreenTimeMonitor",
       "ShareExtension",
       "WidgetCore",
       "WidgetExtension"
@@ -156,6 +164,7 @@
       "dependencies": [],
       "dependents": [
         "App",
+        "ScreenTimeMonitor",
         "ShareExtension",
         "WidgetCore",
         "WidgetExtension"
@@ -217,6 +226,7 @@
         "DataKit",
         "DesignKit",
         "NotifyKit",
+        "ScreenTimeMonitor",
         "ShareExtension",
         "SharedStore",
         "ShellKit",
@@ -231,6 +241,17 @@
       "sources": [
         "App",
         "App/Examples"
+      ]
+    },
+    "ScreenTimeMonitor": {
+      "dependencies": [
+        "SharedStore"
+      ],
+      "dependents": [
+        "App"
+      ],
+      "sources": [
+        "ScreenTimeMonitor"
       ]
     },
     "ShareExtension": {

@@ -379,7 +379,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts" && key !== "photos" && key !== "motion" && key !== "focus" && key !== "music" && key !== "feed") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location, contacts, photos, motion, focus, music and feed exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts" && key !== "photos" && key !== "motion" && key !== "focus" && key !== "music" && key !== "screenTime" && key !== "feed") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location, contacts, photos, motion, focus, music, screenTime and feed exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -632,6 +632,16 @@ class Checker {
           this.error("bindings.music.mode", "schema-wrong-type", "music mode must be a string.");
         } else if (!MUSIC_MODES.includes(mu["mode"] as string)) {
           this.error("bindings.music.mode", "schema-bad-value", `music mode value "${mu["mode"]}" is not valid. Known: ${MUSIC_MODES.join(", ")}.`);
+        }
+      }
+    }
+    if ("screenTime" in v && v["screenTime"] !== undefined) {
+      const st = v["screenTime"];
+      if (!isObj(st)) {
+        this.error("bindings.screenTime", "schema-wrong-type", "bindings.screenTime must be an object.");
+      } else {
+        for (const key of Object.keys(st)) {
+          this.error(`bindings.screenTime.${key}`, "schema-unknown-field", `Unknown screenTime binding field "${key}".`);
         }
       }
     }
@@ -1534,6 +1544,11 @@ class Checker {
     return isObj(b) && isObj(b["music"]);
   }
 
+  hasScreenTime(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["screenTime"]);
+  }
+
   feedAliases(): string[] | null {
     const b = this.design["bindings"];
     if (!isObj(b) || !isObj(b["feed"])) return null;
@@ -2168,6 +2183,7 @@ class Checker {
       hasMotion: this.hasMotion(),
       hasFocus: this.hasFocus(),
       hasMusic: this.hasMusic(),
+      hasScreenTime: this.hasScreenTime(),
       feedAliases: this.feedAliases(),
       itemFields: null,
     };

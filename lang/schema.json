@@ -214,6 +214,11 @@
               ]
             }
           }
+        },
+        "screenTime": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
         }
       }
     },

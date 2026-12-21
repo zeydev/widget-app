@@ -9,6 +9,7 @@ import {
   APP_REDIRECT,
   ConnectorService,
   isReadOnly,
+  preregisteredClients,
   resultValue,
   toolName,
   validateCustomUrl,
@@ -259,4 +260,21 @@ test("sign-in asks for read scopes when the server offers them", async () => {
   assert.deepEqual(readScopes(["data:read_write"]), ["data:read_write"]);
   assert.deepEqual(readScopes(["default"]), ["default"]);
   assert.equal(readScopes(undefined), undefined);
+});
+
+test("a pre-registered app unlocks a needs-app connector through the HTTPS bounce", async () => {
+  const preregistered = preregisteredClients('{"asana":{"clientId":"a-1","clientSecret":"s-1"},"bad":{},"zoom":{"clientId":""}}');
+  assert.deepEqual(preregistered, { asana: { clientId: "a-1", clientSecret: "s-1" } });
+  assert.deepEqual(preregisteredClients("not json"), {});
+  assert.deepEqual(preregisteredClients(undefined), {});
+
+  const store = new MemoryStore();
+  const locked = await new ConnectorService({ store }).library("u1");
+  assert.equal(locked.find((c) => c.id === "asana")?.kind, "needs-app");
+
+  const unlocked = await new ConnectorService({ store, preregistered, httpsRedirect: "https://x.example/cb" }).library("u1");
+  const asana = unlocked.find((c) => c.id === "asana");
+  assert.equal(asana?.kind, "ready");
+  assert.equal(asana?.redirect, "https");
+  assert.equal(unlocked.find((c) => c.id === "gmail")?.kind, "needs-app", "no url means no unlock");
 });

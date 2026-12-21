@@ -15,7 +15,7 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dataContext, gatherData, staticDataContext, type DataStepEvent, type DataTool } from "../ai/agent.ts";
-import { ConnectorService } from "../ai/connectors/service.ts";
+import { ConnectorService, preregisteredClients } from "../ai/connectors/service.ts";
 import { boundRefreshMinutes, isDue, newSource, refreshSource, sourceUrl } from "../ai/connectors/sources.ts";
 import { randomToken } from "../ai/connectors/oauth.ts";
 import type { ToolModel } from "../ai/providers/muse.ts";
@@ -54,10 +54,11 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
 
 export function createConnectorBridge(options: ConnectorBridgeOptions) {
   const store = options.store ?? new FileConnectorStore();
+  const preregistered = preregisteredClients(process.env.SILL_CONNECTOR_CLIENTS);
   const desktopService = options.loopbackRedirect
-    ? new ConnectorService({ store, fetchImpl: options.fetchImpl, redirectOverride: options.loopbackRedirect })
+    ? new ConnectorService({ store, fetchImpl: options.fetchImpl, redirectOverride: options.loopbackRedirect, preregistered })
     : undefined;
-  const service = new ConnectorService({ store, fetchImpl: options.fetchImpl, httpsRedirect: options.httpsRedirect });
+  const service = new ConnectorService({ store, fetchImpl: options.fetchImpl, httpsRedirect: options.httpsRedirect, preregistered });
 
   const authorized = (req: IncomingMessage): boolean =>
     options.token.length > 0 && req.headers["authorization"] === `Bearer ${options.token}`;

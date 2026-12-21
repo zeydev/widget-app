@@ -63,6 +63,12 @@ export type ServiceOptions = {
   httpsRedirect?: string;
   /** Hosted Client ID Metadata Document URL, when Sill serves one. */
   clientMetadataUrl?: string;
+  /**
+   * Apps Sill registered by hand with services that refuse self-registration,
+   * keyed by catalog id. A listed connector with an MCP url becomes available
+   * and signs in through the HTTPS bounce page.
+   */
+  preregistered?: Record<string, ClientRegistration>;
   /** Override the redirect for every sign-in (desktop tests use loopback). */
   redirectOverride?: string;
   now?: () => number;
@@ -93,6 +99,25 @@ export function isReadOnly(tool: McpTool): boolean {
   if (hints?.readOnlyHint === true) return true;
   if (hints?.readOnlyHint === false) return false;
   return READ_VERBS.test(tool.name) && !WRITE_WORDS.test(tool.name.replace(READ_VERBS, ""));
+}
+
+/**
+ * Parses SILL_CONNECTOR_CLIENTS: {"<catalog id>": {"clientId": "...", "clientSecret": "..."}}.
+ * Bad or missing input means no pre-registered apps, never a crash.
+ */
+export function preregisteredClients(raw: string | undefined): Record<string, ClientRegistration> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as Record<string, { clientId?: unknown; clientSecret?: unknown }>;
+    const out: Record<string, ClientRegistration> = {};
+    for (const [id, value] of Object.entries(parsed)) {
+      if (typeof value?.clientId !== "string" || value.clientId.length === 0) continue;
+      out[id] = typeof value.clientSecret === "string" ? { clientId: value.clientId, clientSecret: value.clientSecret } : { clientId: value.clientId };
+    }
+    return out;
+  } catch {
+    return {};
+  }
 }
 
 export function toolName(slug: string, tool: string): string {
@@ -131,7 +156,8 @@ export class ConnectorService {
     const live = records.filter((record) => record.status !== "pending");
     const rows: Array<Connector & { connectionId?: string; status?: ConnectionStatus }> = CONNECTORS.map((connector) => {
       const record = live.find((r) => r.connectorId === connector.id);
-      return { ...connector, connectionId: record?.id, status: record?.status };
+      const unlocked = this.unlocked(connector) ? { kind: "ready" as const, redirect: "https" as const } : {};
+      return { ...connector, ...unlocked, connectionId: record?.id, status: record?.status };
     });
     for (const record of live.filter((r) => r.connectorId === "custom")) {
       rows.push({
@@ -142,10 +168,15 @@ export class ConnectorService {
     return rows;
   }
 
+  /** A not-yet-ready connector Sill holds a pre-registered app for. */
+  private unlocked(connector: Connector): boolean {
+    return connector.kind !== "ready" && connector.url !== undefined && this.options.preregistered?.[connector.id] !== undefined;
+  }
+
   private redirectsFor(connector: Connector | undefined): string[] {
     if (this.options.redirectOverride) return [this.options.redirectOverride];
     const https = this.options.httpsRedirect;
-    if (connector?.redirect === "https") return https ? [https] : [];
+    if (connector?.redirect === "https" || (connector && this.unlocked(connector))) return https ? [https] : [];
     if (connector?.redirect === "app") return [APP_REDIRECT];
     // Untested servers: try the app scheme, then the HTTPS bouncer.
     return https ? [APP_REDIRECT, https] : [APP_REDIRECT];
@@ -164,7 +195,7 @@ export class ConnectorService {
       name = new URL(serverUrl).hostname;
     } else {
       if (connector === undefined) throw new OAuthError("Unknown connector.", "unknown_connector");
-      if (connector.kind !== "ready" || connector.url === undefined) {
+      if ((connector.kind !== "ready" && !this.unlocked(connector)) || connector.url === undefined) {
         throw new OAuthError(`${connector.name} is not available yet.`, "not_available");
       }
       serverUrl = connector.url;
@@ -177,10 +208,10 @@ export class ConnectorService {
       throw new OAuthError(`${name} needs an HTTPS sign-in callback, which is not configured.`, "needs_https_redirect");
     }
 
-    let client: ClientRegistration | undefined;
+    let client: ClientRegistration | undefined = connector ? this.options.preregistered?.[connector.id] : undefined;
     let redirectUri = redirects[0];
     let lastError: unknown;
-    for (const candidate of redirects) {
+    for (const candidate of client ? [] : redirects) {
       try {
         client = await registerClient(meta, {
           redirectUris: [candidate],

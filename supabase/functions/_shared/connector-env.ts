@@ -3,7 +3,7 @@
 // guessing.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { ConnectorService } from "../../../ai/connectors/service.ts";
+import { ConnectorService, preregisteredClients } from "../../../ai/connectors/service.ts";
 import { connectorUrls, importSealKey, SupabaseConnectionStore } from "./connectors.ts";
 
 export type ConnectorEnv = {
@@ -21,6 +21,11 @@ export async function connectorEnv(env: (name: string) => string | undefined): P
   const db = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const store = new SupabaseConnectionStore(db, await importSealKey(sealKey));
   const urls = connectorUrls(url);
-  const service = new ConnectorService({ store, httpsRedirect: urls.httpsRedirect, clientMetadataUrl: urls.clientMetadataUrl });
+  const service = new ConnectorService({
+    store,
+    httpsRedirect: urls.httpsRedirect,
+    clientMetadataUrl: urls.clientMetadataUrl,
+    preregistered: preregisteredClients(env("SILL_CONNECTOR_CLIENTS")),
+  });
   return { service, store, urls, db };
 }

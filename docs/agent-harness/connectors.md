@@ -152,8 +152,9 @@ An unauthenticated `initialize` was sent to each guessed MCP URL, then Protected
 
 ### Follow-up (2026-12-21, registering Sill)
 
-- Registered as Sill: Asana (MCP app), Zoom (Marketplace general app, 12 read scopes), Slack (manifest app, 23 user read scopes, public distribution on). Credentials live in the `SILL_CONNECTOR_CLIENTS` secret only.
-- Slack: only Marketplace and internal apps may call the Slack MCP server, so other workspaces need a Slack Marketplace listing (review takes weeks).
+- Registered as Sill: Asana (MCP app), Zoom (Marketplace general app, 12 read scopes), Slack (manifest app, 23 user read scopes, internal to the Sill workspace). Credentials live in the `SILL_CONNECTOR_CLIENTS` secret only.
+- Slack: only Marketplace and internal apps may call the Slack MCP server, so other workspaces need a Slack Marketplace listing (review takes weeks; needs hosted privacy, support and landing pages). Public distribution without a listing is blocked, so it stays off. The app also needs "Enable Slack MCP Server" under Agents, and its token endpoint takes only `client_secret_post`. Verified end to end on the desktop bridge: 17 read-only tools.
+- Spotify: `accounts.spotify.com` supports S256 and pre-registered apps; blocked at the developer sign-in CAPTCHA, which the owner must clear.
 - athletedata: `https://mcp.athletedata.health/mcp`, DCR and CIMD, S256, accepts `sill://` redirects. Now `ready`. Users need a paid athletedata account.
 - Strava: DCR only accepts allowlisted redirects (Claude's works, Sill's is refused), and the API app page needs a paid Strava subscription.
 - Microsoft 365 (Work IQ): work accounts only, `organizations` authority, scope `WorkIQAgent.Ask`, needs an Entra app plus each tenant's admin consent.

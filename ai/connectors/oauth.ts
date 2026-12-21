@@ -18,6 +18,8 @@ export type ServerMetadata = {
   registrationEndpoint?: string;
   supportsCimd: boolean;
   scopes?: string[];
+  /** The token endpoint takes the client secret in the body, not HTTP Basic (Slack). */
+  secretInBody?: boolean;
 };
 
 export type ClientRegistration = { clientId: string; clientSecret?: string };
@@ -127,6 +129,8 @@ export async function discover(serverUrl: string, fetchImpl: FetchLike = fetch):
   }
   const resource = typeof resourceMeta?.["resource"] === "string" ? resourceMeta["resource"] as string : serverUrl;
   const scopes = resourceMeta?.["scopes_supported"];
+  const auth = as["token_endpoint_auth_methods_supported"];
+  const secretInBody = Array.isArray(auth) && auth.includes("client_secret_post") && !auth.includes("client_secret_basic");
   return {
     resource,
     authorizationEndpoint,
@@ -134,6 +138,7 @@ export async function discover(serverUrl: string, fetchImpl: FetchLike = fetch):
     registrationEndpoint: typeof as["registration_endpoint"] === "string" ? as["registration_endpoint"] as string : undefined,
     supportsCimd: as["client_id_metadata_document_supported"] === true,
     scopes: Array.isArray(scopes) ? scopes.filter((s): s is string => typeof s === "string") : undefined,
+    ...(secretInBody ? { secretInBody } : {}),
   };
 }
 
@@ -227,7 +232,7 @@ export function authorizeUrl(input: {
 }
 
 async function tokenRequest(
-  tokenEndpoint: string,
+  meta: ServerMetadata,
   params: Record<string, string>,
   client: ClientRegistration,
   fetchImpl: FetchLike,
@@ -237,10 +242,12 @@ async function tokenRequest(
     "content-type": "application/x-www-form-urlencoded",
     accept: "application/json",
   };
-  if (client.clientSecret) {
+  if (client.clientSecret && meta.secretInBody) {
+    body.set("client_secret", client.clientSecret);
+  } else if (client.clientSecret) {
     headers["authorization"] = `Basic ${btoa(`${encodeURIComponent(client.clientId)}:${encodeURIComponent(client.clientSecret)}`)}`;
   }
-  const response = await timed(fetchImpl, tokenEndpoint, { method: "POST", headers, body });
+  const response = await timed(fetchImpl, meta.tokenEndpoint, { method: "POST", headers, body });
   const json = await response.json().catch(() => ({})) as Record<string, unknown>;
   if (!response.ok || typeof json["access_token"] !== "string") {
     const code = typeof json["error"] === "string" ? json["error"] as string : "token_failed";
@@ -263,7 +270,7 @@ export function exchangeCode(input: {
   redirectUri: string;
   fetchImpl?: FetchLike;
 }): Promise<TokenSet> {
-  return tokenRequest(input.meta.tokenEndpoint, {
+  return tokenRequest(input.meta, {
     grant_type: "authorization_code",
     code: input.code,
     code_verifier: input.verifier,
@@ -279,7 +286,7 @@ export async function refreshTokens(input: {
   fetchImpl?: FetchLike;
 }): Promise<TokenSet> {
   if (!input.tokens.refreshToken) throw new OAuthError("No refresh token.", "no_refresh_token");
-  const next = await tokenRequest(input.meta.tokenEndpoint, {
+  const next = await tokenRequest(input.meta, {
     grant_type: "refresh_token",
     refresh_token: input.tokens.refreshToken,
     resource: input.meta.resource,

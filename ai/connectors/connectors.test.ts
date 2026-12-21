@@ -280,3 +280,20 @@ test("a pre-registered app unlocks a needs-app connector through the HTTPS bounc
   assert.equal(asana?.redirect, "https");
   assert.equal(unlocked.find((c) => c.id === "gmail")?.kind, "needs-app", "no url means no unlock");
 });
+
+test("the client secret goes in the body when the server only takes client_secret_post", async () => {
+  const { exchangeCode } = await import("./oauth.ts");
+  const seen: { auth?: string; body?: string }[] = [];
+  const fetchImpl = (async (_url: string, init: RequestInit) => {
+    seen.push({ auth: (init.headers as Record<string, string>)["authorization"], body: String(init.body) });
+    return new Response(JSON.stringify({ access_token: "t" }), { status: 200 });
+  }) as typeof fetch;
+  const meta = { resource: "https://mcp.example.com", authorizationEndpoint: "https://a", tokenEndpoint: "https://t", supportsCimd: false };
+  const input = { client: { clientId: "id", clientSecret: "s3cret" }, code: "c", verifier: "v", redirectUri: "https://r", fetchImpl };
+  await exchangeCode({ ...input, meta: { ...meta, secretInBody: true } });
+  await exchangeCode({ ...input, meta });
+  assert.equal(seen[0].auth, undefined);
+  assert.match(seen[0].body!, /client_secret=s3cret/);
+  assert.match(seen[1].auth!, /^Basic /);
+  assert.doesNotMatch(seen[1].body!, /client_secret/);
+});

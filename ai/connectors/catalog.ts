@@ -45,7 +45,7 @@ export const CONNECTORS: Connector[] = [
   { id: "spotify", name: "Spotify", kind: "needs-app", url: "https://mcp-gateway-external-pilot.spotify.net/mcp", color: "1DB954", logo: "glyph", gives: "Now playing, top artist this week", note: "Pilot gateway with no self-registration; Web API adapter as fallback." },
   { id: "applemusic", name: "Apple Music", kind: "native", color: "FA243C", logo: "glyph", gives: "Recently played, top songs", note: "MusicKit on device." },
   { id: "strava", name: "Strava", kind: "needs-app", url: "https://mcp.strava.com/mcp", color: "FC4C02", logo: "glyph", gives: "Week distance, streak, last activity", note: "Registration refused and PKCE S256 not advertised." },
-  { id: "athletedata", name: "athletedata", kind: "needs-app", color: "111111", logo: "app", gives: "Garmin, WHOOP and Oura recovery and sleep", note: "Endpoint not probed yet." },
+  { id: "athletedata", name: "athletedata", kind: "ready", url: "https://mcp.athletedata.health/mcp", redirect: "app", color: "111111", logo: "app", gives: "Garmin, WHOOP and Oura recovery and sleep", note: "Paid athletedata account required." },
   { id: "fitbit", name: "Fitbit", kind: "adapter", color: "00B0B9", logo: "glyph", gives: "Steps, sleep, readiness", note: "Google Health API; Fitbit Web API is retiring." },
   { id: "todoist", name: "Todoist", kind: "ready", url: "https://ai.todoist.net/mcp", redirect: "app", color: "E44332", logo: "glyph", gives: "Today, overdue count, next task" },
   { id: "slack", name: "Slack", kind: "needs-app", url: "https://mcp.slack.com/mcp", color: "4A154B", logo: "app", gives: "Unread mentions, a channel's last message" },

@@ -149,3 +149,12 @@ An unauthenticated `initialize` was sent to each guessed MCP URL, then Protected
 | URL guess failed, find the real endpoint | Spotify, Zoom, Trello, Shopify, Booking.com, Coinbase, Fitbit, YNAB, Microsoft 365 |
 | Not probed (no known MCP) | YouTube, Twitch, Last.fm, Trakt, Steam, Splitwise, TickTick, Interactive Brokers, athletedata |
 | Native or user-hosted | Apple Music (MusicKit), Home Assistant (user's own instance URL) |
+
+### Follow-up (2026-12-21, registering Sill)
+
+- Registered as Sill: Asana (MCP app), Zoom (Marketplace general app, 12 read scopes), Slack (manifest app, 23 user read scopes, public distribution on). Credentials live in the `SILL_CONNECTOR_CLIENTS` secret only.
+- Slack: only Marketplace and internal apps may call the Slack MCP server, so other workspaces need a Slack Marketplace listing (review takes weeks).
+- athletedata: `https://mcp.athletedata.health/mcp`, DCR and CIMD, S256, accepts `sill://` redirects. Now `ready`. Users need a paid athletedata account.
+- Strava: DCR only accepts allowlisted redirects (Claude's works, Sill's is refused), and the API app page needs a paid Strava subscription.
+- Microsoft 365 (Work IQ): work accounts only, `organizations` authority, scope `WorkIQAgent.Ask`, needs an Entra app plus each tenant's admin consent.
+- GitHub: OAuth app not created yet (blocked on GitHub Mobile 2FA approval).

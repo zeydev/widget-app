@@ -14,27 +14,21 @@ import { join, resolve } from "node:path";
 import { CONNECTORS } from "../ai/connectors/catalog.ts";
 
 const SLUGS = {
-  googlecalendar: "googlecalendar", gmail: "gmail", googlesheets: "googlesheets", notion: "notion",
-  applemusic: "applemusic", strava: "strava", fitbit: "fitbit", todoist: "todoist",
-  youtube: "youtube", github: "github", googledrive: "googledrive", asana: "asana", linear: "linear",
-  trello: "trello", clickup: "clickup", airtable: "airtable", ticktick: "ticktick", jira: "jira",
-  stripe: "stripe", shopify: "shopify", coinbase: "coinbase", zoom: "zoom", calendly: "calendly",
-  twitch: "twitch", lastfm: "lastdotfm", trakt: "trakt", steam: "steam", homeassistant: "homeassistant",
-  booking: "bookingdotcom", zapier: "zapier",
+  googlecalendar: "googlecalendar", googlesheets: "googlesheets", notion: "notion",
+  applemusic: "applemusic", todoist: "todoist", github: "github", asana: "asana", linear: "linear",
+  trello: "trello", clickup: "clickup", airtable: "airtable", jira: "jira",
+  stripe: "stripe", zoom: "zoom", calendly: "calendly", homeassistant: "homeassistant", zapier: "zapier",
 };
 
 // App Store icons for brands Simple Icons does not carry: search term and
 // the seller that must match, so a look-alike app is never picked.
 const APP_STORE = {
-  microsoft365: ["Microsoft Outlook", "Microsoft Corporation"],
   slack: ["Slack", "SLACK TECHNOLOGIES L.L.C."],
   monday: ["monday.com", "monday.com"],
-  interactivebrokers: ["IBKR Mobile", "Interactive Brokers LLC"],
-  ynab: ["YNAB", "You Need A Budget LLC"],
-  splitwise: ["Splitwise", "Splitwise"],
   granola: ["Granola AI Meeting Notes", "Granola inc"],
   readwise: ["Readwise Reader", "Readwise, Inc"],
   athletedata: ["athletedata", "HealthspanOS AG"],
+  oura: ["Oura", "Oura Health Oy"],
 };
 
 const simpleIcons = process.argv[2];

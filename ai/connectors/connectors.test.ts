@@ -164,7 +164,7 @@ test("custom URLs must be public https without credentials", () => {
 });
 
 test("every catalog entry is well formed and ready entries have an https MCP url", () => {
-  assert.equal(CONNECTORS.length, 39);
+  assert.equal(CONNECTORS.length, 23);
   assert.equal(new Set(CONNECTORS.map((c) => c.id)).size, CONNECTORS.length);
   for (const c of CONNECTORS) {
     assert.match(c.color, /^[0-9A-F]{6}$/i, c.id);
@@ -278,7 +278,7 @@ test("a pre-registered app unlocks a needs-app connector through the HTTPS bounc
   const asana = unlocked.find((c) => c.id === "asana");
   assert.equal(asana?.kind, "ready");
   assert.equal(asana?.redirect, "https");
-  assert.equal(unlocked.find((c) => c.id === "gmail")?.kind, "needs-app", "no url means no unlock");
+  assert.equal(unlocked.find((c) => c.id === "googlecalendar")?.kind, "needs-app", "no url means no unlock");
 });
 
 test("the client secret goes in the body when the server only takes client_secret_post", async () => {

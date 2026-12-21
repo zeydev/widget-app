@@ -152,6 +152,8 @@ An unauthenticated `initialize` was sent to each guessed MCP URL, then Protected
 
 ### Follow-up (2026-12-21, registering Sill)
 
+- Catalog trimmed to 23 entries: dead ends (Gmail and Drive need a restricted-scope security assessment; Strava, Coinbase, YNAB, Spotify only admit approved clients; Microsoft 365, Shopify, Booking.com, and the adapter-only entertainment and finance apps) were removed. Planned additions: Google Calendar and Sheets (Sheets via drive.file and the picker), Apple Music (MusicKit), Oura (API v2 adapter; it has no hosted MCP).
+
 - Registered as Sill: Asana (MCP app), Zoom (Marketplace general app, 12 read scopes), Slack (manifest app, 23 user read scopes, internal to the Sill workspace). Credentials live in the `SILL_CONNECTOR_CLIENTS` secret only.
 - Slack: only Marketplace and internal apps may call the Slack MCP server, so other workspaces need a Slack Marketplace listing (review takes weeks; needs hosted privacy, support and landing pages). Public distribution without a listing is blocked, so it stays off. The app also needs "Enable Slack MCP Server" under Agents, and its token endpoint takes only `client_secret_post`. Verified end to end on the desktop bridge: 17 read-only tools.
 - Spotify: removed from the catalog. Its MCP pilot only admits Spotify-approved clients (`403 RBAC: access denied`), and the Web API caps development apps at 5 users with a Premium owner. Extended access needs a registered business with 250k monthly users.

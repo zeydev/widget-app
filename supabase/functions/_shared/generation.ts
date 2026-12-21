@@ -12,6 +12,11 @@ import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.t
 import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
+import { dataContext, gatherData } from "../../../ai/agent.ts";
+import { randomToken } from "../../../ai/connectors/oauth.ts";
+import { boundRefreshMinutes, newSource, sourceUrl } from "../../../ai/connectors/sources.ts";
+import type { ToolModel } from "../../../ai/providers/muse.ts";
+import { connectorEnv, type ConnectorEnv } from "./connector-env.ts";
 
 export type GenerationKind = "generate" | "edit";
 
@@ -40,6 +45,8 @@ export type HandlerOptions = {
   store?: GenerationStore;
   /** undefined selects from env, null means not configured. */
   provider?: Provider | null;
+  /** undefined builds from env; null turns the connector data step off. */
+  connectors?: ConnectorEnv | null;
   now?: () => Date;
 };
 
@@ -172,6 +179,7 @@ type StreamInput = {
   userId: string;
   usageId: number | null;
   requestSignal: AbortSignal;
+  connectors: ConnectorEnv | null;
 };
 
 function streamGeneration(input: StreamInput): Response {
@@ -236,8 +244,42 @@ function streamGeneration(input: StreamInput): Response {
           return;
         }
 
+        // Connector data step: only when the provider can call tools and the
+        // user has connections. Best effort; design continues without it.
+        let context: string | undefined;
+        let finalize: ((design: unknown) => Promise<void>) | undefined;
+        const toolModel = (input.provider as Partial<ToolModel>).respond ? input.provider as unknown as ToolModel : undefined;
+        if (toolModel && input.connectors) {
+          const connectors = input.connectors;
+          try {
+            const tools = await connectors.service.tools(input.userId, abort.signal);
+            const calls = await gatherData({
+              model: toolModel,
+              tools: tools.map((t) => ({ name: t.name, description: t.description, parameters: t.parameters, connectionId: t.connectionId, tool: t.tool })),
+              prompt: input.prompt,
+              signal: abort.signal,
+              onEvent: (event) => send(event as unknown as GenerateEvent),
+              call: (tool, args, signal) => connectors.service.call(input.userId, tool.connectionId, tool.tool, args, signal),
+            });
+            if (calls.length > 0) {
+              const token = randomToken(24);
+              const url = sourceUrl(connectors.urls.sourceBase, token);
+              context = dataContext(calls, url);
+              finalize = async (design) => {
+                const minutes = boundRefreshMinutes(design, url);
+                if (minutes === undefined) return;
+                await connectors.store.putSource(newSource({ token, userId: input.userId, calls, refreshMinutes: minutes, now: Date.now() }));
+              };
+            }
+          } catch {
+            if (abort.signal.aborted) throw new Error("aborted");
+            console.error(`[generation] connector data step failed for ${input.kind}`);
+          }
+        }
+
         const result = await generateWidget({
           provider: input.provider,
+          context,
           mode: input.mode,
           prompt: input.prompt,
           sizes: input.sizes,
@@ -250,6 +292,9 @@ function streamGeneration(input: StreamInput): Response {
           },
         });
 
+        if (result.ok && finalize) {
+          await finalize(result.design).catch(() => console.error(`[generation] source save failed for ${input.kind}`));
+        }
         if (!result.ok && !sawDelta) await refund();
         await markUsage(result.ok);
       } catch {
@@ -352,6 +397,7 @@ export function createGenerationHandler(
       userId: caller.id,
       usageId: credit.usageId,
       requestSignal: request.signal,
+      connectors: options.connectors !== undefined ? options.connectors : await connectorEnv(env).catch(() => null),
     });
   };
 }

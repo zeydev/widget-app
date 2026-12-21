@@ -47,6 +47,7 @@ struct SettingsScreen: View {
         Form {
             premiumSection
             accountSection
+            connectionsSection
             remindersSection
             permissionsSection
             securitySection
@@ -197,6 +198,14 @@ struct SettingsScreen: View {
             if let text = message ?? account.linkError?.localizedDescription {
                 Text(text).font(theme.body(size: 13)).foregroundStyle(theme.danger)
             }
+        }
+    }
+
+    // MARK: Connections
+
+    @ViewBuilder private var connectionsSection: some View {
+        Section("Connections") {
+            NavigationLink("Connected apps") { ConnectorsScreen(account: account) }
         }
     }
 

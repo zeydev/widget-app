@@ -171,6 +171,30 @@ public final class AccountService {
     isRecoveringPassword = false
   }
 
+  // MARK: Device session
+
+  /// Bearer token for Sill's own edge functions. Sill shows no accounts, so a
+  /// device without a session gets an invisible anonymous one. Sync tables
+  /// still refuse anonymous users; only per-device features use it.
+  public func accessToken() async throws -> String {
+    // VERIFY: v2 `auth.session` refreshes an expired session and throws when none is stored.
+    if client.auth.currentSession != nil, let session = try? await client.auth.session {
+      return session.accessToken
+    }
+    var token = ""
+    try await fence.run {
+      // A queued call may find the session another call just created.
+      if let session = self.client.auth.currentSession {
+        token = session.accessToken
+        return
+      }
+      // VERIFY: v2 `signInAnonymously()` returns the new Session.
+      do { token = try await self.client.auth.signInAnonymously().accessToken }
+      catch { throw Self.mapped(error, fallback: "Could not reach Sill's server. Try again.") }
+    }
+    return token
+  }
+
   /// Leaves the "set a new password" screen without signing out.
   public func cancelPasswordRecovery() {
     isRecoveringPassword = false

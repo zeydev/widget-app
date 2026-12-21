@@ -1,3 +1,4 @@
+import AccountKit
 import AppConfigKit
 import BillingKit
 import DesignKit
@@ -77,6 +78,9 @@ struct DeveloperMenu: View {
                     Text("Runs on your PC (`npm run bridge`) over Tailscale. The model runs through your CLI subscriptions on the PC; nothing leaves it.")
                         .font(theme.body(size: 12))
                         .foregroundStyle(theme.textMuted)
+                    // Settings is not presented anywhere yet, so the bridge
+                    // section is the reachable home for connectors.
+                    NavigationLink("Connected apps") { ConnectorsScreen(account: environment.account) }
                 }
 
                 Section("Widget") {

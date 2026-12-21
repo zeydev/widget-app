@@ -251,6 +251,10 @@ Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`
 
 Requires `bindings.motion` (`{}`; presence is the opt-in). Fields: `motion.steps` (today), `motion.floorsAscended`, `motion.floorsDescended`, `motion.distanceMeters` (today), `motion.activity` (`walking`, `running`, `cycling`, `automotive`, `stationary`; absent when unclassified), `motion.isStationary`. Read on-device from the motion coprocessor; absent fields are null, never zero. Without the binding `motion.*` errors.
 
+### web
+
+Requires `bindings.web`: `url` (public HTTPS JSON), `mappings` (alias to JSON path like `data.price`, `items[0].bid`, `s1.tasks`), `refreshMinutes` (at least 15). A mapped array works with `foreach`. Bind only a URL the request or connector data gives.
+
 ### feed
 
 Requires `bindings.feed.mappings` (alias to JSON path, same grammar as web). Fields: `feed.<alias>` is the value a Shortcut (or the share sheet, under key `shared`) pushed on this device, resolved through the alias's path; values that are plain text arrive as strings, JSON pushes arrive as objects. A design reads `feed.*` like `web.*` but nothing is fetched: the app only reloads after a push. Unknown aliases error; without the binding `feed.*` errors.

@@ -86,6 +86,27 @@ select jobname, schedule, active from cron.job;
 
 3. If it is missing, run the `cron.schedule(...)` call from that migration in the SQL editor.
 
+## 7b. Connected apps
+
+Sill shows no accounts. Each device gets an invisible anonymous session that owns its connected apps.
+
+1. Under Authentication, then Sign In / Providers, turn on Anonymous sign-ins (`enable_anonymous_sign_ins` in `config.toml`). Sync tables and the generation functions still refuse anonymous users.
+2. Set `CONNECTOR_TOKEN_KEY` to 32 random bytes, base64 (`openssl rand -base64 32`). It seals every stored OAuth token. Keep a copy somewhere safe: losing it disconnects every device.
+3. `CRON_SECRET` (above) also guards `refresh-sources`.
+4. Store the cron secret in Vault and schedule the refresh, in the SQL editor:
+
+```sql
+select vault.create_secret('<CRON_SECRET>', 'sill_cron_secret');
+select cron.schedule('refresh-sources', '*/15 * * * *', $$
+  select net.http_post(
+    url := 'https://<project-ref>.supabase.co/functions/v1/refresh-sources',
+    headers := jsonb_build_object('x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'sill_cron_secret'), 'content-type', 'application/json'),
+    body := '{}'::jsonb, timeout_milliseconds := 60000)
+$$);
+```
+
+5. Generation (and the connector data step) also needs `SILL_PROVIDER=muse` and `SILL_MUSE_KEY`.
+
 ## 8. Storage (optional)
 
 The template ships no bucket, so nothing has to be configured. When you add one:

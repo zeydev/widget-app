@@ -2,6 +2,8 @@
 //
 // One model string routes to one backend:
 //   proxy:<model>#<eff>    CLIProxyAPI pool (default; Ember 1.1)
+//   muse:<model>#<eff>     Responses API (Meta Model API in production;
+//                          SILL_MUSE_URL points it at the proxy for tests)
 //   opencode:<model>       existing opencode-cli provider
 //   claude:<model>#<eff>   Claude Code CLI (-p, no tools)
 //   codex:<model>#<eff>    Codex CLI (codex exec, ephemeral, read-only)
@@ -20,19 +22,21 @@
 import { createClaudeProvider } from "./claude-cli.ts";
 import { createCodexProvider } from "./codex-cli.ts";
 import { createOpencodeCliProvider } from "./opencode-cli.ts";
+import { createMuseProvider, MUSE_BASE_URL } from "./muse.ts";
 import { createProxyProvider } from "./proxy.ts";
 import type { Provider } from "../generate.ts";
 
-export type CliKind = "proxy" | "opencode" | "claude" | "codex" | "fake";
+export type CliKind = "proxy" | "muse" | "opencode" | "claude" | "codex" | "fake";
 
 export type ParsedSelector =
   | { kind: "proxy"; model: string }
+  | { kind: "muse"; model: string }
   | { kind: "opencode"; model: string }
   | { kind: "claude"; model: string }
   | { kind: "codex"; model: string }
   | { kind: "fake"; model: string };
 
-const PREFIXES: CliKind[] = ["proxy", "opencode", "claude", "codex", "fake"];
+const PREFIXES: CliKind[] = ["proxy", "muse", "opencode", "claude", "codex", "fake"];
 
 export function parseSelector(selector: string): ParsedSelector {
   const trimmed = selector.trim();
@@ -166,6 +170,8 @@ export function optionDescriptorsFor(selector: string): OptionDescriptor[] {
   switch (parsed.kind) {
     case "proxy":
       return proxyDescriptor(parsed.model.split("#")[0]);
+    case "muse":
+      return [effortDescriptor(EMBER_LEVELS)];
     case "opencode":
       return opencodeDescriptor(parsed.model);
     case "claude":
@@ -230,6 +236,15 @@ export function createProviderForSelector(selector: string): Provider {
   switch (parsed.kind) {
     case "proxy":
       return createProxyProvider({ model: parsed.model });
+    case "muse": {
+      const [model, effort] = parsed.model.split("#");
+      return createMuseProvider({
+        baseURL: process.env["SILL_MUSE_URL"] ?? MUSE_BASE_URL,
+        apiKey: process.env["SILL_MUSE_KEY"],
+        model,
+        effort,
+      });
+    }
     case "opencode":
       return createOpencodeCliProvider({ model: parsed.model });
     case "claude":

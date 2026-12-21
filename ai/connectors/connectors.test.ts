@@ -164,8 +164,8 @@ test("custom URLs must be public https without credentials", () => {
 });
 
 test("every catalog entry is well formed and ready entries have an https MCP url", () => {
-  assert.equal(CONNECTORS.length, 40);
-  assert.equal(new Set(CONNECTORS.map((c) => c.id)).size, 40);
+  assert.equal(CONNECTORS.length, 39);
+  assert.equal(new Set(CONNECTORS.map((c) => c.id)).size, CONNECTORS.length);
   for (const c of CONNECTORS) {
     assert.match(c.color, /^[0-9A-F]{6}$/i, c.id);
     if (c.kind === "ready") assert.ok(c.url?.startsWith("https://"), c.id);

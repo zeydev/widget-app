@@ -15,7 +15,7 @@ import { CONNECTORS } from "../ai/connectors/catalog.ts";
 
 const SLUGS = {
   googlecalendar: "googlecalendar", gmail: "gmail", googlesheets: "googlesheets", notion: "notion",
-  spotify: "spotify", applemusic: "applemusic", strava: "strava", fitbit: "fitbit", todoist: "todoist",
+  applemusic: "applemusic", strava: "strava", fitbit: "fitbit", todoist: "todoist",
   youtube: "youtube", github: "github", googledrive: "googledrive", asana: "asana", linear: "linear",
   trello: "trello", clickup: "clickup", airtable: "airtable", ticktick: "ticktick", jira: "jira",
   stripe: "stripe", shopify: "shopify", coinbase: "coinbase", zoom: "zoom", calendly: "calendly",

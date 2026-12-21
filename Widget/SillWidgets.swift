@@ -41,6 +41,8 @@ struct DesignEntry: TimelineEntry {
     let motion: WidgetMotionSnapshot?
     /// Latest Focus snapshot for the design, when one exists.
     let focus: WidgetFocusSnapshot?
+    /// Latest music snapshot for the design, when one exists.
+    let music: WidgetMusicSnapshot?
     /// Latest feed data for the design, when one exists.
     let feed: WidgetFeedData?
     /// Latest button interaction state for the design, when one exists.
@@ -82,6 +84,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             photo: nil,
             motion: nil,
             focus: nil,
+            music: nil,
             feed: nil,
             state: nil
         )
@@ -115,6 +118,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let photo = photoSnapshot(designID: configuration.designID)
         let motion = motionSnapshot(designID: configuration.designID)
         let focus = focusSnapshot(designID: configuration.designID)
+        let music = musicSnapshot(designID: configuration.designID)
         let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let entries = dates.map { item in
@@ -132,6 +136,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 photo: photo,
                 motion: motion,
                 focus: focus,
+                music: music,
                 feed: feed,
                 state: state
             )
@@ -159,6 +164,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let photo = photoSnapshot(designID: configuration.designID)
         let motion = motionSnapshot(designID: configuration.designID)
         let focus = focusSnapshot(designID: configuration.designID)
+        let music = musicSnapshot(designID: configuration.designID)
         let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let noSelectionEntry = DesignEntry(
@@ -175,6 +181,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             photo: nil,
             motion: nil,
             focus: nil,
+            music: nil,
             feed: nil,
             state: nil
         )
@@ -194,6 +201,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 photo: nil,
                 motion: nil,
                 focus: nil,
+                music: nil,
                 feed: nil,
                 state: nil
             )
@@ -216,6 +224,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             photo: photo,
             motion: motion,
             focus: focus,
+            music: music,
             feed: feed,
             state: state
         )
@@ -263,6 +272,11 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func focusSnapshot(designID: String?) -> WidgetFocusSnapshot? {
         guard let designID else { return nil }
         return FocusSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func musicSnapshot(designID: String?) -> WidgetMusicSnapshot? {
+        guard let designID else { return nil }
+        return MusicSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
     }
 
     private func feedData(designID: String?) -> WidgetFeedData? {
@@ -387,6 +401,7 @@ struct SillWidgetView: View {
                     photosData: entry.photo?.contextData,
                     motionData: entry.motion?.contextData,
                     focusData: entry.focus?.contextData,
+                    musicData: entry.music?.contextData,
                     feedData: entry.feed.map { $0.widgetCoreFields(mappings: design.bindings?.feed?.mappings ?? [:]) },
                     battery: BatteryStore.stored(appGroup: Bundle.main.appGroupID).map {
                         BatteryData(level: $0.level, isCharging: $0.isCharging, state: $0.state)
@@ -591,6 +606,19 @@ extension WidgetFocusSnapshot {
     var contextData: FocusContextData? {
         guard let values else { return nil }
         return FocusContextData(isOn: values.displayIsOn, status: values.status)
+    }
+}
+
+// Duplicated from App/MusicFetcher.swift. Keep the copies in sync.
+extension WidgetMusicSnapshot {
+    var contextData: MusicContextData? {
+        guard let values else { return nil }
+        return MusicContextData(
+            items: values.displayItems.map {
+                MusicItemContextData(title: $0.title, artist: $0.artist, album: $0.album)
+            },
+            status: values.status
+        )
     }
 }
 

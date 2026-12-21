@@ -8,7 +8,7 @@ final class PermissionCopyTests: XCTestCase {
         // allCases is the source for settings rows and the primer, so a new kind
         // without copy would ship a blank screen.
         // Deliberate tripwire: bump when a kind is added, so its copy below is reviewed.
-        XCTAssertEqual(PermissionKind.allCases.count, 9)
+        XCTAssertEqual(PermissionKind.allCases.count, 10)
         for kind in PermissionKind.allCases {
             XCTAssertFalse(kind.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                            "\(kind) has no title")
@@ -30,6 +30,12 @@ final class PermissionCopyTests: XCTestCase {
     func testFocusKindCopy() {
         XCTAssertEqual(PermissionKind.focus.title, "See your Focus")
         XCTAssertEqual(PermissionKind.focus.systemImage, "moon.fill")
+    }
+
+    func testMusicKindCopy() {
+        XCTAssertEqual(PermissionKind.music.title, "See your music")
+        XCTAssertEqual(PermissionKind.music.systemImage, "music.note")
+        XCTAssertEqual(PermissionKind.music.rawValue, "music")
     }
 
     func testHealthPermissionMetricsMirrorTheLanguage() {

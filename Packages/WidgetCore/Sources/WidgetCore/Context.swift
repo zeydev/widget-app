@@ -589,6 +589,59 @@ public struct FocusContextData: Sendable, Equatable {
     }
 }
 
+/// One song in the `music` root. `artist` and `album` are dropped from
+/// the context when the library has no value, never invented.
+public struct MusicItemContextData: Sendable, Equatable {
+    public var title: String
+    public var artist: String?
+    public var album: String?
+
+    public init(title: String, artist: String? = nil, album: String? = nil) {
+        self.title = title
+        self.artist = artist
+        self.album = album
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["title": .string(title)]
+        if let artist, !artist.isEmpty {
+            fields["artist"] = .string(artist)
+        }
+        if let album, !album.isEmpty {
+            fields["album"] = .string(album)
+        }
+        return .object(fields)
+    }
+}
+
+/// The `music` root: Apple Music listening read by the app with
+/// MusicKit. `status` is `ok`, `denied`, or `unavailable`; `items` (at
+/// most `maxItems`) and `latest` (the first item) reach the context only
+/// when `status` is `ok`, so a revoked permission never shows songs.
+public struct MusicContextData: Sendable, Equatable {
+    public static let maxItems = 10
+
+    public var items: [MusicItemContextData]
+    public var status: String
+
+    public init(items: [MusicItemContextData] = [], status: String) {
+        self.items = items
+        self.status = status
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["status": .string(status)]
+        if status == "ok" {
+            let capped = Array(items.prefix(Self.maxItems))
+            fields["items"] = .array(capped.map(\.evalValue))
+            if let first = capped.first {
+                fields["latest"] = first.evalValue
+            }
+        }
+        return .object(fields)
+    }
+}
+
 /// The `battery` root data: the device battery level and charging
 /// state, read by the app process (UIDevice). Unlike the other
 /// namespaces it needs no binding and no permission: the app reads it
@@ -647,6 +700,7 @@ public struct WidgetContext: Sendable {
         photosData: PhotoContextData? = nil,
         motionData: MotionContextData? = nil,
         focusData: FocusContextData? = nil,
+        musicData: MusicContextData? = nil,
         feedData: [String: JSONValue]? = nil,
         battery: BatteryData? = nil,
         state: WidgetInteractionState? = nil
@@ -825,6 +879,9 @@ public struct WidgetContext: Sendable {
         }
         if design.bindings?.focus != nil, let focusData {
             values["focus"] = focusData.evalValue
+        }
+        if design.bindings?.music != nil, let musicData {
+            values["music"] = musicData.evalValue
         }
         if let binding = design.bindings?.feed, let feedData {
             // Only aliases the binding maps reach the context, mirroring web.

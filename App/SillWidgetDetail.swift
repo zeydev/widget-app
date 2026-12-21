@@ -39,6 +39,7 @@ struct SillWidgetDetail: View {
     let onSavePhotos: (PhotosBinding?) -> Void
     let onSaveMotion: (Bool) -> Void
     let onSaveFocus: (Bool) -> Void
+    let onSaveMusic: (MusicBinding?) -> Void
     let onSaveFeed: (FeedBinding?) -> Void
     let onResetState: () -> Void
 
@@ -105,6 +106,11 @@ struct SillWidgetDetail: View {
     @State private var showFocusPrimer = false
     @State private var focusAuth: PermissionAuthorization = .notDetermined
     @State private var focusSnapshot: WidgetFocusSnapshot?
+    @State private var showMusicPrimer = false
+    @State private var musicAuth: PermissionAuthorization = .notDetermined
+    @State private var musicSnapshot: WidgetMusicSnapshot?
+    @State private var musicMode = "recent"
+    @State private var seededMusicWidgetID: String?
     @State private var feedData: WidgetFeedData?
     @State private var feedMappingRows: [WebMappingRow] = []
     @State private var seededFeedWidgetID: String?
@@ -140,6 +146,10 @@ struct SillWidgetDetail: View {
 
     private var focusBinding: FocusBinding? {
         design?.bindings?.focus
+    }
+
+    private var musicBinding: MusicBinding? {
+        design?.bindings?.music
     }
 
     private var feedBinding: FeedBinding? {
@@ -199,6 +209,12 @@ struct SillWidgetDetail: View {
     // acceptable because it only shows the Focus card for a widget that mentions focus.
     private var showsFocusSettings: Bool {
         focusBinding != nil || widget.designJSON.contains("focus.")
+    }
+
+    // ponytail: literal "music." text in the design JSON is a false positive here;
+    // acceptable because it only shows the music card for a widget that mentions music.
+    private var showsMusicSettings: Bool {
+        musicBinding != nil || widget.designJSON.contains("music.")
     }
 
     // ponytail: literal "feed." text in the design JSON is a false positive here;
@@ -308,6 +324,10 @@ struct SillWidgetDetail: View {
                     focusCard
                         .padding(.top, 16)
                 }
+                if showsMusicSettings {
+                    musicCard
+                        .padding(.top, 16)
+                }
                 if showsFeedSettings {
                     feedCard
                         .padding(.top, 16)
@@ -339,6 +359,7 @@ struct SillWidgetDetail: View {
         .onReceive(NotificationCenter.default.publisher(for: .sillWebDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillLocationDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillContactsDidRefresh)) { _ in reloadDesign() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillMusicDidRefresh)) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
             selectedSize = nil
             reloadDesign()
@@ -414,6 +435,15 @@ struct SillWidgetDetail: View {
                 reloadPermissionStatuses()
                 if result == .authorized {
                     onSaveFocus(true)
+                }
+            }
+        }
+        .sheet(isPresented: $showMusicPrimer) {
+            PermissionPrimer(kind: .music) { result in
+                showMusicPrimer = false
+                reloadPermissionStatuses()
+                if result == .authorized {
+                    onSaveMusic(MusicBinding(mode: musicMode))
                 }
             }
         }
@@ -1169,6 +1199,7 @@ struct SillWidgetDetail: View {
             contactsAuth = await PermissionCenter.status(for: .contacts)
             photosAuth = await PermissionCenter.status(for: .photos)
             focusAuth = await PermissionCenter.status(for: .focus)
+            musicAuth = await PermissionCenter.status(for: .music)
             if contactsAuth == .authorized {
                 loadBirthdayContacts()
             }
@@ -1554,6 +1585,73 @@ struct SillWidgetDetail: View {
             Text("Focus access is on.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
+        }
+    }
+
+    // MARK: Music card
+
+    private var musicCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Music")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Songs you recently played or play most in Apple Music, read on this device. Sill only reads titles, artists and albums.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            musicPermissionArea
+            if musicBinding != nil {
+                Button("Remove music from widget") { onSaveMusic(nil) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityIdentifier("remove-music")
+            }
+            if let fetched = musicSnapshot?.fetchedAt {
+                Text("Updated \(dayTime(fetched))")
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("music-card")
+    }
+
+    @ViewBuilder
+    private var musicPermissionArea: some View {
+        switch musicAuth {
+        case .notDetermined:
+            Button("Enable Apple Music access") { showMusicPrimer = true }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("enable-music-access")
+        case .denied:
+            Text("Apple Music access is off. Turn it on in Settings to show your music in this widget.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            Button("Open Settings") { openAppSettings() }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("open-settings-music")
+        case .authorized, .limited:
+            Picker("Music source", selection: $musicMode) {
+                Text("Recently played").tag("recent")
+                Text("Heavy rotation").tag("heavyRotation")
+            }
+            .accessibilityIdentifier("music-mode")
+            HStack {
+                Spacer()
+                Button("Save music") {
+                    onSaveMusic(MusicBinding(mode: musicMode))
+                }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("save-music")
+            }
         }
     }
 
@@ -1966,10 +2064,15 @@ struct SillWidgetDetail: View {
         photoSnapshot = PhotoSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         motionSnapshot = MotionSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         focusSnapshot = FocusSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        musicSnapshot = MusicSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         feedData = FeedStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         if seededPhotosWidgetID != widget.id {
             seededPhotosWidgetID = widget.id
             photoMode = photosBinding?.mode ?? "random"
+        }
+        if seededMusicWidgetID != widget.id {
+            seededMusicWidgetID = widget.id
+            musicMode = musicBinding?.mode ?? "recent"
         }
         if seededFeedWidgetID != widget.id {
             seededFeedWidgetID = widget.id

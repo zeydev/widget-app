@@ -355,6 +355,99 @@ final class ContextTests: XCTestCase {
         XCTAssertNil(noSnapshot.values["focus"])
     }
 
+    func musicDesign(mode: String = "recent") throws -> WidgetDesign {
+        let json = """
+        {
+          "version": 1,
+          "name": "Music",
+          "bindings": { "music": { "mode": "\(mode)" } },
+          "layouts": { "small": { "type": "spacer" } }
+        }
+        """
+        return try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8))
+    }
+
+    func testMusicBindingDecodesModesAndRejectsBadInput() throws {
+        XCTAssertEqual(try musicDesign().bindings?.music, MusicBinding(mode: "recent"))
+        XCTAssertEqual(try musicDesign(mode: "heavyRotation").bindings?.music?.mode, "heavyRotation")
+        XCTAssertThrowsError(try musicDesign(mode: "library"), "an unknown mode must not decode")
+        for bindingJSON in [#"{}"#, #"{ "mode": "recent", "limit": 5 }"#, #"{ "mode": 1 }"#] {
+            let bad = """
+            {
+              "version": 1,
+              "name": "Music",
+              "bindings": { "music": \(bindingJSON) },
+              "layouts": { "small": { "type": "spacer" } }
+            }
+            """
+            XCTAssertThrowsError(
+                try JSONDecoder().decode(WidgetDesign.self, from: Data(bad.utf8)), bindingJSON
+            )
+        }
+    }
+
+    func testMusicFieldsWithBindingAndData() throws {
+        let context = WidgetContext.make(
+            design: try musicDesign(), now: now, timeZone: utc,
+            musicData: MusicContextData(
+                items: [
+                    MusicItemContextData(title: "Song A", artist: "Artist A", album: "Album A"),
+                    MusicItemContextData(title: "Song B"),
+                ],
+                status: "ok"
+            )
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("music.status", context: context), .string("ok"))
+        XCTAssertEqual(engine.evaluate("music.latest.title", context: context), .string("Song A"))
+        XCTAssertEqual(engine.evaluate("music.latest.artist", context: context), .string("Artist A"))
+        XCTAssertEqual(engine.evaluate("music.items[1].title", context: context), .string("Song B"))
+        XCTAssertEqual(engine.evaluate("music.items[1].artist", context: context), .null)
+    }
+
+    func testMusicItemsCappedAtTen() throws {
+        let items = (0..<14).map { MusicItemContextData(title: "Song \($0)") }
+        let context = WidgetContext.make(
+            design: try musicDesign(), now: now, timeZone: utc,
+            musicData: MusicContextData(items: items, status: "ok")
+        )
+        guard case .object(let fields)? = context.values["music"],
+              case .array(let array)? = fields["items"]
+        else { return XCTFail("music.items must be an array") }
+        XCTAssertEqual(array.count, MusicContextData.maxItems)
+    }
+
+    func testMusicDeniedHidesItemsAndLatest() throws {
+        let context = WidgetContext.make(
+            design: try musicDesign(), now: now, timeZone: utc,
+            musicData: MusicContextData(items: [MusicItemContextData(title: "Song A")], status: "denied")
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("music.status", context: context), .string("denied"))
+        XCTAssertEqual(engine.evaluate("music.items", context: context), .null)
+        XCTAssertEqual(engine.evaluate("music.latest", context: context), .null)
+    }
+
+    func testMusicOkWithNoSongsHasEmptyItemsAndNoLatest() throws {
+        let context = WidgetContext.make(
+            design: try musicDesign(), now: now, timeZone: utc,
+            musicData: MusicContextData(items: [], status: "ok")
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("music.items", context: context), .array([]))
+        XCTAssertEqual(engine.evaluate("music.latest", context: context), .null)
+    }
+
+    func testMusicOmittedWithoutBindingOrSnapshot() throws {
+        let unbound = WidgetContext.make(
+            design: try sampleDesign(), now: now, timeZone: utc,
+            musicData: MusicContextData(items: [MusicItemContextData(title: "Song A")], status: "ok")
+        )
+        XCTAssertNil(unbound.values["music"])
+        let noSnapshot = WidgetContext.make(design: try musicDesign(), now: now, timeZone: utc)
+        XCTAssertNil(noSnapshot.values["music"])
+    }
+
     func webDesign() throws -> WidgetDesign {
         var design = try sampleDesign()
         design.bindings = Bindings(web: WebBinding(

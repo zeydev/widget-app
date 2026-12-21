@@ -23,6 +23,7 @@ struct TemplateApp: App {
     private let photoFetcher: PhotoFetcher?
     private let motionFetcher: MotionFetcher?
     private let focusFetcher: FocusFetcher?
+    private let musicFetcher: MusicFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -82,6 +83,7 @@ struct TemplateApp: App {
                 let photoFetcher = PhotoFetcher(store: store, appGroup: appGroup)
                 let motionFetcher = MotionFetcher(store: store, appGroup: appGroup)
                 let focusFetcher = FocusFetcher(store: store, appGroup: appGroup)
+                let musicFetcher = MusicFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
                 self.healthFetcher = healthFetcher
                 self.webFetcher = webFetcher
@@ -91,6 +93,7 @@ struct TemplateApp: App {
                 self.photoFetcher = photoFetcher
                 self.motionFetcher = motionFetcher
                 self.focusFetcher = focusFetcher
+                self.musicFetcher = musicFetcher
                 let lib = library
                 library?.onPublish = { [weak lib] in
                     Task {
@@ -122,6 +125,9 @@ struct TemplateApp: App {
                         if let report = await focusFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
+                        if let report = await musicFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
                         if refreshed {
                             lib?.refreshPublishedPreviews()
                         }
@@ -135,7 +141,7 @@ struct TemplateApp: App {
                     }
                 }
                 WeatherBackgroundRefresh.register(
-                    fetcher: fetcher, healthFetcher: healthFetcher, webFetcher: webFetcher, calendarFetcher: calFetcher, locationFetcher: locFetcher, contactsFetcher: contactsFetcher, photoFetcher: photoFetcher, motionFetcher: motionFetcher, focusFetcher: focusFetcher)
+                    fetcher: fetcher, healthFetcher: healthFetcher, webFetcher: webFetcher, calendarFetcher: calFetcher, locationFetcher: locFetcher, contactsFetcher: contactsFetcher, photoFetcher: photoFetcher, motionFetcher: motionFetcher, focusFetcher: focusFetcher, musicFetcher: musicFetcher)
             } else {
                 weatherFetcher = nil
                 healthFetcher = nil
@@ -146,8 +152,9 @@ struct TemplateApp: App {
                 photoFetcher = nil
                 motionFetcher = nil
                 focusFetcher = nil
+                musicFetcher = nil
                 WeatherBackgroundRefresh.register(
-                    fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil, locationFetcher: nil, contactsFetcher: nil, photoFetcher: nil, motionFetcher: nil, focusFetcher: nil)
+                    fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil, locationFetcher: nil, contactsFetcher: nil, photoFetcher: nil, motionFetcher: nil, focusFetcher: nil, musicFetcher: nil)
             }
             WeatherBackgroundRefresh.schedule()
         } else {
@@ -160,6 +167,7 @@ struct TemplateApp: App {
             photoFetcher = nil
             motionFetcher = nil
             focusFetcher = nil
+            musicFetcher = nil
         }
 
         let config = testOptions.enabled ? nil : try? AppConfig.load()
@@ -203,6 +211,7 @@ struct TemplateApp: App {
                                 await photoFetcher?.refreshAll()
                                 await motionFetcher?.refreshAll()
                                 await focusFetcher?.refreshAll()
+                                await musicFetcher?.refreshAll()
                                 _ = BatteryReader.refresh(appGroup: Bundle.main.appGroupID)
                             }
                         }

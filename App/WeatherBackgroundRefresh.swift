@@ -8,7 +8,7 @@ enum WeatherBackgroundRefresh {
 
     // VERIFY: register must run before launch finishes; if system logs otherwise move to AppDelegateAdaptor.
     // The same task also refreshes health, web, calendar, location,
-    // contacts, photos, motion and Focus snapshots after weather, so no
+    // contacts, photos, motion, Focus and music snapshots after weather, so no
     // second BG identifier is needed. Battery rides along as a cheap
     // UIKit read (no fetcher parameter needed).
     static func register(
@@ -16,7 +16,7 @@ enum WeatherBackgroundRefresh {
         webFetcher: WebFetcher? = nil, calendarFetcher: CalendarFetcher? = nil,
         locationFetcher: LocationFetcher? = nil, contactsFetcher: ContactsFetcher? = nil,
         photoFetcher: PhotoFetcher? = nil, motionFetcher: MotionFetcher? = nil,
-        focusFetcher: FocusFetcher? = nil
+        focusFetcher: FocusFetcher? = nil, musicFetcher: MusicFetcher? = nil
     ) {
         _ = BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: nil) { task in
             guard let task = task as? BGAppRefreshTask else {
@@ -24,7 +24,7 @@ enum WeatherBackgroundRefresh {
                 return
             }
             schedule()
-            guard fetcher != nil || healthFetcher != nil || webFetcher != nil || calendarFetcher != nil || locationFetcher != nil || contactsFetcher != nil || photoFetcher != nil || motionFetcher != nil || focusFetcher != nil else {
+            guard fetcher != nil || healthFetcher != nil || webFetcher != nil || calendarFetcher != nil || locationFetcher != nil || contactsFetcher != nil || photoFetcher != nil || motionFetcher != nil || focusFetcher != nil || musicFetcher != nil else {
                 task.setTaskCompleted(success: false)
                 return
             }
@@ -55,6 +55,9 @@ enum WeatherBackgroundRefresh {
                 }
                 if let focusFetcher {
                     await focusFetcher.refreshAll()
+                }
+                if let musicFetcher {
+                    await musicFetcher.refreshAll()
                 }
                 _ = BatteryReader.refresh(appGroup: Bundle.main.appGroupID)
                 task.setTaskCompleted(success: !Task.isCancelled)

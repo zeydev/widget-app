@@ -869,6 +869,33 @@ extension FocusBinding {
     }
 }
 
+/// Apple Music listening the widget shows, read on device with MusicKit.
+/// `mode` is `recent` (recently played songs) or `heavyRotation` (library
+/// songs by play count). Mirrors MusicBinding in lang/types.ts and the
+/// checker's MUSIC_MODES; keep the three in sync.
+public struct MusicBinding: Codable, Sendable, Equatable {
+    public var mode: String
+
+    public init(mode: String) {
+        self.mode = mode
+    }
+
+    public static let allowedModes = ["recent", "heavyRotation"]
+
+    enum CodingKeys: String, CodingKey { case mode }
+}
+
+extension MusicBinding {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try rejectUnknownKeys(decoder, allowed: ["mode"], context: "music binding")
+        mode = try container.decode(String.self, forKey: .mode)
+        guard MusicBinding.allowedModes.contains(mode) else {
+            throw corruptedError(container, "Music mode must be one of recent, heavyRotation.")
+        }
+    }
+}
+
 /// Shortcuts/share feed the widget shows. `mappings` aliases a feed key
 /// (pushed by a Shortcut via `sill://feed`) to the expression field the
 /// design reads, mirroring the web binding's alias rules.
@@ -949,6 +976,7 @@ public struct Bindings: Codable, Sendable, Equatable {
     public var photos: PhotosBinding?
     public var motion: MotionBinding?
     public var focus: FocusBinding?
+    public var music: MusicBinding?
     public var feed: FeedBinding?
 
     public init(
@@ -964,6 +992,7 @@ public struct Bindings: Codable, Sendable, Equatable {
         photos: PhotosBinding? = nil,
         motion: MotionBinding? = nil,
         focus: FocusBinding? = nil,
+        music: MusicBinding? = nil,
         feed: FeedBinding? = nil
     ) {
         self.countdown = countdown
@@ -978,17 +1007,18 @@ public struct Bindings: Codable, Sendable, Equatable {
         self.photos = photos
         self.motion = motion
         self.focus = focus
+        self.music = music
         self.feed = feed
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location, contacts, photos, motion, focus, feed }
+    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location, contacts, photos, motion, focus, music, feed }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location", "contacts", "photos", "motion", "focus", "feed"],
+            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location", "contacts", "photos", "motion", "focus", "music", "feed"],
             context: "bindings"
         )
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
@@ -1003,6 +1033,7 @@ extension Bindings {
         photos = try container.decodeIfPresent(PhotosBinding.self, forKey: .photos)
         motion = try container.decodeIfPresent(MotionBinding.self, forKey: .motion)
         focus = try container.decodeIfPresent(FocusBinding.self, forKey: .focus)
+        music = try container.decodeIfPresent(MusicBinding.self, forKey: .music)
         feed = try container.decodeIfPresent(FeedBinding.self, forKey: .feed)
     }
 }

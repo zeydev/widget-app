@@ -56,6 +56,40 @@ test("buildContext exposes water, mindful, and ring goals only when their metric
   }
 });
 
+test("buildContext music includes items and latest only when status is ok", () => {
+  const items = [
+    { title: "Song A", artist: "Artist A", album: "Album A" },
+    { title: "Song B" },
+  ];
+  const ok = buildContext({ bindings: { music: { mode: "recent" } } }, { now: NOW, music: { items, status: "ok" } });
+  assert.equal(evaluate("music.status", ok), "ok");
+  assert.equal(evaluate("music.latest.title", ok), "Song A");
+  assert.equal(evaluate("music.latest.album", ok), "Album A");
+  assert.equal(evaluate("music.items[1].title", ok), "Song B");
+  assert.equal(evaluate("music.items[1].artist", ok), null);
+
+  const many = Array.from({ length: 14 }, (_, i) => ({ title: `Song ${i}` }));
+  const capped = buildContext({ bindings: { music: { mode: "recent" } } }, { now: NOW, music: { items: many, status: "ok" } });
+  assert.equal((evaluate("music.items", capped) as unknown[]).length, 10);
+
+  const empty = buildContext({ bindings: { music: { mode: "recent" } } }, { now: NOW, music: { items: [], status: "ok" } });
+  assert.deepEqual(evaluate("music.items", empty), []);
+  assert.equal(evaluate("music.latest", empty), null);
+
+  for (const status of ["denied", "unavailable"] as const) {
+    const ctx = buildContext({ bindings: { music: { mode: "recent" } } }, { now: NOW, music: { items, status } });
+    assert.equal(evaluate("music.status", ctx), status);
+    assert.equal(evaluate("music.items", ctx), null, status);
+    assert.equal(evaluate("music.latest", ctx), null, status);
+  }
+
+  const unbound = buildContext({}, { now: NOW, music: { items, status: "ok" } });
+  assert.equal(evaluate("music.status", unbound), null);
+
+  const noSnapshot = buildContext({ bindings: { music: { mode: "recent" } } }, { now: NOW });
+  assert.equal(evaluate("music.status", noSnapshot), null);
+});
+
 test("buildContext focus needs the binding and hides isOn unless status is ok", () => {
   const on = buildContext({ bindings: { focus: {} } }, { now: NOW, focus: { isOn: true, status: "ok" } });
   assert.equal(evaluate("focus.isOn", on), true);

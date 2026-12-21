@@ -199,6 +199,15 @@ test("schema bindings.focus is presence only", () => {
   assert.deepEqual(focus.properties, {});
 });
 
+test("schema bindings.music requires a known mode", () => {
+  const music = schema.properties.bindings.properties.music;
+  assert.ok(music, "schema must define bindings.music");
+  assert.equal(music.type, "object");
+  assert.deepEqual(music.required, ["mode"]);
+  assert.equal(music.additionalProperties, false);
+  assert.deepEqual(music.properties.mode.enum, ["recent", "heavyRotation"]);
+});
+
 test("schema bindings.web has the documented shape", () => {
   const web = schema.properties.bindings.properties.web;
   assert.ok(web, "schema must define bindings.web");

@@ -76,6 +76,11 @@ export type BirthdaySample = { name: string; nextDate: Date; turningAge: number 
 export type ContactsSample = { birthdays: BirthdaySample[]; status: string };
 export type PhotoSample = { assetID: string; mode: string; takenAt?: Date; place?: string };
 export type FocusSample = { isOn?: boolean; status: "ok" | "denied" | "unavailable" };
+export type MusicItemSample = { title: string; artist?: string; album?: string };
+export type MusicSample = { items?: MusicItemSample[]; status: "ok" | "denied" | "unavailable" };
+
+// Mirrors MusicContextData.maxItems in WidgetCore.
+export const MUSIC_MAX_ITEMS = 10;
 export type MotionSample = { steps?: number; floorsAscended?: number; floorsDescended?: number; distanceMeters?: number; activity?: string; isStationary?: boolean };
 export type BatterySample = { level?: number; isCharging: boolean; state: string };
 
@@ -237,7 +242,7 @@ function clockLabel(date: Date, tz: string): string {
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; photos?: PhotoSample; motion?: MotionSample; focus?: FocusSample; feed?: { [alias: string]: Value }; battery?: BatterySample; state?: WidgetStateInput },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; photos?: PhotoSample; motion?: MotionSample; focus?: FocusSample; music?: MusicSample; feed?: { [alias: string]: Value }; battery?: BatterySample; state?: WidgetStateInput },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -273,6 +278,7 @@ export function buildContext(
   let hasPhotosBinding = false;
   let hasMotionBinding = false;
   let hasFocusBinding = false;
+  let hasMusicBinding = false;
   let feedAliases: string[] | null = null;
   let healthMetrics: unknown[] | null = null;
   let webAliases: string[] | null = null;
@@ -293,6 +299,7 @@ export function buildContext(
       hasPhotosBinding = isPlainObject(bindings["photos"]);
       hasMotionBinding = isPlainObject(bindings["motion"]);
       hasFocusBinding = isPlainObject(bindings["focus"]);
+      hasMusicBinding = isPlainObject(bindings["music"]);
     }
     // The feed binding counts only with a non-empty mappings object,
     // mirroring the web gate above (the schema requires at least one mapping).
@@ -593,6 +600,26 @@ export function buildContext(
     const focusObj: { [k: string]: Value } = { status: fo.status };
     if (fo.status === "ok" && typeof fo.isOn === "boolean") focusObj["isOn"] = fo.isOn;
     ctx["focus"] = focusObj;
+  }
+
+  if (hasMusicBinding && opts.music !== undefined && opts.music !== null) {
+    // Mirrors Swift MusicContextData.evalValue: status always; items (at
+    // most MUSIC_MAX_ITEMS) and latest only when the read succeeded.
+    // Missing artist or album stays absent.
+    const mu = opts.music;
+    const musicObj: { [k: string]: Value } = { status: mu.status };
+    if (mu.status === "ok") {
+      const toValue = (it: MusicItemSample): { [k: string]: Value } => {
+        const o: { [k: string]: Value } = { title: it.title };
+        if (typeof it.artist === "string" && it.artist.length > 0) o["artist"] = it.artist;
+        if (typeof it.album === "string" && it.album.length > 0) o["album"] = it.album;
+        return o;
+      };
+      const items = (mu.items ?? []).slice(0, MUSIC_MAX_ITEMS).map(toValue);
+      musicObj["items"] = items;
+      if (items[0] !== undefined) musicObj["latest"] = items[0];
+    }
+    ctx["music"] = musicObj;
   }
 
   if (feedAliases !== null && opts.feed !== undefined && opts.feed !== null) {

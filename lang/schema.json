@@ -199,6 +199,21 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {}
+        },
+        "music": {
+          "type": "object",
+          "required": [
+            "mode"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "recent",
+                "heavyRotation"
+              ]
+            }
+          }
         }
       }
     },

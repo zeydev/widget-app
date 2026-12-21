@@ -9,7 +9,7 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | Field | Required | Notes |
 |---|---|---|
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `feed`. All app-owned. |
+| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `feed`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
 | `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
 
@@ -254,6 +254,10 @@ Requires `bindings.motion` (`{}`; presence is the opt-in). Fields: `motion.steps
 ### focus
 
 Requires `bindings.focus` (`{}`; presence is the opt-in). Fields: `focus.isOn` (a Focus is on; only when `status` is `ok`), `focus.status` (`ok`, `denied`, `unavailable`). Read on-device. Without the binding `focus.*` errors.
+
+### music
+
+Requires `bindings.music` (`mode`: `recent` or `heavyRotation`). Fields: `music.status` (`ok`, `denied`, `unavailable`), `music.items` (up to 10 of `title`, `artist`, `album`), `music.latest` (first item); both only when `ok`. Without the binding `music.*` errors.
 
 ### web
 

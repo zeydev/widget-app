@@ -212,6 +212,50 @@ test("the water, mindful, and rings metrics pass and expose their fields", () =>
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
 
+test("music binding accepts known modes and rejects a bad mode", () => {
+  for (const mode of ["recent", "heavyRotation"]) {
+    const d = validDesign();
+    d.bindings.music = { mode };
+    const result = check(d);
+    assert.deepEqual(result.errors, [], formatIssues(result));
+  }
+
+  const bad = validDesign();
+  bad.bindings.music = { mode: "library" };
+  const badHit = check(bad).errors.find((e) => e.path === "bindings.music.mode");
+  assert.equal(badHit?.code, "schema-bad-value");
+  assert.match(badHit?.message ?? "", /Known: recent, heavyRotation/);
+
+  const missing = validDesign();
+  missing.bindings.music = {};
+  const missingHit = check(missing).errors.find((e) => e.path === "bindings.music.mode");
+  assert.equal(missingHit?.code, "schema-missing-field");
+
+  const extra = validDesign();
+  extra.bindings.music = { mode: "recent", limit: 5 };
+  const extraHit = check(extra).errors.find((e) => e.path === "bindings.music.limit");
+  assert.equal(extraHit?.code, "schema-unknown-field");
+});
+
+test("music fields require the music binding", () => {
+  const without = validDesign();
+  firstText(without).value = "{{ music.latest.title }}";
+  const missing = check(without).errors.find((e) => e.code === "music-missing-binding");
+  assert.ok(missing, "music.* without bindings.music must be an error");
+
+  const withBinding = validDesign();
+  withBinding.bindings.music = { mode: "recent" };
+  firstText(withBinding).value = "{{ music.status == \"ok\" ? music.latest.title : \"No music\" }}";
+  const ok = check(withBinding);
+  assert.deepEqual(ok.errors, [], formatIssues(ok));
+
+  const unknownField = validDesign();
+  unknownField.bindings.music = { mode: "recent" };
+  firstText(unknownField).value = "{{ music.artwork }}";
+  const hit = check(unknownField).errors.find((e) => e.code === "expr-unknown-field");
+  assert.match(hit?.message ?? "", /Unknown music field "artwork"/);
+});
+
 test("focus fields require the focus binding", () => {
   const without = validDesign();
   firstText(without).value = "{{ focus.isOn }}";

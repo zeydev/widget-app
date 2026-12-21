@@ -559,6 +559,24 @@ Focus is whether any Focus (Do Not Disturb, Sleep, Work, and so on) is on, read 
 
 `focus.*` requires `bindings.focus`. The binding carries no fields; its presence is the opt-in: `{}`. Any key inside it is a schema error. Without `bindings.focus` the fields above are `null` and the checker errors with `focus-missing-binding`. When permission is denied the snapshot records `denied` with no `isOn`; when permission was never asked or the read has no answer it records `unavailable`. With a binding but no snapshot yet the namespace is absent; there is no sample fallback.
 
+### Music
+
+Music is the user's Apple Music listening, read by the app with MusicKit on-device. The app asks for Apple Music permission from the permission primer and never prompts during a fetch. The widget extension never queries MusicKit; it reads the snapshot the app wrote, so the songs are as fresh as the last app refresh (foreground, publish, or the background task). Text only: artwork is not exposed yet.
+
+| Field | Type | Notes |
+|---|---|---|
+| `music.status` | string | One of `ok`, `denied`, or `unavailable`. |
+| `music.items` | array | Up to 10 songs for the mode. Items have `title`, `artist`, `album` (strings; `artist` and `album` absent when the library has none). Present only when `music.status` is `ok`. |
+| `music.latest` | object | The first item, same shape. Present only when `music.status` is `ok` and there is at least one song. |
+
+`music.*` requires `bindings.music`. The binding carries one required field:
+
+| Field | Type | Notes |
+|---|---|---|
+| `bindings.music.mode` | string | `recent` (recently played songs, newest first) or `heavyRotation` (library songs by play count, most played first). Unknown values are schema errors. |
+
+Without `bindings.music` the fields above are `null` and the checker errors with `music-missing-binding`. When permission is denied or restricted the snapshot records `denied` with no songs; when permission was never asked or the device cannot read Apple Music it records `unavailable`. With a binding but no snapshot yet the namespace is absent; there is no sample fallback. `foreach` over `music.items` exposes `item.title`, `item.artist`, `item.album`.
+
 ### Feed
 
 Feed is values pushed onto the device by a Shortcut (or the share sheet) and read like the web namespace, but nothing is fetched: the app appends a pushed item to the widget's feed store and reloads its timeline. `feed.*` requires `bindings.feed.mappings` (alias to JSON path, the same grammar and limits as the web binding, with `MAX_FEED_MAPPINGS`, `MAX_FEED_PATH_LENGTH`, `MAX_FEED_PATH_SEGMENTS`). The strict decoder and the TypeScript checker accept exactly this shape:
@@ -722,7 +740,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way. `photos.*` without `bindings.photos` (`photos-missing-binding`), `motion.*` without `bindings.motion` (`motion-missing-binding`), `focus.*` without `bindings.focus` (`focus-missing-binding`), and `feed.*` without `bindings.feed.mappings` (`feed-missing-binding`, with a `feed` alias outside the mappings an `expr-unknown-field` error) are errors the same way. `battery.*` needs no binding and has no missing-binding error; unknown battery fields are still `expr-unknown-field`.
+8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way. `photos.*` without `bindings.photos` (`photos-missing-binding`), `motion.*` without `bindings.motion` (`motion-missing-binding`), `focus.*` without `bindings.focus` (`focus-missing-binding`), `music.*` without `bindings.music` (`music-missing-binding`), and `feed.*` without `bindings.feed.mappings` (`feed-missing-binding`, with a `feed` alias outside the mappings an `expr-unknown-field` error) are errors the same way. `battery.*` needs no binding and has no missing-binding error; unknown battery fields are still `expr-unknown-field`.
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
@@ -756,7 +774,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `expr-unknown-function` | A call names a function outside the whitelist. |
 | `expr-arity` | A whitelisted function got the wrong number of arguments. |
 | `expr-unknown-identifier` | An expression root is not a known binding name. |
-| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, `location`, `contacts`, `photos`, `motion`, `focus`, `feed`, `battery`, or `item` field does not exist. For `web` and `feed`, the message names the mapped aliases. |
+| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `feed`, `battery`, or `item` field does not exist. For `web` and `feed`, the message names the mapped aliases. |
 | `expr-unknown-data-key` | A `data.*` key or index does not exist in the design data. |
 | `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
 | `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
@@ -770,6 +788,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `photos-missing-binding` | `photos.*` is used without `bindings.photos` (rule 8). |
 | `motion-missing-binding` | `motion.*` is used without `bindings.motion` (rule 8). |
 | `focus-missing-binding` | `focus.*` is used without `bindings.focus` (rule 8). |
+| `music-missing-binding` | `music.*` is used without `bindings.music` (rule 8). |
 | `feed-missing-binding` | `feed.*` is used without `bindings.feed.mappings` (rule 8). |
 | `sun-missing-binding` | `sun.*` is used without `bindings.sun` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |

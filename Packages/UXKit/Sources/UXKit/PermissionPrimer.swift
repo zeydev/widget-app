@@ -4,6 +4,7 @@ import CoreLocation
 import EventKit
 import HealthKit
 import Intents
+import MusicKit
 import Photos
 import SwiftUI
 import UserNotifications
@@ -20,6 +21,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case location
     case contacts
     case focus
+    case music
 
     public var title: String {
         switch self {
@@ -32,6 +34,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .location: return "Use your location"
         case .contacts: return "Use your contacts"
         case .focus: return "See your Focus"
+        case .music: return "See your music"
         }
     }
 
@@ -55,6 +58,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Show birthdays countdowns from your contacts. Your contacts stay on this device."
         case .focus:
             return "Show whether a Focus is on in your widgets. Sill reads only on or off, not which Focus."
+        case .music:
+            return "Show songs you recently played or play most from Apple Music. Sill only reads, and it stays on this device."
         }
     }
 
@@ -70,6 +75,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .location: return "location.fill"
         case .contacts: return "person.crop.circle"
         case .focus: return "moon.fill"
+        case .music: return "music.note"
         }
     }
 }
@@ -137,6 +143,8 @@ public enum PermissionCenter {
             return map(CNContactStore.authorizationStatus(for: .contacts))
         case .focus:
             return map(INFocusStatusCenter.default.authorizationStatus)
+        case .music:
+            return map(MusicAuthorization.currentStatus)
         }
     }
 
@@ -187,6 +195,10 @@ public enum PermissionCenter {
                     continuation.resume(returning: status)
                 }
             }
+        case .music:
+            // VERIFY: MusicAuthorization.request() async on iOS 17; the
+            // answer is read back through status(for:) like the other kinds.
+            _ = await MusicAuthorization.request()
         }
         return await status(for: kind)
     }
@@ -448,6 +460,17 @@ public enum PermissionCenter {
     }
 
     private static func map(_ status: CNAuthorizationStatus) -> PermissionAuthorization {
+        switch status {
+        case .notDetermined: return .notDetermined
+        case .authorized: return .authorized
+        case .denied, .restricted: return .denied
+        @unknown default: return .denied
+        }
+    }
+
+    // VERIFY: MusicAuthorization.Status cases (.notDetermined, .denied,
+    // .restricted, .authorized) and MusicAuthorization.currentStatus on iOS 17.
+    private static func map(_ status: MusicAuthorization.Status) -> PermissionAuthorization {
         switch status {
         case .notDetermined: return .notDetermined
         case .authorized: return .authorized

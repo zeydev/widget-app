@@ -443,6 +443,12 @@ export type MotionBinding = Record<string, never>;
 
 export type FocusBinding = Record<string, never>;
 
+export type MusicMode = "recent" | "heavyRotation";
+
+export type MusicBinding = {
+  mode: MusicMode;
+};
+
 export type FeedBinding = {
   mappings: { [alias: string]: string };
 };
@@ -460,6 +466,7 @@ export type Bindings = {
   photos?: PhotosBinding;
   motion?: MotionBinding;
   focus?: FocusBinding;
+  music?: MusicBinding;
   feed?: FeedBinding;
 };
 

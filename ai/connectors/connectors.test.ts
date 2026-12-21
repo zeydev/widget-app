@@ -258,6 +258,7 @@ test("sign-in asks for read scopes when the server offers them", async () => {
   const { readScopes } = await import("./oauth.ts");
   assert.deepEqual(readScopes(["read", "write"]), ["read"]);
   assert.deepEqual(readScopes(["data:read_write"]), ["data:read_write"]);
+  assert.deepEqual(readScopes(["meeting:read:search", "meeting:update:meeting", "docs:update:collaborator"]), ["meeting:read:search"]);
   assert.deepEqual(readScopes(["default"]), ["default"]);
   assert.equal(readScopes(undefined), undefined);
 });

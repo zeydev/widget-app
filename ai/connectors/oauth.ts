@@ -201,7 +201,7 @@ export async function pkcePair(): Promise<{ verifier: string; challenge: string 
  */
 export function readScopes(scopes: string[] | undefined): string[] | undefined {
   if (!scopes || scopes.length === 0) return undefined;
-  const read = scopes.filter((scope) => !/(write|admin|delete|manage)/i.test(scope));
+  const read = scopes.filter((scope) => !/(write|update|admin|delete|manage)/i.test(scope));
   return read.length > 0 ? read : scopes;
 }
 

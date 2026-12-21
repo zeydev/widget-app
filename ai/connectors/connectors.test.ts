@@ -260,6 +260,7 @@ test("sign-in asks for read scopes when the server offers them", async () => {
   assert.deepEqual(readScopes(["data:read_write"]), ["data:read_write"]);
   assert.deepEqual(readScopes(["meeting:read:search", "meeting:update:meeting", "docs:update:collaborator"]), ["meeting:read:search"]);
   assert.deepEqual(readScopes(["default"]), ["default"]);
+  assert.deepEqual(readScopes(["user-read-playback-state", "user-modify-playback-state", "app-remote-control", "playlist-modify-public", "user-library-read"]), ["user-read-playback-state", "user-library-read"]);
   assert.equal(readScopes(undefined), undefined);
 });
 

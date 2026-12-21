@@ -42,6 +42,7 @@ struct SillWidgetDetail: View {
     let onSaveFocus: (Bool) -> Void
     let onSaveMusic: (MusicBinding?) -> Void
     let onSaveScreenTime: (Bool) -> Void
+    let onSaveHome: (Bool) -> Void
     let onSaveFeed: (FeedBinding?) -> Void
     let onResetState: () -> Void
 
@@ -120,6 +121,9 @@ struct SillWidgetDetail: View {
     @State private var screenTimeLabel = ""
     @State private var screenTimeDisplay: ScreenTimeDisplay?
     @State private var seededScreenTime = false
+    @State private var showHomePrimer = false
+    @State private var homeAuth: PermissionAuthorization = .notDetermined
+    @State private var homeSnapshot: WidgetHomeSnapshot?
     @State private var feedData: WidgetFeedData?
     @State private var feedMappingRows: [WebMappingRow] = []
     @State private var seededFeedWidgetID: String?
@@ -163,6 +167,10 @@ struct SillWidgetDetail: View {
 
     private var screenTimeBinding: ScreenTimeBinding? {
         design?.bindings?.screenTime
+    }
+
+    private var homeBinding: HomeBinding? {
+        design?.bindings?.home
     }
 
     private var feedBinding: FeedBinding? {
@@ -234,6 +242,12 @@ struct SillWidgetDetail: View {
     // acceptable because it only shows the Screen Time card for a widget that mentions it.
     private var showsScreenTimeSettings: Bool {
         screenTimeBinding != nil || widget.designJSON.contains("screenTime.")
+    }
+
+    // ponytail: literal "home." text in the design JSON is a false positive here;
+    // acceptable because it only shows the Home card for a widget that mentions it.
+    private var showsHomeSettings: Bool {
+        homeBinding != nil || widget.designJSON.contains("home.")
     }
 
     // ponytail: literal "feed." text in the design JSON is a false positive here;
@@ -351,6 +365,10 @@ struct SillWidgetDetail: View {
                     screenTimeCard
                         .padding(.top, 16)
                 }
+                if showsHomeSettings {
+                    homeCard
+                        .padding(.top, 16)
+                }
                 if showsFeedSettings {
                     feedCard
                         .padding(.top, 16)
@@ -383,6 +401,7 @@ struct SillWidgetDetail: View {
         .onReceive(NotificationCenter.default.publisher(for: .sillLocationDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillContactsDidRefresh)) { _ in reloadDesign() }
         .onReceive(NotificationCenter.default.publisher(for: .sillMusicDidRefresh)) { _ in reloadDesign() }
+        .onReceive(NotificationCenter.default.publisher(for: .sillHomeDidRefresh)) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
             selectedSize = nil
             reloadDesign()
@@ -467,6 +486,15 @@ struct SillWidgetDetail: View {
                 reloadPermissionStatuses()
                 if result == .authorized {
                     onSaveMusic(MusicBinding(mode: musicMode))
+                }
+            }
+        }
+        .sheet(isPresented: $showHomePrimer) {
+            PermissionPrimer(kind: .home) { result in
+                showHomePrimer = false
+                reloadPermissionStatuses()
+                if result == .authorized {
+                    onSaveHome(true)
                 }
             }
         }
@@ -1237,6 +1265,7 @@ struct SillWidgetDetail: View {
             focusAuth = await PermissionCenter.status(for: .focus)
             musicAuth = await PermissionCenter.status(for: .music)
             screenTimeAuth = await PermissionCenter.status(for: .screenTime)
+            homeAuth = await PermissionCenter.status(for: .home)
             if contactsAuth == .authorized {
                 loadBirthdayContacts()
             }
@@ -1713,6 +1742,69 @@ struct SillWidgetDetail: View {
                 .disabled(ScreenTimeFetcher.isEmpty(screenTimeSelection))
                 .accessibilityIdentifier("save-screen-time")
             }
+        }
+    }
+
+    // MARK: Home card
+
+    private var homeCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Home")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Lights, locks, doors and temperatures from Apple Home, read on this device. HomeKit only answers while Sill is open, so the widget shows values from your last visit.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            homePermissionArea
+            if homeBinding != nil {
+                Button("Remove Home from widget") { onSaveHome(false) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityIdentifier("remove-home")
+            } else if homeAuth == .authorized {
+                Button("Show Home in widget") { onSaveHome(true) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .accessibilityIdentifier("save-home")
+            }
+            if let fetched = homeSnapshot?.fetchedAt {
+                Text(homeSnapshot?.freshness(at: .now) == .stale
+                     ? "Last updated \(dayTime(fetched)). Open Sill to refresh."
+                     : "Updated \(dayTime(fetched))")
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("home-card")
+    }
+
+    @ViewBuilder
+    private var homePermissionArea: some View {
+        switch homeAuth {
+        case .notDetermined:
+            Button("Enable Home access") { showHomePrimer = true }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("enable-home-access")
+        case .denied:
+            Text("Home access is off. Turn it on in Settings to show your accessories in this widget.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            Button("Open Settings") { openAppSettings() }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("open-settings-home")
+        case .authorized, .limited:
+            Text("Home access is on.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
         }
     }
 
@@ -2193,6 +2285,7 @@ struct SillWidgetDetail: View {
         motionSnapshot = MotionSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         focusSnapshot = FocusSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         musicSnapshot = MusicSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        homeSnapshot = HomeSnapshotStore(appGroup: Bundle.main.appGroupID)?.read()
         screenTimeDisplay = ScreenTimeSnapshotStore(appGroup: Bundle.main.appGroupID)?.display(now: .now)
         if !seededScreenTime {
             // Device-global: one selection and label serve every widget.

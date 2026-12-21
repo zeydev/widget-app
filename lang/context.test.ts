@@ -115,6 +115,43 @@ test("buildContext screenTime shows minutes only when ok and keeps the label", (
   assert.equal(evaluate("screenTime.status", noSnapshot), null);
 });
 
+test("buildContext home exposes name, items, lightsOn and temperature only when ok", () => {
+  const binding = { bindings: { home: {} } };
+  const items = [
+    { name: "Lamp", room: "Living", kind: "light", value: "on" },
+    { name: "Sensor", kind: "temperature", value: 21.5 },
+    { name: "Hub", kind: "other" },
+  ];
+  const ok = buildContext(binding, { now: NOW, home: { name: "Home", items, lightsOn: 1, temperature: 21.5, status: "ok" } });
+  assert.equal(evaluate("home.status", ok), "ok");
+  assert.equal(evaluate("home.name", ok), "Home");
+  assert.equal(evaluate("home.items[0].value", ok), "on");
+  assert.equal(evaluate("home.items[0].room", ok), "Living");
+  assert.equal(evaluate("home.items[1].value", ok), 21.5);
+  assert.equal(evaluate("home.items[1].room", ok), null);
+  assert.equal(evaluate("home.items[2].value", ok), null);
+  assert.equal(evaluate("home.lightsOn", ok), 1);
+  assert.equal(evaluate("home.temperature", ok), 21.5);
+
+  const many = Array.from({ length: 15 }, (_, i) => ({ name: `Light ${i}`, kind: "light", value: "off" }));
+  const capped = buildContext(binding, { now: NOW, home: { items: many, status: "ok" } });
+  assert.equal((evaluate("home.items", capped) as unknown[]).length, 12);
+  assert.equal(evaluate("home.lightsOn", capped), 0);
+  assert.equal(evaluate("home.temperature", capped), null);
+
+  for (const status of ["denied", "unavailable"] as const) {
+    const ctx = buildContext(binding, { now: NOW, home: { name: "Home", items, lightsOn: 1, temperature: 20, status } });
+    assert.equal(evaluate("home.status", ctx), status);
+    assert.equal(evaluate("home.name", ctx), null, status);
+    assert.equal(evaluate("home.items", ctx), null, status);
+    assert.equal(evaluate("home.lightsOn", ctx), null, status);
+  }
+
+  const unbound = buildContext({}, { now: NOW, home: { items, status: "ok" } });
+  assert.equal(evaluate("home.status", unbound), null);
+  assert.equal(evaluate("home.status", buildContext(binding, { now: NOW })), null);
+});
+
 test("buildContext focus needs the binding and hides isOn unless status is ok", () => {
   const on = buildContext({ bindings: { focus: {} } }, { now: NOW, focus: { isOn: true, status: "ok" } });
   assert.equal(evaluate("focus.isOn", on), true);

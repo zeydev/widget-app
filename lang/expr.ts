@@ -786,6 +786,7 @@ export type Scope = {
   hasFocus?: boolean;
   hasMusic?: boolean;
   hasScreenTime?: boolean;
+  hasHome?: boolean;
   feedAliases?: string[] | null;
   itemFields?: string[] | null;
   itemValue?: unknown;
@@ -815,10 +816,11 @@ export const MOTION_FIELDS = ["steps", "floorsAscended", "floorsDescended", "dis
 export const FOCUS_FIELDS = ["isOn", "status"];
 export const MUSIC_FIELDS = ["items", "latest", "status"];
 export const SCREEN_TIME_FIELDS = ["label", "minutes", "status"];
+export const HOME_FIELDS = ["items", "lightsOn", "name", "status", "temperature"];
 export const BATTERY_FIELDS = ["level", "isCharging", "state"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "location", "contacts", "photos", "motion", "focus", "music", "screenTime", "feed", "battery", "data", "state"];
+  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "location", "contacts", "photos", "motion", "focus", "music", "screenTime", "home", "feed", "battery", "data", "state"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -939,6 +941,13 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "home" && scope.hasHome === false) {
+    issues.push({
+      code: "home-missing-binding",
+      message: "home needs bindings.home. Add a home binding or remove home expressions.",
+    });
+    return;
+  }
   if (name === "feed" && scope.feedAliases == null) {
     issues.push({
       code: "feed-missing-binding",
@@ -1004,6 +1013,10 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "screenTime" && first?.type === "field" && !SCREEN_TIME_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown screenTime field "${first.field}". Known: ${SCREEN_TIME_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "home" && first?.type === "field" && !HOME_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown home field "${first.field}". Known: ${HOME_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "feed" && first?.type === "field" && scope.feedAliases != null && !scope.feedAliases.includes(first.field)) {
@@ -1139,6 +1152,10 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "screenTime" && scope.hasScreenTime === false) {
         issues.push({ code: "screenTime-missing-binding", message: "screenTime needs bindings.screenTime. Add a screenTime binding or remove screenTime expressions." });
+        return;
+      }
+      if (name === "home" && scope.hasHome === false) {
+        issues.push({ code: "home-missing-binding", message: "home needs bindings.home. Add a home binding or remove home expressions." });
         return;
       }
       if (name === "feed" && scope.feedAliases == null) {

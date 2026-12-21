@@ -412,6 +412,94 @@ final class ContextTests: XCTestCase {
         XCTAssertNil(noSnapshot.values["screenTime"])
     }
 
+    func homeDesign() throws -> WidgetDesign {
+        let json = """
+        {
+          "version": 1,
+          "name": "Home",
+          "bindings": { "home": {} },
+          "layouts": { "small": { "type": "spacer" } }
+        }
+        """
+        return try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8))
+    }
+
+    func testHomeBindingDecodesAndRejectsKeys() throws {
+        XCTAssertNotNil(try homeDesign().bindings?.home)
+        let bad = """
+        {
+          "version": 1,
+          "name": "Home",
+          "bindings": { "home": { "room": "Kitchen" } },
+          "layouts": { "small": { "type": "spacer" } }
+        }
+        """
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: Data(bad.utf8)))
+    }
+
+    func testHomeFieldsWithBindingAndData() throws {
+        let context = WidgetContext.make(
+            design: try homeDesign(), now: now, timeZone: utc,
+            homeData: HomeContextData(
+                name: "Home",
+                items: [
+                    HomeItemContextData(name: "Lamp", room: "Living", kind: "light", value: .string("on")),
+                    HomeItemContextData(name: "Sensor", kind: "temperature", value: .number(21.5)),
+                    HomeItemContextData(name: "Hub", kind: "other"),
+                ],
+                lightsOn: 1,
+                temperature: 21.5,
+                status: "ok"
+            )
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("home.status", context: context), .string("ok"))
+        XCTAssertEqual(engine.evaluate("home.name", context: context), .string("Home"))
+        XCTAssertEqual(engine.evaluate("home.items[0].value", context: context), .string("on"))
+        XCTAssertEqual(engine.evaluate("home.items[0].room", context: context), .string("Living"))
+        XCTAssertEqual(engine.evaluate("home.items[1].value", context: context), .number(21.5))
+        XCTAssertEqual(engine.evaluate("home.items[1].room", context: context), .null)
+        XCTAssertEqual(engine.evaluate("home.items[2].value", context: context), .null)
+        XCTAssertEqual(engine.evaluate("home.lightsOn", context: context), .number(1))
+        XCTAssertEqual(engine.evaluate("home.temperature", context: context), .number(21.5))
+    }
+
+    func testHomeItemsCappedAtTwelve() throws {
+        let items = (0..<15).map { HomeItemContextData(name: "Light \($0)", kind: "light", value: .string("off")) }
+        let context = WidgetContext.make(
+            design: try homeDesign(), now: now, timeZone: utc,
+            homeData: HomeContextData(items: items, status: "ok")
+        )
+        guard case .object(let fields)? = context.values["home"],
+              case .array(let array)? = fields["items"]
+        else { return XCTFail("home.items must be an array") }
+        XCTAssertEqual(array.count, HomeContextData.maxItems)
+        XCTAssertEqual(fields["lightsOn"], .number(0))
+        XCTAssertNil(fields["temperature"])
+    }
+
+    func testHomeDeniedHidesEverythingButStatus() throws {
+        let context = WidgetContext.make(
+            design: try homeDesign(), now: now, timeZone: utc,
+            homeData: HomeContextData(
+                name: "Home", items: [HomeItemContextData(name: "Lamp", kind: "light")],
+                lightsOn: 1, temperature: 20, status: "denied"
+            )
+        )
+        guard case .object(let fields)? = context.values["home"] else { return XCTFail("home must be an object") }
+        XCTAssertEqual(fields, ["status": .string("denied")])
+    }
+
+    func testHomeOmittedWithoutBindingOrSnapshot() throws {
+        let unbound = WidgetContext.make(
+            design: try sampleDesign(), now: now, timeZone: utc,
+            homeData: HomeContextData(status: "ok")
+        )
+        XCTAssertNil(unbound.values["home"])
+        let noSnapshot = WidgetContext.make(design: try homeDesign(), now: now, timeZone: utc)
+        XCTAssertNil(noSnapshot.values["home"])
+    }
+
     func musicDesign(mode: String = "recent") throws -> WidgetDesign {
         let json = """
         {

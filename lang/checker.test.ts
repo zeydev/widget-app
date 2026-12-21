@@ -304,6 +304,30 @@ test("screenTime fields require the screenTime binding", () => {
   assert.ok(extra, "keys inside bindings.screenTime must be schema errors");
 });
 
+test("home fields require the home binding", () => {
+  const without = validDesign();
+  firstText(without).value = "{{ home.lightsOn }}";
+  const missing = check(without).errors.find((e) => e.code === "home-missing-binding");
+  assert.ok(missing, "home.* without bindings.home must be an error");
+
+  const withBinding = validDesign();
+  withBinding.bindings.home = {};
+  firstText(withBinding).value = "{{ home.status == \"ok\" ? home.name : \"No home\" }}";
+  const ok = check(withBinding);
+  assert.deepEqual(ok.errors, [], formatIssues(ok));
+
+  const unknownField = validDesign();
+  unknownField.bindings.home = {};
+  firstText(unknownField).value = "{{ home.scenes }}";
+  const hit = check(unknownField).errors.find((e) => e.code === "expr-unknown-field");
+  assert.match(hit?.message ?? "", /Unknown home field "scenes"/);
+
+  const extraKey = validDesign();
+  extraKey.bindings.home = { room: "Kitchen" };
+  const extra = check(extraKey).errors.find((e) => e.code === "schema-unknown-field" && e.path === "bindings.home.room");
+  assert.ok(extra, "keys inside bindings.home must be schema errors");
+});
+
 test("a valid single-metric health binding passes", () => {
   const d = validDesign();
   d.bindings.health = { metrics: ["sleep"] };

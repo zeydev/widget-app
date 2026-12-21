@@ -25,6 +25,7 @@ struct TemplateApp: App {
     private let focusFetcher: FocusFetcher?
     private let musicFetcher: MusicFetcher?
     private let screenTimeFetcher: ScreenTimeFetcher?
+    private let homeFetcher: HomeFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -85,6 +86,7 @@ struct TemplateApp: App {
                 let motionFetcher = MotionFetcher(store: store, appGroup: appGroup)
                 let focusFetcher = FocusFetcher(store: store, appGroup: appGroup)
                 let musicFetcher = MusicFetcher(store: store, appGroup: appGroup)
+                let homeFetcher = HomeFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
                 self.healthFetcher = healthFetcher
                 self.webFetcher = webFetcher
@@ -95,6 +97,7 @@ struct TemplateApp: App {
                 self.motionFetcher = motionFetcher
                 self.focusFetcher = focusFetcher
                 self.musicFetcher = musicFetcher
+                self.homeFetcher = homeFetcher
                 // The monitor extension writes usage itself; the app only
                 // re-reads authorization and restarts the schedule.
                 screenTimeFetcher = ScreenTimeFetcher(appGroup: appGroup)
@@ -132,6 +135,11 @@ struct TemplateApp: App {
                         if let report = await musicFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
+                        // HomeKit reads only in the foreground, so home rides
+                        // publish and foreground, never the BG task.
+                        if await homeFetcher.refreshAll() == true {
+                            refreshed = true
+                        }
                         if refreshed {
                             lib?.refreshPublishedPreviews()
                         }
@@ -158,6 +166,7 @@ struct TemplateApp: App {
                 focusFetcher = nil
                 musicFetcher = nil
                 screenTimeFetcher = nil
+                homeFetcher = nil
                 WeatherBackgroundRefresh.register(
                     fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil, locationFetcher: nil, contactsFetcher: nil, photoFetcher: nil, motionFetcher: nil, focusFetcher: nil, musicFetcher: nil)
             }
@@ -174,6 +183,7 @@ struct TemplateApp: App {
             focusFetcher = nil
             musicFetcher = nil
             screenTimeFetcher = nil
+            homeFetcher = nil
         }
 
         let config = testOptions.enabled ? nil : try? AppConfig.load()
@@ -218,6 +228,7 @@ struct TemplateApp: App {
                                 await motionFetcher?.refreshAll()
                                 await focusFetcher?.refreshAll()
                                 await musicFetcher?.refreshAll()
+                                await homeFetcher?.refreshAll()
                                 screenTimeFetcher?.refresh()
                                 _ = BatteryReader.refresh(appGroup: Bundle.main.appGroupID)
                             }

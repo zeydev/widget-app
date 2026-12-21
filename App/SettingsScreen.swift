@@ -161,6 +161,7 @@ struct SettingsScreen: View {
                                 FocusSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 MusicSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 ScreenTimeFetcher(appGroup: Bundle.main.appGroupID).removeAll()
+                                HomeSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 FeedStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 try await sync?.ownerChanged(nil)
                                 if let owner {

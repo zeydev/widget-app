@@ -9,7 +9,7 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | Field | Required | Notes |
 |---|---|---|
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `screenTime`, `feed`. All app-owned. |
+| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `screenTime`, `home`, `feed`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
 | `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
 
@@ -233,11 +233,11 @@ Requires `bindings.calendar` (`calendarID` plus `lookaheadDays`, 1 to 30). Field
 
 ### reminders
 
-Requires `bindings.reminders` (`{}`; presence is the opt-in). Fields: `reminders.openCount`, `reminders.dueTodayCount`, `reminders.overdueCount`, `reminders.dueToday`, `reminders.overdue` (items have `title`, `dueDate`), `reminders.status`, `reminders.hasAccess`. Read on-device; branch on `hasAccess` or `status` as with calendar. Without the binding it errors.
+Requires `bindings.reminders` (`{}`). Fields: `reminders.openCount`, `reminders.dueTodayCount`, `reminders.overdueCount`, `reminders.dueToday`, `reminders.overdue` (items have `title`, `dueDate`), `reminders.status`, `reminders.hasAccess`. Read on-device; branch on `hasAccess` or `status` as with calendar. Without the binding it errors.
 
 ### location
 
-Requires `bindings.location` (`{}`; presence is the opt-in). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). The device's current place, read on-device; use it to place weather and sun where the user is instead of a fixed city. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
+Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). The device's current place, read on-device; use it to place weather and sun where the user is instead of a fixed city. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
 
 ### contacts
 
@@ -249,11 +249,11 @@ Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`
 
 ### motion
 
-Requires `bindings.motion` (`{}`; presence is the opt-in). Fields: `motion.steps` (today), `motion.floorsAscended`, `motion.floorsDescended`, `motion.distanceMeters` (today), `motion.activity` (`walking`, `running`, `cycling`, `automotive`, `stationary`; absent when unclassified), `motion.isStationary`. Read on-device from the motion coprocessor; absent fields are null, never zero. Without the binding `motion.*` errors.
+Requires `bindings.motion` (`{}`). Fields: `motion.steps` (today), `motion.floorsAscended`, `motion.floorsDescended`, `motion.distanceMeters` (today), `motion.activity` (`walking`, `running`, `cycling`, `automotive`, `stationary`; absent when unclassified), `motion.isStationary`. Absent fields are null, never zero. Without the binding `motion.*` errors.
 
 ### focus
 
-Requires `bindings.focus` (`{}`; presence is the opt-in). Fields: `focus.isOn` (a Focus is on; only when `status` is `ok`), `focus.status` (`ok`, `denied`, `unavailable`). Read on-device. Without the binding `focus.*` errors.
+Requires `bindings.focus` (`{}`). Fields: `focus.isOn` (a Focus is on; only when `status` is `ok`), `focus.status` (`ok`, `denied`, `unavailable`). Without the binding `focus.*` errors.
 
 ### music
 
@@ -262,6 +262,10 @@ Requires `bindings.music` (`mode`: `recent` or `heavyRotation`). Fields: `music.
 ### screenTime
 
 Requires `bindings.screenTime` (`{}`). Fields: `screenTime.status` (`ok`, `denied`, `unavailable`), `screenTime.minutes` (today's estimate for apps the user picked; only when `ok`), `screenTime.label`. Without the binding it errors.
+
+### home
+
+Requires `bindings.home` (`{}`). Fields: `home.status` (`ok`, `denied`, `unavailable`); when `ok`: `home.name`, `home.items` (up to 12 `{name, room, kind, value}`; `kind` is `light`, `temperature`, `humidity`, `lock`, `door`, `outlet`, `other`), `home.lightsOn`, `home.temperature` (Celsius). Updated at app open.
 
 ### web
 

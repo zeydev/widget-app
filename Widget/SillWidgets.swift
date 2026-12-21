@@ -46,6 +46,9 @@ struct DesignEntry: TimelineEntry {
     /// Device-global Screen Time estimate as of the entry date, when the
     /// app has set Screen Time up. A stale day reads as 0 minutes.
     let screenTime: ScreenTimeDisplay?
+    /// Device-global Apple Home snapshot from the last app open, when one
+    /// exists. HomeKit cannot be read here, so values can be stale.
+    let home: WidgetHomeSnapshot?
     /// Latest feed data for the design, when one exists.
     let feed: WidgetFeedData?
     /// Latest button interaction state for the design, when one exists.
@@ -89,6 +92,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             focus: nil,
             music: nil,
             screenTime: nil,
+            home: nil,
             feed: nil,
             state: nil
         )
@@ -123,6 +127,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let motion = motionSnapshot(designID: configuration.designID)
         let focus = focusSnapshot(designID: configuration.designID)
         let music = musicSnapshot(designID: configuration.designID)
+        let home = homeSnapshot()
         let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let entries = dates.map { item in
@@ -142,6 +147,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 focus: focus,
                 music: music,
                 screenTime: screenTimeDisplay(at: item.date),
+                home: home,
                 feed: feed,
                 state: state
             )
@@ -170,6 +176,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let motion = motionSnapshot(designID: configuration.designID)
         let focus = focusSnapshot(designID: configuration.designID)
         let music = musicSnapshot(designID: configuration.designID)
+        let home = homeSnapshot()
         let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let noSelectionEntry = DesignEntry(
@@ -188,6 +195,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             focus: nil,
             music: nil,
             screenTime: nil,
+            home: nil,
             feed: nil,
             state: nil
         )
@@ -209,6 +217,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 focus: nil,
                 music: nil,
                 screenTime: nil,
+                home: nil,
                 feed: nil,
                 state: nil
             )
@@ -233,6 +242,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             focus: focus,
             music: music,
             screenTime: screenTimeDisplay(at: date),
+            home: home,
             feed: feed,
             state: state
         )
@@ -289,6 +299,10 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
 
     private func screenTimeDisplay(at date: Date) -> ScreenTimeDisplay? {
         ScreenTimeSnapshotStore(appGroup: Bundle.main.appGroupID)?.display(now: date)
+    }
+
+    private func homeSnapshot() -> WidgetHomeSnapshot? {
+        HomeSnapshotStore(appGroup: Bundle.main.appGroupID)?.read()
     }
 
     private func feedData(designID: String?) -> WidgetFeedData? {
@@ -415,6 +429,7 @@ struct SillWidgetView: View {
                     focusData: entry.focus?.contextData,
                     musicData: entry.music?.contextData,
                     screenTimeData: entry.screenTime?.contextData,
+                    homeData: entry.home?.contextData,
                     feedData: entry.feed.map { $0.widgetCoreFields(mappings: design.bindings?.feed?.mappings ?? [:]) },
                     battery: BatteryStore.stored(appGroup: Bundle.main.appGroupID).map {
                         BatteryData(level: $0.level, isCharging: $0.isCharging, state: $0.state)
@@ -630,6 +645,28 @@ extension WidgetMusicSnapshot {
             items: values.displayItems.map {
                 MusicItemContextData(title: $0.title, artist: $0.artist, album: $0.album)
             },
+            status: values.status
+        )
+    }
+}
+
+// Duplicated from App/HomeFetcher.swift. Keep the copies in sync.
+extension WidgetHomeSnapshot {
+    var contextData: HomeContextData? {
+        guard let values else { return nil }
+        return HomeContextData(
+            name: values.name,
+            items: values.displayItems.map { item in
+                let value: EvalValue?
+                switch item.value {
+                case .text(let text)?: value = .string(text)
+                case .number(let number)?: value = .number(number)
+                case nil: value = nil
+                }
+                return HomeItemContextData(name: item.name, room: item.room, kind: item.kind, value: value)
+            },
+            lightsOn: values.lightsOn,
+            temperature: values.temperature,
             status: values.status
         )
     }

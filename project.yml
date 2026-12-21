@@ -71,6 +71,10 @@ targets:
         # of the Family Controls (Distribution) capability on the App ID;
         # Development works without it.
         com.apple.developer.family-controls: true
+        # Apple Home (HomeKit), app only: the widget extension reads the
+        # snapshot the app wrote. Needs the HomeKit capability on the
+        # App ID and a regenerated provisioning profile.
+        com.apple.developer.homekit: true
     info:
       path: App/Info.generated.plist
       properties:
@@ -114,6 +118,7 @@ targets:
         # recently played request fails and the music snapshot keeps its
         # last values.
         NSAppleMusicUsageDescription: "Sill reads your recently played music to show it on your widgets."
+        NSHomeKitUsageDescription: "Sill reads your Apple Home accessories, like lights, locks and temperatures, to show them on your widgets. Sill never controls them."
         NSMotionUsageDescription: "Sill reads today's steps, floors, distance and current activity to show them on your widgets. Your motion data stays on this device."
         NSCalendarsFullAccessUsageDescription: Show events from a calendar you pick in your widgets.
         NSRemindersFullAccessUsageDescription: Show open tasks from your Reminders list in your widgets.

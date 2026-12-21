@@ -24,6 +24,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case focus
     case music
     case screenTime
+    case home
 
     public var title: String {
         switch self {
@@ -38,6 +39,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .focus: return "See your Focus"
         case .music: return "See your music"
         case .screenTime: return "See your Screen Time"
+        case .home: return "See your Home"
         }
     }
 
@@ -65,6 +67,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Show songs you recently played or play most from Apple Music. Sill only reads, and it stays on this device."
         case .screenTime:
             return "Show today's estimated time in apps you pick. Sill sees only a total in 5 minute steps, never which apps."
+        case .home:
+            return "Show your lights, locks, doors and temperatures from Apple Home. Sill only reads, when you open it, and it stays on this device."
         }
     }
 
@@ -82,6 +86,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .focus: return "moon.fill"
         case .music: return "music.note"
         case .screenTime: return "hourglass"
+        case .home: return "house.fill"
         }
     }
 }
@@ -153,6 +158,8 @@ public enum PermissionCenter {
             return map(MusicAuthorization.currentStatus)
         case .screenTime:
             return await screenTimeStatus()
+        case .home:
+            return await homeStatus()
         }
     }
 
@@ -209,6 +216,8 @@ public enum PermissionCenter {
             _ = await MusicAuthorization.request()
         case .screenTime:
             await requestScreenTime()
+        case .home:
+            await requestHome()
         }
         return await status(for: kind)
     }
@@ -508,6 +517,32 @@ public enum PermissionCenter {
     @MainActor
     private static func requestScreenTime() async {
         try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+    }
+
+    /// Home access without prompting: creating an HMHomeManager shows
+    /// the prompt, so before the primer has asked this answers
+    /// `.notDetermined` without touching HomeKit.
+    @MainActor
+    private static func homeStatus() async -> PermissionAuthorization {
+        guard HomeManagerLoader.accessRequested else { return .notDetermined }
+        let loader = HomeManagerLoader.shared
+        _ = await loader.wait(timeout: .seconds(2)) {
+            loader.authorizationUpdated || loader.homesLoaded || loader.authorization != .notDetermined
+        }
+        return loader.authorization
+    }
+
+    // VERIFY: the Home prompt appears when the app creates its first
+    // HMHomeManager (there is no explicit request call), and the answer
+    // arrives through homeManager(_:didUpdate:) on iOS 13+. Needs the
+    // com.apple.developer.homekit entitlement and NSHomeKitUsageDescription.
+    @MainActor
+    private static func requestHome() async {
+        HomeManagerLoader.markAccessRequested()
+        let loader = HomeManagerLoader.shared
+        _ = await loader.wait(timeout: .seconds(120)) {
+            loader.authorization != .notDetermined
+        }
     }
 
     // VERIFY: INFocusStatusAuthorizationStatus cases on iOS 17.

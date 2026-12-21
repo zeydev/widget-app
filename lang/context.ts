@@ -82,6 +82,11 @@ export type MusicSample = { items?: MusicItemSample[]; status: "ok" | "denied" |
 // Mirrors MusicContextData.maxItems in WidgetCore.
 export const MUSIC_MAX_ITEMS = 10;
 export type ScreenTimeSample = { minutes?: number; label?: string; status: "ok" | "denied" | "unavailable" };
+export type HomeItemSample = { name: string; room?: string; kind: string; value?: string | number };
+export type HomeSample = { name?: string; items?: HomeItemSample[]; lightsOn?: number; temperature?: number; status: "ok" | "denied" | "unavailable" };
+
+// Mirrors HomeContextData.maxItems in WidgetCore.
+export const HOME_MAX_ITEMS = 12;
 export type MotionSample = { steps?: number; floorsAscended?: number; floorsDescended?: number; distanceMeters?: number; activity?: string; isStationary?: boolean };
 export type BatterySample = { level?: number; isCharging: boolean; state: string };
 
@@ -243,7 +248,7 @@ function clockLabel(date: Date, tz: string): string {
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; photos?: PhotoSample; motion?: MotionSample; focus?: FocusSample; music?: MusicSample; screenTime?: ScreenTimeSample; feed?: { [alias: string]: Value }; battery?: BatterySample; state?: WidgetStateInput },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; photos?: PhotoSample; motion?: MotionSample; focus?: FocusSample; music?: MusicSample; screenTime?: ScreenTimeSample; home?: HomeSample; feed?: { [alias: string]: Value }; battery?: BatterySample; state?: WidgetStateInput },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -281,6 +286,7 @@ export function buildContext(
   let hasFocusBinding = false;
   let hasMusicBinding = false;
   let hasScreenTimeBinding = false;
+  let hasHomeBinding = false;
   let feedAliases: string[] | null = null;
   let healthMetrics: unknown[] | null = null;
   let webAliases: string[] | null = null;
@@ -303,6 +309,7 @@ export function buildContext(
       hasFocusBinding = isPlainObject(bindings["focus"]);
       hasMusicBinding = isPlainObject(bindings["music"]);
       hasScreenTimeBinding = isPlainObject(bindings["screenTime"]);
+      hasHomeBinding = isPlainObject(bindings["home"]);
     }
     // The feed binding counts only with a non-empty mappings object,
     // mirroring the web gate above (the schema requires at least one mapping).
@@ -633,6 +640,26 @@ export function buildContext(
     if (st.status === "ok" && typeof st.minutes === "number") stObj["minutes"] = Math.max(0, Math.floor(st.minutes));
     if (typeof st.label === "string" && st.label.length > 0) stObj["label"] = st.label;
     ctx["screenTime"] = stObj;
+  }
+
+  if (hasHomeBinding && opts.home !== undefined && opts.home !== null) {
+    // Mirrors Swift HomeContextData.evalValue: status always; name, items
+    // (at most HOME_MAX_ITEMS), lightsOn and temperature only when the
+    // read succeeded. A missing room or value stays absent.
+    const ho = opts.home;
+    const homeObj: { [k: string]: Value } = { status: ho.status };
+    if (ho.status === "ok") {
+      if (typeof ho.name === "string" && ho.name.length > 0) homeObj["name"] = ho.name;
+      homeObj["items"] = (ho.items ?? []).slice(0, HOME_MAX_ITEMS).map((it) => {
+        const o: { [k: string]: Value } = { name: it.name, kind: it.kind };
+        if (typeof it.room === "string" && it.room.length > 0) o["room"] = it.room;
+        if (typeof it.value === "string" || (typeof it.value === "number" && Number.isFinite(it.value))) o["value"] = it.value;
+        return o;
+      });
+      homeObj["lightsOn"] = Math.max(0, Math.floor(ho.lightsOn ?? 0));
+      if (typeof ho.temperature === "number" && Number.isFinite(ho.temperature)) homeObj["temperature"] = ho.temperature;
+    }
+    ctx["home"] = homeObj;
   }
 
   if (feedAliases !== null && opts.feed !== undefined && opts.feed !== null) {

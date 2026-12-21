@@ -219,6 +219,11 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {}
+        },
+        "home": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
         }
       }
     },

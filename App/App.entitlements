@@ -18,5 +18,7 @@
 	<true/>
 	<key>com.apple.developer.family-controls</key>
 	<true/>
+	<key>com.apple.developer.homekit</key>
+	<true/>
 </dict>
 </plist>

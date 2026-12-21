@@ -909,6 +909,19 @@ extension ScreenTimeBinding {
     }
 }
 
+/// Presence only: the home binding carries no fields of its own. The app
+/// reads the primary Apple Home with HomeKit. Any key inside it is unknown
+/// and rejected. Mirrors HomeBinding in lang/types.ts.
+public struct HomeBinding: Codable, Sendable, Equatable {
+    public init() {}
+}
+
+extension HomeBinding {
+    public init(from decoder: Decoder) throws {
+        try rejectUnknownKeys(decoder, allowed: [], context: "home binding")
+    }
+}
+
 /// Shortcuts/share feed the widget shows. `mappings` aliases a feed key
 /// (pushed by a Shortcut via `sill://feed`) to the expression field the
 /// design reads, mirroring the web binding's alias rules.
@@ -991,6 +1004,7 @@ public struct Bindings: Codable, Sendable, Equatable {
     public var focus: FocusBinding?
     public var music: MusicBinding?
     public var screenTime: ScreenTimeBinding?
+    public var home: HomeBinding?
     public var feed: FeedBinding?
 
     public init(
@@ -1008,6 +1022,7 @@ public struct Bindings: Codable, Sendable, Equatable {
         focus: FocusBinding? = nil,
         music: MusicBinding? = nil,
         screenTime: ScreenTimeBinding? = nil,
+        home: HomeBinding? = nil,
         feed: FeedBinding? = nil
     ) {
         self.countdown = countdown
@@ -1024,17 +1039,18 @@ public struct Bindings: Codable, Sendable, Equatable {
         self.focus = focus
         self.music = music
         self.screenTime = screenTime
+        self.home = home
         self.feed = feed
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location, contacts, photos, motion, focus, music, screenTime, feed }
+    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location, contacts, photos, motion, focus, music, screenTime, home, feed }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location", "contacts", "photos", "motion", "focus", "music", "screenTime", "feed"],
+            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location", "contacts", "photos", "motion", "focus", "music", "screenTime", "home", "feed"],
             context: "bindings"
         )
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
@@ -1051,6 +1067,7 @@ extension Bindings {
         focus = try container.decodeIfPresent(FocusBinding.self, forKey: .focus)
         music = try container.decodeIfPresent(MusicBinding.self, forKey: .music)
         screenTime = try container.decodeIfPresent(ScreenTimeBinding.self, forKey: .screenTime)
+        home = try container.decodeIfPresent(HomeBinding.self, forKey: .home)
         feed = try container.decodeIfPresent(FeedBinding.self, forKey: .feed)
     }
 }

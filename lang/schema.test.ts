@@ -216,6 +216,14 @@ test("schema bindings.screenTime is presence only", () => {
   assert.deepEqual(screenTime.properties, {});
 });
 
+test("schema bindings.home is presence only", () => {
+  const home = schema.properties.bindings.properties.home;
+  assert.ok(home, "schema must define bindings.home");
+  assert.equal(home.type, "object");
+  assert.equal(home.additionalProperties, false);
+  assert.deepEqual(home.properties, {});
+});
+
 test("schema bindings.web has the documented shape", () => {
   const web = schema.properties.bindings.properties.web;
   assert.ok(web, "schema must define bindings.web");

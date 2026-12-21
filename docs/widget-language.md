@@ -589,6 +589,31 @@ Screen Time is today's estimated usage of the apps and categories the user picke
 
 `screenTime.*` requires `bindings.screenTime`. The binding carries no fields; its presence is the opt-in: `{}`. Any key inside it is a schema error. Without `bindings.screenTime` the fields above are `null` and the checker errors with `screenTime-missing-binding`. When access is denied the snapshot records `denied`; when access was never asked or no apps are picked it records `unavailable`. With a binding but no snapshot yet the namespace is absent; there is no sample fallback.
 
+### Home
+
+Home is the user's Apple Home accessories, read by the app with HomeKit. HomeKit gives data only while the app runs in the foreground, so the app reads the primary home when it opens and when a design is published, and writes a snapshot with its time; the widget shows values as of the last app open, kept as stale when a later read fails. The app asks for Home access from the permission primer and never creates a home manager (which would prompt) before that.
+
+| Field | Type | Notes |
+|---|---|---|
+| `home.status` | string | One of `ok`, `denied`, or `unavailable`. |
+| `home.name` | string | The primary home's name. Present only when `home.status` is `ok`. |
+| `home.items` | array | Up to 12 accessories, known kinds first. Items have `name`, `room` (absent when unassigned), `kind`, and `value` (absent when unread). Present only when `home.status` is `ok`. |
+| `home.lightsOn` | number | Lights that are on, counted over every accessory, not only the 12 listed. Present only when `ok`. |
+| `home.temperature` | number | The first temperature reading in Celsius, one decimal. Absent when no accessory reports one. |
+
+`kind` and `value`:
+
+| `kind` | `value` |
+|---|---|
+| `light`, `outlet` | `on` or `off` |
+| `temperature` | number, Celsius, one decimal (HomeKit reports Celsius whatever the user's unit) |
+| `humidity` | number, percent 0 to 100 |
+| `lock` | `locked`, `unlocked`, or `jammed` |
+| `door` | `open`, `closed`, `opening`, `closing`, or `stopped` (doors, garage doors, windows, contact sensors) |
+| `other` | `on` or `off` when it has a power switch, otherwise absent |
+
+`home.*` requires `bindings.home`. The binding carries no fields; its presence is the opt-in: `{}`. Any key inside it is a schema error. Without `bindings.home` the fields above are `null` and the checker errors with `home-missing-binding`. When access is denied or restricted the snapshot records `denied`; when access was never asked it records `unavailable`. With a binding but no snapshot yet the namespace is absent; there is no sample fallback. `foreach` over `home.items` exposes `item.name`, `item.room`, `item.kind`, `item.value`.
+
 ### Feed
 
 Feed is values pushed onto the device by a Shortcut (or the share sheet) and read like the web namespace, but nothing is fetched: the app appends a pushed item to the widget's feed store and reloads its timeline. `feed.*` requires `bindings.feed.mappings` (alias to JSON path, the same grammar and limits as the web binding, with `MAX_FEED_MAPPINGS`, `MAX_FEED_PATH_LENGTH`, `MAX_FEED_PATH_SEGMENTS`). The strict decoder and the TypeScript checker accept exactly this shape:
@@ -752,7 +777,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way. `photos.*` without `bindings.photos` (`photos-missing-binding`), `motion.*` without `bindings.motion` (`motion-missing-binding`), `focus.*` without `bindings.focus` (`focus-missing-binding`), `music.*` without `bindings.music` (`music-missing-binding`), `screenTime.*` without `bindings.screenTime` (`screenTime-missing-binding`), and `feed.*` without `bindings.feed.mappings` (`feed-missing-binding`, with a `feed` alias outside the mappings an `expr-unknown-field` error) are errors the same way. `battery.*` needs no binding and has no missing-binding error; unknown battery fields are still `expr-unknown-field`.
+8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way. `photos.*` without `bindings.photos` (`photos-missing-binding`), `motion.*` without `bindings.motion` (`motion-missing-binding`), `focus.*` without `bindings.focus` (`focus-missing-binding`), `music.*` without `bindings.music` (`music-missing-binding`), `screenTime.*` without `bindings.screenTime` (`screenTime-missing-binding`), `home.*` without `bindings.home` (`home-missing-binding`), and `feed.*` without `bindings.feed.mappings` (`feed-missing-binding`, with a `feed` alias outside the mappings an `expr-unknown-field` error) are errors the same way. `battery.*` needs no binding and has no missing-binding error; unknown battery fields are still `expr-unknown-field`.
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
@@ -786,7 +811,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `expr-unknown-function` | A call names a function outside the whitelist. |
 | `expr-arity` | A whitelisted function got the wrong number of arguments. |
 | `expr-unknown-identifier` | An expression root is not a known binding name. |
-| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `screenTime`, `feed`, `battery`, or `item` field does not exist. For `web` and `feed`, the message names the mapped aliases. |
+| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `screenTime`, `home`, `feed`, `battery`, or `item` field does not exist. For `web` and `feed`, the message names the mapped aliases. |
 | `expr-unknown-data-key` | A `data.*` key or index does not exist in the design data. |
 | `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
 | `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
@@ -802,6 +827,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `focus-missing-binding` | `focus.*` is used without `bindings.focus` (rule 8). |
 | `music-missing-binding` | `music.*` is used without `bindings.music` (rule 8). |
 | `screenTime-missing-binding` | `screenTime.*` is used without `bindings.screenTime` (rule 8). |
+| `home-missing-binding` | `home.*` is used without `bindings.home` (rule 8). |
 | `feed-missing-binding` | `feed.*` is used without `bindings.feed.mappings` (rule 8). |
 | `sun-missing-binding` | `sun.*` is used without `bindings.sun` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |

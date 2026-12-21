@@ -379,7 +379,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts" && key !== "photos" && key !== "motion" && key !== "focus" && key !== "music" && key !== "screenTime" && key !== "feed") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location, contacts, photos, motion, focus, music, screenTime and feed exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts" && key !== "photos" && key !== "motion" && key !== "focus" && key !== "music" && key !== "screenTime" && key !== "home" && key !== "feed") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location, contacts, photos, motion, focus, music, screenTime, home and feed exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -642,6 +642,16 @@ class Checker {
       } else {
         for (const key of Object.keys(st)) {
           this.error(`bindings.screenTime.${key}`, "schema-unknown-field", `Unknown screenTime binding field "${key}".`);
+        }
+      }
+    }
+    if ("home" in v && v["home"] !== undefined) {
+      const ho = v["home"];
+      if (!isObj(ho)) {
+        this.error("bindings.home", "schema-wrong-type", "bindings.home must be an object.");
+      } else {
+        for (const key of Object.keys(ho)) {
+          this.error(`bindings.home.${key}`, "schema-unknown-field", `Unknown home binding field "${key}".`);
         }
       }
     }
@@ -1549,6 +1559,11 @@ class Checker {
     return isObj(b) && isObj(b["screenTime"]);
   }
 
+  hasHome(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["home"]);
+  }
+
   feedAliases(): string[] | null {
     const b = this.design["bindings"];
     if (!isObj(b) || !isObj(b["feed"])) return null;
@@ -1572,6 +1587,7 @@ class Checker {
       compact === "calendar.events" ? ["end", "isAllDay", "location", "start", "title"]
       : compact === "reminders.dueToday" || compact === "reminders.overdue" ? ["dueDate", "title"]
       : compact === "music.items" ? ["album", "artist", "title"]
+      : compact === "home.items" ? ["kind", "name", "room", "value"]
       : null;
     let value: unknown = null;
     try {
@@ -2184,6 +2200,7 @@ class Checker {
       hasFocus: this.hasFocus(),
       hasMusic: this.hasMusic(),
       hasScreenTime: this.hasScreenTime(),
+      hasHome: this.hasHome(),
       feedAliases: this.feedAliases(),
       itemFields: null,
     };

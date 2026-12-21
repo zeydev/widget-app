@@ -670,6 +670,83 @@ public struct ScreenTimeContextData: Sendable, Equatable {
     }
 }
 
+/// One accessory in the `home` root. `room` and `value` are dropped from
+/// the context when absent, never invented. `value` is a short string
+/// (`on`, `locked`, `open`, ...) or a number (Celsius, percent).
+public struct HomeItemContextData: Sendable, Equatable {
+    public var name: String
+    public var room: String?
+    public var kind: String
+    public var value: EvalValue?
+
+    public init(name: String, room: String? = nil, kind: String, value: EvalValue? = nil) {
+        self.name = name
+        self.room = room
+        self.kind = kind
+        self.value = value
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["name": .string(name), "kind": .string(kind)]
+        if let room, !room.isEmpty {
+            fields["room"] = .string(room)
+        }
+        switch value {
+        case .some(.string(let text)) where !text.isEmpty:
+            fields["value"] = .string(text)
+        case .some(.number(let number)) where number.isFinite:
+            fields["value"] = .number(number)
+        default:
+            break
+        }
+        return .object(fields)
+    }
+}
+
+/// The `home` root: Apple Home accessories read by the app with HomeKit
+/// while it runs. `status` is `ok`, `denied`, or `unavailable`; `name`,
+/// `items` (at most `maxItems`), `lightsOn` and `temperature` reach the
+/// context only when `status` is `ok`. Mirrors the home block in
+/// lang/context.ts.
+public struct HomeContextData: Sendable, Equatable {
+    public static let maxItems = 12
+
+    public var name: String?
+    public var items: [HomeItemContextData]
+    public var lightsOn: Int
+    public var temperature: Double?
+    public var status: String
+
+    public init(
+        name: String? = nil,
+        items: [HomeItemContextData] = [],
+        lightsOn: Int = 0,
+        temperature: Double? = nil,
+        status: String
+    ) {
+        self.name = name
+        self.items = items
+        self.lightsOn = lightsOn
+        self.temperature = temperature
+        self.status = status
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["status": .string(status)]
+        if status == "ok" {
+            if let name, !name.isEmpty {
+                fields["name"] = .string(name)
+            }
+            fields["items"] = .array(items.prefix(Self.maxItems).map(\.evalValue))
+            fields["lightsOn"] = .number(Double(max(0, lightsOn)))
+            if let temperature, temperature.isFinite {
+                fields["temperature"] = .number(temperature)
+            }
+        }
+        return .object(fields)
+    }
+}
+
 /// The `battery` root data: the device battery level and charging
 /// state, read by the app process (UIDevice). Unlike the other
 /// namespaces it needs no binding and no permission: the app reads it
@@ -730,6 +807,7 @@ public struct WidgetContext: Sendable {
         focusData: FocusContextData? = nil,
         musicData: MusicContextData? = nil,
         screenTimeData: ScreenTimeContextData? = nil,
+        homeData: HomeContextData? = nil,
         feedData: [String: JSONValue]? = nil,
         battery: BatteryData? = nil,
         state: WidgetInteractionState? = nil
@@ -914,6 +992,9 @@ public struct WidgetContext: Sendable {
         }
         if design.bindings?.screenTime != nil, let screenTimeData {
             values["screenTime"] = screenTimeData.evalValue
+        }
+        if design.bindings?.home != nil, let homeData {
+            values["home"] = homeData.evalValue
         }
         if let binding = design.bindings?.feed, let feedData {
             // Only aliases the binding maps reach the context, mirroring web.

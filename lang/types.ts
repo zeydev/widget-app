@@ -451,6 +451,8 @@ export type MusicBinding = {
 
 export type ScreenTimeBinding = Record<string, never>;
 
+export type HomeBinding = Record<string, never>;
+
 export type FeedBinding = {
   mappings: { [alias: string]: string };
 };
@@ -470,6 +472,7 @@ export type Bindings = {
   focus?: FocusBinding;
   music?: MusicBinding;
   screenTime?: ScreenTimeBinding;
+  home?: HomeBinding;
   feed?: FeedBinding;
 };
 

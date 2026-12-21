@@ -179,3 +179,9 @@ These rules come from bugs found in a shipped app that used this stack. Each ent
 40. **Run the launch checklist and the security checklist on the build you submit.**
     Why: config drift between builds, such as test keys or open policies, is invisible in code review.
     Enforced by: `docs/setup/checklist.md`, `docs/SECURITY.md`.
+
+## Platform permissions
+
+41. **Never gate HealthKit reads on `authorizationStatus(for:)`.**
+    Why: HealthKit hides read authorization. `authorizationStatus(for:)` is the write status and reads `.sharingDenied` after a read-only grant, so a fetcher gated on `.sharingAuthorized` skipped every metric and Health widgets never showed data. Check `statusForAuthorizationRequest(toShare:read:)` instead: once the prompt is answered, query every requested type and let a denied read come back empty (nil, never zero).
+    Enforced by: SharedStore (`HealthReadGate`), UXKit (`PermissionCenter.healthStatuses`), App (`HealthKitHealthClient`).

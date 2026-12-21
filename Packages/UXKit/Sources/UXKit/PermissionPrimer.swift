@@ -130,7 +130,7 @@ public enum PermissionCenter {
         case .reminders:
             return map(EKEventStore.authorizationStatus(for: .reminder))
         case .health:
-            return healthStatus()
+            return await healthStatus()
         case .location:
             return map(CLLocationManager().authorizationStatus)
         case .contacts:
@@ -215,6 +215,13 @@ public enum PermissionCenter {
 
     /// Per-metric HealthKit status without prompting. Same mapping as
     /// `requestHealth` reports after its one prompt.
+    ///
+    /// HealthKit hides read authorization: `authorizationStatus(for:)` is
+    /// the write status and reads `.sharingDenied` for a read-only grant.
+    /// So this reports whether the user has answered the read prompt for
+    /// the metrics' types: answered counts as `.authorized` (a denied read
+    /// just renders empty), not asked is `.notDetermined`, and an unknown
+    /// answer is `.denied`. Every metric in one request shares the answer.
     public static func healthStatuses(
         metrics: Set<HealthPermissionMetric>
     ) async -> [HealthPermissionMetric: PermissionAuthorization] {
@@ -225,33 +232,39 @@ public enum PermissionCenter {
                 uniqueKeysWithValues: metrics.map { ($0, PermissionAuthorization.denied) }
             )
         }
-        let store = HKHealthStore()
+        let answer = await requestAnswer(read: Set(typesByMetric.values))
         var statuses: [HealthPermissionMetric: PermissionAuthorization] = [:]
         for metric in metrics {
-            guard let type = typesByMetric[metric] else {
-                statuses[metric] = .denied
-                continue
-            }
-            statuses[metric] = mapAuthorization(store.authorizationStatus(for: type))
+            statuses[metric] = typesByMetric[metric] == nil ? .denied : answer
         }
         return statuses
     }
 
-    // HealthKit authorization is per-type; stepCount is the proxy status
-    // type for the generic primer path.
-    // VERIFY: HKHealthStore.authorizationStatus(for:) API +
-    // HKAuthorizationStatus cases on iOS 17.
-    private static func healthStatus() -> PermissionAuthorization {
+    // The generic primer path asks about every metric type at once, the
+    // same set `request(.health)` prompts for.
+    private static func healthStatus() async -> PermissionAuthorization {
         guard HKHealthStore.isHealthDataAvailable(),
-              let types = healthReadTypes() else { return .denied }
-        return mapAuthorization(HKHealthStore().authorizationStatus(for: types.stepCount))
+              let typesByMetric = healthTypes(for: Set(HealthPermissionMetric.allCases))
+        else { return .denied }
+        return await requestAnswer(read: Set(typesByMetric.values))
     }
 
-    private static func mapAuthorization(_ status: HKAuthorizationStatus) -> PermissionAuthorization {
+    // VERIFY: async statusForAuthorizationRequest(toShare:read:) (iOS 15+,
+    // the async form of getRequestStatusForAuthorization). Never prompts.
+    private static func requestAnswer(read types: Set<HKObjectType>) async -> PermissionAuthorization {
+        guard let status = try? await HKHealthStore().statusForAuthorizationRequest(
+            toShare: [], read: types
+        ) else { return .denied }
+        return mapRequestStatus(status)
+    }
+
+    /// Answered counts as granted: HealthKit never reveals a read denial.
+    // VERIFY: HKAuthorizationRequestStatus cases on iOS 17.
+    static func mapRequestStatus(_ status: HKAuthorizationRequestStatus) -> PermissionAuthorization {
         switch status {
-        case .sharingAuthorized: return .authorized
-        case .notDetermined: return .notDetermined
-        case .sharingDenied: return .denied
+        case .unnecessary: return .authorized
+        case .shouldRequest: return .notDetermined
+        case .unknown: return .denied
         @unknown default: return .denied
         }
     }

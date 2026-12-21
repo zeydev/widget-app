@@ -191,6 +191,28 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
     }
 }
 
+/// Whether the user has answered the HealthKit read prompt for a set of
+/// types. HealthKit hides read authorization itself (a denied read just
+/// returns no samples), so this is the only answer a fetcher can get.
+public enum HealthReadRequestState: Sendable, Equatable {
+    /// The prompt was answered (HKAuthorizationRequestStatus.unnecessary).
+    case answered
+    /// The prompt has not been shown for at least one type (.shouldRequest).
+    case notAsked
+    /// HealthKit could not say (.unknown).
+    case unknown
+}
+
+/// The read gate for health fetches. Fetches never prompt: they query only
+/// after the user answered the prompt, and otherwise fail as not
+/// authorized. Never gate reads on `authorizationStatus(for:)`, which is
+/// the write status (see docs/LESSONS.md).
+public enum HealthReadGate {
+    public static func mayQuery(_ state: HealthReadRequestState) -> Bool {
+        state == .answered
+    }
+}
+
 /// How usable a stored health snapshot is for a widget render.
 public enum HealthFreshness: Equatable, Sendable {
     case none

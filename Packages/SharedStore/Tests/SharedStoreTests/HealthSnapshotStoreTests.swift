@@ -330,6 +330,12 @@ final class HealthSnapshotStoreTests: XCTestCase {
         XCTAssertNil(read.values?.standGoal)
     }
 
+    func testReadGateQueriesOnlyAfterThePromptWasAnswered() {
+        XCTAssertTrue(HealthReadGate.mayQuery(.answered))
+        XCTAssertFalse(HealthReadGate.mayQuery(.notAsked))
+        XCTAssertFalse(HealthReadGate.mayQuery(.unknown))
+    }
+
     func testNewMetricsAloneCountAsAMetric() {
         XCTAssertTrue(HealthSnapshotValues(waterLiters: 0.5).hasAnyMetric)
         XCTAssertTrue(HealthSnapshotValues(mindfulMinutes: 5).hasAnyMetric)

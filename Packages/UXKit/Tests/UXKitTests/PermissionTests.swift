@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 import XCTest
 @testable import UXKit
 
@@ -39,6 +40,14 @@ final class PermissionCopyTests: XCTestCase {
         for name in ["water", "mindful", "rings"] {
             XCTAssertTrue(raw.contains(name), "missing \(name)")
         }
+    }
+
+    func testHealthRequestStatusMapsAnsweredToAuthorized() {
+        // HealthKit hides read denials, so an answered prompt counts as
+        // granted and only "not asked" offers the connect flow again.
+        XCTAssertEqual(PermissionCenter.mapRequestStatus(.unnecessary), .authorized)
+        XCTAssertEqual(PermissionCenter.mapRequestStatus(.shouldRequest), .notDetermined)
+        XCTAssertEqual(PermissionCenter.mapRequestStatus(.unknown), .denied)
     }
 
     func testBiometryNamesAreDistinct() {

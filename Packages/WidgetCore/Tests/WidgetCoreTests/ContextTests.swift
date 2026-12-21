@@ -258,6 +258,103 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(engine.evaluate("health.sleepMinutes", context: context), .number(452))
     }
 
+    func testWaterMindfulAndRingGoalsRideTheirMetrics() throws {
+        let health = HealthData(
+            steps: 8432,
+            waterLiters: 1.5,
+            mindfulMinutes: 12,
+            moveGoal: 500,
+            exerciseGoal: 30,
+            standGoal: 12
+        )
+        var design = try sampleDesign()
+        design.bindings = Bindings(health: HealthBinding(metrics: [.water, .mindful, .rings]))
+        let context = WidgetContext.make(design: design, now: now, timeZone: utc, health: health)
+        let values = try XCTUnwrap(context.values["health"])
+        XCTAssertEqual(objectField(values, "waterLiters"), .number(1.5))
+        XCTAssertEqual(objectField(values, "mindfulMinutes"), .number(12))
+        XCTAssertEqual(objectField(values, "moveGoal"), .number(500))
+        XCTAssertEqual(objectField(values, "exerciseGoal"), .number(30))
+        XCTAssertEqual(objectField(values, "standGoal"), .number(12))
+        XCTAssertNil(objectField(values, "steps"))
+
+        let stepsOnly = WidgetContext.make(
+            design: try healthDesign(), now: now, timeZone: utc, health: health
+        )
+        let stepsValues = try XCTUnwrap(stepsOnly.values["health"])
+        for field in ["waterLiters", "mindfulMinutes", "moveGoal", "exerciseGoal", "standGoal"] {
+            XCTAssertNil(objectField(stepsValues, field), field)
+        }
+    }
+
+    func testNewHealthMetricsDecode() throws {
+        let json = """
+        {
+          "version": 1,
+          "name": "Rings",
+          "bindings": { "health": { "metrics": ["water", "mindful", "rings"] } },
+          "layouts": { "small": { "type": "spacer" } }
+        }
+        """
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8))
+        XCTAssertEqual(design.bindings?.health?.metrics, [.water, .mindful, .rings])
+    }
+
+    func focusDesign() throws -> WidgetDesign {
+        let json = """
+        {
+          "version": 1,
+          "name": "Focus",
+          "bindings": { "focus": {} },
+          "layouts": { "small": { "type": "spacer" } }
+        }
+        """
+        return try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8))
+    }
+
+    func testFocusBindingDecodesAndRejectsKeys() throws {
+        XCTAssertNotNil(try focusDesign().bindings?.focus)
+        let bad = """
+        {
+          "version": 1,
+          "name": "Focus",
+          "bindings": { "focus": { "mode": "work" } },
+          "layouts": { "small": { "type": "spacer" } }
+        }
+        """
+        XCTAssertThrowsError(try JSONDecoder().decode(WidgetDesign.self, from: Data(bad.utf8)))
+    }
+
+    func testFocusFieldsWithBindingAndData() throws {
+        let context = WidgetContext.make(
+            design: try focusDesign(), now: now, timeZone: utc,
+            focusData: FocusContextData(isOn: true, status: "ok")
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("focus.isOn", context: context), .bool(true))
+        XCTAssertEqual(engine.evaluate("focus.status", context: context), .string("ok"))
+    }
+
+    func testFocusDeniedHidesIsOn() throws {
+        let context = WidgetContext.make(
+            design: try focusDesign(), now: now, timeZone: utc,
+            focusData: FocusContextData(isOn: true, status: "denied")
+        )
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.evaluate("focus.isOn", context: context), .null)
+        XCTAssertEqual(engine.evaluate("focus.status", context: context), .string("denied"))
+    }
+
+    func testFocusOmittedWithoutBindingOrSnapshot() throws {
+        let unbound = WidgetContext.make(
+            design: try sampleDesign(), now: now, timeZone: utc,
+            focusData: FocusContextData(isOn: true, status: "ok")
+        )
+        XCTAssertNil(unbound.values["focus"])
+        let noSnapshot = WidgetContext.make(design: try focusDesign(), now: now, timeZone: utc)
+        XCTAssertNil(noSnapshot.values["focus"])
+    }
+
     func webDesign() throws -> WidgetDesign {
         var design = try sampleDesign()
         design.bindings = Bindings(web: WebBinding(

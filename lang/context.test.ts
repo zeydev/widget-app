@@ -38,3 +38,37 @@ test("buildContext missing state keys read as null", () => {
   });
   assert.equal(evaluate("state.missing", ctx), null);
 });
+
+test("buildContext exposes water, mindful, and ring goals only when their metric is bound", () => {
+  const health = { steps: 4200, waterLiters: 1.5, mindfulMinutes: 12, moveGoal: 500, exerciseGoal: 30, standGoal: 12 };
+  const all = buildContext({ bindings: { health: { metrics: ["water", "mindful", "rings"] } } }, { now: NOW, health });
+  assert.equal(evaluate("health.waterLiters", all), 1.5);
+  assert.equal(evaluate("health.mindfulMinutes", all), 12);
+  assert.equal(evaluate("health.moveGoal", all), 500);
+  assert.equal(evaluate("health.exerciseGoal", all), 30);
+  assert.equal(evaluate("health.standGoal", all), 12);
+  assert.equal(evaluate("health.steps", all), null);
+
+  const stepsOnly = buildContext({ bindings: { health: { metrics: ["steps"] } } }, { now: NOW, health });
+  assert.equal(evaluate("health.steps", stepsOnly), 4200);
+  for (const field of ["waterLiters", "mindfulMinutes", "moveGoal", "exerciseGoal", "standGoal"]) {
+    assert.equal(evaluate(`health.${field}`, stepsOnly), null, field);
+  }
+});
+
+test("buildContext focus needs the binding and hides isOn unless status is ok", () => {
+  const on = buildContext({ bindings: { focus: {} } }, { now: NOW, focus: { isOn: true, status: "ok" } });
+  assert.equal(evaluate("focus.isOn", on), true);
+  assert.equal(evaluate("focus.status", on), "ok");
+
+  const denied = buildContext({ bindings: { focus: {} } }, { now: NOW, focus: { isOn: true, status: "denied" } });
+  assert.equal(evaluate("focus.isOn", denied), null);
+  assert.equal(evaluate("focus.status", denied), "denied");
+
+  const unbound = buildContext({}, { now: NOW, focus: { isOn: true, status: "ok" } });
+  assert.equal(evaluate("focus.isOn", unbound), null);
+  assert.equal(evaluate("focus.status", unbound), null);
+
+  const noSnapshot = buildContext({ bindings: { focus: {} } }, { now: NOW });
+  assert.equal(evaluate("focus.status", noSnapshot), null);
+});

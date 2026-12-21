@@ -110,6 +110,26 @@ public struct FeedStore: Sendable {
         }
     }
 
+    /// Parses a pushed value the way every feed writer does: JSON first
+    /// (so objects and arrays push whole), then a JSON fragment (a bare
+    /// number or bool), falling back to the plain string. Shared by the
+    /// `sill://feed` URL handler and the Update Sill Widget intent.
+    public static func parsePushedValue(_ rawValue: String) -> WebJSONValue {
+        if let data = rawValue.data(using: .utf8),
+           let object = try? JSONSerialization.jsonObject(with: data),
+           let parsed = WebJSONValue(jsonObject: object) {
+            return parsed
+        }
+        if let data = rawValue.data(using: .utf8),
+           let object = try? JSONSerialization.jsonObject(with: data, options: [.allowFragments]),
+           let parsed = WebJSONValue(jsonObject: object) {
+            // Fragment fallback: a bare number/bool push parses here
+            // where the object-only form above rejects it.
+            return parsed
+        }
+        return .string(rawValue)
+    }
+
     /// Appends one item (pruning stale ones) and persists. Returns the
     /// stored data.
     @discardableResult

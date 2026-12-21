@@ -7,7 +7,7 @@ final class PermissionCopyTests: XCTestCase {
         // allCases is the source for settings rows and the primer, so a new kind
         // without copy would ship a blank screen.
         // Deliberate tripwire: bump when a kind is added, so its copy below is reviewed.
-        XCTAssertEqual(PermissionKind.allCases.count, 8)
+        XCTAssertEqual(PermissionKind.allCases.count, 9)
         for kind in PermissionKind.allCases {
             XCTAssertFalse(kind.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                            "\(kind) has no title")
@@ -24,6 +24,21 @@ final class PermissionCopyTests: XCTestCase {
             PermissionKind.health.message,
             "Show today's steps, distance, and sleep on your widgets. Your health data stays on this device."
         )
+    }
+
+    func testFocusKindCopy() {
+        XCTAssertEqual(PermissionKind.focus.title, "See your Focus")
+        XCTAssertEqual(PermissionKind.focus.systemImage, "moon.fill")
+    }
+
+    func testHealthPermissionMetricsMirrorTheLanguage() {
+        // Raw values must match WidgetCore/SharedStore HealthMetric so the
+        // app can map between them by rawValue.
+        let raw = Set(HealthPermissionMetric.allCases.map(\.rawValue))
+        XCTAssertEqual(HealthPermissionMetric.allCases.count, 23)
+        for name in ["water", "mindful", "rings"] {
+            XCTAssertTrue(raw.contains(name), "missing \(name)")
+        }
     }
 
     func testBiometryNamesAreDistinct() {

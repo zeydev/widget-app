@@ -205,6 +205,11 @@ public struct HealthData: Sendable, Equatable {
     public var remSleepMinutes: Double?
     public var coreSleepMinutes: Double?
     public var awakeMinutes: Double?
+    public var waterLiters: Double?
+    public var mindfulMinutes: Double?
+    public var moveGoal: Double?
+    public var exerciseGoal: Double?
+    public var standGoal: Double?
 
     public init(
         steps: Double? = nil,
@@ -232,7 +237,12 @@ public struct HealthData: Sendable, Equatable {
         deepSleepMinutes: Double? = nil,
         remSleepMinutes: Double? = nil,
         coreSleepMinutes: Double? = nil,
-        awakeMinutes: Double? = nil
+        awakeMinutes: Double? = nil,
+        waterLiters: Double? = nil,
+        mindfulMinutes: Double? = nil,
+        moveGoal: Double? = nil,
+        exerciseGoal: Double? = nil,
+        standGoal: Double? = nil
     ) {
         self.steps = steps
         self.distance = distance
@@ -260,6 +270,11 @@ public struct HealthData: Sendable, Equatable {
         self.remSleepMinutes = remSleepMinutes
         self.coreSleepMinutes = coreSleepMinutes
         self.awakeMinutes = awakeMinutes
+        self.waterLiters = waterLiters
+        self.mindfulMinutes = mindfulMinutes
+        self.moveGoal = moveGoal
+        self.exerciseGoal = exerciseGoal
+        self.standGoal = standGoal
     }
 
     /// Nil fields are omitted, never coerced to 0, so a missing metric
@@ -343,6 +358,21 @@ public struct HealthData: Sendable, Equatable {
         }
         if let awakeMinutes {
             fields["awakeMinutes"] = .number(awakeMinutes)
+        }
+        if let waterLiters {
+            fields["waterLiters"] = .number(waterLiters)
+        }
+        if let mindfulMinutes {
+            fields["mindfulMinutes"] = .number(mindfulMinutes)
+        }
+        if let moveGoal {
+            fields["moveGoal"] = .number(moveGoal)
+        }
+        if let exerciseGoal {
+            fields["exerciseGoal"] = .number(exerciseGoal)
+        }
+        if let standGoal {
+            fields["standGoal"] = .number(standGoal)
         }
         return .object(fields)
     }
@@ -537,6 +567,28 @@ public struct MotionContextData: Sendable, Equatable {
     }
 }
 
+/// The `focus` root: whether any Focus is on, read by the app with
+/// INFocusStatusCenter. `status` is `ok`, `denied`, or `unavailable`;
+/// `isOn` reaches the context only when `status` is `ok`, so a denied
+/// read never shows a stale value.
+public struct FocusContextData: Sendable, Equatable {
+    public var isOn: Bool?
+    public var status: String
+
+    public init(isOn: Bool? = nil, status: String) {
+        self.isOn = isOn
+        self.status = status
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["status": .string(status)]
+        if status == "ok", let isOn {
+            fields["isOn"] = .bool(isOn)
+        }
+        return .object(fields)
+    }
+}
+
 /// The `battery` root data: the device battery level and charging
 /// state, read by the app process (UIDevice). Unlike the other
 /// namespaces it needs no binding and no permission: the app reads it
@@ -594,6 +646,7 @@ public struct WidgetContext: Sendable {
         contactsData: ContactsContextData? = nil,
         photosData: PhotoContextData? = nil,
         motionData: MotionContextData? = nil,
+        focusData: FocusContextData? = nil,
         feedData: [String: JSONValue]? = nil,
         battery: BatteryData? = nil,
         state: WidgetInteractionState? = nil
@@ -719,6 +772,17 @@ public struct WidgetContext: Sendable {
             if !binding.metrics.contains(.workouts) {
                 filtered.latestWorkoutMinutesAgo = nil
             }
+            if !binding.metrics.contains(.water) {
+                filtered.waterLiters = nil
+            }
+            if !binding.metrics.contains(.mindful) {
+                filtered.mindfulMinutes = nil
+            }
+            if !binding.metrics.contains(.rings) {
+                filtered.moveGoal = nil
+                filtered.exerciseGoal = nil
+                filtered.standGoal = nil
+            }
             values["health"] = filtered.evalValue
         }
         if let binding = design.bindings?.web, let web {
@@ -758,6 +822,9 @@ public struct WidgetContext: Sendable {
         }
         if design.bindings?.motion != nil, let motionData {
             values["motion"] = motionData.evalValue
+        }
+        if design.bindings?.focus != nil, let focusData {
+            values["focus"] = focusData.evalValue
         }
         if let binding = design.bindings?.feed, let feedData {
             // Only aliases the binding maps reach the context, mirroring web.

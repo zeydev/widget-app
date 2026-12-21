@@ -9,7 +9,7 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | Field | Required | Notes |
 |---|---|---|
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `feed`. All app-owned. |
+| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `feed`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
 | `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
 
@@ -225,7 +225,7 @@ Requires `bindings.sun` `{lat, lon}` in degrees (lat -66 to 66, lon -180 to 180)
 
 ### health
 
-Requires `bindings.health.metrics`: a non-empty list without duplicates, each item `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, or `workouts`. Fields: `health.steps` (today), `health.distance` (meters today), `health.sleepMinutes` (last night), `health.sleepAverageMinutes` (last 7 nights with data), `health.sleepLabel` (such as `Dec 9 - Dec 10`), `health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes` (stages of the same last night; only when stage data exists; they ride `sleep`), `health.heartRate` (latest today, bpm), `health.restingHeartRate` (latest, bpm), `health.hrv` (latest SDNN, milliseconds), `health.spo2` (latest fraction 0 to 1), `health.respiratoryRate` (latest, breaths per minute), `health.vo2Max` (latest, ml/kg/min), `health.activeEnergy` (kilocalories today), `health.basalEnergy` (kilocalories today), `health.exerciseMinutes` (minutes today), `health.standHours` (hours today), `health.weight` (latest, kilograms), `health.height` (latest, meters), `health.flightsClimbed` (today), `health.walkingSpeed` (latest, meters per second), `health.stepLength` (latest, meters), `health.bodyMassIndex` (latest), `health.latestWorkoutMinutesAgo` (minutes since the last workout ended; rides `workouts`). Only fields whose metric the binding asks for reach the context. Without the binding `health.*` is a checker error. Missing data or denied permission removes the whole namespace: expressions read `null` and render empty. Never invent zeros or sample values, and never fake health values through `data`.
+Requires `bindings.health.metrics`: a non-empty list without duplicates, each item `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, `workouts`, `water`, `mindful`, or `rings`. Fields: `health.steps` (today), `health.distance` (meters today), `health.sleepMinutes` (last night), `health.sleepAverageMinutes` (last 7 nights with data), `health.sleepLabel` (such as `Dec 9 - Dec 10`), `health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes` (stages of the same last night; only when stage data exists; they ride `sleep`), `health.heartRate` (latest today, bpm), `health.restingHeartRate` (latest, bpm), `health.hrv` (latest SDNN, milliseconds), `health.spo2` (latest fraction 0 to 1), `health.respiratoryRate` (latest, breaths per minute), `health.vo2Max` (latest, ml/kg/min), `health.activeEnergy` (kilocalories today), `health.basalEnergy` (kilocalories today), `health.exerciseMinutes` (minutes today), `health.standHours` (hours today), `health.weight` (latest, kilograms), `health.height` (latest, meters), `health.flightsClimbed` (today), `health.walkingSpeed` (latest, meters per second), `health.stepLength` (latest, meters), `health.bodyMassIndex` (latest), `health.latestWorkoutMinutesAgo` (minutes since the last workout ended; rides `workouts`), `health.waterLiters` (liters today), `health.mindfulMinutes` (today), `health.moveGoal` (kilocalories), `health.exerciseGoal` (minutes), `health.standGoal` (hours) (today's ring goals; they ride `rings`; ring values need `activeEnergy`, `exerciseMinutes`, `standHours`). Only fields whose metric the binding asks for reach the context. Without the binding `health.*` is a checker error. Missing data or denied permission removes the whole namespace: expressions read `null` and render empty. Never invent zeros or sample values, and never fake health values through `data`.
 
 ### calendar
 
@@ -251,13 +251,17 @@ Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`
 
 Requires `bindings.motion` (`{}`; presence is the opt-in). Fields: `motion.steps` (today), `motion.floorsAscended`, `motion.floorsDescended`, `motion.distanceMeters` (today), `motion.activity` (`walking`, `running`, `cycling`, `automotive`, `stationary`; absent when unclassified), `motion.isStationary`. Read on-device from the motion coprocessor; absent fields are null, never zero. Without the binding `motion.*` errors.
 
+### focus
+
+Requires `bindings.focus` (`{}`; presence is the opt-in). Fields: `focus.isOn` (a Focus is on; only when `status` is `ok`), `focus.status` (`ok`, `denied`, `unavailable`). Read on-device. Without the binding `focus.*` errors.
+
 ### web
 
 Requires `bindings.web`: `url` (public HTTPS JSON), `mappings` (alias to JSON path like `data.price`, `items[0].bid`, `s1.tasks`), `refreshMinutes` (at least 15). A mapped array works with `foreach`. Bind only a URL the request or connector data gives.
 
 ### feed
 
-Requires `bindings.feed.mappings` (alias to JSON path, same grammar as web). Fields: `feed.<alias>` is the value a Shortcut (or the share sheet, under key `shared`) pushed on this device, resolved through the alias's path; values that are plain text arrive as strings, JSON pushes arrive as objects. A design reads `feed.*` like `web.*` but nothing is fetched: the app only reloads after a push. Unknown aliases error; without the binding `feed.*` errors.
+Requires `bindings.feed.mappings` (alias to JSON path, same grammar as web). Fields: `feed.<alias>` is the value a Shortcut (or the share sheet, under key `shared`) pushed on this device, resolved through the alias's path; values that are plain text arrive as strings, JSON pushes arrive as objects. A design reads `feed.*` like `web.*` but nothing is fetched: the app only reloads after a push. The Update Sill Widget Shortcuts action pushes silently. Unknown aliases error; without the binding `feed.*` errors.
 
 ### battery
 

@@ -167,6 +167,7 @@ struct SillRootScreen: View {
                     onSaveContacts: { saveContacts($0, widget: widget) },
                     onSavePhotos: { savePhotos($0, widget: widget) },
                     onSaveMotion: { saveMotionEnabled($0, widget: widget) },
+                    onSaveFocus: { saveFocusEnabled($0, widget: widget) },
                     onSaveFeed: { saveFeed($0, widget: widget) },
                     onResetState: { library.resetState(id: widget.id) }
                 )
@@ -487,6 +488,23 @@ struct SillRootScreen: View {
             reload()
         } catch {
             failure = "Your motion choice couldn't be saved. Try again."
+        }
+    }
+
+    private func saveFocusEnabled(_ enabled: Bool, widget: SavedWidget) {
+        guard var design = decoded(widget) else {
+            failure = "This design couldn't be opened."
+            return
+        }
+        var bindings = design.bindings ?? Bindings()
+        bindings.focus = enabled ? FocusBinding() : nil
+        design.bindings = bindings
+        do {
+            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            try library.update(id: widget.id, design: json, note: "Focus")
+            reload()
+        } catch {
+            failure = "Your Focus choice couldn't be saved. Try again."
         }
     }
 

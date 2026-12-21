@@ -43,7 +43,8 @@ const HEALTH_METRIC_NAMES = [
   "steps", "distance", "sleep", "heartRate", "restingHeartRate", "hrv",
   "spo2", "respiratoryRate", "vo2Max", "activeEnergy", "basalEnergy",
   "exerciseMinutes", "standHours", "weight", "height", "flightsClimbed",
-  "walkingSpeed", "stepLength", "bodyMassIndex", "workouts",
+  "walkingSpeed", "stepLength", "bodyMassIndex", "workouts", "water",
+  "mindful", "rings",
 ];
 
 // The photo modes the binding accepts. Mirrors PhotosBinding in types.ts
@@ -374,7 +375,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts" && key !== "photos" && key !== "motion" && key !== "feed") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location, contacts, photos, motion and feed exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts" && key !== "photos" && key !== "motion" && key !== "focus" && key !== "feed") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location, contacts, photos, motion, focus and feed exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -598,6 +599,16 @@ class Checker {
       } else {
         for (const key of Object.keys(m)) {
           this.error(`bindings.motion.${key}`, "schema-unknown-field", `Unknown motion binding field "${key}".`);
+        }
+      }
+    }
+    if ("focus" in v && v["focus"] !== undefined) {
+      const fo = v["focus"];
+      if (!isObj(fo)) {
+        this.error("bindings.focus", "schema-wrong-type", "bindings.focus must be an object.");
+      } else {
+        for (const key of Object.keys(fo)) {
+          this.error(`bindings.focus.${key}`, "schema-unknown-field", `Unknown focus binding field "${key}".`);
         }
       }
     }
@@ -1490,6 +1501,11 @@ class Checker {
     return isObj(b) && isObj(b["motion"]);
   }
 
+  hasFocus(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["focus"]);
+  }
+
   feedAliases(): string[] | null {
     const b = this.design["bindings"];
     if (!isObj(b) || !isObj(b["feed"])) return null;
@@ -2121,6 +2137,7 @@ class Checker {
       hasContacts: this.hasContacts(),
       hasPhotos: this.hasPhotos(),
       hasMotion: this.hasMotion(),
+      hasFocus: this.hasFocus(),
       feedAliases: this.feedAliases(),
       itemFields: null,
     };

@@ -699,6 +699,9 @@ public enum HealthMetric: String, Codable, Sendable, Equatable, CaseIterable {
     case stepLength
     case bodyMassIndex
     case workouts
+    case water
+    case mindful
+    case rings
 }
 
 public struct HealthBinding: Codable, Sendable, Equatable {
@@ -854,6 +857,18 @@ extension MotionBinding {
     }
 }
 
+/// Presence only: the focus binding carries no fields of its own. Any
+/// key inside it is unknown and rejected.
+public struct FocusBinding: Codable, Sendable, Equatable {
+    public init() {}
+}
+
+extension FocusBinding {
+    public init(from decoder: Decoder) throws {
+        try rejectUnknownKeys(decoder, allowed: [], context: "focus binding")
+    }
+}
+
 /// Shortcuts/share feed the widget shows. `mappings` aliases a feed key
 /// (pushed by a Shortcut via `sill://feed`) to the expression field the
 /// design reads, mirroring the web binding's alias rules.
@@ -933,6 +948,7 @@ public struct Bindings: Codable, Sendable, Equatable {
     public var contacts: ContactsBinding?
     public var photos: PhotosBinding?
     public var motion: MotionBinding?
+    public var focus: FocusBinding?
     public var feed: FeedBinding?
 
     public init(
@@ -947,6 +963,7 @@ public struct Bindings: Codable, Sendable, Equatable {
         contacts: ContactsBinding? = nil,
         photos: PhotosBinding? = nil,
         motion: MotionBinding? = nil,
+        focus: FocusBinding? = nil,
         feed: FeedBinding? = nil
     ) {
         self.countdown = countdown
@@ -960,17 +977,18 @@ public struct Bindings: Codable, Sendable, Equatable {
         self.contacts = contacts
         self.photos = photos
         self.motion = motion
+        self.focus = focus
         self.feed = feed
     }
 
-    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location, contacts, photos, motion, feed }
+    enum CodingKeys: String, CodingKey { case countdown, weather, calendar, reminders, health, web, sun, location, contacts, photos, motion, focus, feed }
 }
 
 extension Bindings {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location", "contacts", "photos", "motion", "feed"],
+            allowed: ["countdown", "weather", "calendar", "reminders", "health", "web", "sun", "location", "contacts", "photos", "motion", "focus", "feed"],
             context: "bindings"
         )
         countdown = try container.decodeIfPresent(CountdownBinding.self, forKey: .countdown)
@@ -984,6 +1002,7 @@ extension Bindings {
         contacts = try container.decodeIfPresent(ContactsBinding.self, forKey: .contacts)
         photos = try container.decodeIfPresent(PhotosBinding.self, forKey: .photos)
         motion = try container.decodeIfPresent(MotionBinding.self, forKey: .motion)
+        focus = try container.decodeIfPresent(FocusBinding.self, forKey: .focus)
         feed = try container.decodeIfPresent(FeedBinding.self, forKey: .feed)
     }
 }

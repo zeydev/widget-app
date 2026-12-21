@@ -38,6 +38,7 @@ struct SillWidgetDetail: View {
     let onSaveContacts: (ContactsBinding?) -> Void
     let onSavePhotos: (PhotosBinding?) -> Void
     let onSaveMotion: (Bool) -> Void
+    let onSaveFocus: (Bool) -> Void
     let onSaveFeed: (FeedBinding?) -> Void
     let onResetState: () -> Void
 
@@ -101,6 +102,9 @@ struct SillWidgetDetail: View {
     @State private var photoMode = "random"
     @State private var seededPhotosWidgetID: String?
     @State private var motionSnapshot: WidgetMotionSnapshot?
+    @State private var showFocusPrimer = false
+    @State private var focusAuth: PermissionAuthorization = .notDetermined
+    @State private var focusSnapshot: WidgetFocusSnapshot?
     @State private var feedData: WidgetFeedData?
     @State private var feedMappingRows: [WebMappingRow] = []
     @State private var seededFeedWidgetID: String?
@@ -132,6 +136,10 @@ struct SillWidgetDetail: View {
 
     private var motionBinding: MotionBinding? {
         design?.bindings?.motion
+    }
+
+    private var focusBinding: FocusBinding? {
+        design?.bindings?.focus
     }
 
     private var feedBinding: FeedBinding? {
@@ -185,6 +193,12 @@ struct SillWidgetDetail: View {
     // acceptable because it only shows the motion card for a widget that mentions motion.
     private var showsMotionSettings: Bool {
         motionBinding != nil || widget.designJSON.contains("motion.")
+    }
+
+    // ponytail: literal "focus." text in the design JSON is a false positive here;
+    // acceptable because it only shows the Focus card for a widget that mentions focus.
+    private var showsFocusSettings: Bool {
+        focusBinding != nil || widget.designJSON.contains("focus.")
     }
 
     // ponytail: literal "feed." text in the design JSON is a false positive here;
@@ -290,6 +304,10 @@ struct SillWidgetDetail: View {
                     motionCard
                         .padding(.top, 16)
                 }
+                if showsFocusSettings {
+                    focusCard
+                        .padding(.top, 16)
+                }
                 if showsFeedSettings {
                     feedCard
                         .padding(.top, 16)
@@ -387,6 +405,15 @@ struct SillWidgetDetail: View {
                 reloadPermissionStatuses()
                 if result == .authorized {
                     loadBirthdayContacts()
+                }
+            }
+        }
+        .sheet(isPresented: $showFocusPrimer) {
+            PermissionPrimer(kind: .focus) { result in
+                showFocusPrimer = false
+                reloadPermissionStatuses()
+                if result == .authorized {
+                    onSaveFocus(true)
                 }
             }
         }
@@ -1141,6 +1168,7 @@ struct SillWidgetDetail: View {
             locationAuth = await PermissionCenter.status(for: .location)
             contactsAuth = await PermissionCenter.status(for: .contacts)
             photosAuth = await PermissionCenter.status(for: .photos)
+            focusAuth = await PermissionCenter.status(for: .focus)
             if contactsAuth == .authorized {
                 loadBirthdayContacts()
             }
@@ -1466,6 +1494,67 @@ struct SillWidgetDetail: View {
                 .strokeBorder(theme.rule, lineWidth: 1)
         }
         .accessibilityIdentifier("motion-card")
+    }
+
+    // MARK: Focus card
+
+    private var focusCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Focus")
+                .font(theme.body(size: 16).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Whether a Focus is on, read on this device. Sill sees only on or off, not which Focus.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            focusPermissionArea
+            if focusBinding != nil {
+                Button("Remove Focus from widget") { onSaveFocus(false) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.danger)
+                    .accessibilityIdentifier("remove-focus")
+            } else if focusAuth == .authorized {
+                Button("Show Focus in widget") { onSaveFocus(true) }
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.accent)
+                    .accessibilityIdentifier("save-focus")
+            }
+            if let fetched = focusSnapshot?.fetchedAt {
+                Text("Updated \(dayTime(fetched))")
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+        .accessibilityIdentifier("focus-card")
+    }
+
+    @ViewBuilder
+    private var focusPermissionArea: some View {
+        switch focusAuth {
+        case .notDetermined:
+            Button("Enable Focus access") { showFocusPrimer = true }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("enable-focus-access")
+        case .denied:
+            Text("Focus access is off. Turn it on in Settings to show whether a Focus is on in this widget.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            Button("Open Settings") { openAppSettings() }
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.accent)
+                .accessibilityIdentifier("open-settings-focus")
+        case .authorized, .limited:
+            Text("Focus access is on.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+        }
     }
 
     private var motionFreshnessText: String {
@@ -1876,6 +1965,7 @@ struct SillWidgetDetail: View {
         contactsSnapshot = ContactsSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         photoSnapshot = PhotoSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         motionSnapshot = MotionSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        focusSnapshot = FocusSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         feedData = FeedStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         if seededPhotosWidgetID != widget.id {
             seededPhotosWidgetID = widget.id

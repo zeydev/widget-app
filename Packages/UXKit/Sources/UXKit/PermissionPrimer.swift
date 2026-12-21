@@ -3,6 +3,7 @@ import Contacts
 import CoreLocation
 import EventKit
 import HealthKit
+import Intents
 import Photos
 import SwiftUI
 import UserNotifications
@@ -18,6 +19,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case health
     case location
     case contacts
+    case focus
 
     public var title: String {
         switch self {
@@ -29,6 +31,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .health: return "Use your health data"
         case .location: return "Use your location"
         case .contacts: return "Use your contacts"
+        case .focus: return "See your Focus"
         }
     }
 
@@ -50,6 +53,8 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Place weather and sun widgets where you are, and show your current place name. Your location stays on this device."
         case .contacts:
             return "Show birthdays countdowns from your contacts. Your contacts stay on this device."
+        case .focus:
+            return "Show whether a Focus is on in your widgets. Sill reads only on or off, not which Focus."
         }
     }
 
@@ -64,6 +69,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .health: return "heart.fill"
         case .location: return "location.fill"
         case .contacts: return "person.crop.circle"
+        case .focus: return "moon.fill"
         }
     }
 }
@@ -103,6 +109,9 @@ public enum HealthPermissionMetric: String, CaseIterable, Sendable {
     case stepLength
     case bodyMassIndex
     case workouts
+    case water
+    case mindful
+    case rings
 }
 
 /// Reads and requests the system permission. No prompt is shown unless the OS
@@ -126,6 +135,8 @@ public enum PermissionCenter {
             return map(CLLocationManager().authorizationStatus)
         case .contacts:
             return map(CNContactStore.authorizationStatus(for: .contacts))
+        case .focus:
+            return map(INFocusStatusCenter.default.authorizationStatus)
         }
     }
 
@@ -166,6 +177,16 @@ public enum PermissionCenter {
             try? await Task.sleep(nanoseconds: 300_000_000)
         case .contacts:
             _ = try? await CNContactStore().requestAccess(for: .contacts)
+        case .focus:
+            // VERIFY: INFocusStatusCenter.requestAuthorization(completionHandler:)
+            // on iOS 17; the callback API is wrapped so the answer is read
+            // back through status(for:) like the other kinds.
+            _ = await withCheckedContinuation {
+                (continuation: CheckedContinuation<INFocusStatusAuthorizationStatus, Never>) in
+                INFocusStatusCenter.default.requestAuthorization { status in
+                    continuation.resume(returning: status)
+                }
+            }
         }
         return await status(for: kind)
     }
@@ -266,6 +287,9 @@ public enum PermissionCenter {
             case .stepLength: result[metric] = types.stepLength
             case .bodyMassIndex: result[metric] = types.bodyMassIndex
             case .workouts: result[metric] = types.workouts
+            case .water: result[metric] = types.water
+            case .mindful: result[metric] = types.mindful
+            case .rings: result[metric] = types.rings
             }
         }
         return result
@@ -292,6 +316,9 @@ public enum PermissionCenter {
         var stepLength: HKQuantityType
         var bodyMassIndex: HKQuantityType
         var workouts: HKObjectType
+        var water: HKQuantityType
+        var mindful: HKCategoryType
+        var rings: HKObjectType
     }
 
     private static func healthReadTypes() -> HealthReadTypes? {
@@ -320,7 +347,10 @@ public enum PermissionCenter {
               let flightsClimbed = HKQuantityType.quantityType(forIdentifier: .flightsClimbed),
               let walkingSpeed = HKQuantityType.quantityType(forIdentifier: .walkingSpeed),
               let stepLength = HKQuantityType.quantityType(forIdentifier: .walkingStepLength),
-              let bodyMassIndex = HKQuantityType.quantityType(forIdentifier: .bodyMassIndex)
+              let bodyMassIndex = HKQuantityType.quantityType(forIdentifier: .bodyMassIndex),
+              // VERIFY: .dietaryWater and .mindfulSession resolve on iOS 17.
+              let water = HKQuantityType.quantityType(forIdentifier: .dietaryWater),
+              let mindful = HKCategoryType.categoryType(forIdentifier: .mindfulSession)
         else { return nil }
         return HealthReadTypes(
             stepCount: stepCount,
@@ -342,7 +372,12 @@ public enum PermissionCenter {
             walkingSpeed: walkingSpeed,
             stepLength: stepLength,
             bodyMassIndex: bodyMassIndex,
-            workouts: HKWorkoutType.workoutType()
+            workouts: HKWorkoutType.workoutType(),
+            water: water,
+            mindful: mindful,
+            // VERIFY: HKObjectType.activitySummaryType() is a valid read type
+            // for requestAuthorization(toShare:read:) on iOS 17.
+            rings: HKObjectType.activitySummaryType()
         )
     }
 
@@ -400,6 +435,16 @@ public enum PermissionCenter {
     }
 
     private static func map(_ status: CNAuthorizationStatus) -> PermissionAuthorization {
+        switch status {
+        case .notDetermined: return .notDetermined
+        case .authorized: return .authorized
+        case .denied, .restricted: return .denied
+        @unknown default: return .denied
+        }
+    }
+
+    // VERIFY: INFocusStatusAuthorizationStatus cases on iOS 17.
+    private static func map(_ status: INFocusStatusAuthorizationStatus) -> PermissionAuthorization {
         switch status {
         case .notDetermined: return .notDetermined
         case .authorized: return .authorized

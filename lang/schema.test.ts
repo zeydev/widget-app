@@ -182,7 +182,21 @@ test("schema bindings.health has the documented shape", () => {
   assert.equal(metrics.type, "array");
   assert.equal(metrics.minItems, 1);
   assert.equal(metrics.uniqueItems, true);
-  assert.deepEqual(metrics.items.enum, ["steps", "distance", "sleep"]);
+  assert.deepEqual(metrics.items.enum, [
+    "steps", "distance", "sleep", "heartRate", "restingHeartRate", "hrv",
+    "spo2", "respiratoryRate", "vo2Max", "activeEnergy", "basalEnergy",
+    "exerciseMinutes", "standHours", "weight", "height", "flightsClimbed",
+    "walkingSpeed", "stepLength", "bodyMassIndex", "workouts", "water",
+    "mindful", "rings",
+  ]);
+});
+
+test("schema bindings.focus is presence only", () => {
+  const focus = schema.properties.bindings.properties.focus;
+  assert.ok(focus, "schema must define bindings.focus");
+  assert.equal(focus.type, "object");
+  assert.equal(focus.additionalProperties, false);
+  assert.deepEqual(focus.properties, {});
 });
 
 test("schema bindings.web has the documented shape", () => {

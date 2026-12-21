@@ -114,7 +114,27 @@
                 "enum": [
                   "steps",
                   "distance",
-                  "sleep"
+                  "sleep",
+                  "heartRate",
+                  "restingHeartRate",
+                  "hrv",
+                  "spo2",
+                  "respiratoryRate",
+                  "vo2Max",
+                  "activeEnergy",
+                  "basalEnergy",
+                  "exerciseMinutes",
+                  "standHours",
+                  "weight",
+                  "height",
+                  "flightsClimbed",
+                  "walkingSpeed",
+                  "stepLength",
+                  "bodyMassIndex",
+                  "workouts",
+                  "water",
+                  "mindful",
+                  "rings"
                 ]
               }
             }
@@ -174,6 +194,11 @@
               "maximum": 180
             }
           }
+        },
+        "focus": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
         }
       }
     },

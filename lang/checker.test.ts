@@ -204,6 +204,38 @@ test("a button with an exactly 400 character label passes", () => {
   assert.deepEqual(result.errors, [], formatIssues(result));
 });
 
+test("the water, mindful, and rings metrics pass and expose their fields", () => {
+  const d = validDesign();
+  d.bindings.health = { metrics: ["water", "mindful", "rings", "activeEnergy"] };
+  firstText(d).value = "{{ health.waterLiters }} {{ health.mindfulMinutes }} {{ health.moveGoal }} {{ health.exerciseGoal }} {{ health.standGoal }}";
+  const result = check(d);
+  assert.deepEqual(result.errors, [], formatIssues(result));
+});
+
+test("focus fields require the focus binding", () => {
+  const without = validDesign();
+  firstText(without).value = "{{ focus.isOn }}";
+  const missing = check(without).errors.find((e) => e.code === "focus-missing-binding");
+  assert.ok(missing, "focus.* without bindings.focus must be an error");
+
+  const withBinding = validDesign();
+  withBinding.bindings.focus = {};
+  firstText(withBinding).value = "{{ focus.isOn ? \"Focus on\" : focus.status }}";
+  const ok = check(withBinding);
+  assert.deepEqual(ok.errors, [], formatIssues(ok));
+
+  const unknownField = validDesign();
+  unknownField.bindings.focus = {};
+  firstText(unknownField).value = "{{ focus.mode }}";
+  const hit = check(unknownField).errors.find((e) => e.code === "expr-unknown-field");
+  assert.match(hit?.message ?? "", /Unknown focus field "mode"/);
+
+  const extraKey = validDesign();
+  extraKey.bindings.focus = { mode: "work" };
+  const extra = check(extraKey).errors.find((e) => e.code === "schema-unknown-field" && e.path === "bindings.focus.mode");
+  assert.ok(extra, "keys inside bindings.focus must be schema errors");
+});
+
 test("a valid single-metric health binding passes", () => {
   const d = validDesign();
   d.bindings.health = { metrics: ["sleep"] };
@@ -218,7 +250,7 @@ test("health binding errors name the bad metric and the duplicate", () => {
   unknown.layouts.small.children[0].value = "{{ health.steps }}";
   const unknownResult = check(unknown);
   const unknownHit = unknownResult.errors.find((e) => e.code === "schema-bad-value" && e.path === "bindings.health.metrics");
-  assert.equal(unknownHit?.message, 'health metrics value "calories" is not valid. Known: steps, distance, sleep, heartRate, restingHeartRate, hrv, spo2, respiratoryRate, vo2Max, activeEnergy, basalEnergy, exerciseMinutes, standHours, weight, height, flightsClimbed, walkingSpeed, stepLength, bodyMassIndex, workouts.');
+  assert.equal(unknownHit?.message, 'health metrics value "calories" is not valid. Known: steps, distance, sleep, heartRate, restingHeartRate, hrv, spo2, respiratoryRate, vo2Max, activeEnergy, basalEnergy, exerciseMinutes, standHours, weight, height, flightsClimbed, walkingSpeed, stepLength, bodyMassIndex, workouts, water, mindful, rings.');
 
   const dup = validDesign();
   dup.bindings.health = { metrics: ["steps", "steps"] };

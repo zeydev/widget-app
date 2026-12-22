@@ -145,7 +145,15 @@ final class SillChatSession {
         return images
     }
 
+    var canUndo: Bool { state.canUndo }
+
     func send() {
+        if state.undo(prompt) {
+            prompt = ""
+            buildSeconds = nil
+            reloadLive()
+            return
+        }
         guard let turn = state.send(prompt) else { return }
         prompt = ""
         generate(turn)

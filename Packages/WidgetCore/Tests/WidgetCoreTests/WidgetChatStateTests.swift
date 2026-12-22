@@ -87,6 +87,24 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertNil(state.stop(), "Stopping an idle chat does nothing.")
     }
 
+    func testUndoPutsThePreviousDesignBack() throws {
+        let first = try fixture("note")
+        var second = first
+        second.name = "Green note"
+        var state = WidgetChatState()
+        XCTAssertFalse(state.undo("undo"), "Nothing to undo before the first build.")
+        for (prompt, design) in [("a note", first), ("make it green", second)] {
+            let turn = try XCTUnwrap(state.send(prompt))
+            state.begin(turn)
+            state.complete(turn.id, result: .init(design: design, reply: "Done."))
+        }
+        XCTAssertFalse(state.undo("Undo the green text and make it blue"), "That is an edit.")
+        XCTAssertTrue(state.undo("Undo that."))
+        XCTAssertEqual(state.design, first)
+        XCTAssertEqual(state.completedTurns.count, 3)
+        XCTAssertFalse(state.canUndo)
+    }
+
     func testEditStateStartsUnchanged() throws {
         let fixture = try fixture("note")
         var state = WidgetChatState(original: fixture)

@@ -606,7 +606,12 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
     case "dateFormat": {
       const p = str(args[1]);
       if (p === null) return null;
-      if (args.length === 2) return dateFormatValue(args[0], p, ctxTimeZone(ctx));
+      if (args.length === 2) {
+        // Without a zone the text is already the user's clock, as Swift parseISODate reads it.
+        const plain = typeof args[0] === "string" ? /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?$/.exec(args[0].trim()) : null;
+        if (plain) return dateFormatValue(`${plain[1]}T${plain[2] ?? "00:00"}Z`, p, "UTC");
+        return dateFormatValue(args[0], p, ctxTimeZone(ctx));
+      }
       const zone = str(args[2]);
       return zone === null || !isZoneName(zone) ? null : dateFormatValue(args[0], p, zone);
     }

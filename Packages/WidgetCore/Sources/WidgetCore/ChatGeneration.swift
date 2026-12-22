@@ -67,6 +67,8 @@ public struct WidgetChatState {
     /// The last finished design. Partials are drawn over it, and a failed or
     /// stopped build goes back to it, so a half-built one is never kept.
     private var settledDesign: WidgetDesign?
+    /// Finished designs before the current one, newest last.
+    private var earlier: [WidgetDesign] = []
     public let original: WidgetDesign?
 
     public init(
@@ -93,6 +95,33 @@ public struct WidgetChatState {
         let turn = WidgetChatTurn(prompt: String(sentence.prefix(500)))
         turns.append(turn)
         return turn
+    }
+
+    public var canUndo: Bool { !earlier.isEmpty && !isGenerating }
+
+    /// Whether a message only asks to go back. "Undo the green" is an edit.
+    public static func isUndo(_ prompt: String) -> Bool {
+        let words = prompt.lowercased()
+            .components(separatedBy: CharacterSet.letters.inverted)
+            .filter { !$0.isEmpty && $0 != "please" }
+            .joined(separator: " ")
+        return [
+            "undo", "undo that", "undo it", "undo this", "undo last change", "undo the last change",
+            "go back", "revert", "revert that", "revert it", "change it back", "put it back",
+        ].contains(words)
+    }
+
+    /// Puts the previous design back at once, with no generation. Returns
+    /// false when the message is not an undo or there is nothing to undo.
+    public mutating func undo(_ prompt: String) -> Bool {
+        guard canUndo, Self.isUndo(prompt), var turn = send(prompt) else { return false }
+        turn.reply = "Done. This is the version before your last change."
+        turns[turns.count - 1] = turn
+        design = earlier.removeLast()
+        settledDesign = design
+        errorMessage = nil
+        progress = BuildProgress()
+        return true
     }
 
     public mutating func begin(_ turn: WidgetChatTurn) {
@@ -152,6 +181,7 @@ public struct WidgetChatState {
         // duplicate or late callback is a no-op and cannot overwrite the
         // reply and design or clear a later error.
         guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
+        if let settledDesign { earlier.append(settledDesign) }
         design = result.design
         settledDesign = result.design
         turns[turns.count - 1].reply = result.reply

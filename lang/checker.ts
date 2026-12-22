@@ -1946,6 +1946,30 @@ class Checker {
     if (isObj(node["child"])) this.checkPhoneClaims(node["child"], `${path}.child`, own, events || String(node["items"]).includes("calendar."));
   }
 
+  /** A daily forecast starts at today, so position 3 is Saturday only on a Wednesday. */
+  checkFixedDays(layouts: unknown): void {
+    const bindings = this.design["bindings"];
+    const mappings = isObj(bindings) && isObj(bindings["web"]) ? bindings["web"]["mappings"] : undefined;
+    if (!isObj(mappings)) return;
+    const day = "sat(?:urday)?|sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:rs|rsday)?|fri(?:day)?";
+    const typed: string[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) node.forEach(walk);
+      else if (isObj(node)) {
+        if (node["type"] === "text" && typeof node["value"] === "string") typed.push(node["value"].replace(/\{\{.*?\}\}/g, ""));
+        Object.values(node).forEach(walk);
+      }
+    };
+    walk(layouts);
+    const named = new RegExp(`\\b(?:weekend|${day})\\b`, "i").test(typed.join("\n"));
+    for (const [alias, path] of Object.entries(mappings)) {
+      if (typeof path !== "string" || !/\bdaily\b.*\[[1-9]\d*\]/.test(path)) continue;
+      if (!named && !new RegExp(`^(?:${day})(?=[A-Z_\\d]|$)`).test(alias)) continue;
+      this.warn(`bindings.web.mappings.${alias}`, "fixed-day", `"${path}" counts from today, so tomorrow it is a different weekday. Map the whole lists, such as "daily.time", use foreach over the dates, and show a row only when its date is the day you want: "if": "dateFormat(item, \\"EEE\\") == \\"Sat\\"". Read the other lists with [index].`);
+      return;
+    }
+  }
+
   /** A state key no button sets stays empty forever, like a timer that never runs. */
   checkStateWriters(layouts: { [k: string]: unknown }): void {
     const written = new Set<string>();
@@ -2387,6 +2411,7 @@ class Checker {
     this.checkAppearanceSame(layouts);
     this.checkStateWriters(layouts);
     this.checkZoneLabel(layouts, "layouts");
+    this.checkFixedDays(layouts);
     // Image byte and dimension caps cannot be proved from a design
     // alone (rule 10). They are enforced when the app stores a per-user
     // photo ref (JPEG, at most 1600px longest side and MAX_IMAGE_BYTES).

@@ -328,6 +328,14 @@ test("calendar upcoming runs past today and drops events that ended", () => {
   assert.deepEqual((evaluate("calendar.upcoming", ctx) as { title: string }[]).map((e) => e.title), ["Now", "Later"]);
 });
 
+test("dates without a zone read the same in every time zone", () => {
+  for (const timeZone of ["America/Los_Angeles", "UTC", "Asia/Manila"]) {
+    const ctx = buildContext(BASE_DESIGN, { now: new Date("2026-12-10T09:30:00Z"), timeZone });
+    assert.equal(evaluate('dateFormat("2026-12-26", "EEE, MMM d")', ctx), "Sat, Dec 26");
+    assert.equal(evaluate('dateFormat("2026-12-26T06:16", "h:mm a")', ctx), "6:16 AM");
+  }
+});
+
 test("calendar next includes an event starting exactly now", () => {
   const ctx = calendarCtx([timed("Now", "2026-12-10T09:30:00Z", "2026-12-10T10:00:00Z")]);
   assert.equal(evaluate("calendar.todayCount", ctx), 1);

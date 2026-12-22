@@ -61,6 +61,9 @@ struct SillChatScreen: View {
         "My steps today",
     ]
 
+    /// Goes back one version at once, so it is sent on tap.
+    private static let undoStarter = "Undo that"
+
     /// Shown after a first build, as follow-up edits.
     private static let editStarters = [
         "Make it simpler",
@@ -137,7 +140,9 @@ struct SillChatScreen: View {
         if session.isEditing || session.isGenerating || session.errorMessage != nil {
             return []
         }
-        if session.design != nil { return Self.editStarters }
+        if session.design != nil {
+            return (session.canUndo ? [Self.undoStarter] : []) + Self.editStarters
+        }
         if session.turns.isEmpty { return Self.createStarters }
         return []
     }
@@ -853,7 +858,11 @@ struct SillChatScreen: View {
                 ForEach(suggestions, id: \.self) { suggestion in
                     Button {
                         session.prompt = suggestion
-                        composerFocused = true
+                        if suggestion == Self.undoStarter {
+                            session.send()
+                        } else {
+                            composerFocused = true
+                        }
                     } label: {
                         Text(suggestion)
                             .font(theme.body(size: 15))
@@ -864,7 +873,9 @@ struct SillChatScreen: View {
                             .contentShape(Capsule())
                     }
                     .buttonStyle(PressButtonStyle())
-                    .accessibilityHint("Fills the message box. Nothing is sent yet.")
+                    .accessibilityHint(suggestion == Self.undoStarter
+                        ? "Goes back to the version before your last change."
+                        : "Fills the message box. Nothing is sent yet.")
                 }
             }
             .padding(.horizontal, 16)

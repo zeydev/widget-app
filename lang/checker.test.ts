@@ -1241,6 +1241,16 @@ test("all-day events and counts without access do not make false claims", () => 
   assert.deepEqual(codes("Nothing due today", "reminders.hasAccess && len(reminders.dueToday) == 0"), []);
 });
 
+test("a named weekday read from a fixed forecast position is caught", () => {
+  const codes = (mappings: Record<string, string>, value: string) => check({ version: 1, name: "Forecast", bindings: { web: { url: "https://api.open-meteo.com/v1/forecast", refreshMinutes: 60, mappings } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+    { type: "text", value, font: { size: 13 }, color: "#111111" },
+  ] } } }).warnings.map((w) => w.code).filter((c) => c === "fixed-day");
+  assert.deepEqual(codes({ high: "daily.temperature_2m_max[3]" }, "This weekend {{ web.high }}"), ["fixed-day"]);
+  assert.deepEqual(codes({ satMax: "daily.temperature_2m_max[3]" }, "{{ web.satMax }}"), ["fixed-day"]);
+  assert.deepEqual(codes({ sunrise: "daily.sunrise[1]" }, "Tomorrow {{ web.sunrise }}"), []);
+  assert.deepEqual(codes({ high: "daily.temperature_2m_max" }, "Weekend {{ len(web.high) }}"), []);
+});
+
 test("a list that only fits while empty is caught with its live rows", () => {
   const row = { type: "vstack", spacing: 6, if: "index < 3", children: [1, 2, 3].map(() => ({ type: "text", value: "{{ item.name }}", font: { size: 17 }, color: "#111111", lineLimit: 1, frame: { height: 28 } })) };
   const design = (max: string) => ({

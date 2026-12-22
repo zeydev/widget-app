@@ -23,7 +23,7 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     topic: "Daily forecast anywhere, up to 16 days: high, low, rain chance, UV", path: "daily.temperature_2m_max[0]",
     url: "https://api.open-meteo.com/v1/forecast?latitude=<lat>&longitude=<lon>&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&forecast_days=7&timezone=auto",
     example: "https://api.open-meteo.com/v1/forecast?latitude=14.6&longitude=120.98&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&forecast_days=7&timezone=auto",
-    note: "The daily lists run in parallel from today.",
+    note: "The daily lists run in parallel from today, so a position is a different weekday tomorrow. For a weekend or a named day, map the whole lists and pick rows by their date.",
   },
   {
     topic: "Crypto prices and 24 h change", path: "bitcoin.usd",

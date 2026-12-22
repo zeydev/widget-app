@@ -1,3 +1,4 @@
+import AppConfigKit
 import DataKit
 import Foundation
 import SharedStore
@@ -165,6 +166,21 @@ struct URLSessionWebClient: WebClient, @unchecked Sendable {
         self.validator = validator
     }
 
+    /// The tester's own PC over Tailscale. Its `/source/` links have a private
+    /// address by design, so the public-address rule would leave every
+    /// connected-app widget blank. Only the PC already set as the bridge
+    /// counts, and App Store builds have no exception.
+    private static func isOwnBridge(_ url: URL, addresses: [String]) -> Bool {
+        #if DEBUG || SILL_TESTFLIGHT
+        guard url.path.hasPrefix("/source/"), url.host?.hasSuffix(".ts.net") == true,
+              let bridge = BridgeSettings.effectiveURL(configured: (try? AppConfig.load())?.generationBaseURL)?.host
+        else { return false }
+        return addresses.contains(bridge)
+        #else
+        return false
+        #endif
+    }
+
     func fetchWeb(url urlString: String, mappings: [String: String]) async throws -> WebSnapshotValues {
         // The canonical URL shape first: already trimmed, no whitespace or
         // backslash, an "https://" prefix, no "@" in the authority, and
@@ -193,7 +209,7 @@ struct URLSessionWebClient: WebClient, @unchecked Sendable {
             throw WebFetchError.privateAddress(host)
         }
         let addresses = try await validator.addresses(forHost: host)
-        guard WebAddressPolicy.allPublic(addresses) else {
+        guard WebAddressPolicy.allPublic(addresses) || Self.isOwnBridge(url, addresses: addresses) else {
             throw WebFetchError.privateAddress(host)
         }
 

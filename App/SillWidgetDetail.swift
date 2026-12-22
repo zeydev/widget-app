@@ -69,6 +69,7 @@ struct SillWidgetDetail: View {
     @State private var seededWidgetID: String?
     @State private var webSnapshot: WidgetWebSnapshot?
     @State private var webURLText = ""
+    @State private var showsWebDetails = false
     @State private var webRefreshMinutes = 30
     @State private var webRefreshUpperBound = 10080
     @State private var webMappingRows: [WebMappingRow] = []
@@ -954,7 +955,42 @@ struct SillWidgetDetail: View {
             Text("Web data")
                 .font(theme.body(size: 16).weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("The app fetches this HTTPS address and reads the JSON fields you map below. No sign-in or token is sent. If a fetch fails, the last values stay on the widget.")
+            Text(webSummary)
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            DisclosureGroup(isExpanded: $showsWebDetails) {
+                webDetails.padding(.top, 12)
+            } label: {
+                Text("Advanced")
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.text)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .tint(theme.accent)
+            .accessibilityIdentifier("web-advanced")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+    }
+
+    private var webSummary: String {
+        let kept = "If a refresh fails, the last values stay on the widget."
+        guard let url = webBinding.flatMap({ URL(string: $0.url) }), let host = url.host else { return kept }
+        // A /source/ link is Sill's own server reading the real sources.
+        return url.path.contains("/source/")
+            ? "Sill keeps the live values up to date for you. \(kept)"
+            : "Live values come from \(host). \(kept)"
+    }
+
+    /// The raw address and field mappings, for people who want to change them.
+    private var webDetails: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Sill reads this HTTPS address and the JSON fields below. No sign-in or token is sent.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
             TextField("URL", text: $webURLText)
@@ -1037,13 +1073,6 @@ struct SillWidgetDetail: View {
                     .disabled(isSavingWeb || isTestingWeb || webValidationError != nil)
                     .accessibilityIdentifier("save-web-data")
             }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(theme.rule, lineWidth: 1)
         }
     }
 

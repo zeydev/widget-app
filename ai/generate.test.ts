@@ -328,9 +328,9 @@ test("generateWidget gives a fresh restart after truncation its one checker repa
   assert.equal(result.attempts, 3);
 });
 
-test("generateWidget stops after one repair when the design still fails", async () => {
+test("generateWidget stops after two repairs when the design still fails", async () => {
   const invalid = { ...smallDesign(), version: 2 };
-  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid)]);
+  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid)]);
   const { events, onEvent } = collect();
 
   const result = await generateWidget({
@@ -343,10 +343,10 @@ test("generateWidget stops after one repair when the design still fails", async 
   });
 
   assert.equal(result.ok, false);
-  assert.equal(result.attempts, 2);
-  assert.equal(provider.calls, 2);
+  assert.equal(result.attempts, 3);
+  assert.equal(provider.calls, 3);
   const checked = events.filter((event) => event.type === "checked");
-  assert.equal(checked.length, 2);
+  assert.equal(checked.length, 3);
 });
 
 test("vision revision sends renders and accepts a clean revision", async () => {

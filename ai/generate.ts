@@ -69,7 +69,7 @@ export type GenerateOptions = {
   /** Extra request text, such as connector data from gatherData. */
   context?: string;
   /** Extra errors beyond the language checker, such as an unverified data URL. */
-  extraCheck?: (design: unknown) => Issue[];
+  extraCheck?: (design: unknown) => Issue[] | Promise<Issue[]>;
   signal?: AbortSignal;
   now?: Date;
   onEvent?: (event: GenerateEvent) => void;
@@ -508,7 +508,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let design: unknown;
   let checked: CheckResult | undefined;
   let lastText = "";
-  let checkerRepairSpent = false;
+  let checkerRepairs = 0;
   let fitRepairSpent = false;
   let visionRoundsDone = 0;
   let fallback: { design: unknown; check: CheckResult } | undefined;
@@ -574,7 +574,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
 
       design = parsed;
       checked = withSizeIssues(check(parsed, { now }), sizes, parsed);
-      const extra = options.extraCheck?.(parsed) ?? [];
+      const extra = checked.ok ? await options.extraCheck?.(parsed) ?? [] : [];
       if (extra.length > 0) checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };
       emit({ type: "checked", result: checked });
 
@@ -632,8 +632,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         return { design: parsed, attempts, ok: true, check: checked };
       }
 
-      if (!checkerRepairSpent && attempt < 4) {
-        checkerRepairSpent = true;
+      if (checkerRepairs < 2 && attempt < 4) {
+        checkerRepairs++;
         emit({ type: "repair", errors: checked.errors });
         request = buildRepairRequest({ sizes, current: parsed, errors: checked.errors, now, context: options.context });
         continue;
@@ -646,7 +646,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
     return { design, attempts, ok: false, check: checked, error: message };
   }
 
-  const message = checked ? `The design still fails the checker after one repair.\n${formatIssues(checked)}` : "Generation failed.";
+  const message = checked ? `The design still fails the checker after ${checkerRepairs} repairs.\n${formatIssues(checked)}` : "Generation failed.";
   emit({ type: "error", message });
   return { design, attempts, ok: false, check: checked, error: message };
 }

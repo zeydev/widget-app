@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { assertPublicUrl, createPublicFetch, MAX_BODY_BYTES, robotsAllows } from "./fetch.ts";
 import { extractFields, extractRows, parseFeed, parseNumber, parsePage } from "./page.ts";
 import { createWebTools, expandDates, pathSafe, readPath } from "./tools.ts";
-import { prepareLiveData } from "../live-data.ts";
+import { mappedValues, prepareLiveData } from "../live-data.ts";
 import { dropBlanks, parseOutcome, truncate, type DataTool } from "../agent.ts";
 import type { ToolModel, ToolTurn } from "../providers/muse.ts";
 import type { SourceRecord } from "../connectors/sources.ts";
@@ -156,10 +156,10 @@ test("one plain JSON source is bound directly and every path is checked", async 
   const { live, saved } = await run([ask("fetch_source", { url: "https://api.com/p" }), { text: "use: s1", calls: [] }]);
   assert.match(live.context, /url "https:\/\/api\.com\/p" exactly/);
   const good = design({ url: "https://api.com/p", mappings: { p: "price", n: "list[0].n" }, refreshMinutes: 30 });
-  assert.deepEqual(live.check(good), []);
-  assert.equal(live.check(design({ url: "https://api.com/p", mappings: { p: "cost" } }))[0].code, "live-data-path");
-  assert.equal(live.check(design({ url: "https://other.com/", mappings: {} }))[0].code, "live-data-unverified");
-  assert.equal(live.check(design())[0].code, "live-data-unused");
+  assert.deepEqual((await live.check(good)), []);
+  assert.equal((await live.check(design({ url: "https://api.com/p", mappings: { p: "cost" } })))[0].code, "live-data-path");
+  assert.equal((await live.check(design({ url: "https://other.com/", mappings: {} })))[0].code, "live-data-unverified");
+  assert.equal((await live.check(design()))[0].code, "live-data-unused");
   await live.finalize(good);
   assert.equal(saved.length, 0, "the phone reads it, so the server keeps nothing");
 });
@@ -170,7 +170,7 @@ test("page values go through the snapshot URL and are saved for refresh", async 
   const url = /url "([^"]+)"/.exec(live.context)![1];
   assert.match(url, /^https:\/\/src\.example\/source\/[\w-]{32,}$/);
   const done = design({ url, mappings: { g: "s1.gold", at: "updatedAt" }, refreshMinutes: 60 });
-  assert.deepEqual(live.check(done), []);
+  assert.deepEqual((await live.check(done)), []);
   await live.finalize(done);
   assert.deepEqual([saved[0].calls[0].connectionId, saved[0].calls[0].args, saved[0].refreshMinutes], ["web", args, 60]);
   const keys = await run([ask("fetch_source", { url: "https://api.com/k" }), { text: "use: s1", calls: [] }]);
@@ -180,7 +180,7 @@ test("page values go through the snapshot URL and are saved for refresh", async 
 test("without a public server, page values are shown once with their time", async () => {
   const { live } = await run([ask("fetch_source", { url: "https://a.com/p", columns: ["Club", "Pts"] }), { text: "use: s1", calls: [] }], { sourceBase: undefined });
   assert.match(live.context, /data\.asOf/);
-  assert.equal(live.check(design({ url: "https://a.com/p", mappings: {} }))[0].code, "live-data-unverified");
+  assert.equal((await live.check(design({ url: "https://a.com/p", mappings: {} })))[0].code, "live-data-unverified");
 });
 
 test("no source means the design is told not to invent one", async () => {
@@ -189,7 +189,7 @@ test("no source means the design is told not to invent one", async () => {
   assert.match(live.context, /Never show an invented number/);
   const plain = await run([{ text: "none", calls: [] }]);
   assert.equal(plain.live.context, "");
-  assert.deepEqual(plain.live.check(design()), []);
+  assert.deepEqual((await plain.live.check(design())), []);
 });
 
 test("public lookups stop once private data was read", async () => {
@@ -201,7 +201,7 @@ test("public lookups stop once private data was read", async () => {
 test("an edit keeps the source the widget already had", async () => {
   const current = design({ url: "https://src.example/source/old", mappings: { a: "s1" }, refreshMinutes: 30 });
   const { live } = await run([{ text: "none", calls: [] }], { current });
-  assert.deepEqual(live.check(current), []);
+  assert.deepEqual((await live.check(current)), []);
 });
 
 test("blank optional arguments are dropped, required ones stay", () => {
@@ -212,4 +212,10 @@ test("the data step knows today's date, so it can tell an old season apart", asy
   let asked = "";
   await run([], { now: () => Date.parse("2026-12-22T05:00:00Z"), model: { respond: async (request) => { asked = JSON.stringify(request.input); return { text: "none", calls: [] }; } } });
   assert.match(asked, /Today is 2026-12-22/);
+});
+
+test("review renders get the live values a design maps, and nothing it does not", () => {
+  const design = { bindings: { web: { mappings: { price: "quote.last", gone: "quote.nope" } } } };
+  assert.deepEqual(mappedValues(design, { quote: { last: 4 } }), { price: 4 });
+  assert.equal(mappedValues({}, { quote: { last: 4 } }), undefined);
 });

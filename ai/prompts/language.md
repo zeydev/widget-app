@@ -221,7 +221,7 @@ Requires `bindings.sun` `{lat, lon}` in degrees (lat -66 to 66, lon -180 to 180)
 
 ### weather
 
-`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (items have `hour`, `temp`, `symbol`). The app fetches a live snapshot for the `bindings.weather` place; with no snapshot yet the renderer falls back to sample weather (Lisbon, 21, clear), so design for the fields, not the sample city.
+`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (the next 6 hours; items have only `hour`, `temp`, `symbol`). The app fetches live values for the `bindings.weather` place. There is no rain chance, wind, humidity, UV or later day here: show those only from `web.*`, and never type them into `data`.
 
 ### health
 

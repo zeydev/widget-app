@@ -375,6 +375,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     design: unknown,
     sizes: Size[],
     now: Date,
+    web?: Record<string, unknown>,
   ): Promise<StudioRenderImage[]> {
     if (bridge === undefined) return Promise.resolve([]);
     if (!checkDesign(design, { now }).ok) return Promise.resolve([]);
@@ -384,7 +385,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         if (renderPending.delete(id)) resolve([]);
       }, renderTimeoutMs);
       renderPending.set(id, { design, sizes, resolve, timer });
-      sendRawEvent(res, { type: "render-request", id, design, sizes });
+      sendRawEvent(res, { type: "render-request", id, design, sizes, web });
     });
   }
 
@@ -539,7 +540,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         judgeSelect: vision,
         judgeRounds: bridge?.judgeRounds ?? 2,
         renderForReview: vision
-          ? (design, sizes) => renderForBridge(res, design, sizes, startedAt)
+          ? (design, sizes) => renderForBridge(res, design, sizes, startedAt, data?.values(design))
           : undefined,
         onEvent: (event) => {
           if (event.type === "delta" && firstDeltaMs === null) {

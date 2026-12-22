@@ -1,12 +1,30 @@
 // Free public sources that need no key and were checked live. The data step
 // tries these before searching. `npm run live -- sources` tests every one.
-// Weather, sun times and calendars are read on the phone, so they are not here.
+// The phone reads basic weather itself. The forecast source covers the rest.
 //
 // `example` must answer today. `path` must exist in the answer.
 
 export type PublicSource = { topic: string; url: string; example: string; path: string; note?: string };
 
 export const PUBLIC_SOURCES: PublicSource[] = [
+  {
+    topic: "Coordinates of a city or place anywhere", path: "results[0].latitude",
+    url: "https://geocoding-api.open-meteo.com/v1/search?name=<place>&count=3&language=en&format=json",
+    example: "https://geocoding-api.open-meteo.com/v1/search?name=Manila&count=3&language=en&format=json",
+    note: "Only to find the coordinates. Leave this result out of use.",
+  },
+  {
+    topic: "Hourly weather anywhere: rain chance, wind, humidity, feels like", path: "hourly.precipitation_probability[0]",
+    url: "https://api.open-meteo.com/v1/forecast?latitude=<lat>&longitude=<lon>&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&timezone=auto",
+    example: "https://api.open-meteo.com/v1/forecast?latitude=14.6&longitude=120.98&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&timezone=auto",
+    note: "The hourly lists run in parallel from the current hour. Times are local to the place. Add temperature_unit=fahrenheit only when asked or for a US place.",
+  },
+  {
+    topic: "Daily forecast anywhere, up to 16 days: high, low, rain chance, UV", path: "daily.temperature_2m_max[0]",
+    url: "https://api.open-meteo.com/v1/forecast?latitude=<lat>&longitude=<lon>&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&forecast_days=7&timezone=auto",
+    example: "https://api.open-meteo.com/v1/forecast?latitude=14.6&longitude=120.98&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&forecast_days=7&timezone=auto",
+    note: "The daily lists run in parallel from today.",
+  },
   {
     topic: "Crypto prices and 24 h change", path: "bitcoin.usd",
     url: "https://api.coingecko.com/api/v3/simple/price?ids=<coin ids, comma separated>&vs_currencies=usd&include_24hr_change=true",

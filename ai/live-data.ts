@@ -8,6 +8,7 @@
 //             server with the same calls (connected apps, pages, feeds)
 
 import type { Issue } from "../lang/checker.ts";
+import { inventedFacts } from "./invented.ts";
 import { gatherData, truncate, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
 import { randomToken } from "./connectors/oauth.ts";
 import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
@@ -18,11 +19,13 @@ export type LiveData = {
   /** Extra text for the design request. Empty when no data is needed. */
   context: string;
   /** Passed to generateWidget as extraCheck. */
-  check: (design: unknown) => Issue[];
+  check: (design: unknown) => Issue[] | Promise<Issue[]>;
   /** Saves the refresh spec once the finished design uses it. */
   finalize: (design: unknown) => Promise<void>;
   calls: GatheredCall[];
   missing?: string;
+  /** The live values a design would show, so a review render is not blank. */
+  values: (design: unknown) => Record<string, unknown> | undefined;
 };
 
 type Binding = { url?: unknown; mappings?: unknown };
@@ -56,7 +59,16 @@ export function bindingIssues(design: unknown, input: { url?: string; value?: un
   );
 }
 
-export async function prepareLiveData(input: {
+export function mappedValues(design: unknown, value: unknown): Record<string, unknown> | undefined {
+  const mappings = webBinding(design)?.mappings;
+  if (mappings === null || typeof mappings !== "object") return undefined;
+  return Object.fromEntries(Object.entries(mappings).flatMap(([alias, path]) => {
+    const found = typeof path === "string" ? readPath(value, path) : undefined;
+    return found === undefined ? [] : [[alias, found]];
+  }));
+}
+
+type PrepareInput = {
   model: ToolModel;
   prompt: string;
   /** The design being edited, if any. */
@@ -71,7 +83,21 @@ export async function prepareLiveData(input: {
   signal?: AbortSignal;
   onEvent?: (event: DataStepEvent) => void;
   now?: () => number;
-}): Promise<LiveData> {
+};
+
+/** Live data plus the last check: no design may show a fact nobody supplied. */
+export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
+  const live = await gatherLiveData(input);
+  return {
+    ...live,
+    check: async (design) => {
+      const issues = await live.check(design);
+      return issues.length > 0 ? issues : await inventedFacts({ model: input.model, prompt: input.prompt, current: input.current, context: live.context, design, signal: input.signal });
+    },
+  };
+}
+
+async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   const now = input.now ?? Date.now;
   const bound = webBinding(input.current);
   const allowed = `${input.prompt}\n${typeof bound?.url === "string" ? bound.url : ""}`;
@@ -95,7 +121,7 @@ export async function prepareLiveData(input: {
 
   if (missing) input.onEvent?.({ type: "step", id: "data-missing", label: `No live source: ${missing}`, state: "failed" });
   const missingText = missing ? `No live source was found for this: ${missing}. ${MISSING_RULE}` : "";
-  const base = { calls, missing, finalize: async () => {} };
+  const base = { calls, missing, finalize: async () => {}, values: () => undefined };
   if (calls.length === 0) {
     return { ...base, context: missingText, check: (design) => bindingIssues(design, { allowed }) };
   }
@@ -140,6 +166,7 @@ export async function prepareLiveData(input: {
       missingText,
     ].join("\n").trim(),
     check: (design) => bindingIssues(design, { url, value, allowed }),
+    values: (design) => mappedValues(design, value),
     finalize: async (design) => {
       const minutes = boundRefreshMinutes(design, url);
       if (direct !== undefined || minutes === undefined) return;

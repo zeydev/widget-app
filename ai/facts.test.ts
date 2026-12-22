@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
+import { homeText } from "./live-data.ts";
 import { gatherData, plainNeed, todayText, unitsText, type DataTool } from "./agent.ts";
 import { factProblems, factUseIssues, parseFacts, readRef, type Fact } from "./facts.ts";
 import { LANGUAGE_MD } from "./prompts.gen.ts";
@@ -108,4 +109,12 @@ test("missing facts read as plain words, and units fit the place", () => {
   assert.match(unitsText("Asia/Manila"), /Celsius/);
   assert.match(unitsText("America/Chicago"), /Fahrenheit/);
   assert.match(unitsText("America/Toronto"), /Celsius/);
+});
+
+test("the designer knows the user's city", () => {
+  assert.match(homeText("Asia/Manila"), /for Manila.*Celsius/);
+  assert.match(homeText("America/New_York"), /for New York.*Fahrenheit/);
+  assert.equal(homeText("UTC"), "");
+  assert.equal(homeText("Etc/GMT+8"), "");
+  assert.equal(homeText(undefined), "");
 });

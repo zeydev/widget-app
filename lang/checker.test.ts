@@ -1235,6 +1235,8 @@ test("all-day events and counts without access do not make false claims", () => 
   assert.deepEqual(codes('{{ dateFormat(item.start, "h:mm a") }}', "!item.isAllDay"), []);
   assert.deepEqual(codes("{{ reminders.openCount }} open"), ["count-without-access"]);
   assert.deepEqual(codes("{{ reminders.openCount }} open", "reminders.hasAccess"), []);
+  assert.deepEqual(codes("Nothing due today", "len(reminders.dueToday) == 0"), ["count-without-access"]);
+  assert.deepEqual(codes("Nothing due today", "reminders.hasAccess && len(reminders.dueToday) == 0"), []);
 });
 
 test("a list that only fits while empty is caught with its live rows", () => {

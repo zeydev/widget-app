@@ -1935,8 +1935,11 @@ class Checker {
       if (timed && (events || timed[1] !== "item") && !seen.includes("isAllDay")) {
         this.warn(path, "all-day-time", `An all-day event would read 12:00 AM. Write ${timed[1]}.isAllDay ? "All day" : the time.`);
       }
-      if (/\breminders\.(?:openCount|dueTodayCount|overdueCount)\b|\bcalendar\.todayCount\b/.test(value) && !/\.(?:hasAccess|status)\b/.test(seen)) {
-        this.warn(path, "count-without-access", "Without access this count is 0, which reads as a real answer. Show it only when hasAccess is true, with an if or a ?: in the text.");
+      const counts = /\breminders\.(?:openCount|dueTodayCount|overdueCount)\b|\bcalendar\.todayCount\b/.test(value);
+      // "Nothing due today" under len(reminders.dueToday) == 0 is the same claim in words.
+      const empty = /(?:len\(\s*(?:reminders|calendar)\.\w+\s*\)|\b(?:reminders|calendar)\.\w+Count)\s*(?:==\s*0|<\s*1)|!\s*len\(\s*(?:reminders|calendar)\./.test(seen);
+      if ((counts || empty) && !/\.(?:hasAccess|status)\b/.test(seen)) {
+        this.warn(path, "count-without-access", "Without access the lists are empty and the counts are 0, so this reads as a real answer. Show it only when hasAccess is true, with an if or a ?: in the text, and say what to allow when it is false.");
       }
     }
     if (Array.isArray(node["children"])) node["children"].forEach((c, i) => this.checkPhoneClaims(c, `${path}.children[${i}]`, own, events));

@@ -10,7 +10,7 @@
 import type { Issue } from "../lang/checker.ts";
 import { factsText, factUseIssues } from "./facts.ts";
 import { inventedFacts, shownText } from "./invented.ts";
-import { gatherData, truncate, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
+import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
 import { randomToken } from "./connectors/oauth.ts";
 import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
 import type { ToolModel } from "./providers/muse.ts";
@@ -98,9 +98,17 @@ type PrepareInput = {
   timeZone?: string;
 };
 
+/** Where the user is, as far as the phone's time zone tells. Without it the designer picked a city itself. */
+export function homeText(timeZone: string | undefined): string {
+  if (timeZone === undefined || !/^(?!Etc\/)\w+\//.test(timeZone)) return "";
+  const city = timeZone.split("/").at(-1)!.replaceAll("_", " ");
+  return `The user's time zone is ${timeZone}. If the request names no place, weather, sunrise and other local facts are for ${city}, and the widget names it. Never pick another city. ${unitsText(timeZone)}`;
+}
+
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
-  const live = await gatherLiveData(input);
+  const gathered = await gatherLiveData(input);
+  const live = { ...gathered, context: [homeText(input.timeZone), gathered.context].filter(Boolean).join("\n") };
   let accepted: string | undefined;
   return {
     ...live,

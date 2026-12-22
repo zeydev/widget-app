@@ -20,6 +20,7 @@ struct ConnectorsScreen: View {
     @State private var busyID: String?
     @State private var failure: String?
     @State private var pendingDisconnect: Connector?
+    @State private var pendingHealthConsent: Connector?
     @State private var showingAddServer = false
 
     private static let customBusyKey = "custom-new"
@@ -109,6 +110,7 @@ struct ConnectorsScreen: View {
                     ForEach(comingSoon, id: \.listID) { comingSoonRow($0) }
                 }
             }
+            builtInSection
             Section {
                 Button {
                     showingAddServer = true
@@ -142,6 +144,21 @@ struct ConnectorsScreen: View {
         } message: { _ in
             Text("Sill will stop reading data from this app. You can connect it again later.")
         }
+        .alert(
+            "Share health information?",
+            isPresented: Binding(
+                get: { pendingHealthConsent != nil },
+                set: { if !$0 { pendingHealthConsent = nil } }
+            ),
+            presenting: pendingHealthConsent
+        ) { connector in
+            Button("Agree and connect") {
+                Task { await signIn(.connector(connector.id), busyKey: connector.listID) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { connector in
+            Text("\(connector.name) holds health information such as sleep and recovery. If you connect it, Sill stores what your widgets show, and the AI provider receives it when you make a widget. Disconnect at any time to stop.")
+        }
         .sheet(isPresented: $showingAddServer) {
             AddServerSheet(isBusy: busyID == Self.customBusyKey) { url in
                 await signIn(.customURL(url), busyKey: Self.customBusyKey)
@@ -162,6 +179,33 @@ struct ConnectorsScreen: View {
     private var comingSoon: [Connector] {
         connectors.filter { $0.isComingSoon && !$0.isConnected && !$0.needsAuth }
     }
+
+    /// On-device sources need no sign-in; each widget asks for permission.
+    private var builtInSection: some View {
+        Section {
+            ForEach(Self.builtIn, id: \.title) { item in
+                Label {
+                    Text(item.title).foregroundStyle(theme.text)
+                } icon: {
+                    Image(systemName: item.symbol).foregroundStyle(theme.accent)
+                }
+                .font(theme.body(size: 17))
+            }
+        } header: {
+            Text("Built into iPhone")
+        } footer: {
+            Text("These need no sign-in here. Google and Outlook calendars show up too, once you add them to the iPhone Calendar app.")
+        }
+    }
+
+    private static let builtIn: [(title: String, symbol: String)] = [
+        ("Calendar and Reminders", "calendar"),
+        ("Health", "heart"),
+        ("Weather", "cloud.sun"),
+        ("Apple Music", "music.note"),
+        ("Apple Home", "house"),
+        ("Photos, Contacts and Focus", "iphone"),
+    ]
 
     // MARK: Rows
 
@@ -199,9 +243,7 @@ struct ConnectorsScreen: View {
 
     private func availableRow(_ connector: Connector) -> some View {
         ConnectorRow(connector: connector, subtitle: connector.gives) {
-            actionButton("Connect", for: connector) {
-                await signIn(.connector(connector.id), busyKey: connector.listID)
-            }
+            actionButton("Connect", for: connector) { await connect(connector) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(busyID == connector.listID
@@ -210,17 +252,17 @@ struct ConnectorsScreen: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction {
             guard busyID == nil else { return }
-            Task { await signIn(.connector(connector.id), busyKey: connector.listID) }
+            Task { await connect(connector) }
         }
     }
 
     private func comingSoonRow(_ connector: Connector) -> some View {
-        ConnectorRow(connector: connector, subtitle: connector.note ?? connector.gives, dimmed: true) {
+        ConnectorRow(connector: connector, subtitle: connector.gives, dimmed: true) {
             EmptyView()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(connector.name), coming soon")
-        .accessibilityValue(connector.note ?? connector.gives)
+        .accessibilityValue(connector.gives)
     }
 
     @ViewBuilder
@@ -246,6 +288,17 @@ struct ConnectorsScreen: View {
     }
 
     // MARK: Actions
+
+    /// Health data is sensitive personal information, so it needs explicit
+    /// consent first. The privacy policy says the App asks.
+    // ponytail: one known health service; move this to a catalog flag if a second one lands.
+    private func connect(_ connector: Connector) async {
+        if connector.id == "athletedata" {
+            pendingHealthConsent = connector
+        } else {
+            await signIn(.connector(connector.id), busyKey: connector.listID)
+        }
+    }
 
     private func reload() async {
         guard let client else { return }

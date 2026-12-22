@@ -24,10 +24,7 @@ These screens are kept as source files and compile, but the A4 app never opens t
 |---|---|
 | `OnboardingScreen.swift` | First run, legal consent gate, analytics choice |
 | `PaywallScreen.swift` | RevenueCat plans, trial eligibility, purchase and restore |
-| `SettingsScreen.swift` | Account, permissions, privacy, data export, notifications |
 | `WhatsNewScreen.swift` | Once-per-version release notes |
-| `DeveloperMenu.swift` | Debug tools, rewired to the new library |
-| `AppEnvironment.swift` | Container for the services Track B screens need |
 
 When Track B wires them in, `TemplateApp.body` should switch from `DebugScreen` to the real navigation shell. The onboarding and What's New gates in `ShellKit` are untouched.
 

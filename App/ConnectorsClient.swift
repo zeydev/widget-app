@@ -57,7 +57,7 @@ struct Connector: Decodable, Hashable, Sendable {
     var isCustom: Bool { id == "custom" }
     var isConnected: Bool { status == "connected" }
     var needsAuth: Bool { status == "needs_auth" }
-    var isComingSoon: Bool { ["needs-app", "adapter", "native"].contains(kind) }
+    var isComingSoon: Bool { ["needs-app", "adapter"].contains(kind) }
 }
 
 enum ConnectorsError: LocalizedError, Equatable {

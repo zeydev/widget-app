@@ -29,6 +29,21 @@ final class SillUITests: XCTestCase {
         sillAttachScreenshot("library-empty")
     }
 
+    /// The gear opens Settings, Connected apps is reachable from it, and
+    /// Done returns to the library.
+    func testSettingsOpensAndCloses() {
+        let app = sillLaunchApp()
+
+        sillTap(app, SillID.openSettings)
+        sillWaitFor(app, SillID.settingsConnectedApps)
+        sillAttachScreenshot("settings")
+        sillTap(app, SillID.settingsConnectedApps)
+        XCTAssertTrue(app.navigationBars["Connected apps"].waitForExistence(timeout: 10))
+        app.navigationBars["Connected apps"].buttons.firstMatch.tap()
+        sillTap(app, SillID.settingsDone)
+        sillWaitFor(app, SillID.createWidget)
+    }
+
     /// Tapping a size and continuing lands on the chat prompt field.
     func testSizeSelectionLeadsToPrompt() {
         let app = sillLaunchApp()

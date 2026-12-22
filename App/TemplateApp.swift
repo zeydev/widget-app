@@ -245,14 +245,14 @@ struct TemplateApp: App {
         }
     }
 
-    /// The environment the Developer menu needs. Built only when the loaded
-    /// config and account exist; the library gear stays hidden otherwise.
+    /// The environment Settings needs. Built only when the loaded
+    /// config and account exist; Settings hides those rows otherwise.
     /// TestFlight builds ship placeholder Supabase values (the workflow
     /// writes examples when secrets are absent), so AppConfig.load() throws
     /// and loadedConfig stays nil there. Under SILL_TESTFLIGHT, fall back to
     /// a placeholder-safe local config so the gear and bridge still work for
     /// personal testing. Production launch behavior is unchanged.
-    private var developerEnvironment: AppEnvironment? {
+    private var settingsEnvironment: AppEnvironment? {
         if let loadedConfig, let account {
             return AppEnvironment(
                 config: loadedConfig,
@@ -304,10 +304,10 @@ struct TemplateApp: App {
         if !testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-debug") {
             DebugScreen(library: library)
         } else {
-            SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, developerEnvironment: developerEnvironment)
+            SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, settingsEnvironment: settingsEnvironment)
         }
         #else
-        SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, developerEnvironment: developerEnvironment)
+        SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, settingsEnvironment: settingsEnvironment)
         #endif
     }
 

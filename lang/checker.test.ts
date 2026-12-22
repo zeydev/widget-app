@@ -1180,6 +1180,24 @@ test("contrast lint warns when gradient stops differ widely", () => {
   assert.ok(result.warnings.some((w) => w.code === "contrast-gradient"), JSON.stringify(result.warnings));
 });
 
+test("a list that only fits while empty is caught with its live rows", () => {
+  const row = { type: "vstack", spacing: 6, if: "index < 3", children: [1, 2, 3].map(() => ({ type: "text", value: "{{ item.name }}", font: { size: 17 }, color: "#111111", lineLimit: 1, frame: { height: 28 } })) };
+  const design = (max: string) => ({
+    version: 1, name: "Games", bindings: { web: { url: "https://example.com/a", refreshMinutes: 30, mappings: { games: "g" } } },
+    layouts: { large: { type: "vstack", spacing: 10, padding: 20, background: "#FFFFFF", children: [
+      { type: "text", value: "Games", font: { size: 30 }, color: "#111111", frame: { height: 40 } },
+      { type: "foreach", items: "web.games", child: { ...row, if: max } },
+      { type: "spacer" },
+    ] } },
+  });
+  const tall = (max: string, games: { name: string }[]): boolean => check(design(max), { web: { games } }).warnings.some((w) => w.code === "content-too-tall");
+  const games = Array.from({ length: 30 }, (_, i) => ({ name: `Game ${i}` }));
+  assert.equal(tall("index < 4", games), true);
+  assert.equal(tall("index < 2", games), false);
+  assert.equal(tall("index < 4", []), false);
+  assert.deepEqual(check(design("index < 4"), { web: { games } }).errors, []);
+});
+
 test("overflow lint warns when text exceeds its line limit", () => {
   const d = validDesign();
   firstText(d).value = "A very long line of text that cannot fit in one line";

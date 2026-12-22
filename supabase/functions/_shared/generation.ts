@@ -12,7 +12,7 @@ import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.t
 import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
-import { prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
+import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
 import type { MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
 
@@ -48,7 +48,7 @@ export type HandlerOptions = {
   now?: () => Date;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; timeZone?: string };
 
 type Validation =
   | { ok: true; body: ParsedBody }
@@ -94,15 +94,17 @@ function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
   const sizes = parseSizes(raw["sizes"]);
   if (!sizes) return invalid(400, "invalid_sizes", "sizes must be 1 to 3 unique values from small, medium, large.");
 
+  const timeZone = knownTimeZone(raw["timeZone"]);
+
   if (kind === "edit") {
     const current = raw["current"];
     if (!isRecord(current)) return invalid(400, "invalid_design", "current must be a design object.");
     const result = check(current, { now });
     if (!result.ok) return { ok: false, response: json(400, { error: "invalid_design", issues: result.errors }) };
-    return { ok: true, body: { prompt, sizes, current } };
+    return { ok: true, body: { prompt, sizes, current, timeZone } };
   }
 
-  return { ok: true, body: { prompt, sizes } };
+  return { ok: true, body: { prompt, sizes, timeZone } };
 }
 
 function createStoreFromEnv(env: (name: string) => string | undefined): GenerationStore | null {
@@ -170,6 +172,7 @@ type StreamInput = {
   prompt: string;
   sizes: Size[];
   current?: unknown;
+  timeZone?: string;
   provider: Provider;
   now: Date;
   store: GenerationStore;
@@ -253,6 +256,7 @@ function streamGeneration(input: StreamInput): Response {
               model: toolModel,
               prompt: input.prompt,
               current: input.current,
+              timeZone: input.timeZone,
               connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
               callConnector: (connectionId, tool, args, signal) => connectors
                 ? connectors.service.call(input.userId, connectionId, tool, args, signal)
@@ -274,6 +278,7 @@ function streamGeneration(input: StreamInput): Response {
           provider: input.provider,
           context: live?.context,
           extraCheck: live?.check,
+          liveValues: live?.values,
           mode: input.mode,
           prompt: input.prompt,
           sizes: input.sizes,
@@ -386,6 +391,7 @@ export function createGenerationHandler(
       prompt: validation.body.prompt,
       sizes: validation.body.sizes,
       current: validation.body.current,
+      timeZone: validation.body.timeZone,
       provider,
       now,
       store,

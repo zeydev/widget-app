@@ -31,6 +31,17 @@ export type LiveData = {
 
 type Binding = { url?: unknown; mappings?: unknown };
 
+/** The zone name a phone sent, or undefined when it is not a real one. */
+export function knownTimeZone(value: unknown): string | undefined {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_+/-]{1,64}$/.test(value)) return undefined;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return value;
+  } catch {
+    return undefined;
+  }
+}
+
 function webBinding(design: unknown): Binding | undefined {
   return (design as { bindings?: { web?: Binding } } | null | undefined)?.bindings?.web;
 }
@@ -114,6 +125,8 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     ...input.connectorTools,
     ...(input.web?.tools ?? []).map((tool) => ({ ...tool, connectionId: WEB_CONNECTION, web: true })),
   ];
+  const dated = (args: Record<string, unknown>): Record<string, unknown> =>
+    typeof args["url"] === "string" ? { ...args, url: relativeDates(args["url"], new Date(now()), input.timeZone) } : args;
   const { calls: made, missing, facts = [] } = await gatherData({
     model: input.model,
     tools,
@@ -126,12 +139,10 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     timeZone: input.timeZone,
     signal: input.signal,
     onEvent: input.onEvent,
-    call: (tool, args, signal) => tool.web ? input.web!.call(tool.tool, args, signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
+    call: (tool, args, signal) => tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
   });
 
-  const calls = made.map((call) => call.connectionId !== WEB_CONNECTION || typeof call.args["url"] !== "string" ? call : {
-    ...call, args: { ...call.args, url: relativeDates(call.args["url"], new Date(now())) },
-  });
+  const calls = made.map((call) => call.connectionId === WEB_CONNECTION ? { ...call, args: dated(call.args) } : call);
 
   if (missing) input.onEvent?.({ type: "step", id: "data-missing", label: `No live source: ${missing}`, state: "failed" });
   const missingText = missing ? `No live source was found for this: ${missing}. ${MISSING_RULE}` : "";

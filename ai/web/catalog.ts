@@ -65,13 +65,13 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     topic: "A team's next games", path: "events[0].strEvent",
     url: "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=<team id>",
     example: "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=134867",
-    note: "strTimestamp is UTC without a Z, so show it with dateFormat(x.strTimestamp + \"Z\", \"MMM d, h:mm a\"). It lists one game. During a game that is the current one, with scores, and afterwards it moves to the next. That still counts as the answer: label it by its date, not as upcoming.",
+    note: "Show the start with dateFormat(x.strTimestamp, \"MMM d, h:mm a\"), never strTime, which is UTC. It lists one game. During a game that is the current one, with scores, and afterwards it moves to the next. That still counts as the answer: label it by its date, not as upcoming.",
   },
   {
     topic: "Scores and games in one league on one day", path: "events",
     url: "https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d={today}&l=<league id: 4387 NBA, 4391 NFL, 4424 MLB, 4380 NHL, 4328 Premier League, 4335 La Liga, 4480 Champions League>",
     example: "https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d={today}&s=Basketball",
-    note: "Gives up to 3 games. strTimestamp is UTC without a Z, so show it with dateFormat(x.strTimestamp + \"Z\", \"h:mm a\"). Has intHomeScore and intAwayScore once a game starts. US evening games fall on the next UTC day. events is null on a day with no games, so show a no games line then.",
+    note: "Gives up to 3 games. Show the start with dateFormat(x.strTimestamp, \"h:mm a\"), never strTime, which is UTC. Has intHomeScore and intAwayScore once a game starts. US evening games fall on the next UTC day. events is null on a day with no games, so show a no games line then.",
   },
   {
     topic: "Football league table", path: "table[0].strTeam",

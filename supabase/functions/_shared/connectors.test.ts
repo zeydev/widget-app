@@ -18,7 +18,7 @@ Deno.test("sealed tokens round-trip, and tampering or a wrong key is rejected", 
   assert.deepEqual(await unseal(key, sealed), { tokens: { accessToken: "secret-a" } });
 
   const [v, iv, cipher] = sealed.split(".");
-  const flipped = cipher.slice(0, -2) + (cipher.at(-2) === "A" ? "B" : "A") + cipher.at(-1);
+  const flipped = (cipher[0] === "A" ? "B" : "A") + cipher.slice(1);
   await assert.rejects(unseal(key, [v, iv, flipped].join(".")));
   const other = await importSealKey(btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))));
   await assert.rejects(unseal(other, sealed));

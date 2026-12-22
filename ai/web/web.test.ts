@@ -227,6 +227,25 @@ test("match finds a row far down a list and says when there is none", async () =
   await assert.rejects(web.call("fetch_source", { url: "https://api.com/list", path: "rows", match: "Oslo" }), /None of the 60 rows/);
 });
 
+test("today is the user's day, and stays so when the saved source refreshes", () => {
+  const night = new Date("2026-12-22T18:46:00Z"); // 2:46 on the 23rd in Manila
+  const saved = relativeDates("/day?d=2026-12-23&w={today+6}&y={yyyy}", night, "Asia/Manila");
+  assert.equal(saved, "/day?d={today@Asia/Manila}&w={today+6@Asia/Manila}&y={yyyy@Asia/Manila}");
+  assert.equal(expandDates(saved, night), "/day?d=2026-12-23&w=2026-12-29&y=2026");
+  assert.equal(expandDates(saved, new Date("2026-12-23T10:00:00Z")), "/day?d=2026-12-23&w=2026-12-29&y=2026");
+  assert.equal(relativeDates(saved, night, "Asia/Manila"), saved);
+  assert.equal(expandDates("{today@Not/AZone}", night), "2026-12-22");
+});
+
+test("TheSportsDB times are marked as UTC, other sites are left alone", async () => {
+  const body = '{"events":[{"strTimestamp":"2026-12-23T00:30:00"}]}';
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://www.thesportsdb.com/a": body, "https://b.com/a": body }) });
+  assert.deepEqual(await web.call("fetch_source", { url: "https://www.thesportsdb.com/a" }), { events: [{ strTimestamp: "2026-12-23T00:30:00Z" }] });
+  assert.equal(web.phoneReadable("https://www.thesportsdb.com/a"), false);
+  await web.call("fetch_source", { url: "https://b.com/a" });
+  assert.equal(web.phoneReadable("https://b.com/a"), true);
+});
+
 test("a spelled-out date near today becomes a placeholder, any other date stays", () => {
   const now = new Date("2026-12-23T18:00:00Z");
   assert.equal(relativeDates("/day?d=2026-12-23&next=2026-12-24&prev=2026-12-22", now), "/day?d={today}&next={today+1}&prev={today-1}");

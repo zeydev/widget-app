@@ -306,6 +306,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "mode": mode,
             "prompt": prompt,
             "sizes": sizes.map(\.rawValue),
+            // "Today" in a request means the user's day, not the server's.
+            "timeZone": TimeZone.current.identifier,
         ]
         if let model, !model.isEmpty { object["model"] = model }
         if let existing {

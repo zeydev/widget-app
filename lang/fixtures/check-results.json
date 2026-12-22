@@ -664,6 +664,10 @@
     ],
     "warnings": [
       {
+        "code": "content-too-tall",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -678,6 +682,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "content-too-tall",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -869,6 +877,10 @@
       {
         "code": "contrast-low",
         "path": "layouts.small.children[0].child"
+      },
+      {
+        "code": "content-too-tall",
+        "path": "layouts.small"
       },
       {
         "code": "appearance-same-both-modes",

@@ -16,6 +16,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
+import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
@@ -134,6 +135,7 @@ type ParsedRequest = {
   sizes: Size[];
   current?: unknown;
   model: string;
+  timeZone?: string;
 };
 
 function messageOf(error: unknown): string {
@@ -244,9 +246,9 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   if (mode === "edit") {
     const current = body["current"];
     if (!isObject(current)) throw new Error("An edit request needs the current design.");
-    return { mode, prompt, sizes, current, model };
+    return { mode, prompt, sizes, current, model, timeZone: knownTimeZone(body["timeZone"]) };
   }
-  return { mode, prompt, sizes, model };
+  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]) };
 }
 
 function timestampName(date: Date): string {
@@ -523,6 +525,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: parsed.current,
+          timeZone: parsed.timeZone,
           signal: controller.signal,
           onEvent: (event) => sendRawEvent(res, event),
         })
@@ -536,6 +539,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         current: parsed.current,
         context: data?.context,
         extraCheck: data?.check,
+        liveValues: data?.values,
         signal: controller.signal,
         now: startedAt,
         visionRevise: vision,

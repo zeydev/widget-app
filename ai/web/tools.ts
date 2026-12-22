@@ -23,21 +23,43 @@ export type WebTools = {
 
 const text = (description: string) => ({ type: "string", description });
 
-/** `{today}`, `{today+3}`, `{yyyy}`, `{mm}`, `{dd}` in UTC, so a dated URL stays current. */
+/** The calendar day in a time zone, as YYYY-MM-DD. */
+function dayIn(zone: string, now: Date, days: number): string {
+  let local = now;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+    const part = (type: string): string => parts.find((p) => p.type === type)?.value ?? "";
+    local = new Date(`${part("year")}-${part("month")}-${part("day")}T00:00:00Z`);
+  } catch { /* An unknown zone reads as UTC. */ }
+  return new Date(local.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * `{today}`, `{today+3}`, `{yyyy}`, `{mm}`, `{dd}`, so a dated URL stays
+ * current. `{today@Asia/Manila}` is the day there, any other one the UTC day.
+ */
 export function expandDates(url: string, now: Date): string {
-  const iso = (days: number): string => new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10);
-  const [yyyy, mm, dd] = iso(0).split("-");
-  return url
-    .replace(/\{today([+-]\d{1,3})?\}/g, (_, days?: string) => iso(Number(days ?? 0)))
-    .replaceAll("{yyyy}", yyyy).replaceAll("{mm}", mm).replaceAll("{dd}", dd);
+  return url.replace(/\{(today|yyyy|mm|dd)([+-]\d{1,3})?(?:@([A-Za-z0-9_+/-]+))?\}/g, (_, name: string, days?: string, zone?: string) => {
+    const day = dayIn(zone ?? "UTC", now, Number(days ?? 0));
+    return name === "today" ? day : day.split("-")[["yyyy", "mm", "dd"].indexOf(name)];
+  });
 }
 
 /**
  * The reverse, for a URL the model spelled out with yesterday's, today's or
  * tomorrow's date. Saved like that, the widget would show that day forever.
+ * "Today" is the user's day, so every placeholder also gets their zone.
  */
-export function relativeDates(url: string, now: Date): string {
-  return ["", "+1", "-1"].reduce((out, days) => out.replaceAll(expandDates(`{today${days}}`, now), `{today${days}}`), url);
+export function relativeDates(url: string, now: Date, zone = "UTC"): string {
+  const at = zone === "UTC" ? "" : `@${zone}`;
+  const zoned = url.replace(/\{(today|yyyy|mm|dd)([+-]\d{1,3})?\}/g, (_, name: string, days = "") => `{${name}${days}${at}}`);
+  return ["", "+1", "-1"].reduce((out, days) => out.replaceAll(dayIn(zone, now, Number(days)), `{today${days}${at}}`), zoned);
+}
+
+/** TheSportsDB sends UTC times without saying so, and they would read as local. */
+function markUtc(url: string, body: string): string {
+  if (!/(^|\.)thesportsdb\.com$/.test(new URL(url).hostname)) return body;
+  return body.replace(/("strTimestamp"\s*:\s*"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)"/g, '$1Z"');
 }
 
 /** Reads `a.b[0].c`. A leading index such as `[0].c` is allowed here. */
@@ -132,7 +154,8 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     const fetched = reading ? await getPage(url, signal) : await get(url, signal);
 
     let value: unknown;
-    const json = parseJson(fetched.text);
+    const body = markUtc(url, fetched.text);
+    const json = parseJson(body);
     if (json !== undefined) {
       const path = typeof args["path"] === "string" ? args["path"].trim() : "";
       value = path.length > 0 ? readPath(json, path) : json;
@@ -159,7 +182,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     if (new TextEncoder().encode(JSON.stringify(value)).length > MAX_VALUE_BYTES) {
       throw new Error("The answer is too large for a widget. Ask for less, or set path to the part you need.");
     }
-    if (value === json && json !== null && !Array.isArray(json) && url === args["url"] && url.length <= MAX_PHONE_URL && JSON.stringify(pathSafe(json)) === JSON.stringify(json)) {
+    if (value === json && body === fetched.text && json !== null && !Array.isArray(json) && url === args["url"] && url.length <= MAX_PHONE_URL && JSON.stringify(pathSafe(json)) === JSON.stringify(json)) {
       readable.add(url);
     }
     return value;

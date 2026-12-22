@@ -70,6 +70,8 @@ export type GenerateOptions = {
   context?: string;
   /** Extra errors beyond the language checker, such as an unverified data URL. */
   extraCheck?: (design: unknown) => Issue[] | Promise<Issue[]>;
+  /** The live values a design maps, so its real rows are measured. */
+  liveValues?: (design: unknown) => Record<string, unknown> | undefined;
   signal?: AbortSignal;
   now?: Date;
   onEvent?: (event: GenerateEvent) => void;
@@ -576,7 +578,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       design = parsed;
-      checked = withSizeIssues(check(parsed, { now }), sizes, parsed);
+      checked = withSizeIssues(check(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
       const extra = checked.ok ? await options.extraCheck?.(parsed) ?? [] : [];
       if (extra.length > 0) checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };
       emit({ type: "checked", result: checked });
@@ -592,7 +594,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         const serialized = JSON.stringify(parsed);
         if (!versions.some((v) => JSON.stringify(v) === serialized)) versions.push(parsed);
         const fitIssues = checked.warnings.filter(
-          (issue) => issue.code === "text-overflow" || issue.code.startsWith("contrast"),
+          (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code.startsWith("contrast"),
         );
         // The fit repair may land on attempt two when attempt one was spent
         // repairing checker errors. One fit repair per generation.
@@ -601,6 +603,12 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           emit({ type: "repair", errors: fitIssues });
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now, context: options.context });
           continue;
+        }
+        // A revision that no longer fits is worse than the one it replaced.
+        const tooTall = (result: CheckResult): boolean => result.warnings.some((issue) => issue.code === "content-too-tall");
+        if (fallback !== undefined && tooTall(checked) && !tooTall(fallback.check)) {
+          emit({ type: "done", design: fallback.design, attempts, ok: true });
+          return { design: fallback.design, attempts, ok: true, check: fallback.check };
         }
         const maxVisionRounds = Math.max(0, Math.floor(options.visionRounds ?? 1));
         if (

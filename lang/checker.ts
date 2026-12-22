@@ -14,7 +14,7 @@
 // left by frames, padding, and stack siblings on the reference canvas.
 
 import { buildContext } from "./context.ts";
-import { evaluate, extractInterpolations, interpolate, staticCheckDetailed } from "./expr.ts";
+import { evaluate, extractInterpolations, interpolate, isTruthy, staticCheckDetailed } from "./expr.ts";
 import type { Ctx, Scope, Value } from "./expr.ts";
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
@@ -296,12 +296,15 @@ class Checker {
   paletteNames: Set<string> = new Set();
   now: Date;
   sampleCtx: ReturnType<typeof buildContext>;
+  /** The same, with live web values when the caller has them. */
+  liveCtx: ReturnType<typeof buildContext>;
   contrastSeen: Set<string> = new Set();
 
-  constructor(design: { [k: string]: unknown }, now: Date) {
+  constructor(design: { [k: string]: unknown }, now: Date, web?: { [alias: string]: Value }) {
     this.design = design;
     this.now = now;
     this.sampleCtx = buildContext(design, { now });
+    this.liveCtx = web === undefined ? this.sampleCtx : buildContext(design, { now, web });
     if (isObj(design["palette"])) {
       for (const [k, v] of Object.entries(design["palette"])) {
         if (typeof v === "string") this.paletteLight[k] = v;
@@ -1868,14 +1871,14 @@ class Checker {
     return lines;
   }
 
-  textMetrics(node: { [k: string]: unknown }): { text: string; size: number; factor: number; tracking: number } | undefined {
+  textMetrics(node: { [k: string]: unknown }, ctx: Ctx = this.sampleCtx): { text: string; size: number; factor: number; tracking: number } | undefined {
     const font = node["font"];
     if (!isObj(font) || !isNum(font["size"])) return;
     const size = font["size"] as number;
     if (typeof node["value"] !== "string") return;
     let text = "";
     try {
-      text = interpolate(node["value"], this.sampleCtx);
+      text = interpolate(node["value"], ctx);
     } catch {
       return;
     }
@@ -1910,6 +1913,74 @@ class Checker {
     const estHeight = lines * size * 1.25;
     if (estHeight > canvasH) {
       this.warn(path, "text-overflow", `Estimated text height ${estHeight.toFixed(0)}pt exceeds the ${canvasH}pt canvas height.`);
+    }
+  }
+
+  /**
+   * The least height a node needs, from text, fixed frames and spacing. Text
+   * in a row counts as if it had the whole row, and pictures without a frame
+   * count as nothing, so this errs on the low side.
+   */
+  leastHeight(node: unknown, availW: number, ctx: Ctx): number | null {
+    if (!isObj(node)) return null;
+    try {
+      if (typeof node["if"] === "string" && !isTruthy(evaluate(node["if"], ctx))) return null;
+    } catch { /* A broken condition is reported elsewhere. */ }
+    const frame = isObj(node["frame"]) ? node["frame"] : {};
+    if (isNum(frame["height"])) return frame["height"];
+    const inner = this.innerWidth(node, availW);
+    const heights = (children: unknown[], c: Ctx): number[] => children.flatMap((child) => {
+      if (isObj(child) && child["type"] === "foreach") {
+        let items: unknown;
+        try {
+          if (typeof child["if"] === "string" && !isTruthy(evaluate(child["if"], c))) return [];
+          items = evaluate(String(child["items"]), c);
+        } catch { return []; }
+        return !Array.isArray(items) ? [] : items.slice(0, MAX_LIST_ITEMS).flatMap((item, index) =>
+          heights([child["child"]], { ...c, item: item as Value, index }));
+      }
+      return this.leastHeight(child, inner, c) ?? [];
+    });
+    const children = Array.isArray(node["children"]) ? node["children"] : [];
+    const spacing = isNum(node["spacing"]) ? node["spacing"] : 0;
+    let height = 0;
+    switch (node["type"]) {
+      case "vstack": {
+        const all = heights(children, ctx);
+        height = all.reduce((sum, h) => sum + h, 0) + spacing * Math.max(0, all.length - 1);
+        break;
+      }
+      case "zstack":
+        // A picture layer may be larger than the widget on purpose.
+        height = Math.max(0, ...heights(children.filter((c) => isObj(c) && ["vstack", "hstack", "text"].includes(String(c["type"]))), ctx));
+        break;
+      case "hstack":
+        height = Math.max(0, ...heights(children, ctx));
+        break;
+      case "spacer":
+        height = isNum(node["minLength"]) ? node["minLength"] : 0;
+        break;
+      case "divider":
+        height = 1;
+        break;
+      case "text": {
+        const metrics = this.textMetrics(node, ctx);
+        if (metrics === undefined) break;
+        const limit = isNum(node["lineLimit"]) ? node["lineLimit"] : Number.POSITIVE_INFINITY;
+        height = Math.min(limit, this.wrapLines(metrics.text, metrics.size, metrics.factor * 0.9, metrics.tracking, Math.max(inner, 1))) * metrics.size * 1.19;
+        break;
+      }
+    }
+    const insets = this.paddingInsets(node);
+    height += insets.t + insets.b;
+    return isNum(frame["minHeight"]) ? Math.max(height, frame["minHeight"]) : height;
+  }
+
+  checkHeight(node: unknown, path: string, size: string): void {
+    const { w, h } = CANVAS[size];
+    const needed = this.leastHeight(node, w, this.liveCtx) ?? 0;
+    if (needed > h * 1.05) {
+      this.warn(path, "content-too-tall", `The content needs about ${needed.toFixed(0)}pt of height and the ${size} size has ${h}pt, so the top and bottom are cut off. Show fewer rows and count the rest in the "N more" line, then tighten spacing. Keep the header and the hero.`);
     }
   }
 
@@ -2204,6 +2275,7 @@ class Checker {
       this.walkContrast(node, `layouts.${size}`, undefined, "light");
       this.walkContrast(node, `layouts.${size}`, undefined, "dark");
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
+      this.checkHeight(node, `layouts.${size}`, size);
       this.checkSceneStripes(node, `layouts.${size}`);
     }
     this.checkAppearanceSame(layouts);
@@ -2214,7 +2286,8 @@ class Checker {
   }
 }
 
-export function check(design: unknown, opts?: { now?: Date }): CheckResult {
+/** `web` holds live values by alias, so lists are measured at their real length. */
+export function check(design: unknown, opts?: { now?: Date; web?: { [alias: string]: unknown } }): CheckResult {
   const now = opts?.now ?? new Date("2026-12-10T09:30:00Z");
   if (!isObj(design)) {
     return {
@@ -2223,7 +2296,7 @@ export function check(design: unknown, opts?: { now?: Date }): CheckResult {
       warnings: [],
     };
   }
-  return new Checker(design, now).run();
+  return new Checker(design, now, opts?.web as { [alias: string]: Value } | undefined).run();
 }
 
 export function formatIssues(result: CheckResult): string {

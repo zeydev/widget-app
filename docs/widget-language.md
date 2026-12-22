@@ -86,7 +86,7 @@ Example of `foreach` over design data:
 |---|---|---|
 | `text` | `value`, `font`, `color`, `tracking`, `lineLimit`, `align`, `uppercase`, `minimumScaleFactor`, `monospacedDigits` | Draws one text run. See the text section. |
 | `image` | `asset` or `ref`, `contentMode` (`fit`, `fill`) | Exactly one of `asset` and `ref` is required. See below. |
-| `symbol` | `name`, `color`, `fontSize` | An SF Symbol. See the symbol section. |
+| `symbol` | `name`, `color`, `fontSize` | An SF Symbol. `name` is a symbol name, or one live `{{ expression }}` that gives one, such as `{{ weather.symbol }}`. See the symbol section. |
 | `shape` | `shape`, `fill`, `stroke`, `strokeWidth`, `radius` | `shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `radius` applies to `roundedRect`. |
 | `path` | `commands`, `fill`, `stroke`, `strokeWidth` | A restricted path in unit coordinates. See below. |
 | `arc` | `center`, `radius`, `start`, `end`, `stroke`, `strokeWidth`, `marker` | An elliptical sun-path arc with a marker seated on the curve by construction. See below. |
@@ -255,7 +255,7 @@ Only these pure functions exist. Each one is bounded and has no side effect.
 | `lower(s)` | string | Lowercases. |
 | `len(v)` | string or array | Length. |
 | `count(array, field)` | array, string | Counts items where `field` is truthy. For habits done counts. |
-| `dateFormat(date, pattern)` | date value, string | Formats a date. Patterns below. |
+| `dateFormat(date, pattern, zone)` | date value, string, optional string | Formats a date. Patterns below. `zone` is a city time zone name such as `"Asia/Tokyo"`, or `"UTC"`. Without it the time is the user's local time. |
 | `daysUntil(isoDate)` | string | Whole days from today to that ISO date. Negative when past. |
 | `plural(n, singular, plural)` | number, string, string | Returns `singular` when `n` is 1, else `plural`. |
 
@@ -337,7 +337,7 @@ Bindings are filled each time the widget refreshes. The expression context is bu
 
 | Field | Type | Notes |
 |---|---|---|
-| `countdown.days` | number | Whole days left. Zero or negative once past. |
+| `countdown.days` | number | Whole 24 hour days left, for use beside `countdown.hours`. For "N days to go" on its own use `daysUntil`, which counts calendar days (warning `countdown-days`). |
 | `countdown.hours` | number | Hours left in the current day, 0 to 23. |
 | `countdown.minutes` | number | Minutes left in the current hour, 0 to 59. |
 | `countdown.totalHours` | number | Whole hours left in total. |

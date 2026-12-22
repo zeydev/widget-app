@@ -44,7 +44,7 @@
         },
         {
           "type": "text",
-          "value": "{{ countdown.days }}",
+          "value": "{{ daysUntil(\"2027-03-14\") }}",
           "font": { "size": 64, "weight": "regular" },
           "color": "ink",
           "monospacedDigits": true,
@@ -52,7 +52,7 @@
         },
         {
           "type": "text",
-          "value": "{{ plural(countdown.days, \"day\", \"days\") }} to go",
+          "value": "{{ plural(daysUntil(\"2027-03-14\"), \"day\", \"days\") }} to go",
           "font": { "size": 13, "weight": "regular" },
           "color": "muted"
         },
@@ -61,7 +61,7 @@
           "value": "{{ countdown.isPast ? \"It is here\" : countdown.targetLabel }}",
           "font": { "size": 11, "weight": "regular" },
           "color": "muted",
-          "if": "countdown.days < 30"
+          "if": "daysUntil(\"2027-03-14\") < 30"
         }
       ]
     },

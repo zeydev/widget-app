@@ -138,7 +138,9 @@ function parseSse(text: string): SseEvent[] {
  * every event and nested checked/repair shape in the fixture.
  */
 function assertStreamContract(events: SseEvent[], expected: GenerateEvent[]): void {
-  assert.deepEqual(events.map((item) => item.data), expected);
+  // The reason in brackets after "no prose or fences." is the JSON parser's own wording.
+  const fixed = JSON.parse(JSON.stringify(events.map((item) => item.data)).replace(/(no prose or fences\.) \((?:[^"\\]|\\.)*\)"/g, '$1"'));
+  assert.deepEqual(fixed, expected);
   assert.deepEqual(events.map((item) => item.event), expected.map((item) => item.type));
 
   for (const { event, data } of events) {

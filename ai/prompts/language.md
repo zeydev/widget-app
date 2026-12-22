@@ -81,7 +81,7 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 #### symbol
 
-`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `tomato.fill`. The system prompt closes with the full known-symbol list grouped by need; search it by subject word. Filled forms read at smaller sizes than outline forms. `fontSize` follows the text size limits. Unknown names warn but do not fail.
+`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `tomato.fill`, or one live name: `{{ weather.symbol }}`. The system prompt closes with the known-symbol list by subject.  `fontSize` follows the text size limits. Unknown names warn but do not fail.
 
 #### shape
 
@@ -188,8 +188,8 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `upper(s)`, `lower(s)` | Case conversion. |
 | `len(v)` | Length of a string or array. |
 | `count(array, field)` | Counts items whose `field` is truthy. |
-| `dateFormat(date, pattern)` | Formats a date. |
-| `daysUntil(isoDate)` | Whole days from today to an ISO date. Negative in the past. |
+| `dateFormat(date, pattern, zone)` | Formats a date, in local time unless `zone` is given, such as `"Asia/Tokyo"`. |
+| `daysUntil(isoDate)` | Calendar days to an ISO date, for "N days to go". |
 | `plural(n, singular, plural)` | Picks the word for the number. |
 
 Allowed `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`). Any other pattern errors.

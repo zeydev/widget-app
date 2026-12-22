@@ -350,6 +350,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -365,6 +369,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -379,6 +387,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -405,6 +417,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -419,6 +435,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -435,6 +455,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -449,6 +473,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -465,6 +493,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -480,6 +512,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -494,6 +530,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -721,6 +761,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -735,6 +779,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -751,6 +799,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -765,6 +817,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -799,6 +855,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -897,6 +957,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"

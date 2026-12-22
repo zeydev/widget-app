@@ -1081,7 +1081,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 400,
-          "pattern": "^[a-z0-9][a-z0-9.]*$"
+          "pattern": "^([a-z0-9][a-z0-9.]*|\\s*\\{\\{[\\s\\S]*\\}\\}\\s*)$"
         },
         "color": {
           "$ref": "#/$defs/color"

@@ -598,7 +598,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       checked = withSizeIssues(check(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
       const extra = checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [];
       // Harmless in a saved design, but a new one would show a dead value.
-      extra.push(...checked.warnings.filter((issue) => ["state-never-set", "state-not-daily", "zone-label"].includes(issue.code)));
+      extra.push(...checked.warnings.filter((issue) => ["state-never-set", "state-not-daily", "zone-label", "countdown-days"].includes(issue.code)));
       if (extra.length > 0) checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };
       emit({ type: "checked", result: checked });
 

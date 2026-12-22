@@ -544,6 +544,15 @@ function daysUntilValue(iso: Value, ctx: Ctx): Value {
   return Math.round(dayB - dayA);
 }
 
+/** True for a city time zone name such as "Asia/Tokyo", or "UTC". Short codes such as "EST" ignore summer time, so they are refused. */
+export function isZoneName(zone: string): boolean {
+  if (zone !== "UTC" && !/^[A-Z][A-Za-z_]*(\/[A-Z][A-Za-z_-]*)+$/.test(zone)) return false;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: zone }); return true; } catch { return false; }
+}
+
+/** Functions with an optional last argument. */
+const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1 };
+
 export const FUNCTION_ARITY: { [name: string]: number } = {
   format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 2, max: 2, abs: 1,
   upper: 1, lower: 1, len: 1, count: 2, dateFormat: 2, daysUntil: 1, plural: 3,
@@ -551,7 +560,7 @@ export const FUNCTION_ARITY: { [name: string]: number } = {
 
 function callFunction(name: string, args: Value[], ctx: Ctx): Value {
   const arity = FUNCTION_ARITY[name];
-  if (arity === undefined || args.length !== arity) return null;
+  if (arity === undefined || args.length < arity || args.length > arity + (EXTRA_ARGS[name] ?? 0)) return null;
   const num = (v: Value): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const str = (v: Value): string | null => (typeof v === "string" ? v : null);
   switch (name) {
@@ -596,7 +605,10 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
     }
     case "dateFormat": {
       const p = str(args[1]);
-      return p === null ? null : dateFormatValue(args[0], p, ctxTimeZone(ctx));
+      if (p === null) return null;
+      if (args.length === 2) return dateFormatValue(args[0], p, ctxTimeZone(ctx));
+      const zone = str(args[2]);
+      return zone === null || !isZoneName(zone) ? null : dateFormatValue(args[0], p, zone);
     }
     case "daysUntil": return daysUntilValue(args[0], ctx);
     case "plural": {
@@ -1168,7 +1180,7 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       const arity = FUNCTION_ARITY[node.name];
       if (arity === undefined) {
         issues.push({ code: "expr-unknown-function", message: `Unknown function "${node.name}". Known: ${Object.keys(FUNCTION_ARITY).join(", ")}.` });
-      } else if (node.args.length !== arity) {
+      } else if (node.args.length < arity || node.args.length > arity + (EXTRA_ARGS[node.name] ?? 0)) {
         issues.push({ code: "expr-arity", message: `${node.name} takes ${arity} argument${arity === 1 ? "" : "s"}, got ${node.args.length}.` });
       }
       if (node.name === "format" && node.args.length === 2) {
@@ -1177,7 +1189,11 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
           issues.push({ code: "expr-bad-pattern", message: `Unknown format pattern "${p.value}". Known: ${FORMAT_PATTERNS.map((x) => `"${x}"`).join(", ")}.` });
         }
       }
-      if (node.name === "dateFormat" && node.args.length === 2) {
+      if (node.name === "dateFormat" && node.args.length >= 2) {
+        const zone = node.args[2];
+        if (zone?.kind === "literal" && !(typeof zone.value === "string" && isZoneName(zone.value))) {
+          issues.push({ code: "expr-bad-pattern", message: `Unknown time zone "${String(zone.value)}". Use a city name such as "Asia/Tokyo" or "America/New_York".` });
+        }
         const p = node.args[1];
         if (p.kind === "literal" && typeof p.value === "string" && !isValidDateFormatPattern(p.value)) {
           issues.push({ code: "expr-bad-pattern", message: `Unknown date pattern "${p.value}". Use tokens EEE, MMM, MMMM, d, HH, mm, h, a.` });

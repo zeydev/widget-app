@@ -600,7 +600,9 @@ struct NodeView: View {
 
     func symbolView(_ fields: SymbolFields) -> AnyView {
         var view = AnyView(
-            Image(systemName: fields.name)
+            // The name can be live, such as {{ weather.symbol }}.
+            Image(systemName: engine.interpolate(fields.name, context: context)
+                .trimmingCharacters(in: .whitespaces))
                 .font(.system(size: CGFloat(fields.fontSize ?? 17)))
         )
         if let spec = fields.color {

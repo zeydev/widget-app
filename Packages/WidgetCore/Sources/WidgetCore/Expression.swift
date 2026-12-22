@@ -857,10 +857,18 @@ struct Evaluator {
             }
             return .number(Double(total))
         case "dateFormat":
-            guard args.count == 2, let pattern = stringArg(1), let date = dateArg(0) else {
+            guard args.count == 2 || args.count == 3,
+                  let pattern = stringArg(1), let date = dateArg(0) else {
                 return .null
             }
-            guard let text = formatDate(date, pattern: pattern, timeZone: timeZone) else {
+            var zone = timeZone
+            if args.count == 3 {
+                // Same rule as isZoneName in lang/expr.ts: city names and UTC only.
+                guard let name = stringArg(2), name == "UTC" || name.contains("/"),
+                      let named = TimeZone(identifier: name) else { return .null }
+                zone = named
+            }
+            guard let text = formatDate(date, pattern: pattern, timeZone: zone) else {
                 return .null
             }
             return .string(text)

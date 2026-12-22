@@ -472,10 +472,10 @@ function weightNumber(name: string): number {
   }
 }
 
-function baseSymbol(node: Node, state: RenderState): Box {
+function baseSymbol(node: Node, ctx: Ctx, state: RenderState): Box {
   const size = clamp(numOr(node["fontSize"], 16), 1, 200);
   const color = resolveColor(state, node["color"]);
-  const inner = symbolSvg(node["name"]);
+  const inner = symbolSvg(typeof node["name"] === "string" ? interpolate(node["name"], ctx).trim() : null);
   const html = inner === null
     ? `<div style="width:${(size * 0.78).toFixed(2)}px;height:${(size * 0.78).toFixed(2)}px;border-radius:24%;background:currentColor;opacity:.4"></div>`
     : `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${inner}</svg>`;
@@ -1133,7 +1133,7 @@ function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | n
     case "hstack": return baseStack(node, "row", ctx, state, availW);
     case "zstack": return baseZStack(node, ctx, state, availW);
     case "text": return baseText(node, ctx, state, availW);
-    case "symbol": return baseSymbol(node, state);
+    case "symbol": return baseSymbol(node, ctx, state);
     case "shape": return baseShape(node, state);
     case "path": return basePath(node, state);
     case "arc": return baseArc(node, ctx, state);

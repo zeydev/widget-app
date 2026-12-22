@@ -1209,6 +1209,8 @@ class Checker {
         const name = node["name"];
         if (name !== undefined) {
           if (typeof name !== "string") this.error(`${path}.name`, "schema-wrong-type", "symbol name must be a string.");
+          // A live name such as {{ weather.symbol }} is checked with the expressions.
+          else if (name.includes("{{")) break;
           else if (!SYMBOL_RE.test(name)) this.error(`${path}.name`, "schema-bad-value", `Symbol name "${name}" must match lowercase letters, digits, and dots.`);
           else if (!KNOWN_SYMBOLS.includes(name)) {
             this.warn(`${path}.name`, "symbol-unknown", `Symbol "${name}" is not in the known fallback map. The Swift renderer may still find it.`);
@@ -1618,6 +1620,12 @@ class Checker {
         }
         this.checkExpr(inner, `${path}.value`, scope);
       }
+    }
+    if (type === "symbol" && typeof node["name"] === "string" && node["name"].includes("{{")) {
+      const parts = extractInterpolations(node["name"]);
+      if (parts.length !== 1 || parts[0].unclosed || !/^\{\{[^]*\}\}$/.test(node["name"].trim())) {
+        this.error(`${path}.name`, "expr-syntax", "A live symbol name is one {{ expression }} and nothing else, such as {{ weather.symbol }}.");
+      } else this.checkExpr(parts[0].expr.trim(), `${path}.name`, scope);
     }
     if (type === "button" && typeof node["label"] === "string") {
       for (const part of extractInterpolations(node["label"] as string)) {
@@ -2039,11 +2047,22 @@ class Checker {
   /** dateFormat gives the user's local time, so a zone written after it is wrong. */
   checkZoneLabel(node: unknown, path: string): void {
     if (typeof node === "string") {
-      if (/dateFormat\(.*\}\}\s*\(?(UTC|GMT)\b/.test(node)) {
+      if (/dateFormat\((?:(?!"UTC"|"[A-Z]\w+\/|\}\}).)*\}\}\s*\(?(UTC|GMT)\b/.test(node)) {
         this.warn(path, "zone-label", "dateFormat already shows the user's local time. Remove the UTC or GMT label.");
       }
     } else if (Array.isArray(node)) node.forEach((n, i) => this.checkZoneLabel(n, `${path}[${i}]`));
     else if (isObj(node)) for (const [k, v] of Object.entries(node)) this.checkZoneLabel(v, `${path}.${k}`);
+  }
+
+  /** countdown.days counts 24 hour spans, so with no hours beside it the number is one less than people count. */
+  checkCountdownDays(layout: unknown, path: string): void {
+    const text = JSON.stringify(layout);
+    if (!/countdown\.days\b/.test(text) || /countdown\.(hours|totalHours)\b/.test(text)) return;
+    const bindings = this.design["bindings"];
+    const target = isObj(bindings) && isObj(bindings["countdown"]) ? bindings["countdown"]["target"] : undefined;
+    const day = typeof target === "string" ? /^\d{4}-\d{2}-\d{2}/.exec(target)?.[0] : undefined;
+    if (day === undefined) return;
+    this.warn(path, "countdown-days", `countdown.days drops the part of a day that is left, so on its own it shows one day too few. Use daysUntil("${day}") everywhere in this size instead of countdown.days, and show words instead of a number once it is 0 or less.`);
   }
 
   walkOverflow(node: unknown, path: string, availW: number, canvasH: number): void {
@@ -2339,6 +2358,7 @@ class Checker {
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
       this.checkHeight(node, `layouts.${size}`, size);
       this.checkWidth(node, `layouts.${size}`, size);
+      this.checkCountdownDays(node, `layouts.${size}`);
       this.checkSceneStripes(node, `layouts.${size}`);
     }
     this.checkAppearanceSame(layouts);

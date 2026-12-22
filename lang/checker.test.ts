@@ -1212,6 +1212,20 @@ test("a daily count that never resets and a wrong zone label are caught", () => 
   assert.deepEqual(codes("{{ dateFormat(date.now, \"HH:mm\") }} UTC", "water"), ["zone-label"]);
 });
 
+test("days without hours use calendar days, and symbols can be live", () => {
+  const codes = (child: unknown, more: unknown[] = []) => { const r = check({ version: 1, name: "New Year", bindings: { countdown: { target: "2027-01-01T00:00:00" } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [child, ...more] } } }); return [...r.errors, ...r.warnings].map((i) => i.code).filter((c) => /countdown|expr|symbol|schema/.test(c)); };
+  const text = (value: string) => ({ type: "text", value, font: { size: 13 }, color: "#111111" });
+  const symbol = (name: string) => ({ type: "symbol", name, color: "#111111", fontSize: 20 });
+  assert.deepEqual(codes(text("{{ countdown.days }} days")), ["countdown-days"]);
+  assert.deepEqual(codes(text("{{ countdown.days }}d {{ countdown.hours }}h")), []);
+  assert.deepEqual(codes(text('{{ daysUntil("2027-01-01") }} days')), []);
+  assert.deepEqual(codes(symbol("{{ weather.symbol }}")), []);
+  assert.deepEqual(codes(symbol("{{ weather.icon }}")), ["expr-unknown-field"]);
+  assert.deepEqual(codes(symbol("sun.{{ weather.symbol }}")), ["expr-syntax"]);
+  assert.deepEqual(codes(text('{{ dateFormat(date.now, "HH:mm", "UTC") }} UTC')), []);
+  assert.deepEqual(codes(text('{{ dateFormat(date.now, "HH:mm", "EST") }}')), ["expr-bad-pattern"]);
+});
+
 test("a list that only fits while empty is caught with its live rows", () => {
   const row = { type: "vstack", spacing: 6, if: "index < 3", children: [1, 2, 3].map(() => ({ type: "text", value: "{{ item.name }}", font: { size: 17 }, color: "#111111", lineLimit: 1, frame: { height: 28 } })) };
   const design = (max: string) => ({

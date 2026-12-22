@@ -181,7 +181,7 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 
 | Function | Meaning |
 |---|---|
-| `format(n, pattern)` | Patterns: `0`, `0.0`, `0.00`, `#,##0`, `#,##0.0`. |
+| `format(n, pattern)` | Patterns: `0`, `0.0`, `0.00`, `#,##0`, `#,##0.0`, `#,##0.00`. |
 | `pad(n, width)` | Left pads the integer with zeros. `pad(7, 2)` is `07`. |
 | `round(n)`, `floor(n)`, `ceil(n)` | Round to an integer. |
 | `min(a, b)`, `max(a, b)`, `abs(n)` | Numeric helpers. |

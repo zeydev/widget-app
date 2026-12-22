@@ -1226,6 +1226,17 @@ test("days without hours use calendar days, and symbols can be live", () => {
   assert.deepEqual(codes(text('{{ dateFormat(date.now, "HH:mm", "EST") }}')), ["expr-bad-pattern"]);
 });
 
+test("all-day events and counts without access do not make false claims", () => {
+  const codes = (value: string, guard?: string) => check({ version: 1, name: "Week", bindings: { calendar: { calendarID: "all", lookaheadDays: 7 }, reminders: { listID: "all" } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+    { type: "foreach", items: "calendar.upcoming", child: { type: "text", value, ...(guard ? { if: guard } : {}), font: { size: 13 }, color: "#111111" } },
+  ] } } }).warnings.map((w) => w.code).filter((c) => /all-day|access/.test(c));
+  assert.deepEqual(codes('{{ dateFormat(item.start, "EEE h:mm a") }}'), ["all-day-time"]);
+  assert.deepEqual(codes('{{ dateFormat(item.start, "EEE") }}'), []);
+  assert.deepEqual(codes('{{ dateFormat(item.start, "h:mm a") }}', "!item.isAllDay"), []);
+  assert.deepEqual(codes("{{ reminders.openCount }} open"), ["count-without-access"]);
+  assert.deepEqual(codes("{{ reminders.openCount }} open", "reminders.hasAccess"), []);
+});
+
 test("a list that only fits while empty is caught with its live rows", () => {
   const row = { type: "vstack", spacing: 6, if: "index < 3", children: [1, 2, 3].map(() => ({ type: "text", value: "{{ item.name }}", font: { size: 17 }, color: "#111111", lineLimit: 1, frame: { height: 28 } })) };
   const design = (max: string) => ({

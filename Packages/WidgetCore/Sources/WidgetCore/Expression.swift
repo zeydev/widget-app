@@ -86,6 +86,8 @@ func formatNumber(_ value: Double, pattern: String) -> String? {
         decimals = 0; grouping = true
     case "#,##0.0":
         decimals = 1; grouping = true
+    case "#,##0.00":
+        decimals = 2; grouping = true
     default:
         return nil
     }

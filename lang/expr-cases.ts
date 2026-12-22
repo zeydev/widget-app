@@ -239,6 +239,7 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: 'dateFormat("2026-07-01T12:00:00Z", "HH:mm", "Europe/London")', expected: "13:00" },
   { expr: 'dateFormat(date.now, "HH:mm", "EST")', expected: null },
   { expr: 'dateFormat(date.now, "HH:mm", "Mars/Base")', expected: null },
+  { expr: 'format(3598.84, "#,##0.00")', expected: "3,598.84" },
   { expr: '"a\\nb"', expected: "a\nb" },
   { expr: '"\\u0041"', expected: "A" },
   { expr: '"quote: \\""', expected: 'quote: "' },

@@ -1924,6 +1924,25 @@ class Checker {
     }
   }
 
+  /** All-day events have no clock time, and a count read without access is not a real zero. */
+  checkPhoneClaims(node: unknown, path: string, guards = "", events = false): void {
+    if (!isObj(node)) return;
+    const own = guards + (typeof node["if"] === "string" ? ` ${node["if"]}` : "");
+    const value = node["value"];
+    if (node["type"] === "text" && typeof value === "string") {
+      const seen = `${own} ${value}`;
+      const timed = /dateFormat\(\s*(item|calendar\.next)\.(?:start|end)\s*,\s*"[^"]*(?:h|HH)[^"]*"/.exec(value);
+      if (timed && (events || timed[1] !== "item") && !seen.includes("isAllDay")) {
+        this.warn(path, "all-day-time", `An all-day event would read 12:00 AM. Write ${timed[1]}.isAllDay ? "All day" : the time.`);
+      }
+      if (/\breminders\.(?:openCount|dueTodayCount|overdueCount)\b|\bcalendar\.todayCount\b/.test(value) && !/\.(?:hasAccess|status)\b/.test(seen)) {
+        this.warn(path, "count-without-access", "Without access this count is 0, which reads as a real answer. Show it only when hasAccess is true, with an if or a ?: in the text.");
+      }
+    }
+    if (Array.isArray(node["children"])) node["children"].forEach((c, i) => this.checkPhoneClaims(c, `${path}.children[${i}]`, own, events));
+    if (isObj(node["child"])) this.checkPhoneClaims(node["child"], `${path}.child`, own, events || String(node["items"]).includes("calendar."));
+  }
+
   /** A state key no button sets stays empty forever, like a timer that never runs. */
   checkStateWriters(layouts: { [k: string]: unknown }): void {
     const written = new Set<string>();
@@ -2359,6 +2378,7 @@ class Checker {
       this.checkHeight(node, `layouts.${size}`, size);
       this.checkWidth(node, `layouts.${size}`, size);
       this.checkCountdownDays(node, `layouts.${size}`);
+      this.checkPhoneClaims(node, `layouts.${size}`);
       this.checkSceneStripes(node, `layouts.${size}`);
     }
     this.checkAppearanceSame(layouts);

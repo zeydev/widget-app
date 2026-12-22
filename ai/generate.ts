@@ -105,6 +105,21 @@ export type GenerateOptions = {
   judgeRounds?: number;
 };
 
+/** Checker warnings a new design must fix: each one makes the widget say something untrue. */
+const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "all-day-time", "count-without-access"];
+
+/** Labels use a middle dot, not a dash between two parts. Quotes and list data keep theirs. */
+export function plainDashes(design: unknown): unknown {
+  if (!isObject(design)) return design;
+  const fix = (text: string): string => text.replace(/(\S) [\u2013\u2014] (?=\S)/g, "$1 \u00B7 ");
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (!isObject(node)) return node;
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "value" && node["type"] === "text" && typeof value === "string" ? fix(value) : walk(value)]));
+  };
+  return { ...design, ...(typeof design["name"] === "string" ? { name: fix(design["name"]) } : {}), ...(design["layouts"] === undefined ? {} : { layouts: walk(design["layouts"]) }) };
+}
+
 export type GenerateResult = {
   design: unknown;
   attempts: number;
@@ -554,7 +569,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         options.signal,
       );
 
-      const parsed = extractJsonObject(lastText);
+      const parsed = plainDashes(extractJsonObject(lastText));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
         emit({ type: "done", design: fallback.design, attempts, ok: true });
@@ -598,7 +613,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       checked = withSizeIssues(check(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
       const extra = checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [];
       // Harmless in a saved design, but a new one would show a dead value.
-      const faults = checked.warnings.filter((issue) => ["state-never-set", "state-not-daily", "zone-label", "countdown-days"].includes(issue.code));
+      const faults = checked.warnings.filter((issue) => REPAIR_CODES.includes(issue.code));
       // Worth a repair, but once the repairs are spent a valid widget beats an error.
       if (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)) extra.push(...faults);
       if (extra.length > 0) checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };

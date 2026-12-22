@@ -977,6 +977,10 @@
     ],
     "warnings": [
       {
+        "code": "count-without-access",
+        "path": "layouts.small.children[0]"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -1021,6 +1025,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "count-without-access",
+        "path": "layouts.small.children[0]"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"

@@ -69,6 +69,9 @@ Rules:
 - Never use memory for a fact about the world or about the user.
 - List what the user asked for and what the widget needs to make sense. Do not list extras nobody asked for just to mark them missing, or a lookup step such as coordinates.
 - "My gym", "my team" or "my flight" is one particular thing. If the request does not say which one, mark it missing and say what to name. Never pick one for them.
+- An open request such as "something for my desk" or "surprise me" leaves the choice to the designer. The choice itself is never a missing fact: finish with no facts, or with phone fields that suit it.
+- One half of an answer misleads. A score needs both sides from the same game and its date. If a side has no source, mark the whole score missing.
+- Write each need as 2 to 5 plain words a person would say, such as "Philippines score". Never name a tool or explain why.
 - Otherwise choose sensible defaults instead of giving up: the most likely meaning, a common currency, the current season.
 - What the user logs by hand (water, lifts, moods, habits) is a tap value unless a phone field or connected app has it.
 - Personal data (tasks, notes, messages, projects) comes from connected apps. Call the fewest tools that return exactly what the widget shows, with filters and small limits.
@@ -146,6 +149,17 @@ function toolDetail(tool: DataTool, args: Record<string, unknown>): string | und
 }
 
 /** "Today is 2026-12-23 (Wednesday), 07:40 in Asia/Manila." */
+/** The part of a need a person would read. It is shown in the chat. */
+export function plainNeed(need: string): string {
+  return need.split(/\s[\u2013\u2014-]\s|[:;(,]|\s(?:from|via|using|in) (?:an? )?(?:[a-z]+_\w+|live source|s\d+\b)/)[0].trim();
+}
+
+/** Degrees and distances people in this time zone read. Only the United States uses Fahrenheit and miles here. */
+export function unitsText(timeZone: string): string {
+  const us = /^(US\/|Pacific\/Honolulu|America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Detroit|Anchorage|Boise|Juneau|Indiana|Kentucky|North_Dakota))/.test(timeZone);
+  return us ? "Use Fahrenheit and miles unless the request says otherwise." : "Use Celsius and kilometres unless the request says otherwise.";
+}
+
 export function todayText(now: Date, timeZone: string): string {
   const format = (options: Intl.DateTimeFormatOptions, locale = "en-CA"): string => new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(now);
   const day = format({ year: "numeric", month: "2-digit", day: "2-digit" });
@@ -183,7 +197,7 @@ export async function gatherData(input: {
   const byName = new Map(input.tools.map((tool) => [tool.name, tool]));
   const specs: ToolSpec[] = [...input.tools.map(({ name, description, parameters }) => ({ name, description, parameters })), FINISH_TOOL];
   const say = (text: string): InputItem => ({ role: "user", content: [{ type: "input_text", text }] });
-  const items: InputItem[] = [say(`${todayText(input.now ?? new Date(), input.timeZone ?? "UTC")}\nWidget request: ${input.prompt}`)];
+  const items: InputItem[] = [say(`${todayText(input.now ?? new Date(), input.timeZone ?? "UTC")} ${unitsText(input.timeZone ?? "UTC")}\nWidget request: ${input.prompt}`)];
   const answered = new Map<string, string>();
   const started = Date.now();
 
@@ -289,7 +303,7 @@ export async function gatherData(input: {
   }
   if (facts !== undefined) {
     const used = new Set(facts.filter((f) => f.from === "live").flatMap((f) => f.ref.match(/\bs\d+/g) ?? []));
-    const missing = facts.filter((f) => f.from === "missing").map((f) => f.need.split(/\s[\u2013\u2014-]\s|[:;(]/)[0].trim()).join(", ");
+    const missing = facts.filter((f) => f.from === "missing").map((f) => plainNeed(f.need)).filter(Boolean).join(", ");
     return { calls: gathered.filter((call) => used.has(call.alias)), facts, ...(missing ? { missing } : {}) };
   }
   closing ??= "";

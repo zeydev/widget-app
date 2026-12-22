@@ -289,7 +289,7 @@ The TypeScript engine in `lang/expr.ts` fixes the points the grammar above leave
 - String literals support the escapes `\"`, `\\`, `\n`, `\t`, `\r`, `\/`, and `\uXXXX`. Any other escape is a syntax error.
 - Each visited syntax node counts one evaluation step. Past `MAX_EXPR_STEPS` the whole result is `null`.
 - In interpolation, numbers render with no trailing `.0` for integers, booleans render as `true` or `false`, and `null`, arrays, objects, and dates render as empty strings. An unclosed `{{` renders as literal text and an empty `{{ }}` renders as empty.
-- `format` accepts the patterns `"0"`, `"0.0"`, `"0.00"`, `"#,##0"`, and `"#,##0.0"`. Rounding is half away from zero and the comma patterns group thousands.
+- `format` accepts the patterns `"0"`, `"0.0"`, `"0.00"`, `"#,##0"`, `"#,##0.0"`, and `"#,##0.00"`. Rounding is half away from zero and the comma patterns group thousands.
 - `round` is half away from zero, so `round(-2.5)` is `-3`.
 - `pad` truncates its number toward zero to an integer, then left pads with zeros. A negative number keeps its sign first and the width counts the sign, so `pad(-5, 3)` is `"-05"` and `pad(-5, 2)` is `"-5"`. Width must be an integer from 0 to 100.
 - `len` on a string counts UTF-16 code units in TypeScript. The Swift port counts UTF-16 code units too so the two agree on emoji.

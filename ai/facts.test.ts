@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
-import { gatherData, todayText, type DataTool } from "./agent.ts";
+import { gatherData, plainNeed, todayText, unitsText, type DataTool } from "./agent.ts";
 import { factProblems, factUseIssues, parseFacts, readRef, type Fact } from "./facts.ts";
 import { LANGUAGE_MD } from "./prompts.gen.ts";
 import type { ToolTurn } from "./providers/muse.ts";
@@ -100,4 +100,12 @@ test("a listed fact must be used by the design", () => {
 test("today is the user's day", () => {
   const now = new Date("2026-12-22T23:40:00Z");
   assert.equal(todayText(now, "Asia/Manila"), "Today is 2026-12-23 (Wednesday), 07:40 in Asia/Manila.");
+});
+
+test("missing facts read as plain words, and units fit the place", () => {
+  assert.equal(plainNeed("Philippines score from a fetch_source result, and confirmation this is the game"), "Philippines score");
+  assert.equal(plainNeed("Linear issues assigned to me"), "Linear issues assigned to me");
+  assert.match(unitsText("Asia/Manila"), /Celsius/);
+  assert.match(unitsText("America/Chicago"), /Fahrenheit/);
+  assert.match(unitsText("America/Toronto"), /Celsius/);
 });

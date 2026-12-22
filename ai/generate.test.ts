@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { check } from "../lang/checker.ts";
 import type { CheckResult } from "../lang/checker.ts";
-import { buildRequest, extractJsonObject, generateWidget, normalizeSizes, sizeIssues } from "./generate.ts";
+import { buildRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues } from "./generate.ts";
 import type { GenerateEvent, Provider, StreamRequest } from "./generate.ts";
 
 const EXAMPLES = new URL("../lang/examples/", import.meta.url);
@@ -512,4 +512,10 @@ test("judge select falls back to latest version on a bad pick", async () => {
 test("the reference countdown example passes the checker", () => {
   const result = check(readExample("countdown.json"));
   assert.equal(result.ok, true);
+});
+
+test("labels lose their dashes, data and quotes keep theirs", () => {
+  const text = (value: string) => ({ type: "text", value });
+  const out = plainDashes({ name: "Desk \u2014 today", data: { q: "a \u2014 b" }, layouts: { small: { type: "vstack", children: [text("NEWS \u2014 TOP"), text("\u2014 Seneca")] } } });
+  assert.deepEqual(out, { name: "Desk \u00B7 today", data: { q: "a \u2014 b" }, layouts: { small: { type: "vstack", children: [text("NEWS \u00B7 TOP"), text("\u2014 Seneca")] } } });
 });

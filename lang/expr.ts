@@ -386,11 +386,11 @@ export function roundHalfAway(n: number): number {
   return signed === 0 ? 0 : signed;
 }
 
-export const FORMAT_PATTERNS = ["0", "0.0", "0.00", "#,##0", "#,##0.0"] as const;
+export const FORMAT_PATTERNS = ["0", "0.0", "0.00", "#,##0", "#,##0.0", "#,##0.00"] as const;
 
 function formatWithPattern(n: number, pattern: string): Value {
   if (!FORMAT_PATTERNS.includes(pattern as (typeof FORMAT_PATTERNS)[number])) return null;
-  const decimals = pattern === "0.00" ? 2 : pattern.endsWith(".0") ? 1 : 0;
+  const decimals = pattern.endsWith(".00") ? 2 : pattern.endsWith(".0") ? 1 : 0;
   const grouped = pattern.includes(",");
   const scaled = roundHalfAway(Math.abs(n) * 10 ** decimals) / 10 ** decimals;
   let text = scaled.toFixed(decimals);

@@ -244,11 +244,16 @@ public struct WidgetView: View {
     @ViewBuilder
     func content(size: WidgetSize) -> some View {
         if let root = design.layout(for: size) {
+            // Fixed widths that add up to more than the widget would be cut
+            // off on both sides, so the whole layout shrinks a little instead.
+            let fit = max(1, root.leastWidth / size.referenceWidth)
             NodeView(
                 node: root, context: context, design: design, engine: engine,
                 colorScheme: colorScheme, imageResolver: imageResolver,
                 designID: designID, rootBackground: root.modifiers.background
             )
+            .frame(width: CGFloat(size.referenceWidth * fit), height: CGFloat(size.referenceHeight * fit))
+            .scaleEffect(CGFloat(1 / fit))
         } else {
             Text("Not available at this size")
                 .font(.system(size: 12))
@@ -302,7 +307,7 @@ struct NodeView: View {
             view = AnyView(view.frame(
                 minWidth: width.min, maxWidth: width.max,
                 minHeight: height.min, maxHeight: height.max,
-                alignment: frame.alignment.map(Self.alignmentValue) ?? .center
+                alignment: frame.alignment.map(Self.alignmentValue) ?? defaultFrameAlignment
             ))
         }
         if let offset = mods.offset {
@@ -343,6 +348,12 @@ struct NodeView: View {
             view = tappable(view, fields)
         }
         return view
+    }
+
+    /// Text sits in its frame the way its `align` says, as in lang/render.ts.
+    private var defaultFrameAlignment: Alignment {
+        guard case let .text(fields, _) = node else { return .center }
+        return Alignment(horizontal: Self.horizontalAlignment(fields.align ?? .leading), vertical: .center)
     }
 
     static func alignmentValue(_ alignment: WidgetAlignment) -> Alignment {

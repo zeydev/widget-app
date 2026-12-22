@@ -613,7 +613,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         const serialized = JSON.stringify(parsed);
         if (!versions.some((v) => JSON.stringify(v) === serialized)) versions.push(parsed);
         const fitIssues = checked.warnings.filter(
-          (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code.startsWith("contrast"),
+          (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code === "content-too-wide" || issue.code.startsWith("contrast"),
         );
         // The fit repair may land on attempt two when attempt one was spent
         // repairing checker errors. One fit repair per generation, or two

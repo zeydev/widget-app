@@ -2001,6 +2001,33 @@ class Checker {
     return isNum(frame["minHeight"]) ? Math.max(height, frame["minHeight"]) : height;
   }
 
+  /** The width a node cannot go under: exact and minimum frames plus the gaps between them. Text counts as nothing, because it can wrap. */
+  leastWidth(node: unknown): number {
+    if (!isObj(node)) return 0;
+    const frame = isObj(node["frame"]) ? node["frame"] : {};
+    if (isNum(frame["width"])) return frame["width"];
+    const insets = this.paddingInsets(node);
+    const children = Array.isArray(node["children"]) ? node["children"].filter((c) => isObj(c) && c["if"] === undefined) : [];
+    const spacing = isNum(node["spacing"]) ? node["spacing"] : 0;
+    let width = 0;
+    if (node["type"] === "hstack") {
+      width = children.reduce<number>((sum, c) => sum + this.leastWidth(c), 0) + spacing * Math.max(0, children.length - 1);
+    } else if (node["type"] === "vstack") {
+      width = Math.max(0, ...children.map((c) => this.leastWidth(c)));
+    } else if (node["type"] === "spacer" && isNum(node["minLength"])) {
+      width = node["minLength"];
+    }
+    return Math.max(width + insets.l + insets.r, isNum(frame["minWidth"]) ? frame["minWidth"] : 0);
+  }
+
+  checkWidth(node: unknown, path: string, size: string): void {
+    const { w } = CANVAS[size];
+    const needed = this.leastWidth(node);
+    if (needed > w + 1) {
+      this.warn(path, "content-too-wide", `The fixed widths, gaps and padding add up to ${needed.toFixed(0)}pt and the ${size} size is ${w}pt wide, so both sides are cut off. Make the fixed frames about ${Math.ceil(needed - w)}pt narrower in total.`);
+    }
+  }
+
   checkHeight(node: unknown, path: string, size: string): void {
     const { w, h } = CANVAS[size];
     const needed = this.leastHeight(node, w, this.liveCtx) ?? 0;
@@ -2311,6 +2338,7 @@ class Checker {
       this.walkContrast(node, `layouts.${size}`, undefined, "dark");
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
       this.checkHeight(node, `layouts.${size}`, size);
+      this.checkWidth(node, `layouts.${size}`, size);
       this.checkSceneStripes(node, `layouts.${size}`);
     }
     this.checkAppearanceSame(layouts);

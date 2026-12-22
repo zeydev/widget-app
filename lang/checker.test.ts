@@ -1193,6 +1193,14 @@ test("a state value no button sets is caught", () => {
   assert.deepEqual(unset("other"), ["No button sets state.seconds, s"]);
 });
 
+test("fixed widths that add up to more than the widget are caught", () => {
+  const design = (width: number) => ({ version: 1, name: "Wide", layouts: { medium: { type: "hstack", spacing: 20, padding: { horizontal: 20 }, background: "#FFFFFF", children: [
+    { type: "shape", shape: "rect", fill: "#111111", frame: { width: 140, height: 20 } }, { type: "shape", shape: "rect", fill: "#111111", frame: { width, height: 20 } },
+  ] } } });
+  const wide = (width: number) => check(design(width)).warnings.some((w) => w.code === "content-too-wide");
+  assert.deepEqual([wide(164), wide(190)], [false, true]);
+});
+
 test("a daily count that never resets and a wrong zone label are caught", () => {
   const codes = (value: string, stateKey: string) => check({ version: 1, name: "Water", layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
     { type: "text", value, font: { size: 13 }, color: "#111111" },

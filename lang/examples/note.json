@@ -113,7 +113,7 @@
     },
     "medium": {
       "type": "hstack",
-      "spacing": 20,
+      "spacing": 12,
       "alignment": "center",
       "background": "ground",
       "padding": {
@@ -183,7 +183,7 @@
           "spacing": 5,
           "alignment": "leading",
           "frame": {
-            "width": 170
+            "width": 152
           },
           "children": [
             {

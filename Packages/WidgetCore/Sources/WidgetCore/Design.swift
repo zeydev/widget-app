@@ -2219,3 +2219,35 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
         try container.encode(raw, forKey: .layouts)
     }
 }
+
+extension Node {
+    /// The width a layout cannot go under: exact and minimum frames plus the
+    /// gaps between them. Text counts as nothing, because it can wrap. Mirrors
+    /// `leastWidth` in lang/checker.ts.
+    var leastWidth: Double {
+        let mods = modifiers
+        if let width = mods.frame?.width { return width }
+        var width = 0.0
+        switch self {
+        case let .hstack(fields, _):
+            let children = fields.children.filter { $0.modifiers.ifExpr == nil }
+            width = children.reduce(0) { $0 + $1.leastWidth }
+                + (fields.spacing ?? 0) * Double(max(0, children.count - 1))
+        case let .vstack(fields, _):
+            width = fields.children.filter { $0.modifiers.ifExpr == nil }.map(\.leastWidth).max() ?? 0
+        case let .spacer(fields, _):
+            width = fields.minLength ?? 0
+        default:
+            break
+        }
+        switch mods.padding {
+        case let .all(value)?:
+            width += value * 2
+        case let .edges(edges)?:
+            width += (edges.leading ?? edges.horizontal ?? 0) + (edges.trailing ?? edges.horizontal ?? 0)
+        case nil:
+            break
+        }
+        return max(width, mods.frame?.minWidth ?? 0)
+    }
+}

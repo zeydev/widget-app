@@ -912,6 +912,12 @@ final class DesignTests: XCTestCase {
         ), "Web refresh interval must be at least 15 minutes.")
     }
 
+    func testLeastWidthAddsFixedFramesGapsAndPadding() throws {
+        let json = #"{"type":"hstack","spacing":20,"padding":{"horizontal":20},"children":[{"type":"vstack","children":[{"type":"shape","shape":"rect","fill":"ink","frame":{"width":140}}]},{"type":"spacer","minLength":8},{"type":"shape","shape":"rect","fill":"ink","frame":{"width":170}}]}"#
+        let node = try JSONDecoder().decode(Node.self, from: Data(json.utf8))
+        XCTAssertEqual(node.leastWidth, 398)
+    }
+
     func testFixedFrameSizesAreExactAndWinOverLimits() {
         let fixed = FrameValue(width: 38, height: 20, minWidth: 10, maxWidth: .infinity)
         XCTAssertEqual(fixed.widthRange.min, 38)

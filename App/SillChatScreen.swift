@@ -1,3 +1,4 @@
+import AccountKit
 import DesignKit
 import PhotosUI
 import SharedStore
@@ -23,6 +24,7 @@ import WidgetCore
 /// `save-widget`.
 struct SillChatScreen: View {
     @Bindable var session: SillChatSession
+    let account: AccountService?
     let onPreview: () -> Void
     let onSave: () -> Void
 
@@ -369,6 +371,12 @@ struct SillChatScreen: View {
                     // Above the widget, so a tall one cannot push it off screen.
                     if !session.isGenerating {
                         SillAccessCard(bindings: design.bindings) { session.reloadLive() }
+                        if session.missing != nil, let last = session.turns.last {
+                            SillConnectCard(prompt: last.prompt, account: account) {
+                                session.prompt = last.prompt
+                                session.send()
+                            }
+                        }
                     }
                     buildCard(design: design)
                 } else if session.isGenerating {

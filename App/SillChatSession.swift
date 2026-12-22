@@ -37,6 +37,8 @@ final class SillChatSession {
     private(set) var buildSeconds: Int?
 
     var steps: [BuildStep] { state.progress.steps }
+    /// What the last build found no live source for.
+    var missing: String? { state.progress.missing }
     var prompt: String
     var turns: [WidgetChatTurn] { state.turns }
     var design: WidgetDesign? { state.design }

@@ -165,6 +165,7 @@ struct SillRootScreen: View {
             if let session {
                 SillChatScreen(
                     session: session,
+                    account: settingsEnvironment?.account,
                     onPreview: { path.append(.draftPreview) },
                     onSave: { save(session, size: session.size) }
                 )

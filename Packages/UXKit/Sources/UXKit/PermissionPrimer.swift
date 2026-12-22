@@ -2,7 +2,6 @@ import AVFoundation
 import Contacts
 import CoreLocation
 import EventKit
-import FamilyControls
 import HealthKit
 import Intents
 import MusicKit
@@ -23,7 +22,6 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case contacts
     case focus
     case music
-    case screenTime
     case home
 
     public var title: String {
@@ -38,7 +36,6 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .contacts: return "Use your contacts"
         case .focus: return "See your Focus"
         case .music: return "See your music"
-        case .screenTime: return "See your Screen Time"
         case .home: return "See your Home"
         }
     }
@@ -65,8 +62,6 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Show whether a Focus is on in your widgets. Sill reads only on or off, not which Focus."
         case .music:
             return "Show songs you recently played or play most from Apple Music. Sill only reads, and it stays on this device."
-        case .screenTime:
-            return "Show today's estimated time in apps you pick. Sill sees only a total in 5 minute steps, never which apps."
         case .home:
             return "Show your lights, locks, doors and temperatures from Apple Home. Sill only reads, when you open it, and it stays on this device."
         }
@@ -85,7 +80,6 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .contacts: return "person.crop.circle"
         case .focus: return "moon.fill"
         case .music: return "music.note"
-        case .screenTime: return "hourglass"
         case .home: return "house.fill"
         }
     }
@@ -156,8 +150,6 @@ public enum PermissionCenter {
             return map(INFocusStatusCenter.default.authorizationStatus)
         case .music:
             return map(MusicAuthorization.currentStatus)
-        case .screenTime:
-            return await screenTimeStatus()
         case .home:
             return await homeStatus()
         }
@@ -214,8 +206,6 @@ public enum PermissionCenter {
             // VERIFY: MusicAuthorization.request() async on iOS 17; the
             // answer is read back through status(for:) like the other kinds.
             _ = await MusicAuthorization.request()
-        case .screenTime:
-            await requestScreenTime()
         case .home:
             await requestHome()
         }
@@ -496,27 +486,6 @@ public enum PermissionCenter {
         case .denied, .restricted: return .denied
         @unknown default: return .denied
         }
-    }
-
-    // VERIFY: AuthorizationCenter.shared.authorizationStatus
-    // (.notDetermined, .denied, .approved) on iOS 17, read on the main actor.
-    @MainActor
-    private static func screenTimeStatus() -> PermissionAuthorization {
-        switch AuthorizationCenter.shared.authorizationStatus {
-        case .notDetermined: return .notDetermined
-        case .approved: return .authorized
-        case .denied: return .denied
-        @unknown default: return .denied
-        }
-    }
-
-    // VERIFY: AuthorizationCenter.requestAuthorization(for: .individual)
-    // async throws on iOS 16+. Needs the com.apple.developer.family-controls
-    // entitlement; without it the request throws and the status stays
-    // notDetermined. The answer is read back through status(for:).
-    @MainActor
-    private static func requestScreenTime() async {
-        try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
     }
 
     /// Home access without prompting: creating an HMHomeManager shows

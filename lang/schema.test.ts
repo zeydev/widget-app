@@ -208,14 +208,6 @@ test("schema bindings.music requires a known mode", () => {
   assert.deepEqual(music.properties.mode.enum, ["recent", "heavyRotation"]);
 });
 
-test("schema bindings.screenTime is presence only", () => {
-  const screenTime = schema.properties.bindings.properties.screenTime;
-  assert.ok(screenTime, "schema must define bindings.screenTime");
-  assert.equal(screenTime.type, "object");
-  assert.equal(screenTime.additionalProperties, false);
-  assert.deepEqual(screenTime.properties, {});
-});
-
 test("schema bindings.home is presence only", () => {
   const home = schema.properties.bindings.properties.home;
   assert.ok(home, "schema must define bindings.home");

@@ -43,9 +43,6 @@ struct DesignEntry: TimelineEntry {
     let focus: WidgetFocusSnapshot?
     /// Latest music snapshot for the design, when one exists.
     let music: WidgetMusicSnapshot?
-    /// Device-global Screen Time estimate as of the entry date, when the
-    /// app has set Screen Time up. A stale day reads as 0 minutes.
-    let screenTime: ScreenTimeDisplay?
     /// Device-global Apple Home snapshot from the last app open, when one
     /// exists. HomeKit cannot be read here, so values can be stale.
     let home: WidgetHomeSnapshot?
@@ -91,7 +88,6 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             motion: nil,
             focus: nil,
             music: nil,
-            screenTime: nil,
             home: nil,
             feed: nil,
             state: nil
@@ -146,7 +142,6 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 motion: motion,
                 focus: focus,
                 music: music,
-                screenTime: screenTimeDisplay(at: item.date),
                 home: home,
                 feed: feed,
                 state: state
@@ -194,7 +189,6 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             motion: nil,
             focus: nil,
             music: nil,
-            screenTime: nil,
             home: nil,
             feed: nil,
             state: nil
@@ -216,7 +210,6 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 motion: nil,
                 focus: nil,
                 music: nil,
-                screenTime: nil,
                 home: nil,
                 feed: nil,
                 state: nil
@@ -241,7 +234,6 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             motion: motion,
             focus: focus,
             music: music,
-            screenTime: screenTimeDisplay(at: date),
             home: home,
             feed: feed,
             state: state
@@ -295,10 +287,6 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func musicSnapshot(designID: String?) -> WidgetMusicSnapshot? {
         guard let designID else { return nil }
         return MusicSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
-    }
-
-    private func screenTimeDisplay(at date: Date) -> ScreenTimeDisplay? {
-        ScreenTimeSnapshotStore(appGroup: Bundle.main.appGroupID)?.display(now: date)
     }
 
     private func homeSnapshot() -> WidgetHomeSnapshot? {
@@ -428,7 +416,6 @@ struct SillWidgetView: View {
                     motionData: entry.motion?.contextData,
                     focusData: entry.focus?.contextData,
                     musicData: entry.music?.contextData,
-                    screenTimeData: entry.screenTime?.contextData,
                     homeData: entry.home?.contextData,
                     feedData: entry.feed.map { $0.widgetCoreFields(mappings: design.bindings?.feed?.mappings ?? [:]) },
                     battery: BatteryStore.stored(appGroup: Bundle.main.appGroupID).map {
@@ -669,13 +656,6 @@ extension WidgetHomeSnapshot {
             temperature: values.temperature,
             status: values.status
         )
-    }
-}
-
-// Duplicated from App/ScreenTimeFetcher.swift. Keep the copies in sync.
-extension ScreenTimeDisplay {
-    var contextData: ScreenTimeContextData {
-        ScreenTimeContextData(minutes: minutes, label: label, status: status)
     }
 }
 

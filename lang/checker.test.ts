@@ -280,30 +280,6 @@ test("focus fields require the focus binding", () => {
   assert.ok(extra, "keys inside bindings.focus must be schema errors");
 });
 
-test("screenTime fields require the screenTime binding", () => {
-  const without = validDesign();
-  firstText(without).value = "{{ screenTime.minutes }}";
-  const missing = check(without).errors.find((e) => e.code === "screenTime-missing-binding");
-  assert.ok(missing, "screenTime.* without bindings.screenTime must be an error");
-
-  const withBinding = validDesign();
-  withBinding.bindings.screenTime = {};
-  firstText(withBinding).value = "{{ screenTime.status == \"ok\" ? screenTime.minutes : screenTime.label }}";
-  const ok = check(withBinding);
-  assert.deepEqual(ok.errors, [], formatIssues(ok));
-
-  const unknownField = validDesign();
-  unknownField.bindings.screenTime = {};
-  firstText(unknownField).value = "{{ screenTime.apps }}";
-  const hit = check(unknownField).errors.find((e) => e.code === "expr-unknown-field");
-  assert.match(hit?.message ?? "", /Unknown screenTime field "apps"/);
-
-  const extraKey = validDesign();
-  extraKey.bindings.screenTime = { day: "yesterday" };
-  const extra = check(extraKey).errors.find((e) => e.code === "schema-unknown-field" && e.path === "bindings.screenTime.day");
-  assert.ok(extra, "keys inside bindings.screenTime must be schema errors");
-});
-
 test("home fields require the home binding", () => {
   const without = validDesign();
   firstText(without).value = "{{ home.lightsOn }}";

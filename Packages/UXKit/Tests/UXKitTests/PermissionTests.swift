@@ -8,7 +8,7 @@ final class PermissionCopyTests: XCTestCase {
         // allCases is the source for settings rows and the primer, so a new kind
         // without copy would ship a blank screen.
         // Deliberate tripwire: bump when a kind is added, so its copy below is reviewed.
-        XCTAssertEqual(PermissionKind.allCases.count, 12)
+        XCTAssertEqual(PermissionKind.allCases.count, 11)
         for kind in PermissionKind.allCases {
             XCTAssertFalse(kind.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                            "\(kind) has no title")
@@ -36,12 +36,6 @@ final class PermissionCopyTests: XCTestCase {
         XCTAssertEqual(PermissionKind.music.title, "See your music")
         XCTAssertEqual(PermissionKind.music.systemImage, "music.note")
         XCTAssertEqual(PermissionKind.music.rawValue, "music")
-    }
-
-    func testScreenTimeKindCopy() {
-        XCTAssertEqual(PermissionKind.screenTime.title, "See your Screen Time")
-        XCTAssertEqual(PermissionKind.screenTime.systemImage, "hourglass")
-        XCTAssertEqual(PermissionKind.screenTime.rawValue, "screenTime")
     }
 
     func testHomeKindCopy() {

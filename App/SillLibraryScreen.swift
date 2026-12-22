@@ -480,7 +480,6 @@ private struct FlowLayout: Layout {
             onSaveMotion: { _ in },
             onSaveFocus: { _ in },
             onSaveMusic: { _ in },
-            onSaveScreenTime: { _ in },
             onSaveHome: { _ in },
             onSaveFeed: { _ in },
             onResetState: {}

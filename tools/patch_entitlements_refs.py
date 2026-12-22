@@ -25,7 +25,6 @@ from pathlib import Path
 ENTITLEMENTS = (
     ("App.entitlements", "App"),
     ("WidgetExtension.entitlements", "Widget"),
-    ("ScreenTimeMonitor.entitlements", "ScreenTimeMonitor"),
 )
 
 
@@ -111,13 +110,6 @@ def self_test():
         "\t\t\tchildren = (\n"
         "\t\t\t);\n"
         "\t\t\tpath = Widget;\n"
-        "\t\t\tsourceTree = \"<group>\";\n"
-        "\t\t};\n"
-        "\t\tDD44EE55FF66AA11BB22CC33 /* Temp */ = {\n"
-        "\t\t\tisa = PBXGroup;\n"
-        "\t\t\tchildren = (\n"
-        "\t\t\t);\n"
-        "\t\t\tpath = ScreenTimeMonitor;\n"
         "\t\t\tsourceTree = \"<group>\";\n"
         "\t\t};\n"
         "/* End PBXGroup section */\n"

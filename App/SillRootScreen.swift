@@ -169,7 +169,6 @@ struct SillRootScreen: View {
                     onSaveMotion: { saveMotionEnabled($0, widget: widget) },
                     onSaveFocus: { saveFocusEnabled($0, widget: widget) },
                     onSaveMusic: { saveMusic($0, widget: widget) },
-                    onSaveScreenTime: { saveScreenTimeEnabled($0, widget: widget) },
                     onSaveHome: { saveHomeEnabled($0, widget: widget) },
                     onSaveFeed: { saveFeed($0, widget: widget) },
                     onResetState: { library.resetState(id: widget.id) }
@@ -508,23 +507,6 @@ struct SillRootScreen: View {
             reload()
         } catch {
             failure = "Your Focus choice couldn't be saved. Try again."
-        }
-    }
-
-    private func saveScreenTimeEnabled(_ enabled: Bool, widget: SavedWidget) {
-        guard var design = decoded(widget) else {
-            failure = "This design couldn't be opened."
-            return
-        }
-        var bindings = design.bindings ?? Bindings()
-        bindings.screenTime = enabled ? ScreenTimeBinding() : nil
-        design.bindings = bindings
-        do {
-            let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
-            try library.update(id: widget.id, design: json, note: "Screen Time")
-            reload()
-        } catch {
-            failure = "Your Screen Time choice couldn't be saved. Try again."
         }
     }
 

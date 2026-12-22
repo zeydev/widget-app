@@ -67,11 +67,6 @@ jobs:
           SILL_APP_PROFILE_BASE64: ${{ secrets.SILL_APP_PROFILE_BASE64 }}
           SILL_WIDGET_PROFILE_BASE64: ${{ secrets.SILL_WIDGET_PROFILE_BASE64 }}
           SILL_SHARE_PROFILE_BASE64: ${{ secrets.SILL_SHARE_PROFILE_BASE64 }}
-          # TODO: create the "Sill Screen Time App Store Manual" profile for
-          # com.zeydev.sill.screentime (App Group + Family Controls) and set
-          # this secret. Optional here like the share profile, but the
-          # archive fails without it because the target signs manually.
-          SILL_SCREENTIME_PROFILE_BASE64: ${{ secrets.SILL_SCREENTIME_PROFILE_BASE64 }}
         run: |
           missing=0
           for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 APPLE_TEAM_ID SILL_DIST_CERT_P12_BASE64 SILL_DIST_CERT_PASSWORD SILL_APP_PROFILE_BASE64 SILL_WIDGET_PROFILE_BASE64; do
@@ -108,11 +103,6 @@ jobs:
           SILL_APP_PROFILE_BASE64: ${{ secrets.SILL_APP_PROFILE_BASE64 }}
           SILL_WIDGET_PROFILE_BASE64: ${{ secrets.SILL_WIDGET_PROFILE_BASE64 }}
           SILL_SHARE_PROFILE_BASE64: ${{ secrets.SILL_SHARE_PROFILE_BASE64 }}
-          # TODO: create the "Sill Screen Time App Store Manual" profile for
-          # com.zeydev.sill.screentime (App Group + Family Controls) and set
-          # this secret. Optional here like the share profile, but the
-          # archive fails without it because the target signs manually.
-          SILL_SCREENTIME_PROFILE_BASE64: ${{ secrets.SILL_SCREENTIME_PROFILE_BASE64 }}
         run: |
           set -o pipefail
           keychain="$RUNNER_TEMP/signing.keychain-db"
@@ -130,19 +120,14 @@ jobs:
           if [ -n "$SILL_SHARE_PROFILE_BASE64" ]; then
             printf '%s' "$SILL_SHARE_PROFILE_BASE64" | base64 -d > "$RUNNER_TEMP/share.mobileprovision"
           fi
-          if [ -n "$SILL_SCREENTIME_PROFILE_BASE64" ]; then
-            printf '%s' "$SILL_SCREENTIME_PROFILE_BASE64" | base64 -d > "$RUNNER_TEMP/screentime.mobileprovision"
-          else
-            echo "::warning::SILL_SCREENTIME_PROFILE_BASE64 is not set; the ScreenTimeMonitor extension cannot be signed."
-          fi
-          for p in "$RUNNER_TEMP/app.mobileprovision" "$RUNNER_TEMP/widget.mobileprovision" "$RUNNER_TEMP/share.mobileprovision" "$RUNNER_TEMP/screentime.mobileprovision"; do
+          for p in "$RUNNER_TEMP/app.mobileprovision" "$RUNNER_TEMP/widget.mobileprovision" "$RUNNER_TEMP/share.mobileprovision"; do
             [ -f "$p" ] || continue
             security cms -D -i "$p" > "$RUNNER_TEMP/profile.plist"
             uuid=$(plutil -extract UUID raw -o - "$RUNNER_TEMP/profile.plist")
             echo "installing profile $uuid from $p"
             cp "$p" "$profiles_dir/$uuid.mobileprovision"
           done
-          rm -f "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/app.mobileprovision" "$RUNNER_TEMP/widget.mobileprovision" "$RUNNER_TEMP/share.mobileprovision" "$RUNNER_TEMP/screentime.mobileprovision"
+          rm -f "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/app.mobileprovision" "$RUNNER_TEMP/widget.mobileprovision" "$RUNNER_TEMP/share.mobileprovision"
           security find-identity -v -p codesigning "$keychain" || true
 
       - name: Preflight check
@@ -206,7 +191,6 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" App/Info.generated.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" Widget/Info.generated.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ShareExtension/Info.generated.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ScreenTimeMonitor/Info.generated.plist
           xcodebuild archive \
             -project Sill.xcodeproj \
             -scheme App \
@@ -285,8 +269,6 @@ jobs:
               <string>Sill Widget App Store Manual</string>
               <key>com.zeydev.sill.share</key>
               <string>Sill Share App Store Manual</string>
-              <key>com.zeydev.sill.screentime</key>
-              <string>Sill Screen Time App Store Manual</string>
             </dict>
             <key>manageAppVersionAndBuildNumber</key>
             <false/>

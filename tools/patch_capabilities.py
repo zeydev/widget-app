@@ -19,7 +19,7 @@ import re
 import sys
 from pathlib import Path
 
-TARGETS = ("App", "WidgetExtension", "ScreenTimeMonitor")
+TARGETS = ("App", "WidgetExtension")
 CAPABILITY_BLOCK = (
     "SystemCapabilities = {\n"
     "\t\t\t\t\t\tcom.apple.ApplicationGroups = {\n"
@@ -145,7 +145,6 @@ def self_test():
     sample = (
         "AA11BB22CC33DD44EE55FF66 /* App */ = {\n\tisa = PBXNativeTarget;\n"
         "11AA22BB33CC44DD55EE66FF /* WidgetExtension */ = {\n\tisa = PBXNativeTarget;\n"
-        "22AA33BB44CC55DD66EE77FF /* ScreenTimeMonitor */ = {\n\tisa = PBXNativeTarget;\n"
         "/* project */\n"
         "99AA88BB77CC66DD55EE44FF /* Project object */ = {\n"
         "\tisa = PBXProject;\n"
@@ -159,8 +158,8 @@ def self_test():
         "};\n"
     )
     patched, _ = patch(sample)
-    assert patched.count("com.apple.ApplicationGroups") == len(TARGETS), patched
-    assert patched.count("SystemCapabilities") == len(TARGETS), patched
+    assert patched.count("com.apple.ApplicationGroups") == 2, patched
+    assert patched.count("SystemCapabilities") == 2, patched
     again, _ = patch(patched)
     assert again == patched, "patch must be idempotent"
     assert "CreatedOnToolsVersion = 15.0;" in patched
@@ -174,7 +173,7 @@ def self_test():
         "",
     )
     patched2, _ = patch(bare)
-    assert patched2.count("com.apple.ApplicationGroups") == len(TARGETS), patched2
+    assert patched2.count("com.apple.ApplicationGroups") == 2, patched2
     again2, _ = patch(patched2)
     assert again2 == patched2, "patch must be idempotent without TargetAttributes"
     print("self-test passed")

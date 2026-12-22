@@ -24,7 +24,6 @@ struct TemplateApp: App {
     private let motionFetcher: MotionFetcher?
     private let focusFetcher: FocusFetcher?
     private let musicFetcher: MusicFetcher?
-    private let screenTimeFetcher: ScreenTimeFetcher?
     private let homeFetcher: HomeFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
@@ -98,9 +97,6 @@ struct TemplateApp: App {
                 self.focusFetcher = focusFetcher
                 self.musicFetcher = musicFetcher
                 self.homeFetcher = homeFetcher
-                // The monitor extension writes usage itself; the app only
-                // re-reads authorization and restarts the schedule.
-                screenTimeFetcher = ScreenTimeFetcher(appGroup: appGroup)
                 let lib = library
                 library?.onPublish = { [weak lib] in
                     Task {
@@ -165,7 +161,6 @@ struct TemplateApp: App {
                 motionFetcher = nil
                 focusFetcher = nil
                 musicFetcher = nil
-                screenTimeFetcher = nil
                 homeFetcher = nil
                 WeatherBackgroundRefresh.register(
                     fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil, locationFetcher: nil, contactsFetcher: nil, photoFetcher: nil, motionFetcher: nil, focusFetcher: nil, musicFetcher: nil)
@@ -182,7 +177,6 @@ struct TemplateApp: App {
             motionFetcher = nil
             focusFetcher = nil
             musicFetcher = nil
-            screenTimeFetcher = nil
             homeFetcher = nil
         }
 
@@ -229,7 +223,6 @@ struct TemplateApp: App {
                                 await focusFetcher?.refreshAll()
                                 await musicFetcher?.refreshAll()
                                 await homeFetcher?.refreshAll()
-                                screenTimeFetcher?.refresh()
                                 _ = BatteryReader.refresh(appGroup: Bundle.main.appGroupID)
                             }
                         }

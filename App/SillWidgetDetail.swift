@@ -1,5 +1,4 @@
 import DesignKit
-import FamilyControls
 import Foundation
 import SharedStore
 import SwiftUI
@@ -41,7 +40,6 @@ struct SillWidgetDetail: View {
     let onSaveMotion: (Bool) -> Void
     let onSaveFocus: (Bool) -> Void
     let onSaveMusic: (MusicBinding?) -> Void
-    let onSaveScreenTime: (Bool) -> Void
     let onSaveHome: (Bool) -> Void
     let onSaveFeed: (FeedBinding?) -> Void
     let onResetState: () -> Void
@@ -114,13 +112,6 @@ struct SillWidgetDetail: View {
     @State private var musicSnapshot: WidgetMusicSnapshot?
     @State private var musicMode = "recent"
     @State private var seededMusicWidgetID: String?
-    @State private var showScreenTimePrimer = false
-    @State private var showScreenTimePicker = false
-    @State private var screenTimeAuth: PermissionAuthorization = .notDetermined
-    @State private var screenTimeSelection = FamilyActivitySelection()
-    @State private var screenTimeLabel = ""
-    @State private var screenTimeDisplay: ScreenTimeDisplay?
-    @State private var seededScreenTime = false
     @State private var showHomePrimer = false
     @State private var homeAuth: PermissionAuthorization = .notDetermined
     @State private var homeSnapshot: WidgetHomeSnapshot?
@@ -163,10 +154,6 @@ struct SillWidgetDetail: View {
 
     private var musicBinding: MusicBinding? {
         design?.bindings?.music
-    }
-
-    private var screenTimeBinding: ScreenTimeBinding? {
-        design?.bindings?.screenTime
     }
 
     private var homeBinding: HomeBinding? {
@@ -236,12 +223,6 @@ struct SillWidgetDetail: View {
     // acceptable because it only shows the music card for a widget that mentions music.
     private var showsMusicSettings: Bool {
         musicBinding != nil || widget.designJSON.contains("music.")
-    }
-
-    // ponytail: literal "screenTime." text in the design JSON is a false positive here;
-    // acceptable because it only shows the Screen Time card for a widget that mentions it.
-    private var showsScreenTimeSettings: Bool {
-        screenTimeBinding != nil || widget.designJSON.contains("screenTime.")
     }
 
     // ponytail: literal "home." text in the design JSON is a false positive here;
@@ -359,10 +340,6 @@ struct SillWidgetDetail: View {
                 }
                 if showsMusicSettings {
                     musicCard
-                        .padding(.top, 16)
-                }
-                if showsScreenTimeSettings {
-                    screenTimeCard
                         .padding(.top, 16)
                 }
                 if showsHomeSettings {
@@ -498,19 +475,6 @@ struct SillWidgetDetail: View {
                 }
             }
         }
-        .sheet(isPresented: $showScreenTimePrimer) {
-            PermissionPrimer(kind: .screenTime) { result in
-                showScreenTimePrimer = false
-                reloadPermissionStatuses()
-                if result == .authorized {
-                    showScreenTimePicker = true
-                }
-            }
-        }
-        // VERIFY: familyActivityPicker(isPresented:selection:) on iOS 16+
-        // presents the system app picker; it works only after
-        // FamilyControls authorization.
-        .familyActivityPicker(isPresented: $showScreenTimePicker, selection: $screenTimeSelection)
         .sheet(isPresented: $showPhotosPrimer) {
             PermissionPrimer(kind: .photos) { result in
                 showPhotosPrimer = false
@@ -1264,7 +1228,6 @@ struct SillWidgetDetail: View {
             photosAuth = await PermissionCenter.status(for: .photos)
             focusAuth = await PermissionCenter.status(for: .focus)
             musicAuth = await PermissionCenter.status(for: .music)
-            screenTimeAuth = await PermissionCenter.status(for: .screenTime)
             homeAuth = await PermissionCenter.status(for: .home)
             if contactsAuth == .authorized {
                 loadBirthdayContacts()
@@ -1651,97 +1614,6 @@ struct SillWidgetDetail: View {
             Text("Focus access is on.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
-        }
-    }
-
-    // MARK: Screen Time card
-
-    private var screenTimePickedSummary: String {
-        let apps = screenTimeSelection.applicationTokens.count
-        let categories = screenTimeSelection.categoryTokens.count
-        let sites = screenTimeSelection.webDomainTokens.count
-        if apps + categories + sites == 0 { return "No apps picked yet." }
-        var parts: [String] = []
-        if apps > 0 { parts.append(apps == 1 ? "1 app" : "\(apps) apps") }
-        if categories > 0 { parts.append(categories == 1 ? "1 category" : "\(categories) categories") }
-        if sites > 0 { parts.append(sites == 1 ? "1 website" : "\(sites) websites") }
-        return parts.joined(separator: ", ") + " picked."
-    }
-
-    private var screenTimeCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Screen Time")
-                .font(theme.body(size: 16).weight(.semibold))
-                .foregroundStyle(theme.text)
-            Text("Today's estimated time in apps you pick, counted on this device in 5 minute steps. Sill never sees which apps.")
-                .font(theme.body(size: 13))
-                .foregroundStyle(theme.textMuted)
-            screenTimePermissionArea
-            if screenTimeBinding != nil {
-                Button("Remove Screen Time from widget") { onSaveScreenTime(false) }
-                    .font(theme.body(size: 16))
-                    .foregroundStyle(theme.danger)
-                    .accessibilityIdentifier("remove-screen-time")
-            }
-            if let display = screenTimeDisplay, let minutes = display.minutes {
-                Text("Today so far: about \(minutes) min")
-                    .font(theme.body(size: 13))
-                    .foregroundStyle(theme.textMuted)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(theme.rule, lineWidth: 1)
-        }
-        .accessibilityIdentifier("screen-time-card")
-    }
-
-    @ViewBuilder
-    private var screenTimePermissionArea: some View {
-        switch screenTimeAuth {
-        case .notDetermined:
-            Button("Enable Screen Time access") { showScreenTimePrimer = true }
-                .font(theme.body(size: 16))
-                .foregroundStyle(theme.accent)
-                .accessibilityIdentifier("enable-screen-time-access")
-        case .denied:
-            Text("Screen Time access is off. Turn it on in Settings to show your app time in this widget.")
-                .font(theme.body(size: 13))
-                .foregroundStyle(theme.textMuted)
-            Button("Open Settings") { openAppSettings() }
-                .font(theme.body(size: 16))
-                .foregroundStyle(theme.accent)
-                .accessibilityIdentifier("open-settings-screen-time")
-        case .authorized, .limited:
-            Text(screenTimePickedSummary)
-                .font(theme.body(size: 13))
-                .foregroundStyle(theme.textMuted)
-            Button("Choose apps") { showScreenTimePicker = true }
-                .font(theme.body(size: 16))
-                .foregroundStyle(theme.accent)
-                .accessibilityIdentifier("choose-screen-time-apps")
-            TextField("Label, such as Social", text: $screenTimeLabel)
-                .font(theme.body(size: 16))
-                .textFieldStyle(.roundedBorder)
-                .accessibilityIdentifier("screen-time-label")
-            HStack {
-                Spacer()
-                Button("Save Screen Time") {
-                    ScreenTimeFetcher(appGroup: Bundle.main.appGroupID)
-                        .save(selection: screenTimeSelection, label: screenTimeLabel)
-                    screenTimeDisplay = ScreenTimeSnapshotStore(appGroup: Bundle.main.appGroupID)?.display(now: .now)
-                    if screenTimeBinding == nil {
-                        onSaveScreenTime(true)
-                    }
-                }
-                .font(theme.body(size: 16))
-                .foregroundStyle(theme.accent)
-                .disabled(ScreenTimeFetcher.isEmpty(screenTimeSelection))
-                .accessibilityIdentifier("save-screen-time")
-            }
         }
     }
 
@@ -2286,14 +2158,6 @@ struct SillWidgetDetail: View {
         focusSnapshot = FocusSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         musicSnapshot = MusicSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         homeSnapshot = HomeSnapshotStore(appGroup: Bundle.main.appGroupID)?.read()
-        screenTimeDisplay = ScreenTimeSnapshotStore(appGroup: Bundle.main.appGroupID)?.display(now: .now)
-        if !seededScreenTime {
-            // Device-global: one selection and label serve every widget.
-            seededScreenTime = true
-            let fetcher = ScreenTimeFetcher(appGroup: Bundle.main.appGroupID)
-            screenTimeSelection = fetcher.loadSelection()
-            screenTimeLabel = fetcher.label
-        }
         feedData = FeedStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         if seededPhotosWidgetID != widget.id {
             seededPhotosWidgetID = widget.id

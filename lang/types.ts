@@ -449,8 +449,6 @@ export type MusicBinding = {
   mode: MusicMode;
 };
 
-export type ScreenTimeBinding = Record<string, never>;
-
 export type HomeBinding = Record<string, never>;
 
 export type FeedBinding = {
@@ -471,7 +469,6 @@ export type Bindings = {
   motion?: MotionBinding;
   focus?: FocusBinding;
   music?: MusicBinding;
-  screenTime?: ScreenTimeBinding;
   home?: HomeBinding;
   feed?: FeedBinding;
 };

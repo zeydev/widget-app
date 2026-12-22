@@ -90,31 +90,6 @@ test("buildContext music includes items and latest only when status is ok", () =
   assert.equal(evaluate("music.status", noSnapshot), null);
 });
 
-test("buildContext screenTime shows minutes only when ok and keeps the label", () => {
-  const binding = { bindings: { screenTime: {} } };
-  const ok = buildContext(binding, { now: NOW, screenTime: { minutes: 95.7, label: "Social", status: "ok" } });
-  assert.equal(evaluate("screenTime.status", ok), "ok");
-  assert.equal(evaluate("screenTime.minutes", ok), 95);
-  assert.equal(evaluate("screenTime.label", ok), "Social");
-
-  const zero = buildContext(binding, { now: NOW, screenTime: { minutes: 0, status: "ok" } });
-  assert.equal(evaluate("screenTime.minutes", zero), 0);
-  assert.equal(evaluate("screenTime.label", zero), null);
-
-  for (const status of ["denied", "unavailable"] as const) {
-    const ctx = buildContext(binding, { now: NOW, screenTime: { minutes: 40, label: "Games", status } });
-    assert.equal(evaluate("screenTime.status", ctx), status);
-    assert.equal(evaluate("screenTime.minutes", ctx), null, status);
-    assert.equal(evaluate("screenTime.label", ctx), "Games", status);
-  }
-
-  const unbound = buildContext({}, { now: NOW, screenTime: { minutes: 40, status: "ok" } });
-  assert.equal(evaluate("screenTime.status", unbound), null);
-
-  const noSnapshot = buildContext(binding, { now: NOW });
-  assert.equal(evaluate("screenTime.status", noSnapshot), null);
-});
-
 test("buildContext home exposes name, items, lightsOn and temperature only when ok", () => {
   const binding = { bindings: { home: {} } };
   const items = [

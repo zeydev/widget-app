@@ -9,7 +9,7 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | Field | Required | Notes |
 |---|---|---|
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
-| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `screenTime`, `home`, `feed`. All app-owned. |
+| `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `home`, `feed`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
 | `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
 
@@ -258,10 +258,6 @@ Requires `bindings.focus` (`{}`). Fields: `focus.isOn` (a Focus is on; only when
 ### music
 
 Requires `bindings.music` (`mode`: `recent` or `heavyRotation`). Fields: `music.status` (`ok`, `denied`, `unavailable`), `music.items` (up to 10 of `title`, `artist`, `album`), `music.latest` (first item); both only when `ok`. Without the binding `music.*` errors.
-
-### screenTime
-
-Requires `bindings.screenTime` (`{}`). Fields: `screenTime.status` (`ok`, `denied`, `unavailable`), `screenTime.minutes` (today's estimate for apps the user picked; only when `ok`), `screenTime.label`. Without the binding it errors.
 
 ### home
 

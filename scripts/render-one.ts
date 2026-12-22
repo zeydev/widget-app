@@ -1,6 +1,6 @@
 // Renders one design file at every layout size, light and dark, to PNGs.
 //
-//   node scripts/render-one.ts <design.json> <out-dir>
+//   node scripts/render-one.ts <design.json> <out-dir> [web-values.json]
 //
 // Out dir gets <size>-light.png and <size>-dark.png per layout present.
 // Uses the globally installed Playwright, like scripts/screenshot.ts.
@@ -46,7 +46,9 @@ if (sizes.length === 0) {
   process.exit(1);
 }
 
-const ctx = buildContext(design, { now: new Date("2026-12-10T09:30:00Z") });
+// Web values, keyed by alias, render as live data at the current time.
+const web = process.argv[4] === undefined ? undefined : JSON.parse(readFileSync(process.argv[4], "utf8"));
+const ctx = buildContext(design, { now: web === undefined ? new Date("2026-12-10T09:30:00Z") : new Date(), web });
 const figures: string[] = [];
 for (const size of sizes) {
   for (const dark of [false, true]) {

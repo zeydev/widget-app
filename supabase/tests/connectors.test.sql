@@ -2,7 +2,7 @@
 -- Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email, aud, role)
 values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a@example.com', 'authenticated', 'authenticated');
@@ -14,6 +14,10 @@ values ('state1', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'conn1', 'verifier');
 insert into public.widget_sources (token, user_id, calls, refresh_minutes, snapshot)
 values (repeat('t', 32), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '[{"connectionId":"conn1"}]', 30, '{"s1":1}');
 
+select isnt(
+  (select read_at from public.widget_sources where token = repeat('t', 32)), null,
+  'a new source counts as in use, so it is refreshed'
+);
 select throws_ok(
   $$insert into public.widget_sources (token, user_id, calls, refresh_minutes, snapshot)
     values (repeat('u', 32), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '[]', 5, '{}')$$,

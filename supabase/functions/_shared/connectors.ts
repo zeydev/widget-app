@@ -127,7 +127,7 @@ export class SupabaseConnectionStore implements ConnectionStore {
 
   async dueSources(now: number, limit = 50): Promise<SourceRecord[]> {
     // ponytail: scans the oldest 200 and filters in code; a due_at column with an index if sources grow past that.
-    const { data, error } = await this.db.from("widget_sources").select("*").order("updated_at", { ascending: true }).limit(200);
+    const { data, error } = await this.db.from("widget_sources").select("*").gte("read_at", new Date(now - UNUSED_AFTER_MS).toISOString()).order("updated_at", { ascending: true }).limit(200);
     if (error) throw new Error("sources read failed");
     return (data as SourceRow[]).map(fromSourceRow).filter((s) => now - s.updatedAt >= s.refreshMinutes * 60_000).slice(0, limit);
   }
@@ -141,6 +141,9 @@ export class SupabaseConnectionStore implements ConnectionStore {
     if (error) throw new Error("source write failed");
   }
 }
+
+/** A widget not loaded for this long was removed. It resumes if loaded again. */
+const UNUSED_AFTER_MS = 14 * 86_400_000;
 
 type SourceRow = {
   token: string; user_id: string; calls: SourceRecord["calls"]; refresh_minutes: number;

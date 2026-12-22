@@ -13,7 +13,8 @@ Deno.serve(async (request) => {
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return json(503, { error: "not_configured" });
   const db = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data } = await db.from("widget_sources").select("snapshot").eq("token", token).maybeSingle();
+  // Marks the source as in use. Refreshes stop for widgets nobody loads.
+  const { data } = await db.from("widget_sources").update({ read_at: new Date().toISOString() }).eq("token", token).select("snapshot").maybeSingle();
   if (!data) return json(404, { error: "not_found" });
   return json(200, (data as { snapshot: Record<string, unknown> }).snapshot);
 });

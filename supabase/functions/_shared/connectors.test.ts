@@ -73,7 +73,7 @@ Deno.test("the handler runs the data step for a tool-capable provider and saves 
   assert.match(text, /event: step/);
   assert.match(text, /event: done/);
   assert.deepEqual(calls, ["find-tasks"]);
-  assert.match(context, /Real data from the user's connected apps/);
+  assert.match(context, /Real data is available for this widget/);
   assert.equal(saved.length, 1);
   assert.equal(saved[0].userId, USER);
   assert.equal(saved[0].refreshMinutes, 30);

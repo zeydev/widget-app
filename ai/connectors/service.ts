@@ -3,6 +3,7 @@
 // Storage is injected; tokens never leave the server.
 
 import { CONNECTORS, connectorById, type Connector } from "./catalog.ts";
+import { keyName } from "../web/page.ts";
 import { McpClient, McpError, type McpTool, type McpToolResult } from "./mcp.ts";
 import {
   authorizeUrl,
@@ -125,8 +126,48 @@ export function toolName(slug: string, tool: string): string {
   return clean.length <= 64 ? clean : clean.slice(0, 64);
 }
 
+/**
+ * Some servers (Slack) answer with formatted text: a heading per item, then
+ * "Key: value" lines. A widget can only loop over a list, so that text becomes
+ * one record per heading. Other text comes back unchanged.
+ */
+export function textRecords(text: string): unknown {
+  const records: Record<string, string>[] = [];
+  let record: Record<string, string> | undefined;
+  let open = "text";
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/<[@#!]?[^|<>]*\|([^<>]*)>/g, "$1").trim();
+    const heading = /^(?:#{2,4}|===)\s+(.+?)(?:\s*===)?$/.exec(line);
+    if (heading) {
+      record = { title: heading[1] };
+      records.push(record);
+      open = "text";
+      continue;
+    }
+    if (record === undefined || line.length === 0) continue;
+    const pair = /^(?:[-*]\s+)?(\*\*)?([A-Z][\w ]{0,30}?):(?:\*\*)?(?:\s+(.*))?$/.exec(line);
+    if (pair && (pair[1] || raw === raw.trimStart())) {
+      const value = pair[3] ?? "";
+      open = keyName(pair[2]);
+      record[open] = /^\d{10}\.\d{6}$/.test(value) ? new Date(Number(value) * 1000).toISOString() : value;
+      if (value.length > 0) open = "text";
+    } else {
+      record[open] = record[open] ? `${record[open]} ${line}` : line;
+    }
+  }
+  const items = records.filter((r) => Object.keys(r).length > 1);
+  return items.length > 0 ? items : text;
+}
+
 /** MCP results as plain JSON for the model and for widget snapshots. */
 export function resultValue(result: McpToolResult): unknown {
+  const value = rawValue(result);
+  if (typeof value === "string") return textRecords(value);
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, typeof inner === "string" ? textRecords(inner) : inner]));
+}
+
+function rawValue(result: McpToolResult): unknown {
   if (result.structuredContent !== undefined) return result.structuredContent;
   const texts = (result.content ?? []).filter((part) => part.type === "text" && typeof part.text === "string").map((part) => part.text as string);
   if (texts.length === 1) {

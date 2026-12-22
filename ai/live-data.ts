@@ -1,0 +1,149 @@
+// Live data for one generation, shared by the PC bridge and the Supabase
+// functions: gather it, tell the design about it, reject a design that is not
+// really bound to it, and save the refresh spec.
+//
+// Two ways for a widget to refresh:
+//   direct    one public JSON source: the phone fetches that URL itself
+//   snapshot  anything else: our private /source/<token> URL, refreshed by the
+//             server with the same calls (connected apps, pages, feeds)
+
+import type { Issue } from "../lang/checker.ts";
+import { gatherData, truncate, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
+import { randomToken } from "./connectors/oauth.ts";
+import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
+import type { ToolModel } from "./providers/muse.ts";
+import { readPath, WEB_CONNECTION, type WebTools } from "./web/tools.ts";
+
+export type LiveData = {
+  /** Extra text for the design request. Empty when no data is needed. */
+  context: string;
+  /** Passed to generateWidget as extraCheck. */
+  check: (design: unknown) => Issue[];
+  /** Saves the refresh spec once the finished design uses it. */
+  finalize: (design: unknown) => Promise<void>;
+  calls: GatheredCall[];
+  missing?: string;
+};
+
+type Binding = { url?: unknown; mappings?: unknown };
+
+function webBinding(design: unknown): Binding | undefined {
+  return (design as { bindings?: { web?: Binding } } | null | undefined)?.bindings?.web;
+}
+
+/** "query1.finance.yahoo.com" reads as "yahoo.com", "feeds.bbci.co.uk" as "bbci.co.uk". */
+function siteName(url: string): string {
+  const labels = new URL(url).hostname.split(".");
+  return labels.slice((labels.at(-2) ?? "").length <= 3 && (labels.at(-1) ?? "").length === 2 ? -3 : -2).join(".");
+}
+
+const MISSING_RULE = "Never show an invented number, name, score or price as if it were real. Show \"--\" where the value would go, with a short line such as \"No live source\".";
+
+export function bindingIssues(design: unknown, input: { url?: string; value?: unknown; allowed: string }): Issue[] {
+  const web = webBinding(design);
+  if (web === undefined) {
+    return input.url === undefined ? [] : [{ path: "bindings.web", code: "live-data-unused", message: `Bind the live data: bindings.web.url must be "${input.url}" and the live values must come from web.*.` }];
+  }
+  if (typeof web.url !== "string") return [];
+  if (web.url !== input.url) {
+    if (input.url === undefined && input.allowed.includes(web.url)) return [];
+    return [{ path: "bindings.web.url", code: "live-data-unverified", message: input.url === undefined ? "This URL was never tested. Remove bindings.web and every web.* value." : `Only the tested URL works: "${input.url}".` }];
+  }
+  return Object.entries((web.mappings ?? {}) as Record<string, unknown>).flatMap(([alias, path]) =>
+    typeof path !== "string" || readPath(input.value, path) !== undefined ? [] : [{
+      path: `bindings.web.mappings.${alias}`, code: "live-data-path", message: `Nothing at "${path}" in the live data. Use a path that exists in the snapshot.`,
+    }]
+  );
+}
+
+export async function prepareLiveData(input: {
+  model: ToolModel;
+  prompt: string;
+  /** The design being edited, if any. */
+  current?: unknown;
+  connectorTools: DataTool[];
+  callConnector: (connectionId: string, tool: string, args: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
+  web?: WebTools;
+  /** Public base of the snapshot endpoint. Without it such data is shown once. */
+  sourceBase?: string;
+  userId: string;
+  saveSource: (source: SourceRecord) => Promise<void>;
+  signal?: AbortSignal;
+  onEvent?: (event: DataStepEvent) => void;
+  now?: () => number;
+}): Promise<LiveData> {
+  const now = input.now ?? Date.now;
+  const bound = webBinding(input.current);
+  const allowed = `${input.prompt}\n${typeof bound?.url === "string" ? bound.url : ""}`;
+  const tools: DataTool[] = [
+    ...input.connectorTools,
+    ...(input.web?.tools ?? []).map((tool) => ({ ...tool, connectionId: WEB_CONNECTION, web: true })),
+  ];
+  const { calls, missing } = await gatherData({
+    model: input.model,
+    tools,
+    prompt: input.current === undefined ? input.prompt : [
+      `${input.prompt}`,
+      `This changes an existing widget named ${JSON.stringify((input.current as { name?: unknown }).name ?? "")}${bound ? `, which already reads ${JSON.stringify(bound).slice(0, 1500)}` : ""}.`,
+      "If the change needs no other data, reply \"none\". If it does, fetch everything the widget will show, including what it already shows.",
+    ].join("\n"),
+    now: new Date(now()),
+    signal: input.signal,
+    onEvent: input.onEvent,
+    call: (tool, args, signal) => tool.web ? input.web!.call(tool.tool, args, signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
+  });
+
+  if (missing) input.onEvent?.({ type: "step", id: "data-missing", label: `No live source: ${missing}`, state: "failed" });
+  const missingText = missing ? `No live source was found for this: ${missing}. ${MISSING_RULE}` : "";
+  const base = { calls, missing, finalize: async () => {} };
+  if (calls.length === 0) {
+    return { ...base, context: missingText, check: (design) => bindingIssues(design, { allowed }) };
+  }
+
+  const at = now();
+  const only = calls.length === 1 && calls[0].connectionId === WEB_CONNECTION ? String(calls[0].args["url"]) : undefined;
+  const direct = only !== undefined && input.web?.phoneReadable(only) ? only : undefined;
+  const snapshot = snapshotOf(calls, at);
+  if (direct === undefined && !input.sourceBase) {
+    return {
+      ...base,
+      context: [
+        `Real data fetched at ${snapshot["updatedAt"]}. Live refresh is not available for this widget, so put the values the widget shows into data and render them from there, with a small "as of" time. Store that time as the exact UTC timestamp above in data.asOf and show it with dateFormat(data.asOf, "h:mm a") so it appears in the user's time zone. Never write a clock time as text yourself.`,
+        "```json",
+        truncate(snapshot, 8_000),
+        "```",
+        "Use only these real values. Never invent values.",
+        missingText,
+      ].join("\n").trim(),
+      check: (design) => bindingIssues(design, { allowed }),
+    };
+  }
+
+  const token = randomToken(24);
+  const url = direct ?? sourceUrl(input.sourceBase!, token);
+  const value = direct ? calls[0].value : snapshot;
+  const hosts = [...new Set(calls.filter((c) => c.connectionId === WEB_CONNECTION).map((c) => siteName(String(c.args["url"]))))];
+  return {
+    ...base,
+    context: [
+      "Real data is available for this widget.",
+      `Bind it with bindings.web: url "${url}" exactly, refreshMinutes 30 (15 for fast-changing values, 360 for daily ones), and mappings whose JSON paths exist in this answer:`,
+      ...(direct ? [] : calls.map((call) => `- ${call.alias}: ${call.toolName} ${JSON.stringify(call.args).slice(0, 400)}`)),
+      "Current answer (design for these exact fields; arrays can be mapped whole and rendered with foreach; long lists are shortened here):",
+      "```json",
+      truncate(value, 8_000),
+      "```",
+      "Every live value on the widget must come from these mappings, including names, dates and units that can change. Never copy a value from the answer into text or data, and never invent one.",
+      "Before the first refresh a mapped value is null. Guard the hero value: {{ web.x == null ? \"--\" : web.x }}.",
+      ...(direct ? [] : ["The path updatedAt is the UTC time of the last refresh. In medium and large show it small with dateFormat."]),
+      ...(hosts.length > 0 ? [`In medium and large, credit the source in small text: ${hosts.join(", ")}.`] : []),
+      missingText,
+    ].join("\n").trim(),
+    check: (design) => bindingIssues(design, { url, value, allowed }),
+    finalize: async (design) => {
+      const minutes = boundRefreshMinutes(design, url);
+      if (direct !== undefined || minutes === undefined) return;
+      await input.saveSource(newSource({ token, userId: input.userId, calls, refreshMinutes: minutes, now: at }));
+    },
+  };
+}

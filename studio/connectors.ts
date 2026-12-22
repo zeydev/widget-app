@@ -14,10 +14,12 @@
 // runs and the design gets a one-time snapshot.
 
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { dataContext, gatherData, staticDataContext, type DataStepEvent, type DataTool } from "../ai/agent.ts";
+import { lookup } from "node:dns/promises";
+import type { DataStepEvent } from "../ai/agent.ts";
+import { prepareLiveData, type LiveData } from "../ai/live-data.ts";
+import { createWebTools, WEB_CONNECTION, type Search } from "../ai/web/tools.ts";
 import { ConnectorService, preregisteredClients } from "../ai/connectors/service.ts";
-import { boundRefreshMinutes, isDue, newSource, refreshSource, sourceUrl } from "../ai/connectors/sources.ts";
-import { randomToken } from "../ai/connectors/oauth.ts";
+import { isDue, refreshSource } from "../ai/connectors/sources.ts";
 import type { ToolModel } from "../ai/providers/muse.ts";
 import { FileConnectorStore } from "./connector-store.ts";
 
@@ -26,6 +28,8 @@ export const BRIDGE_USER = "bridge";
 export type ConnectorBridgeOptions = {
   token: string;
   toolModel: ToolModel;
+  /** Web search. Without it only known sources and given URLs are used. */
+  search?: Search;
   store?: FileConnectorStore;
   sourceBase?: string;
   httpsRedirect?: string;
@@ -59,6 +63,14 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     ? new ConnectorService({ store, fetchImpl: options.fetchImpl, redirectOverride: options.loopbackRedirect, preregistered })
     : undefined;
   const service = new ConnectorService({ store, fetchImpl: options.fetchImpl, httpsRedirect: options.httpsRedirect, preregistered });
+
+  const web = createWebTools({
+    search: options.search,
+    fetchImpl: options.fetchImpl,
+    resolve: async (host) => (await lookup(host, { all: true })).map((entry) => entry.address),
+  });
+  const callTool = (userId: string, connectionId: string, tool: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> =>
+    connectionId === WEB_CONNECTION ? web.call(tool, args, signal) : service.call(userId, connectionId, tool, args, signal);
 
   const authorized = (req: IncomingMessage): boolean =>
     options.token.length > 0 && req.headers["authorization"] === `Bearer ${options.token}`;
@@ -129,41 +141,23 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     return true;
   }
 
-  /**
-   * Runs the data step for an authorized generate request. Returns the extra
-   * design context and a finalize hook that saves the source when the
-   * finished design binds it.
-   */
+  /** Runs the data step for an authorized generate request. */
   async function dataStep(input: {
     prompt: string;
+    current?: unknown;
     signal?: AbortSignal;
     onEvent?: (event: DataStepEvent) => void;
-  }): Promise<{ context: string; finalize: (design: unknown) => Promise<void> }> {
-    const none = { context: "", finalize: async () => {} };
-    const tools = await service.tools(BRIDGE_USER, input.signal);
-    if (tools.length === 0) return none;
-    const dataTools: DataTool[] = tools.map((t) => ({ name: t.name, description: t.description, parameters: t.parameters, connectionId: t.connectionId, tool: t.tool }));
-    const calls = await gatherData({
+  }): Promise<LiveData> {
+    return await prepareLiveData({
+      ...input,
       model: options.toolModel,
-      tools: dataTools,
-      prompt: input.prompt,
-      signal: input.signal,
-      onEvent: input.onEvent,
-      call: (tool, args, signal) => service.call(BRIDGE_USER, tool.connectionId, tool.tool, args, signal),
+      connectorTools: await service.tools(BRIDGE_USER, input.signal),
+      callConnector: (connectionId, tool, args, signal) => service.call(BRIDGE_USER, connectionId, tool, args, signal),
+      web,
+      sourceBase: options.sourceBase,
+      userId: BRIDGE_USER,
+      saveSource: (source) => store.putSource(source),
     });
-    if (calls.length === 0) return none;
-    if (!options.sourceBase) return { context: staticDataContext(calls, new Date()), finalize: async () => {} };
-
-    const token = randomToken(24);
-    const url = sourceUrl(options.sourceBase, token);
-    return {
-      context: dataContext(calls, url),
-      finalize: async (design) => {
-        const minutes = boundRefreshMinutes(design, url);
-        if (minutes === undefined) return;
-        await store.putSource(newSource({ token, userId: BRIDGE_USER, calls, refreshMinutes: minutes, now: Date.now() }));
-      },
-    };
   }
 
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -174,7 +168,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     try {
       const now = Date.now();
       for (const source of (await store.sources()).filter((s) => isDue(s, now))) {
-        const next = await refreshSource(source, (connectionId, tool, args) => service.call(source.userId, connectionId, tool, args), now);
+        const next = await refreshSource(source, (connectionId, tool, args) => callTool(source.userId, connectionId, tool, args), now);
         await store.putSource(next);
       }
     } finally {
@@ -185,6 +179,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
   return {
     handle,
     dataStep,
+    callConnector: (connectionId: string, tool: string, args: Record<string, unknown>) => service.call(BRIDGE_USER, connectionId, tool, args),
     authorized,
     refreshDue,
     startRefreshLoop(intervalMs = 60_000) {

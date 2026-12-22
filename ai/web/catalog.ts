@@ -1,0 +1,96 @@
+// Free public sources that need no key and were checked live. The data step
+// tries these before searching. `npm run live -- sources` tests every one.
+// Weather, sun times and calendars are read on the phone, so they are not here.
+//
+// `example` must answer today. `path` must exist in the answer.
+
+export type PublicSource = { topic: string; url: string; example: string; path: string; note?: string };
+
+export const PUBLIC_SOURCES: PublicSource[] = [
+  {
+    topic: "Crypto prices and 24 h change", path: "bitcoin.usd",
+    url: "https://api.coingecko.com/api/v3/simple/price?ids=<coin ids, comma separated>&vs_currencies=usd&include_24hr_change=true",
+    example: "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true",
+  },
+  {
+    topic: "Crypto price history", path: "prices",
+    url: "https://api.coingecko.com/api/v3/coins/<coin id>/market_chart?vs_currency=usd&days=7&interval=daily",
+    example: "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=7&interval=daily",
+  },
+  {
+    topic: "Currency exchange rates (daily, central banks)", path: "rates",
+    url: "https://api.frankfurter.dev/v1/latest?base=<USD>&symbols=<PHP,EUR>",
+    example: "https://api.frankfurter.dev/v1/latest?base=USD&symbols=PHP,EUR",
+  },
+  {
+    topic: "Air quality and UV now, by coordinates", path: "current.us_aqi",
+    url: "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=<lat>&longitude=<lon>&current=us_aqi,pm2_5,pm10,uv_index",
+    example: "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=14.6&longitude=120.98&current=us_aqi,pm2_5,pm10,uv_index",
+  },
+  {
+    topic: "Formula 1 race calendar", path: "MRData.RaceTable.Races[0].raceName",
+    url: "https://api.jolpi.ca/ergast/f1/<year>/races.json?limit=30", example: "https://api.jolpi.ca/ergast/f1/{yyyy}/races.json?limit=30",
+    note: "For the next race use /ergast/f1/current/next.json. It is empty between seasons, then use next year's calendar.",
+  },
+  {
+    topic: "Formula 1 driver standings", path: "MRData.StandingsTable.StandingsLists[0].DriverStandings",
+    url: "https://api.jolpi.ca/ergast/f1/current/driverstandings.json?limit=10",
+    example: "https://api.jolpi.ca/ergast/f1/current/driverstandings.json?limit=10",
+  },
+  {
+    topic: "Sports team id by name (any league), needed for its games", path: "teams[0].idTeam",
+    url: "https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=<team name>",
+    example: "https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=Arsenal",
+    note: "Only to find the id. Leave this result out of use.",
+  },
+  {
+    topic: "A team's next games", path: "events[0].strEvent",
+    url: "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=<team id>",
+    example: "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=134867",
+    note: "strTimestamp is UTC without a Z. It lists one game. During a game that is the current one, with scores, and afterwards it moves to the next. That still counts as the answer: label it by its date, not as upcoming.",
+  },
+  {
+    topic: "Football league table", path: "table[0].strTeam",
+    url: "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=<league id, 4328 is the Premier League>&s=<2026-2027>",
+    example: "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4328",
+    note: "Gives the top 5 only.",
+  },
+  {
+    topic: "Chess ratings on Lichess", path: "perfs",
+    url: "https://lichess.org/api/user/<username>", example: "https://lichess.org/api/user/thibault",
+  },
+  {
+    topic: "Chess ratings on Chess.com", path: "chess_blitz.last.rating",
+    url: "https://api.chess.com/pub/player/<username>/stats", example: "https://api.chess.com/pub/player/hikaru/stats",
+  },
+  {
+    topic: "GitHub contributions in the last year", path: "total.lastYear",
+    url: "https://github-contributions-api.jogruber.de/v4/<username>?y=last",
+    example: "https://github-contributions-api.jogruber.de/v4/torvalds?y=last",
+  },
+  {
+    topic: "Hacker News front page", path: "hits[0].title",
+    url: "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8",
+    example: "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8",
+  },
+  {
+    topic: "Tides at a US station", path: "predictions[0].v",
+    url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&date=today&datum=MLLW&station=<id>&time_zone=lst_ldt&units=english&interval=hilo&format=json",
+    example: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&date=today&datum=MLLW&station=9414290&time_zone=lst_ldt&units=english&interval=hilo&format=json",
+  },
+  {
+    topic: "Earthquakes, significant in the last week", path: "metadata.count",
+    url: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
+    example: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
+  },
+  {
+    topic: "Wikipedia featured article and events on this day", path: "tfa.title",
+    url: "https://en.wikipedia.org/api/rest_v1/feed/featured/{yyyy}/{mm}/{dd}",
+    example: "https://en.wikipedia.org/api/rest_v1/feed/featured/{yyyy}/{mm}/{dd}",
+    note: "The answer is large. Set path, for example tfa or onthisday.",
+  },
+];
+
+export function catalogText(): string {
+  return PUBLIC_SOURCES.map((s) => `- ${s.topic}: ${s.url}${s.note ? ` (${s.note})` : ""}`).join("\n");
+}

@@ -218,3 +218,22 @@ Phase 0 sits inside the current branch scope and can start right after approval.
 ## Decision
 
 Recommended: approve Phase 0 now, inside the current branch scope. Review phases 1 to 5 as a direction, and approve each one separately before any App, Packages or backend work. Reviewer: owner.
+
+## Public web data
+
+An MCP server is for a service the user signs in to. Public data (prices, scores, rates, news, any website) needs no connector: the data step finds a source and tests it.
+
+1. `ai/web/catalog.ts` lists free sources that need no key. The model tries these first.
+2. `web_search` finds others, through the hosted `web_search` tool of the Responses API. Meta documents it for Muse. Through the local proxy only GPT and Claude really search, so the bridge uses `SILL_SEARCH_MODEL` (default `gpt-6-luna`).
+3. `open_page` shows a page's text, tables and feeds. `fetch_source` tests JSON, RSS or Atom, or values from a page. Only `fetch_source` results can feed a widget.
+4. The checker step (`bindingIssues` in `ai/live-data.ts`) rejects a design that binds an untested URL, maps a path that is not in the answer, or ignores the data. With no source, the design is told to show `--`, never an invented value.
+
+Refresh: one plain JSON source is fetched by the phone. Everything else goes through the private source URL and is replayed on the server with no model. A page value is found by the text around it. If that text is gone, the last good value stays and `updatedAt` keeps its old time.
+
+Safety: HTTPS on the default port only, private addresses refused by name and by DNS on every redirect, size and time limits, robots.txt respected for pages. Page text is data, never instructions. Public lookups switch off once a connected app was read, so a page cannot make the model leak private data through a URL.
+
+Sources a widget has not loaded for 14 days are no longer refreshed (`widget_sources.read_at`).
+
+## Testing without a phone
+
+`npm run live` starts the real bridge, sends prompts as the app does, then acts as the phone: it fetches the widget's URL, maps the values and renders the design. It then changes the data and checks that the widget follows and that no old number was typed into the design. `npm run live -- sources`, `prompts`, `apps` and `ask "<prompt>"` run one part. Pictures go to `out/live/`. It needs the local CLI proxy, so it does not run in CI. It uses the TypeScript renderer, so it does not test WidgetKit, the Swift fetcher or background refresh timing.

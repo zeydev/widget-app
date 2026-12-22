@@ -98,7 +98,14 @@ export async function* sseEvents(body: ReadableStream<Uint8Array>): AsyncGenerat
   }
 }
 
-export type MuseProvider = Provider & ToolModel & { model: string };
+export type MuseProvider = Provider & ToolModel & {
+  model: string;
+  /** One hosted web search, as text with source URLs. */
+  search(query: string, signal?: AbortSignal): Promise<string>;
+};
+
+const SEARCH_INSTRUCTIONS = `Search the web and answer for a program that needs live public data.
+List up to 5 sources that work without a key, login or payment. For each give the full request URL, the format (JSON, RSS or web page) and one line on what it returns. Put JSON APIs first, then feeds, then plain web pages that show the value in their HTML. Give exact URLs from the results or the API's documentation, never a guess.`;
 
 export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
   const baseURL = (options.baseURL ?? MUSE_BASE_URL).replace(/\/+$/, "");
@@ -169,6 +176,32 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
       if (!sawText) throw new Error("Muse returned no text.");
     },
 
+    async search(query, signal): Promise<string> {
+      const { response, done } = await post({
+        instructions: SEARCH_INSTRUCTIONS,
+        input: [{ role: "user", content: [{ type: "input_text", text: query }] }],
+        tools: [{ type: "web_search" }],
+      }, signal);
+      let text = "";
+      let searched = false;
+      try {
+        for await (const event of sseEvents(response.body!)) {
+          if (event.type === "response.output_text.delta" && typeof event.delta === "string") text += event.delta;
+          if (event.type?.startsWith("response.web_search_call")) searched = true;
+          if (event.type === "response.failed") throw new Error("Search failed.");
+          if (event.type === "response.completed" && Array.isArray(event.response?.["output"])) {
+            searched ||= (event.response!["output"] as Array<Record<string, unknown>>).some((item) => item["type"] === "web_search_call");
+          }
+        }
+      } finally {
+        done();
+      }
+      if (text.length === 0) throw new Error("Search returned nothing.");
+      // Without a real search the URLs come from memory. They may still work,
+      // and fetch_source tests every one, so say so instead of failing.
+      return searched ? text : `(No web search ran. These are from memory, so test them.)\n${text}`;
+    },
+
     async respond(request): Promise<ToolTurn> {
       const tools = request.tools.map((tool) => ({ type: "function", ...tool }));
       const { response, done } = await post({
@@ -200,6 +233,20 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
         done();
       }
       return { text, calls };
+    },
+  };
+}
+
+/** Uses the backup model for a turn the first one could not answer. */
+export function withFallback(first: ToolModel, backup: ToolModel): ToolModel {
+  return {
+    async respond(request) {
+      try {
+        return await first.respond(request);
+      } catch (error) {
+        if (request.signal?.aborted) throw error;
+        return await backup.respond(request);
+      }
     },
   };
 }

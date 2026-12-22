@@ -4,6 +4,7 @@
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { ConnectorService, preregisteredClients } from "../../../ai/connectors/service.ts";
+import { createWebTools, type Search, type WebTools } from "../../../ai/web/tools.ts";
 import { connectorUrls, importSealKey, SupabaseConnectionStore } from "./connectors.ts";
 
 export type ConnectorEnv = {
@@ -28,4 +29,13 @@ export async function connectorEnv(env: (name: string) => string | undefined): P
     preregistered: preregisteredClients(env("SILL_CONNECTOR_CLIENTS")),
   });
   return { service, store, urls, db };
+}
+
+async function resolveHost(host: string): Promise<string[]> {
+  const found = await Promise.allSettled([Deno.resolveDns(host, "A"), Deno.resolveDns(host, "AAAA")]);
+  return found.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+}
+
+export function createServerWebTools(search?: Search): WebTools {
+  return createWebTools({ resolve: resolveHost, search });
 }

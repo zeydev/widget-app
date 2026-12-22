@@ -202,7 +202,7 @@ function isPrivateIPv6Groups(g: number[]): boolean {
 // IPv6 hosts to compressed form, so only those shapes reach here. DNS
 // names are not classified here: the fetcher stays authoritative for
 // those. Unparseable colon hosts fail closed.
-function isPrivateLiteralHostname(hostname: string): boolean {
+export function isPrivateLiteralHostname(hostname: string): boolean {
   let host = hostname;
   if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
   if (host.includes(":")) {

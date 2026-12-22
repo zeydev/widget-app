@@ -12,11 +12,9 @@ import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.t
 import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
-import { dataContext, gatherData } from "../../../ai/agent.ts";
-import { randomToken } from "../../../ai/connectors/oauth.ts";
-import { boundRefreshMinutes, newSource, sourceUrl } from "../../../ai/connectors/sources.ts";
-import type { ToolModel } from "../../../ai/providers/muse.ts";
-import { connectorEnv, type ConnectorEnv } from "./connector-env.ts";
+import { prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
+import type { MuseProvider } from "../../../ai/providers/muse.ts";
+import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
 
 export type GenerationKind = "generate" | "edit";
 
@@ -243,42 +241,36 @@ function streamGeneration(input: StreamInput): Response {
           return;
         }
 
-        // Connector data step: only when the provider can call tools and the
-        // user has connections. Best effort; design continues without it.
-        let context: string | undefined;
-        let finalize: ((design: unknown) => Promise<void>) | undefined;
-        const toolModel = (input.provider as Partial<ToolModel>).respond ? input.provider as unknown as ToolModel : undefined;
+        // Live data step: only when the provider can call tools. Best effort;
+        // the design continues without it.
+        let live: LiveData | undefined;
+        const toolModel = (input.provider as Partial<MuseProvider>).respond ? input.provider as MuseProvider : undefined;
         if (toolModel && input.connectors) {
           const connectors = input.connectors;
           try {
-            const tools = await connectors.service.tools(input.userId, abort.signal);
-            const calls = await gatherData({
+            live = await prepareLiveData({
               model: toolModel,
-              tools: tools.map((t) => ({ name: t.name, description: t.description, parameters: t.parameters, connectionId: t.connectionId, tool: t.tool })),
               prompt: input.prompt,
+              current: input.current,
+              connectorTools: await connectors.service.tools(input.userId, abort.signal),
+              callConnector: (connectionId, tool, args, signal) => connectors.service.call(input.userId, connectionId, tool, args, signal),
+              web: createServerWebTools((query, signal) => toolModel.search(query, signal)),
+              sourceBase: connectors.urls.sourceBase,
+              userId: input.userId,
+              saveSource: (source) => connectors.store.putSource(source),
               signal: abort.signal,
               onEvent: (event) => send(event as unknown as GenerateEvent),
-              call: (tool, args, signal) => connectors.service.call(input.userId, tool.connectionId, tool.tool, args, signal),
             });
-            if (calls.length > 0) {
-              const token = randomToken(24);
-              const url = sourceUrl(connectors.urls.sourceBase, token);
-              context = dataContext(calls, url);
-              finalize = async (design) => {
-                const minutes = boundRefreshMinutes(design, url);
-                if (minutes === undefined) return;
-                await connectors.store.putSource(newSource({ token, userId: input.userId, calls, refreshMinutes: minutes, now: Date.now() }));
-              };
-            }
           } catch {
             if (abort.signal.aborted) throw new Error("aborted");
-            console.error(`[generation] connector data step failed for ${input.kind}`);
+            console.error(`[generation] live data step failed for ${input.kind}`);
           }
         }
 
         const result = await generateWidget({
           provider: input.provider,
-          context,
+          context: live?.context,
+          extraCheck: live?.check,
           mode: input.mode,
           prompt: input.prompt,
           sizes: input.sizes,
@@ -291,8 +283,8 @@ function streamGeneration(input: StreamInput): Response {
           },
         });
 
-        if (result.ok && finalize) {
-          await finalize(result.design).catch(() => console.error(`[generation] source save failed for ${input.kind}`));
+        if (result.ok && live) {
+          await live.finalize(result.design).catch(() => console.error(`[generation] source save failed for ${input.kind}`));
         }
         if (!result.ok && !sawDelta) await refund();
         await markUsage(result.ok);

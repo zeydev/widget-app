@@ -48,7 +48,7 @@ export const PUBLIC_SOURCES: PublicSource[] = [
   {
     topic: "Formula 1 race calendar", path: "MRData.RaceTable.Races[0].raceName",
     url: "https://api.jolpi.ca/ergast/f1/<year>/races.json?limit=30", example: "https://api.jolpi.ca/ergast/f1/{yyyy}/races.json?limit=30",
-    note: "For the next race use /ergast/f1/current/next.json. It is empty between seasons, then use next year's calendar.",
+    note: "For the next race use /ergast/f1/current/next.json. It is empty between seasons, then use next year's calendar, or if that is empty too, https://www.thesportsdb.com/api/v1/json/123/eventsseason.php?id=4370&s=<next year>: the first strEvent that ends in Grand Prix is the race. Its times are placeholders, so show only dateEvent.",
   },
   {
     topic: "Formula 1 driver standings", path: "MRData.StandingsTable.StandingsLists[0].DriverStandings",

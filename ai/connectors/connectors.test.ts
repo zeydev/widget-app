@@ -304,8 +304,8 @@ test("formatted text answers become lists a widget can loop over", async () => {
   const { textRecords } = await import("./service.ts");
   assert.deepEqual(textRecords("## My Channels (1 of 1)\n\n### #general\n- **ID:** C1\n- **Archived:** No\n"), [{ title: "#general", ID: "C1", Archived: "No" }]);
   assert.deepEqual(
-    textRecords("Channel: #x (C1)\n\n=== Message from Ann (U1) \nMessage TS: 1700000000.000000\n> <@U1|Ann> joined\nsecond line"),
-    [{ title: "Message from Ann (U1)", Message_TS: "2023-11-14T22:13:20.000Z", text: "> Ann joined second line" }],
+    textRecords("Channel: #x (C1)\n\n=== Message from Ann Lee <ann@example.com> (U1) at 2023-11-14 22:13:20 CST\nMessage TS: 1700000000.000000\n> <@U1|Ann> joined\nsecond line"),
+    [{ from: "Ann Lee", Message_TS: "2023-11-14T22:13:20.000Z", text: "Ann joined second line" }],
   );
   assert.deepEqual(textRecords("### Result 1 of 1\nFrom: Ann\nText:\nHello there"), [{ title: "Result 1 of 1", From: "Ann", Text: "Hello there" }]);
   assert.equal(textRecords("# Search Results for: x\n\nNo results found."), "# Search Results for: x\n\nNo results found.");

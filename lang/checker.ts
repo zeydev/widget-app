@@ -1916,6 +1916,26 @@ class Checker {
     }
   }
 
+  /** A state key no button sets stays empty forever, like a timer that never runs. */
+  checkStateWriters(layouts: { [k: string]: unknown }): void {
+    const written = new Set<string>();
+    const read = new Map<string, string>();
+    const walk = (value: unknown, path: string): void => {
+      if (typeof value === "string") {
+        for (const [, key] of value.matchAll(/\bstate\.([A-Za-z]\w*)/g)) if (!read.has(key)) read.set(key, path);
+      } else if (Array.isArray(value)) value.forEach((v, i) => walk(v, `${path}[${i}]`));
+      else if (isObj(value)) {
+        if (value["type"] === "button" && typeof value["stateKey"] === "string") written.add(value["stateKey"]);
+        for (const [k, v] of Object.entries(value)) walk(v, `${path}.${k}`);
+      }
+    };
+    walk(layouts, "layouts");
+    for (const [key, path] of read) {
+      if (written.has(key) || written.has(key.replace(/ChangedAt$/, ""))) continue;
+      this.warn(path, "state-never-set", `No button sets state.${key}, so it is always empty. A widget runs no code: nothing ticks, counts down or changes by itself. Remove it, or show only what a tap records, such as a count, a chosen value, or state.<key>ChangedAt as the start time.`);
+    }
+  }
+
   /**
    * The least height a node needs, from text, fixed frames and spacing. Text
    * in a row counts as if it had the whole row, and pictures without a frame
@@ -2279,6 +2299,7 @@ class Checker {
       this.checkSceneStripes(node, `layouts.${size}`);
     }
     this.checkAppearanceSame(layouts);
+    this.checkStateWriters(layouts);
     // Image byte and dimension caps cannot be proved from a design
     // alone (rule 10). They are enforced when the app stores a per-user
     // photo ref (JPEG, at most 1600px longest side and MAX_IMAGE_BYTES).

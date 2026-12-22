@@ -1180,6 +1180,19 @@ test("contrast lint warns when gradient stops differ widely", () => {
   assert.ok(result.warnings.some((w) => w.code === "contrast-gradient"), JSON.stringify(result.warnings));
 });
 
+test("a state value no button sets is caught", () => {
+  const design = (stateKey: string) => ({
+    version: 1, name: "Timer", layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+      { type: "text", value: "{{ state.seconds == null ? 0 : state.seconds }} {{ dateFormat(state.runningChangedAt, \"h:mm a\") }}", font: { size: 17 }, color: "#111111" },
+      { type: "button", label: "Start", action: "toggle", stateKey: "running" },
+      { type: "button", label: "Add", action: "increment", stateKey },
+    ] } },
+  });
+  const unset = (key: string) => check(design(key)).warnings.filter((w) => w.code === "state-never-set").map((w) => w.message.slice(0, 31));
+  assert.deepEqual(unset("seconds"), []);
+  assert.deepEqual(unset("other"), ["No button sets state.seconds, s"]);
+});
+
 test("a list that only fits while empty is caught with its live rows", () => {
   const row = { type: "vstack", spacing: 6, if: "index < 3", children: [1, 2, 3].map(() => ({ type: "text", value: "{{ item.name }}", font: { size: 17 }, color: "#111111", lineLimit: 1, frame: { height: 28 } })) };
   const design = (max: string) => ({

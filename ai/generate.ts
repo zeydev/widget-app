@@ -335,6 +335,18 @@ export function buildJudgeRequest(input: {
 
 // Extracts the first complete JSON object from model text. Tolerates
 // markdown fences and prose before or after the object.
+const tooTall = (result: CheckResult): boolean => result.warnings.some((issue) => issue.code === "content-too-tall");
+
+/** Where a reply stopped being JSON, for the log. */
+function jsonProblem(text: string): string {
+  try {
+    JSON.parse(text.trim());
+    return "";
+  } catch (error) {
+    return `(${text.length} characters, ${error instanceof Error ? error.message.slice(0, 160) : "not JSON"})`;
+  }
+}
+
 export function extractJsonObject(text: string): unknown | undefined {
   const trimmed = text.trim();
   if (trimmed.startsWith("{")) {
@@ -513,7 +525,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let checked: CheckResult | undefined;
   let lastText = "";
   let checkerRepairs = 0;
-  let fitRepairSpent = false;
+  let fitRepairs = 0;
   let visionRoundsDone = 0;
   const startedMs = Date.now();
   let fallback: { design: unknown; check: CheckResult } | undefined;
@@ -543,6 +555,11 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       );
 
       const parsed = extractJsonObject(lastText);
+      // A broken revision never costs the user the design that already passed.
+      if (parsed === undefined && fallback !== undefined) {
+        emit({ type: "done", design: fallback.design, attempts, ok: true });
+        return { design: fallback.design, attempts, ok: true, check: fallback.check };
+      }
       if (parsed === undefined) {
         const message = "The model did not return a complete JSON object.";
         // Extra attempts are spent only while the latest reply produced no
@@ -551,7 +568,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         // attempt parsed. The four-attempt loop bound still applies.
         if (attempt < 4 && lastText.trim().length > 0) {
           const repairErrors: Issue[] = [
-            { path: "$", code: "output-not-json", message: "Return exactly one complete JSON object with no prose or fences." },
+            { path: "$", code: "output-not-json", message: `Return exactly one complete JSON object with no prose or fences. ${jsonProblem(lastText)}` },
           ];
           emit({ type: "repair", errors: repairErrors });
           // A truncated reply carries no design to repair, and quoting it back
@@ -579,7 +596,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
 
       design = parsed;
       checked = withSizeIssues(check(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
-      const extra = checked.ok ? await options.extraCheck?.(parsed) ?? [] : [];
+      const extra = checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [];
+      // Harmless in a saved design, but a new one would show a dead value.
+      extra.push(...checked.warnings.filter((issue) => issue.code === "state-never-set"));
       if (extra.length > 0) checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };
       emit({ type: "checked", result: checked });
 
@@ -597,15 +616,15 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code.startsWith("contrast"),
         );
         // The fit repair may land on attempt two when attempt one was spent
-        // repairing checker errors. One fit repair per generation.
-        if (!fitRepairSpent && attempt < 4 && fitIssues.length > 0) {
-          fitRepairSpent = true;
+        // repairing checker errors. One fit repair per generation, or two
+        // when the content is still cut off.
+        if ((fitRepairs === 0 || (fitRepairs === 1 && tooTall(checked))) && attempt < 4 && fitIssues.length > 0) {
+          fitRepairs++;
           emit({ type: "repair", errors: fitIssues });
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now, context: options.context });
           continue;
         }
         // A revision that no longer fits is worse than the one it replaced.
-        const tooTall = (result: CheckResult): boolean => result.warnings.some((issue) => issue.code === "content-too-tall");
         if (fallback !== undefined && tooTall(checked) && !tooTall(fallback.check)) {
           emit({ type: "done", design: fallback.design, attempts, ok: true });
           return { design: fallback.design, attempts, ok: true, check: fallback.check };
@@ -655,6 +674,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       break;
     }
   } catch (error) {
+    if (fallback !== undefined && !options.signal?.aborted) {
+      emit({ type: "done", design: fallback.design, attempts, ok: true });
+      return { design: fallback.design, attempts, ok: true, check: fallback.check };
+    }
     const message = error instanceof Error ? error.message : String(error);
     emit({ type: "error", message });
     return { design, attempts, ok: false, check: checked, error: message };

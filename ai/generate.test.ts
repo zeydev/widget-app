@@ -284,6 +284,14 @@ test("generateWidget retries a truncated reply from scratch without quoting it b
   assert.match(retryText, /compact/);
 });
 
+test("a broken or failed vision revision keeps the design that passed", async () => {
+  const good = JSON.parse(readFileSync(new URL("../lang/examples/note.json", import.meta.url), "utf8"));
+  good.layouts = { small: good.layouts.small };
+  const run = (provider: Provider) => generateWidget({ provider, mode: "create", prompt: "a note", sizes: ["small"], visionRevise: true, renderForReview: async () => [{ size: "small", dataUrl: "data:image/png;base64,AA==" }] as never });
+  const broken = await run(fakeProvider([JSON.stringify(good), '{"layouts":']));
+  assert.deepEqual([broken.ok, broken.design], [true, good]);
+});
+
 test("generateWidget recovers when the repair reply is truncated", async () => {
   const valid = smallDesign();
   const invalid = { ...smallDesign(), version: 2 };

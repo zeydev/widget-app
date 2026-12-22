@@ -136,10 +136,12 @@ export function textRecords(text: string): unknown {
   let record: Record<string, string> | undefined;
   let open = "text";
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/<[@#!]?[^|<>]*\|([^<>]*)>/g, "$1").trim();
+    const line = raw.replace(/<[@#!]?[^|<>]*\|([^<>]*)>/g, "$1").replace(/^\s*>\s+/, "").trim();
     const heading = /^(?:#{2,4}|===)\s+(.+?)(?:\s*===)?$/.exec(line);
     if (heading) {
-      record = { title: heading[1] };
+      // Slack heads each message with the author's email, id and a raw time.
+      const author = /^Message from (.+?)(?:\s+<[^>]*>)?\s+\([A-Z0-9]+\)(?:\s+at\s.*)?$/.exec(heading[1]);
+      record = author ? { from: author[1] } : { title: heading[1] };
       records.push(record);
       open = "text";
       continue;

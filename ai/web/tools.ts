@@ -32,6 +32,14 @@ export function expandDates(url: string, now: Date): string {
     .replaceAll("{yyyy}", yyyy).replaceAll("{mm}", mm).replaceAll("{dd}", dd);
 }
 
+/**
+ * The reverse, for a URL the model spelled out with yesterday's, today's or
+ * tomorrow's date. Saved like that, the widget would show that day forever.
+ */
+export function relativeDates(url: string, now: Date): string {
+  return ["", "+1", "-1"].reduce((out, days) => out.replaceAll(expandDates(`{today${days}}`, now), `{today${days}}`), url);
+}
+
 /** Reads `a.b[0].c`. A leading index such as `[0].c` is allowed here. */
 export function readPath(value: unknown, path: string): unknown {
   let current = value;

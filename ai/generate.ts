@@ -625,7 +625,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
             continue;
           }
         }
-        if (options.judgeSelect && options.renderForReview && versions.length > 1) {
+        // Judging took up to 30 s. The last version already answers the review.
+        if (options.judgeSelect && options.renderForReview && versions.length > 1 && Date.now() - startedMs < 40_000) {
           const picked = await judgeAmongVersions(options, versions, sizes, now);
           if (picked !== undefined) {
             emit({ type: "judge", pick: picked.index, count: versions.length });

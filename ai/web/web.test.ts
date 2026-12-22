@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { assertPublicUrl, createPublicFetch, MAX_BODY_BYTES, robotsAllows } from "./fetch.ts";
 import { extractFields, extractRows, parseFeed, parseNumber, parsePage } from "./page.ts";
-import { createWebTools, expandDates, pathSafe, readPath } from "./tools.ts";
+import { createWebTools, expandDates, pathSafe, readPath, relativeDates } from "./tools.ts";
 import { mappedValues, prepareLiveData } from "../live-data.ts";
 import { dropBlanks, parseOutcome, truncate, type DataTool } from "../agent.ts";
 import type { ToolModel, ToolTurn } from "../providers/muse.ts";
@@ -225,4 +225,10 @@ test("match finds a row far down a list and says when there is none", async () =
   const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://api.com/list": JSON.stringify({ rows }) }) });
   assert.deepEqual(await web.call("fetch_source", { url: "https://api.com/list", path: "rows", match: "tokyo" }), [{ to: "Tokyo", n: 50 }]);
   await assert.rejects(web.call("fetch_source", { url: "https://api.com/list", path: "rows", match: "Oslo" }), /None of the 60 rows/);
+});
+
+test("a spelled-out date near today becomes a placeholder, any other date stays", () => {
+  const now = new Date("2026-12-23T18:00:00Z");
+  assert.equal(relativeDates("/day?d=2026-12-23&next=2026-12-24&prev=2026-12-22", now), "/day?d={today}&next={today+1}&prev={today-1}");
+  assert.equal(relativeDates("/day?d=2027-02-14", now), "/day?d=2027-02-14");
 });

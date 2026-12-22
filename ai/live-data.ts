@@ -14,7 +14,7 @@ import { gatherData, truncate, type DataStepEvent, type DataTool, type GatheredC
 import { randomToken } from "./connectors/oauth.ts";
 import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
 import type { ToolModel } from "./providers/muse.ts";
-import { readPath, WEB_CONNECTION, type WebTools } from "./web/tools.ts";
+import { readPath, relativeDates, WEB_CONNECTION, type WebTools } from "./web/tools.ts";
 
 export type LiveData = {
   /** Extra text for the design request. Empty when no data is needed. */
@@ -114,7 +114,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     ...input.connectorTools,
     ...(input.web?.tools ?? []).map((tool) => ({ ...tool, connectionId: WEB_CONNECTION, web: true })),
   ];
-  const { calls, missing, facts = [] } = await gatherData({
+  const { calls: made, missing, facts = [] } = await gatherData({
     model: input.model,
     tools,
     prompt: input.current === undefined ? input.prompt : [
@@ -127,6 +127,10 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     signal: input.signal,
     onEvent: input.onEvent,
     call: (tool, args, signal) => tool.web ? input.web!.call(tool.tool, args, signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
+  });
+
+  const calls = made.map((call) => call.connectionId !== WEB_CONNECTION || typeof call.args["url"] !== "string" ? call : {
+    ...call, args: { ...call.args, url: relativeDates(call.args["url"], new Date(now())) },
   });
 
   if (missing) input.onEvent?.({ type: "step", id: "data-missing", label: `No live source: ${missing}`, state: "failed" });

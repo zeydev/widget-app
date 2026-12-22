@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
+import { gatherData, todayText, type DataTool } from "./agent.ts";
+import { factProblems, factUseIssues, parseFacts, readRef, type Fact } from "./facts.ts";
+import { LANGUAGE_MD } from "./prompts.gen.ts";
+import type { ToolTurn } from "./providers/muse.ts";
+
+test("phone facts must be real phone fields", () => {
+  for (const good of ["weather.temp", "weather.hourly[0].temp", "health.steps", "calendar.next.title"]) assert.equal(phoneFieldProblem(good), undefined, good);
+  assert.match(phoneFieldProblem("weather.hourly.rain")!, /only: hour, temp, symbol/);
+  assert.match(phoneFieldProblem("weather.humidity")!, /not on the phone/);
+  assert.match(phoneFieldProblem("stocks.aapl")!, /not a phone source/);
+});
+
+test("every catalog field is documented for the designer", () => {
+  for (const [root, source] of Object.entries(PHONE_SOURCES)) {
+    for (const field of source.fields) assert.ok(LANGUAGE_MD.includes(`${root}.${field}`), `${root}.${field} is not in language.md`);
+  }
+});
+
+const call = { alias: "s1", connectionId: "web", toolName: "f", tool: "f", args: {}, value: { price: 10, rows: [{ Team: "UP" }] } };
+const problem = (from: Fact["from"], ref: string, prompt = "8 glasses of water") => factProblems([{ need: "x", from, ref }], [call], prompt)[0]?.problem;
+
+test("each origin is checked", () => {
+  assert.equal(problem("live", "s1.price"), undefined);
+  assert.equal(problem("live", "s1.rows[].Team"), undefined);
+  assert.equal(problem("live", "s1.price and s1.rows[].Team"), undefined);
+  assert.match(problem("live", "s1.price, s1.cost")!, /Nothing at "cost"/);
+  assert.match(problem("live", "s1.cost")!, /Nothing at "cost"/);
+  assert.match(problem("live", "s4.price")!, /names no fetched result/);
+  assert.equal(problem("user", "8 glasses"), undefined);
+  assert.match(problem("user", "10 glasses")!, /did not say 10/);
+  assert.match(problem("written", "about 40% rain")!, /Numbers/);
+  assert.equal(problem("missing", "nobody publishes it"), undefined);
+  assert.equal(readRef([{ a: 1 }], "a"), 1);
+  assert.equal(parseFacts({ facts: "no" }), undefined);
+  assert.deepEqual(parseFacts({ facts: [{ need: "a", from: "nowhere", ref: "" }, null] }), []);
+});
+
+const tool: DataTool = { name: "fetch_source", description: "Test: x", parameters: {}, connectionId: "web", tool: "fetch_source", web: true };
+const turnOf = (...calls: [string, unknown][]): ToolTurn => ({ text: "", calls: calls.map(([name, args], i) => ({ callId: `c${i}`, name, arguments: JSON.stringify(args) })) });
+
+async function gather(turns: ToolTurn[], callTool: (args: Record<string, unknown>) => Promise<unknown> = async () => ({ price: 10 })) {
+  const outputs: string[] = [];
+  let used = 0;
+  const result = await gatherData({
+    tools: [tool], prompt: "gold price", call: (_, args) => callTool(args),
+    model: { respond: async (request) => {
+      outputs.length = 0;
+      outputs.push(...request.input.flatMap((item) => "output" in item ? [item.output] : []));
+      used++;
+      return turns.shift() ?? { text: "none", calls: [] };
+    } },
+  });
+  return { result, outputs, used };
+}
+
+test("a wrong source is sent back with the reason, then fixed", async () => {
+  const { result, outputs } = await gather([
+    turnOf(["finish_data", { facts: [{ need: "rain", from: "phone", ref: "weather.hourly.rain" }] }]),
+    turnOf(["fetch_source", { url: "a" }]),
+    turnOf(["finish_data", { facts: [{ need: "rain", from: "live", ref: "s1.price" }] }]),
+  ]);
+  assert.match(outputs[0], /rain: weather\.hourly\.rain is not on the phone/);
+  assert.deepEqual(result.calls.map((c) => c.alias), ["s1"]);
+  assert.equal(result.facts?.[0].from, "live");
+});
+
+test("a source that is never fixed becomes missing", async () => {
+  const bad = () => turnOf(["finish_data", { facts: [{ need: "rain", from: "phone", ref: "weather.rain" }] }]);
+  const { result, used } = await gather([bad(), bad(), bad()]);
+  assert.equal(used, 3);
+  assert.equal(result.missing, "rain");
+});
+
+test("lookups in one turn run together and keep their order", async () => {
+  let open = 0, most = 0;
+  const { result, outputs } = await gather([
+    turnOf(["fetch_source", { url: "slow" }], ["fetch_source", { url: "fast" }]),
+    turnOf(["fetch_source", { url: "fast" }]),
+    turnOf(["finish_data", { facts: [{ need: "a", from: "live", ref: "s1.url" }, { need: "b", from: "live", ref: "s2.url" }] }]),
+  ], async (args) => {
+    most = Math.max(most, ++open);
+    await new Promise((resolve) => setTimeout(resolve, args["url"] === "slow" ? 20 : 1));
+    open--;
+    return { url: args["url"] };
+  });
+  assert.equal(most, 2);
+  assert.deepEqual(result.calls.map((c) => (c.value as { url: string }).url), ["slow", "fast"]);
+  assert.match(outputs[2], /Already tried/);
+});
+
+test("a listed fact must be used by the design", () => {
+  const facts: Fact[] = [{ need: "steps", from: "phone", ref: "health.steps" }, { need: "lift", from: "tap", ref: "lift" }];
+  assert.deepEqual(factUseIssues({ layouts: { small: { type: "text", value: "hi" } } }, facts).map((i) => i.code), ["fact-unused", "fact-unused"]);
+  assert.deepEqual(factUseIssues({ layouts: { small: { type: "button", value: "{{ state.lift + health.steps }}" } } }, facts), []);
+});
+
+test("today is the user's day", () => {
+  const now = new Date("2026-12-22T23:40:00Z");
+  assert.equal(todayText(now, "Asia/Manila"), "Today is 2026-12-23 (Wednesday), 07:40 in Asia/Manila.");
+});

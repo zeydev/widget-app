@@ -220,11 +220,12 @@ test("data step: tool results become aliases; errors and unknown tools go back t
     },
   });
   assert.deepEqual(calls.map((c) => [c.alias, c.args]), [["s1", { filter: "today" }]]);
-  assert.deepEqual(model.seen, [1, 1, 1]);
+  assert.deepEqual(model.seen, [2, 2, 2, 2], "the tool and finish_data every turn, plus one reminder to finish");
   const looping = scripted(Array.from({ length: MAX_STEPS }, (_, i) => ({ text: "", calls: [{ callId: String(i), name: "todoist_find", arguments: "{}" }] })));
-  await gatherData({ model: looping, tools: [tool], prompt: "x", call: async () => 1 });
+  let ran = 0;
+  await gatherData({ model: looping, tools: [tool], prompt: "x", call: async () => ++ran });
   assert.equal(looping.seen.length, MAX_STEPS);
-  assert.equal(looping.seen.at(-1), 0, "tools are off on the last step");
+  assert.equal(ran, 1, "the same lookup never runs twice");
 });
 
 test("data step is skipped without tools and survives a model failure", async () => {

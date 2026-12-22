@@ -14,9 +14,9 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     note: "Only to find the coordinates. Leave this result out of use.",
   },
   {
-    topic: "Hourly weather anywhere: rain chance, wind, humidity, feels like", path: "hourly.precipitation_probability[0]",
-    url: "https://api.open-meteo.com/v1/forecast?latitude=<lat>&longitude=<lon>&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&timezone=auto",
-    example: "https://api.open-meteo.com/v1/forecast?latitude=14.6&longitude=120.98&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&timezone=auto",
+    topic: "Weather anywhere, all in one: now, the next 12 hours and today's high and low, with rain chance, wind, humidity, feels like", path: "hourly.precipitation_probability[0]",
+    url: "https://api.open-meteo.com/v1/forecast?latitude=<lat>&longitude=<lon>&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto",
+    example: "https://api.open-meteo.com/v1/forecast?latitude=14.6&longitude=120.98&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto",
     note: "The hourly lists run in parallel from the current hour. Times are local to the place. Add temperature_unit=fahrenheit only when asked or for a US place.",
   },
   {
@@ -100,6 +100,12 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     topic: "Earthquakes, significant in the last week", path: "metadata.count",
     url: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
     example: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
+  },
+  {
+    topic: "The latest strong earthquake near a place", path: "features[0].properties.time",
+    url: "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&limit=1&starttime={today-365}&minmagnitude=6&latitude=<lat>&longitude=<lon>&maxradiuskm=1000",
+    example: "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&limit=1&starttime={today-365}&minmagnitude=6&latitude=36.2&longitude=138.3&maxradiuskm=1000",
+    note: "properties.time is in milliseconds. Lower minmagnitude for smaller ones.",
   },
   {
     topic: "Wikipedia featured article and events on this day", path: "tfa.title",

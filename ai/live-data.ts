@@ -8,7 +8,8 @@
 //             server with the same calls (connected apps, pages, feeds)
 
 import type { Issue } from "../lang/checker.ts";
-import { inventedFacts } from "./invented.ts";
+import { factsText, factUseIssues } from "./facts.ts";
+import { inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
 import { randomToken } from "./connectors/oauth.ts";
 import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
@@ -83,16 +84,24 @@ type PrepareInput = {
   signal?: AbortSignal;
   onEvent?: (event: DataStepEvent) => void;
   now?: () => number;
+  timeZone?: string;
 };
 
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const live = await gatherLiveData(input);
+  let accepted: string | undefined;
   return {
     ...live,
     check: async (design) => {
       const issues = await live.check(design);
-      return issues.length > 0 ? issues : await inventedFacts({ model: input.model, prompt: input.prompt, current: input.current, context: live.context, design, signal: input.signal });
+      if (issues.length > 0) return issues;
+      // A layout-only repair says nothing new, so it is not read again.
+      const claims = shownText(design).join("\n");
+      if (claims === accepted) return [];
+      const invented = await inventedFacts({ model: input.model, prompt: input.prompt, current: input.current, context: live.context, design, signal: input.signal });
+      if (invented.length === 0) accepted = claims;
+      return invented;
     },
   };
 }
@@ -105,15 +114,16 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     ...input.connectorTools,
     ...(input.web?.tools ?? []).map((tool) => ({ ...tool, connectionId: WEB_CONNECTION, web: true })),
   ];
-  const { calls, missing } = await gatherData({
+  const { calls, missing, facts = [] } = await gatherData({
     model: input.model,
     tools,
     prompt: input.current === undefined ? input.prompt : [
       `${input.prompt}`,
       `This changes an existing widget named ${JSON.stringify((input.current as { name?: unknown }).name ?? "")}${bound ? `, which already reads ${JSON.stringify(bound).slice(0, 1500)}` : ""}.`,
-      "If the change needs no other data, reply \"none\". If it does, fetch everything the widget will show, including what it already shows.",
+      "If the change needs no new data, call finish_data with only the facts the change adds, or an empty list, and look nothing up. If it needs new live data, fetch everything the widget will show, including what it already shows.",
     ].join("\n"),
     now: new Date(now()),
+    timeZone: input.timeZone,
     signal: input.signal,
     onEvent: input.onEvent,
     call: (tool, args, signal) => tool.web ? input.web!.call(tool.tool, args, signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
@@ -123,7 +133,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   const missingText = missing ? `No live source was found for this: ${missing}. ${MISSING_RULE}` : "";
   const base = { calls, missing, finalize: async () => {}, values: () => undefined };
   if (calls.length === 0) {
-    return { ...base, context: missingText, check: (design) => bindingIssues(design, { allowed }) };
+    return { ...base, context: [factsText(facts, false), missingText].filter(Boolean).join("\n"), check: (design) => [...bindingIssues(design, { allowed }), ...factUseIssues(design, facts)] };
   }
 
   const at = now();
@@ -139,9 +149,10 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
         truncate(snapshot, 8_000),
         "```",
         "Use only these real values. Never invent values.",
+        factsText(facts, false),
         missingText,
       ].join("\n").trim(),
-      check: (design) => bindingIssues(design, { allowed }),
+      check: (design) => [...bindingIssues(design, { allowed }), ...factUseIssues(design, facts)],
     };
   }
 
@@ -163,9 +174,10 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
       "Before the first refresh a mapped value is null. Guard the hero value: {{ web.x == null ? \"--\" : web.x }}.",
       ...(direct ? [] : ["The path updatedAt is the UTC time of the last refresh. In medium and large show it small with dateFormat."]),
       ...(hosts.length > 0 ? [`In medium and large, credit the source in small text: ${hosts.join(", ")}.`] : []),
+      factsText(facts, direct !== undefined),
       missingText,
     ].join("\n").trim(),
-    check: (design) => bindingIssues(design, { url, value, allowed }),
+    check: (design) => [...bindingIssues(design, { url, value, allowed }), ...factUseIssues(design, facts)],
     values: (design) => mappedValues(design, value),
     finalize: async (design) => {
       const minutes = boundRefreshMinutes(design, url);

@@ -13,6 +13,6 @@ Rules:
 7. If the request names content (a word, a date, a name), change the matching `data` value or the matching text.
 8. If the request names a size, produce a new layout for that size and keep the other layouts as they were.
 9. Keep the design valid against the language reference and the hard limits.
-10. Keep the sample data plausible. Do not replace specific data with placeholders.
+10. Keep the facts and live fields the design already has. Never add an invented number, name or time.
 
 The new design must pass the checker. Return only the JSON object.

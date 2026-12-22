@@ -219,3 +219,10 @@ test("review renders get the live values a design maps, and nothing it does not"
   assert.deepEqual(mappedValues(design, { quote: { last: 4 } }), { price: 4 });
   assert.equal(mappedValues({}, { quote: { last: 4 } }), undefined);
 });
+
+test("match finds a row far down a list and says when there is none", async () => {
+  const rows = Array.from({ length: 60 }, (_, i) => ({ to: i === 50 ? "Tokyo" : "Cebu", n: i }));
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://api.com/list": JSON.stringify({ rows }) }) });
+  assert.deepEqual(await web.call("fetch_source", { url: "https://api.com/list", path: "rows", match: "tokyo" }), [{ to: "Tokyo", n: 50 }]);
+  await assert.rejects(web.call("fetch_source", { url: "https://api.com/list", path: "rows", match: "Oslo" }), /None of the 60 rows/);
+});

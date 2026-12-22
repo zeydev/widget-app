@@ -242,22 +242,25 @@ function streamGeneration(input: StreamInput): Response {
         }
 
         // Live data step: only when the provider can call tools. Best effort;
-        // the design continues without it.
+        // the design continues without it. Web lookups and the check for
+        // made-up facts also run when no apps can be connected.
         let live: LiveData | undefined;
         const toolModel = (input.provider as Partial<MuseProvider>).respond ? input.provider as MuseProvider : undefined;
-        if (toolModel && input.connectors) {
+        if (toolModel) {
           const connectors = input.connectors;
           try {
             live = await prepareLiveData({
               model: toolModel,
               prompt: input.prompt,
               current: input.current,
-              connectorTools: await connectors.service.tools(input.userId, abort.signal),
-              callConnector: (connectionId, tool, args, signal) => connectors.service.call(input.userId, connectionId, tool, args, signal),
+              connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
+              callConnector: (connectionId, tool, args, signal) => connectors
+                ? connectors.service.call(input.userId, connectionId, tool, args, signal)
+                : Promise.reject(new Error("No apps are connected.")),
               web: createServerWebTools((query, signal) => toolModel.search(query, signal)),
-              sourceBase: connectors.urls.sourceBase,
+              sourceBase: connectors?.urls.sourceBase,
               userId: input.userId,
-              saveSource: (source) => connectors.store.putSource(source),
+              saveSource: async (source) => { await connectors?.store.putSource(source); },
               signal: abort.signal,
               onEvent: (event) => send(event as unknown as GenerateEvent),
             });

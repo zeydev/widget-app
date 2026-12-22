@@ -26,6 +26,8 @@ export type MuseOptions = {
   effort?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
+  /** Waits before each retry of a busy or unreachable server. */
+  retryDelaysMs?: number[];
 };
 
 export type ToolSpec = { name: string; description: string; parameters: Record<string, unknown> };
@@ -113,6 +115,28 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
   const timeoutMs = options.timeoutMs ?? 600_000;
   const doFetch = options.fetchImpl ?? fetch;
 
+  const retryDelays = options.retryDelaysMs ?? [2_000, 5_000];
+
+  /** Retries 429, 5xx and network errors. Nothing was streamed yet, so it is safe. */
+  async function fetchWithRetry(url: string, init: RequestInit & { signal: AbortSignal }): Promise<Response> {
+    for (let attempt = 0;; attempt++) {
+      const delay = retryDelays[attempt];
+      let wait = delay;
+      try {
+        const response = await doFetch(url, init);
+        if (delay === undefined || !(response.status === 429 || response.status >= 500)) return response;
+        const after = Number(response.headers.get("retry-after"));
+        if (after > 30) return response;
+        if (after > 0) wait = after * 1000;
+        await response.body?.cancel().catch(() => undefined);
+      } catch (error) {
+        if (delay === undefined || init.signal.aborted) throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      init.signal.throwIfAborted();
+    }
+  }
+
   async function post(body: Record<string, unknown>, signal?: AbortSignal): Promise<{ response: Response; done: () => void }> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -126,7 +150,7 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
       signal?.removeEventListener("abort", onAbort);
     };
     try {
-      const response = await doFetch(`${baseURL}/responses`, {
+      const response = await fetchWithRetry(`${baseURL}/responses`, {
         method: "POST",
         headers,
         body: JSON.stringify({

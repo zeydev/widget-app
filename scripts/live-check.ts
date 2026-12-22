@@ -199,7 +199,7 @@ if (mode !== "sources") {
   const token = "live-check";
   const connection = { baseURL: process.env["SILL_MUSE_URL"] ?? proxyBaseURL(), apiKey: process.env["SILL_MUSE_KEY"] ?? process.env["SILL_PROXY_KEY"], effort: "low" };
   const store = new TestStore();
-  const searcher = createMuseProvider({ ...connection, model: process.env["SILL_SEARCH_MODEL"] ?? PROXY_SEARCH_MODEL, timeoutMs: 90_000 });
+  const searcher = createMuseProvider({ ...connection, model: process.env["SILL_SEARCH_MODEL"] ?? PROXY_SEARCH_MODEL, timeoutMs: 45_000 });
   const connectors = createConnectorBridge({
     token, store, sourceBase: SOURCE_BASE,
     toolModel: withFallback(createMuseProvider({ ...connection, model: process.env["SILL_MUSE_MODEL"] ?? MUSE_MODEL }), searcher),

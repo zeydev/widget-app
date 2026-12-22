@@ -259,6 +259,7 @@ export function buildVisionRevisionRequest(input: {
   current: unknown;
   images: ReviewImage[];
   now?: Date;
+  context?: string;
 }): BuiltRequest {
   const sizes = normalizeSizes(input.sizes);
   const now = input.now ?? new Date();
@@ -276,6 +277,7 @@ export function buildVisionRevisionRequest(input: {
         "",
         `Requested sizes: ${sizeList(sizes)}.`,
         `Today is ${isoDay(now)}.`,
+        ...(input.context?.trim() ? ["", input.context.trim(), ""] : []),
         "Revise the design for visible defects in the renders and return the full corrected design as one JSON object.",
       ].join("\n"),
     },
@@ -616,7 +618,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           if (images.length > 0) {
             fallback = { design: parsed, check: checked };
             emit({ type: "revise", images: images.length });
-            request = buildVisionRevisionRequest({ sizes, current: parsed, images, now });
+            request = buildVisionRevisionRequest({ sizes, current: parsed, images, now, context: options.context });
             continue;
           }
         }

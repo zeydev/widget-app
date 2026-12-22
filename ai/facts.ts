@@ -1,0 +1,126 @@
+// How the data step ends: a list of every fact the widget will show and where
+// each one comes from. Code checks the list, so "rain chance from the phone's
+// weather" is refused instead of turning into made-up numbers later.
+
+import type { Issue } from "../lang/checker.ts";
+import { phoneFieldProblem } from "../lang/capabilities.ts";
+import type { GatheredCall } from "./agent.ts";
+import type { ToolSpec } from "./providers/muse.ts";
+
+const ORIGINS = ["phone", "live", "user", "tap", "written", "missing"] as const;
+export type Fact = { need: string; from: typeof ORIGINS[number]; ref: string };
+
+export const FINISH_TOOL: ToolSpec = {
+  name: "finish_data",
+  description: "Finish: List every fact the widget will show and where it comes from. Always call this last, also when no lookup was needed. A widget with no facts, such as a drawing, gives an empty list.",
+  parameters: {
+    type: "object",
+    properties: {
+      facts: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            need: { type: "string", description: "The fact in a few words, for example: hourly rain chance." },
+            from: { type: "string", enum: [...ORIGINS] },
+            ref: {
+              type: "string",
+              description: "phone: the field, such as health.steps. live: the result and path, such as s1.hourly.precipitation_probability. user: the words from the request. tap: a short key for a value the user changes with buttons on the widget. written: a quote, joke or tip the user asked you to choose, never a number or a fact about the world. missing: why no source has it.",
+            },
+          },
+          required: ["need", "from", "ref"],
+        },
+      },
+    },
+    required: ["facts"],
+  },
+};
+
+/** Like readPath, but `rows.Team`, `rows[].Team` and `rows[*].Team` read the first row. */
+export function readRef(value: unknown, path: string): unknown {
+  let current = value;
+  for (const part of path.replace(/\[(\*|)\]/g, "").split(/[.[\]]+/).filter((p) => p.length > 0)) {
+    if (Array.isArray(current) && !/^\d+$/.test(part)) current = current[0];
+    if (current === null || typeof current !== "object" || !Object.hasOwn(current, part)) return undefined;
+    current = (current as Record<string, unknown>)[part];
+  }
+  return current;
+}
+
+const numbersIn = (text: string): string[] => text.match(/\d+/g) ?? [];
+
+function problemWith(fact: Fact, calls: GatheredCall[], prompt: string): string | undefined {
+  switch (fact.from) {
+    case "phone": return phoneFieldProblem(fact.ref);
+    case "live": {
+      // Models join fields: "s1.rows[].Time and s1.rows[].Date".
+      const parts = fact.ref.split(/\s*(?:,|;|\band\b|\+)\s*(?=s\d)/);
+      if (parts.length > 1) return parts.map((ref) => problemWith({ ...fact, ref }, calls, prompt)).find(Boolean);
+      const [, alias, path] = /^(s\d+)\.?(\S*)/.exec(fact.ref) ?? [];
+      const call = calls.find((c) => c.alias === alias);
+      if (call === undefined) return `"${fact.ref}" names no fetched result. A live ref looks like s1.path. Results: ${calls.map((c) => c.alias).join(", ") || "none yet, so call fetch_source first"}.`;
+      return readRef(call.value, path) === undefined ? `Nothing at "${path}" in ${alias}.` : undefined;
+    }
+    case "user": {
+      const known = numbersIn(prompt);
+      const strange = numbersIn(fact.ref).filter((n) => !known.includes(n));
+      return strange.length > 0 ? `The user did not say ${strange.join(", ")}.` : undefined;
+    }
+    case "written": return /\d/.test(fact.ref) ? "Numbers cannot be written from memory. Find a source or mark it missing." : undefined;
+    default: return undefined;
+  }
+}
+
+/** Reads the call's arguments. Models may break the schema, so nothing is trusted. */
+export function parseFacts(args: Record<string, unknown> | undefined): Fact[] | undefined {
+  if (!Array.isArray(args?.["facts"])) return undefined;
+  const text = (value: unknown): string => typeof value === "string" ? value.trim().slice(0, 200) : "";
+  return args["facts"].slice(0, 40).flatMap((item) => {
+    const raw = (item ?? {}) as Record<string, unknown>;
+    const from = ORIGINS.find((origin) => origin === raw["from"]);
+    return from && text(raw["need"]) ? [{ need: text(raw["need"]), from, ref: text(raw["ref"]) }] : [];
+  });
+}
+
+export function factProblems(facts: Fact[], calls: GatheredCall[], prompt: string): { fact: Fact; problem: string }[] {
+  return facts.flatMap((fact) => {
+    const problem = problemWith(fact, calls, prompt);
+    return problem === undefined ? [] : [{ fact, problem }];
+  });
+}
+
+const TELL: Record<Fact["from"], (ref: string) => string> = {
+  phone: (ref) => `read ${ref}`,
+  live: (ref) => `live data at ${ref}`,
+  user: (ref) => `the user said: ${ref}`,
+  tap: (ref) => `state "${ref}", changed by a button on the widget and starting at zero or empty`,
+  written: (ref) => `you may write this: ${ref}`,
+  missing: (ref) => `NO SOURCE (${ref}). Show "--" or leave it out`,
+};
+
+/** The list as the designer reads it. */
+export function factsText(facts: Fact[], stripAlias: boolean): string {
+  if (facts.length === 0) return "";
+  return [
+    "Facts for this widget, each with its checked source. Show no other fact:",
+    ...facts.map((fact) => `- ${fact.need}: ${TELL[fact.from](stripAlias && fact.from === "live" ? fact.ref.replace(/\bs\d+\.?/g, "") || "the whole answer" : fact.ref)}`),
+  ].join("\n");
+}
+
+const MUST_READ = new Set(["weather", "health", "calendar", "reminders", "contacts", "music", "home", "battery"]);
+
+/** Facts the finished design forgot to read or cannot change. */
+export function factUseIssues(design: unknown, facts: Fact[]): Issue[] {
+  const text = JSON.stringify(design ?? null);
+  const issues: Issue[] = [];
+  for (const root of new Set(facts.filter((f) => f.from === "phone").map((f) => f.ref.split(".")[0]))) {
+    if (MUST_READ.has(root) && !text.includes(`${root}.`)) {
+      issues.push({ path: "layouts", code: "fact-unused", message: `Nothing reads ${root}.*, but the widget needs: ${facts.filter((f) => f.ref.startsWith(`${root}.`)).map((f) => f.need).join(", ")}.` });
+    }
+  }
+  const taps = facts.filter((f) => f.from === "tap");
+  if (taps.length > 0 && !(text.includes('"type":"button"') && text.includes("state."))) {
+    issues.push({ path: "layouts", code: "fact-unused", message: `The user changes these by tapping, so add a button that writes state and text that reads it: ${taps.map((f) => f.need).join(", ")}.` });
+  }
+  return issues;
+}

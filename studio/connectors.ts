@@ -157,6 +157,8 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
       sourceBase: options.sourceBase,
       userId: BRIDGE_USER,
       saveSource: (source) => store.putSource(source),
+      // The bridge PC sits next to the phone, so its zone is the user's.
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   }
 

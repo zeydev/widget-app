@@ -64,6 +64,14 @@ function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
 }
 
+/** Keeps the rows that mention the text, such as one team or one city. */
+function matching<T>(rows: T[], match: string): T[] {
+  if (match.length === 0) return rows;
+  const kept = rows.filter((row) => JSON.stringify(row).toLowerCase().includes(match.toLowerCase()));
+  if (kept.length === 0) throw new Error(`None of the ${rows.length} rows mention "${match}".`);
+  return kept;
+}
+
 function fieldsOf(value: unknown): Field[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 12).map((raw) => {
@@ -93,6 +101,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     if (json !== undefined) return { kind: "json", hint: "Use fetch_source with this URL.", value: json };
     if (isFeed(page.contentType, page.text)) return { kind: "feed", hint: "Use fetch_source with this URL.", ...parseFeed(page.text, 3) };
     const parsed = parsePage(page.text, page.url);
+    if (parsed.text.length < 40 && parsed.tables.length === 0) throw new Error("This page is empty without a browser. Use another source.");
     const find = typeof args["find"] === "string" ? args["find"].trim() : "";
     const at = find.length > 0 ? parsed.text.toLowerCase().indexOf(find.toLowerCase()) : -1;
     return {
@@ -110,6 +119,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     const columns = strings(args["columns"]).slice(0, 8);
     const fields = fieldsOf(args["fields"]);
     const limit = Math.min(MAX_ITEMS, Math.max(1, Math.floor(Number(args["limit"]) || 10)));
+    const match = typeof args["match"] === "string" ? args["match"].trim() : "";
     const reading = columns.length > 0 || fields.length > 0;
     const fetched = reading ? await getPage(url, signal) : await get(url, signal);
 
@@ -120,15 +130,20 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
       value = path.length > 0 ? readPath(json, path) : json;
       if (value === undefined || value === null) throw new Error(`Nothing at path "${path}". Top level keys: ${Object.keys(json as object).slice(0, 20).join(", ")}.`);
       if (typeof value === "object" && Object.keys(value).length === 0) throw new Error("The source answered with no data.");
+      if (match.length > 0) {
+        if (!Array.isArray(value)) throw new Error("match needs a list. Set path to the list.");
+        value = matching(value, match).slice(0, limit);
+      }
       const error = (json as Record<string, unknown>)["error"];
       if (path.length === 0 && error !== undefined && error !== null && error !== false) throw new Error(`The source answered with an error: ${JSON.stringify(error).slice(0, 200)}`);
     } else if (isFeed(fetched.contentType, fetched.text)) {
-      value = parseFeed(fetched.text, limit);
+      const feed = parseFeed(fetched.text, match.length > 0 ? 200 : limit);
+      value = { ...feed, items: matching(feed.items, match).slice(0, limit) };
     } else if (reading) {
       const page = parsePage(fetched.text, fetched.url);
       value = {
         ...(fields.length > 0 ? extractFields(page.text, fields) : {}),
-        ...(columns.length > 0 ? { rows: extractRows(page.tables, columns, limit) } : {}),
+        ...(columns.length > 0 ? { rows: matching(extractRows(page.tables, columns, match.length > 0 ? 2000 : limit), match).slice(0, limit) } : {}),
       };
     } else {
       throw new Error("This is a web page, not JSON or a feed. Call open_page, then call fetch_source with fields or columns.");
@@ -172,6 +187,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
             },
           },
           columns: { type: "array", items: { type: "string" }, description: "Pages only: header names of the table to read. Rows arrive as rows[]." },
+          match: text("Lists, feeds and tables: keep only rows that contain this text, for example Tokyo. Use it when the wanted row is not near the top."),
           limit: { type: "integer", description: "Most rows or feed items, up to 20." },
         },
         required: ["url"],

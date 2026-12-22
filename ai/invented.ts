@@ -9,7 +9,7 @@ const INSTRUCTIONS = `You check a finished iPhone widget for invented facts. You
 
 An invented fact is a specific value, name, event, time or status about the real world or about the user that is typed into the widget and is not in the request, not in what the designer was given, and not common knowledge that never changes.
 
-These are fine: anything in {{ }} that reads a live field (weather, web, health, calendar, date, state and so on), labels, headings, units, button text, "--", zero as a starting count, a goal or list the user gave, a quote, poem or word the request asks the widget to choose, general advice, and layout numbers such as bar positions. If the request asks for an example or a mockup, everything is fine.
+These are fine: anything in {{ }} that reads a live field (weather, web, health, calendar, date, state and so on), labels, headings, units, button text, "--", zero as a starting count, a goal or list the user gave, a quote, poem or word the request asks the widget to choose, general advice, layout numbers such as bar positions, and the date inside daysUntil("...") when it is a fixed holiday such as New Year or a date the user or the designer was given. If the request asks for an example or a mockup, everything is fine.
 These are not: typed weather, prices, scores, schedules, progress, history or personal numbers, even with a label such as "Sample".
 
 Also look for two other faults:

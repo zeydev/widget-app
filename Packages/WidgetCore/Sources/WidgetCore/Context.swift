@@ -801,7 +801,7 @@ public struct WidgetContext: Sendable {
                 target: target, now: now, timeZone: timeZone
             )
         }
-        if design.bindings?.calendar != nil {
+        if let binding = design.bindings?.calendar {
             let status = calendarData?.calendarStatus ?? "unavailable"
             // Without access the namespace is empty even if the input still
             // carries events: never show data the OS no longer grants.
@@ -811,7 +811,9 @@ public struct WidgetContext: Sendable {
             values["calendar"] = .object([
                 "events": .array(today.map(\.evalValue)),
                 "upcoming": .array(
-                    upcomingEvents(events: events, now: now, timeZone: timeZone).map(\.evalValue)),
+                    upcomingEvents(
+                        events: events, days: binding.lookaheadDays, now: now, timeZone: timeZone
+                    ).map(\.evalValue)),
                 "next": next?.evalValue ?? .object([
                     "title": .null,
                     "start": .null,
@@ -1113,13 +1115,21 @@ public struct WidgetContext: Sendable {
     }
 
     /// Events that have not ended yet, soonest first, capped at the 20 items
-    /// a `foreach` can show.
+    /// a `foreach` can show. The window is `days` whole days counting today, so
+    /// 7 days never shows one weekday twice. The app fetches a day more.
     static func upcomingEvents(
-        events: [CalendarEventData], now: Date, timeZone: TimeZone
+        events: [CalendarEventData], days: Int, now: Date, timeZone: TimeZone
     ) -> [CalendarEventData] {
-        Array(
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let last = calendar.date(
+            byAdding: .day, value: days, to: calendar.startOfDay(for: now)) ?? .distantFuture
+        return Array(
             events
-                .filter { normalizedInterval(for: $0, timeZone: timeZone).end > now }
+                .filter {
+                    let window = normalizedInterval(for: $0, timeZone: timeZone)
+                    return window.end > now && window.start < last
+                }
                 .sorted { eventLess($0, $1, timeZone: timeZone) }
                 .prefix(20))
     }

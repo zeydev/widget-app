@@ -323,6 +323,7 @@ test("calendar upcoming runs past today and drops events that ended", () => {
     event("Later", "2026-12-14T08:00:00Z", "2026-12-14T09:00:00Z"),
     event("Ended", "2026-12-10T08:00:00Z", "2026-12-10T09:00:00Z"),
     event("Now", "2026-12-10T09:00:00Z", "2026-12-10T10:00:00Z"),
+    event("Past the window", "2026-12-17T00:00:00Z", "2026-12-17T01:00:00Z"),
   ] } });
   assert.deepEqual((evaluate("calendar.upcoming", ctx) as { title: string }[]).map((e) => e.title), ["Now", "Later"]);
 });

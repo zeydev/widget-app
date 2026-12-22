@@ -65,7 +65,7 @@ final class BuildProgressTests: XCTestCase {
         let reply = BuildReply.text(design: design, isEdit: true, missing: "flight gates.")
         XCTAssertTrue(reply.hasPrefix("Pulse is updated."))
         XCTAssertTrue(reply.contains("api.example.com and refresh about every 30 minutes"))
-        XCTAssertTrue(reply.contains("fills in from Health once you allow it"))
+        XCTAssertTrue(reply.contains("reads Health on this iPhone"))
         XCTAssertTrue(reply.contains("live source for this: flight gates."))
     }
 }

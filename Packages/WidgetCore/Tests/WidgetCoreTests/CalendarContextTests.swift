@@ -173,6 +173,7 @@ final class CalendarContextTests: XCTestCase {
                 event("Later", "2026-12-14T08:00:00Z", "2026-12-14T09:00:00Z"),
                 event("Ended", "2026-12-09T08:00:00Z", "2026-12-09T09:00:00Z"),
                 event("Tomorrow", "2026-12-11T08:00:00Z", "2026-12-11T09:00:00Z"),
+                event("Past the 7 days", "2026-12-17T00:00:00Z", "2026-12-17T01:00:00Z"),
             ],
             openReminders: [], calendarStatus: "ok", remindersStatus: "ok"
         )

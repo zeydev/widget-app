@@ -496,9 +496,13 @@ export function buildContext(
         location: e.location,
         isAllDay: e.isAllDay,
       });
+      // The window is whole days counting today, so 7 days never shows one weekday twice.
+      const binding = (design as { bindings: { calendar: { lookaheadDays?: unknown } } }).bindings.calendar;
+      const days = typeof binding.lookaheadDays === "number" ? binding.lookaheadDays : 7;
+      const lastMs = startOfDayInTz(new Date(todayStartMs + (days + 0.5) * 86400000), tz).getTime();
       ctx["calendar"] = {
         events: today.map(toValue),
-        upcoming: decorated.filter((d) => d.w[1] > nowMs).slice(0, MAX_LIST_ITEMS).map((d) => toValue(d.e)),
+        upcoming: decorated.filter((d) => d.w[1] > nowMs && d.w[0] < lastMs).slice(0, MAX_LIST_ITEMS).map((d) => toValue(d.e)),
         next: nextEvent
           ? toValue(nextEvent)
           : { title: null, start: null, end: null, location: null, isAllDay: null },

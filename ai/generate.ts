@@ -3,7 +3,7 @@
 // This module must run in Deno and Node. It imports only the language
 // checker and the generated prompt bundle, never Node built-ins.
 
-import { check, formatIssues } from "../lang/checker.ts";
+import { check } from "../lang/checker.ts";
 import type { CheckResult, Issue } from "../lang/checker.ts";
 import { EDIT_MD, EXAMPLES, JUDGE_MD, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
 import type { PromptExample } from "./prompts.gen.ts";
@@ -598,7 +598,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       checked = withSizeIssues(check(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
       const extra = checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [];
       // Harmless in a saved design, but a new one would show a dead value.
-      extra.push(...checked.warnings.filter((issue) => ["state-never-set", "state-not-daily", "zone-label", "countdown-days"].includes(issue.code)));
+      const faults = checked.warnings.filter((issue) => ["state-never-set", "state-not-daily", "zone-label", "countdown-days"].includes(issue.code));
+      // Worth a repair, but once the repairs are spent a valid widget beats an error.
+      if (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)) extra.push(...faults);
       if (extra.length > 0) checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };
       emit({ type: "checked", result: checked });
 
@@ -683,7 +685,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
     return { design, attempts, ok: false, check: checked, error: message };
   }
 
-  const message = checked ? `The design still fails the checker after ${checkerRepairs} repairs.\n${formatIssues(checked)}` : "Generation failed.";
+  // The person reads this. The checker's own words are in the repair events and in check.
+  const message = "The design kept failing Sill's checks. Try again, or describe it a different way.";
   emit({ type: "error", message });
   return { design, attempts, ok: false, check: checked, error: message };
 }

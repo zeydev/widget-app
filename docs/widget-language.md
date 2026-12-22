@@ -392,7 +392,7 @@ Calendar data stays on the device. The app reads the bound calendar on-device an
 | Field | Type | Notes |
 |---|---|---|
 | `calendar.events` | array | Events overlapping local today in the context time zone, sorted by normalized start, then normalized end, then title. Items have `title`, `start`, `end`, `location` (string or null), and `isAllDay`. |
-| `calendar.upcoming` | array | Events that have not ended, through `lookaheadDays`, same order and items, at most 20. |
+| `calendar.upcoming` | array | Events that have not ended and start within `lookaheadDays` days counting today (1 is today only), same order and items, at most 20. |
 | `calendar.next` | object | The next upcoming event, or an object whose fields are all null when there is none. |
 | `calendar.todayCount` | number | Count of `calendar.events`. |
 | `calendar.status` | string | One of `ok`, `notDetermined`, `denied`, or `unavailable`. |

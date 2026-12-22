@@ -502,8 +502,8 @@ struct SillWidgetDetail: View {
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
             SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, calendar: calendarSnapshot?.contextData, location: locationSnapshot?.locationData(at: .now), contacts: contactsSnapshot?.contextData, state: widgetState)
-                .frame(maxWidth: .infinity, alignment: .center)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
+                .frame(maxWidth: .infinity, alignment: .center)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(widget.name) preview, \(size.title)")
@@ -553,7 +553,7 @@ struct SillWidgetDetail: View {
     private var actions: some View {
         VStack(spacing: 0) {
             actionRow(
-                symbol: "pencil",
+                symbol: "bubble.left",
                 title: "Edit in chat",
                 identifier: "edit-widget"
             ) { onEdit(size) }
@@ -582,7 +582,7 @@ struct SillWidgetDetail: View {
             }
             divider
             actionRow(
-                symbol: "pencil.line",
+                symbol: "pencil",
                 title: "Rename",
                 identifier: "rename-widget"
             ) {

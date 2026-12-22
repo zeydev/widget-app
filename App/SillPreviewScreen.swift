@@ -314,6 +314,7 @@ private struct SillHomeScreenMock: View {
             }
         }
         .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.45), radius: 2)
         .frame(width: width, height: width * 0.09)
         .accessibilityHidden(true)
     }

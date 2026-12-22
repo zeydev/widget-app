@@ -24,8 +24,16 @@ final class SillChatSession {
     /// failure/retry; cleared when applied or on stop. Nil means text-only
     /// (unchanged behavior).
     @ObservationIgnored var featuredAssetID: String?
+    @ObservationIgnored private var liveBindings: Bindings?
+    @ObservationIgnored private var liveTask: Task<Void, Never>?
     private var state: WidgetChatState
+    /// Real values for the design on screen. See `DraftLiveValues`.
+    private(set) var live = DraftLiveValues()
+    private(set) var isLoadingLive = false
+    private(set) var buildStarted: Date?
+    private(set) var buildSeconds: Int?
 
+    var steps: [BuildStep] { state.progress.steps }
     var prompt: String
     var turns: [WidgetChatTurn] { state.turns }
     var design: WidgetDesign? { state.design }
@@ -92,8 +100,8 @@ final class SillChatSession {
             baseURL: baseURL,
             token: BridgeSettings.effectiveToken(configured: configuredToken),
             model: BridgeSettings.model
-        ) { designData, renderSizes in
-            await renderForReview(designData: designData, sizes: renderSizes)
+        ) { designData, renderSizes, web in
+            await renderForReview(designData: designData, sizes: renderSizes, web: web)
         }
         #else
         return nil
@@ -104,8 +112,11 @@ final class SillChatSession {
     /// same snapshot the library previews use, so vision revision sees the
     /// real SwiftUI output.
     @MainActor
-    private static func renderForReview(designData: Data, sizes: [WidgetSize]) async -> [RemoteRenderImage] {
+    private static func renderForReview(
+        designData: Data, sizes: [WidgetSize], web: [String: JSONValue]?
+    ) async -> [RemoteRenderImage] {
         guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: designData) else { return [] }
+        let live = await DraftLiveValues.load(design.bindings)
         var images: [RemoteRenderImage] = []
         for widgetSize in sizes where design.layout(for: widgetSize) != nil {
             for dark in [false, true] {
@@ -114,6 +125,8 @@ final class SillChatSession {
                     size: widgetSize,
                     now: .now,
                     timeZone: .current,
+                    weather: live.weather,
+                    web: web ?? live.web,
                     colorScheme: dark ? .dark : .light
                 )
                 .frame(width: widgetSize.referenceWidth, height: widgetSize.referenceHeight)
@@ -154,6 +167,8 @@ final class SillChatSession {
 
     private func generate(_ turn: WidgetChatTurn) {
         state.begin(turn)
+        buildStarted = .now
+        buildSeconds = nil
         let delay: Duration = testOptions.slowGeneration ? .seconds(5) : .milliseconds(700)
         generation = Task { [weak self] in
             guard let self else { return }
@@ -192,12 +207,13 @@ final class SillChatSession {
                 // main-actor isolated, so hop before touching it.
                 await MainActor.run { [weak self] in
                     guard let self else { return }
+                    guard self.state.inFlightTurnID == turn.id else { return }
+                    self.state.note(event)
                     switch event {
-                    case .delta(let text):
-                        self.state.setStreamingReply(text, to: turn.id)
                     case .partial(let data):
                         if let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
                             self.state.setPartialDesign(design)
+                            self.refreshLive(for: design)
                         }
                     case .error(let message):
                         self.state.fail(message)
@@ -207,7 +223,12 @@ final class SillChatSession {
                 }
             }
             guard state.inFlightTurnID == turn.id else { return }
-            state.complete(turn.id, result: result)
+            var design = result.design
+            if let featuredAssetID { design = design.featuringPhoto(assetID: featuredAssetID) }
+            featuredAssetID = nil
+            buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
+            state.complete(turn.id, result: .init(design: design, reply: result.reply))
+            refreshLive(for: design, force: true)
             generation = nil
         } catch is CancellationError {
             return
@@ -215,6 +236,27 @@ final class SillChatSession {
             guard state.inFlightTurnID == turn.id else { return }
             state.fail(error.localizedDescription)
             generation = nil
+        }
+    }
+
+    /// Loads real values when the design's sources change. `force` also
+    /// retries a source that was not ready while the design was streaming.
+    private func refreshLive(for design: WidgetDesign, force: Bool = false) {
+        guard force || design.bindings != liveBindings else { return }
+        let sameSource = design.bindings == liveBindings
+        liveBindings = design.bindings
+        liveTask?.cancel()
+        if !sameSource { live = DraftLiveValues() }
+        guard design.bindings?.weather != nil || design.bindings?.web != nil else {
+            isLoadingLive = false
+            return
+        }
+        isLoadingLive = true
+        liveTask = Task { [weak self] in
+            let loaded = await DraftLiveValues.load(design.bindings)
+            guard let self, !Task.isCancelled else { return }
+            live = DraftLiveValues(weather: loaded.weather ?? live.weather, web: loaded.web ?? live.web)
+            isLoadingLive = false
         }
     }
 

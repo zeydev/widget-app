@@ -18,12 +18,13 @@ final class RemoteGenerationTests: XCTestCase {
     }
 
     func testRenderRequestCarriesDesignAndSizes() throws {
-        let event = try XCTUnwrap(parse(#"{"type":"render-request","id":"r1","design":{"layouts":{}},"sizes":["small"]}"#))
-        guard case .renderRequest(let id, let design, let sizes) = event else {
+        let event = try XCTUnwrap(parse(#"{"type":"render-request","id":"r1","design":{"layouts":{}},"sizes":["small"],"web":{"price":4}}"#))
+        guard case .renderRequest(let id, let design, let sizes, let web) = event else {
             return XCTFail("expected a render request, got \(event)")
         }
         XCTAssertEqual(id, "r1")
         XCTAssertEqual(sizes, [.small])
+        XCTAssertEqual(web, ["price": .number(4)])
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: design) as? [String: Any])
         XCTAssertNotNil(object["layouts"])
     }

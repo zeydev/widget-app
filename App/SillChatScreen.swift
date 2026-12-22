@@ -54,9 +54,9 @@ struct SillChatScreen: View {
 
     /// Shown on an empty create chat, from the approved mockup.
     private static let createStarters = [
-        "A sunrise forecast for Mount Tam",
-        "Tide at Bolinas",
-        "My steps",
+        "The moon tonight",
+        "Bitcoin price right now",
+        "My steps today",
     ]
 
     /// Shown after a first build, as follow-up edits.
@@ -77,6 +77,7 @@ struct SillChatScreen: View {
 
     /// Live snapshot weather for the widget being edited, if any.
     private var sessionWeather: WeatherData? {
+        if let weather = session.live.weather { return weather }
         guard let id = session.widgetID else { return nil }
         return WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values?.weatherData
     }
@@ -89,6 +90,7 @@ struct SillChatScreen: View {
 
     /// Live snapshot web values for the widget being edited, if any.
     private var sessionWeb: [String: JSONValue]? {
+        if let web = session.live.web { return web }
         guard let id = session.widgetID else { return nil }
         return WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values?.widgetCoreFields
     }
@@ -255,7 +257,8 @@ struct SillChatScreen: View {
                 .font(theme.body(size: 17).weight(.semibold))
                 .foregroundStyle(theme.text)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.85)
             Text(sizeLabelText)
                 .font(theme.body(size: 12))
                 .foregroundStyle(theme.textMuted)
@@ -335,6 +338,9 @@ struct SillChatScreen: View {
                 .onChange(of: session.isGenerating) { _, _ in
                     scrollToBottom(scrollProxy)
                 }
+                .onChange(of: session.steps.count) { _, _ in
+                    scrollToBottom(scrollProxy)
+                }
                 .onChange(of: session.errorMessage) { _, _ in
                     scrollToBottom(scrollProxy)
                 }
@@ -375,7 +381,7 @@ struct SillChatScreen: View {
             // Cards carry their own progress (center spinner on a first
             // build, header spinner while refining). The row is only for
             // edits, where the pinned card shows no spinner.
-            if session.isGenerating && session.isEditing {
+            if session.isGenerating && session.isEditing && session.steps.isEmpty {
                 loadingRow
             }
 
@@ -426,6 +432,13 @@ struct SillChatScreen: View {
                     .padding(.horizontal, 15)
                     .padding(.vertical, 10)
                     .background(fillColor, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+
+            if turn.id == session.turns.last?.id, !session.steps.isEmpty {
+                SillBuildSteps(
+                    steps: session.steps, isBuilding: session.isGenerating,
+                    started: session.buildStarted, seconds: session.buildSeconds
+                )
             }
 
             if let reply = turn.reply {
@@ -492,6 +505,8 @@ struct SillChatScreen: View {
                 .opacity(building ? 0.55 : 1)
                 .saturation(building ? 0.6 : 1)
 
+            exampleNote(design)
+
             if !building {
                 HStack(spacing: 6) {
                     Text("Open preview")
@@ -510,6 +525,18 @@ struct SillChatScreen: View {
         }
         .padding(12)
         .sillCardChrome()
+    }
+
+    /// Without live weather the renderer draws example weather. Say so.
+    @ViewBuilder private func exampleNote(_ design: WidgetDesign) -> some View {
+        if design.bindings?.weather != nil, sessionWeather == nil {
+            Text(session.isLoadingLive ? "Loading live weather" : "Example weather. The live weather could not load.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+                .padding(.top, 8)
+        }
     }
 
     /// First build, before any design exists. The header and outline match
@@ -1026,6 +1053,100 @@ struct SillChatScreen: View {
             .buttonStyle(PressButtonStyle())
             .accessibilityLabel("Send prompt")
             .accessibilityIdentifier("send-prompt")
+        }
+    }
+}
+
+// MARK: - Build steps
+
+/// What Sill is doing, as it does it. Collapses to one line when finished.
+private struct SillBuildSteps: View {
+    let steps: [BuildStep]
+    let isBuilding: Bool
+    let started: Date?
+    let seconds: Int?
+
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isExpanded = false
+
+    private var visible: [BuildStep] {
+        if isBuilding { return Array(steps.suffix(5)) }
+        return isExpanded ? steps : []
+    }
+
+    private var summary: String {
+        let count = steps.count == 1 ? "1 step" : "\(steps.count) steps"
+        guard let seconds else { return count }
+        let time = seconds < 60 ? "\(seconds)s" : "\(seconds / 60)m \(seconds % 60)s"
+        return "\(count) in \(time)"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if isBuilding {
+                HStack(spacing: 6) {
+                    Text("Working")
+                    if let started { Text(started, style: .timer).monospacedDigit() }
+                }
+                .font(theme.body(size: 13).weight(.semibold))
+                .foregroundStyle(theme.textMuted)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Working")
+            } else {
+                Button {
+                    withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
+                        isExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(summary)
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 11, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                    .font(theme.body(size: 13).weight(.semibold))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(isExpanded ? "Hides the build steps" : "Shows the build steps")
+                .accessibilityIdentifier("build-steps")
+            }
+            ForEach(visible) { step in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    icon(step.status).frame(width: 16)
+                    Text(step.label)
+                        .font(theme.body(size: 15))
+                        .foregroundStyle(step.status == .running ? theme.text : theme.textMuted)
+                        .lineLimit(2)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(accessibilityText(step))
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: steps)
+    }
+
+    @ViewBuilder private func icon(_ status: BuildStep.Status) -> some View {
+        switch status {
+        case .running:
+            ProgressView().controlSize(.mini).tint(theme.accent)
+        case .done:
+            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.accent)
+        case .failed:
+            Image(systemName: "minus").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.textMuted)
+        }
+    }
+
+    private func accessibilityText(_ step: BuildStep) -> String {
+        switch step.status {
+        case .running: "\(step.label), in progress"
+        case .done: "\(step.label), done"
+        case .failed: "\(step.label), no result"
         }
     }
 }

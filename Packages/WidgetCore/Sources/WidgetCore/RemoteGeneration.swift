@@ -12,7 +12,10 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
     case repair
     case revise(images: Int)
     case judge(pick: Int, count: Int)
-    case renderRequest(id: String, design: Data, sizes: [WidgetSize])
+    /// `web` holds the live values the server already has for this design.
+    case renderRequest(id: String, design: Data, sizes: [WidgetSize], web: [String: JSONValue]?)
+    case step(id: String, label: String, status: BuildStep.Status)
+    case tool(id: String, name: String, detail: String?, status: BuildStep.Status)
     case done(design: Data, ok: Bool)
     case error(String)
     case other(type: String)
@@ -54,7 +57,20 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
             else { return nil }
             let sizes = rawSizes.compactMap(WidgetSize.init(rawValue:))
             guard !sizes.isEmpty else { return nil }
-            return .renderRequest(id: id, design: data, sizes: sizes)
+            let web = (dictionary["web"] as? [String: Any])
+                .flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+                .flatMap { try? JSONDecoder().decode([String: JSONValue].self, from: $0) }
+            return .renderRequest(id: id, design: data, sizes: sizes, web: web)
+        case "step":
+            guard let id = dictionary["id"] as? String, let label = dictionary["label"] as? String,
+                  let status = (dictionary["state"] as? String).flatMap(BuildStep.Status.init(rawValue:))
+            else { return nil }
+            return .step(id: id, label: label, status: status)
+        case "tool":
+            guard let id = dictionary["id"] as? String, let name = dictionary["name"] as? String,
+                  let status = (dictionary["state"] as? String).flatMap(BuildStep.Status.init(rawValue:))
+            else { return nil }
+            return .tool(id: id, name: name, detail: dictionary["detail"] as? String, status: status)
         case "done":
             guard let design = dictionary["design"] as? [String: Any],
                   let data = try? JSONSerialization.data(withJSONObject: design)

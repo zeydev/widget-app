@@ -34,7 +34,7 @@ struct SillLibraryScreen: View {
         "A countdown to the weekend",
         "The moon tonight",
         "My next class",
-        "Tide at Bolinas",
+        "My steps today",
     ]
 
     var body: some View {
@@ -58,6 +58,10 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(theme.background.ignoresSafeArea())
+        // Keeps scrolled widgets from running under the clock.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(theme.background)
+        }
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if widgets.isEmpty {
@@ -226,26 +230,19 @@ struct SillLibraryScreen: View {
         case full(SavedWidget)
     }
 
-    /// Small-only widgets pair up in order. Medium and large widgets, and any
+    /// Small-only widgets pair up. Medium and large widgets, and any
     /// design that does not decode, take a full width row on their own.
     private var rows: [LibraryRow] {
         var result: [LibraryRow] = []
-        var index = widgets.startIndex
-        while index < widgets.endIndex {
-            let widget = widgets[index]
-            if displaySize(for: widget) == .small {
-                let next = widgets.index(after: index)
-                if next < widgets.endIndex, displaySize(for: widgets[next]) == .small {
-                    result.append(.pair(widget, widgets[next]))
-                    index = widgets.index(next, offsetBy: 1)
-                } else {
-                    result.append(.pair(widget, nil))
-                    index = next
-                }
-            } else {
+        var rest = widgets[...]
+        while let widget = rest.popFirst() {
+            guard displaySize(for: widget) == .small else {
                 result.append(.full(widget))
-                index = widgets.index(after: index)
+                continue
             }
+            // The next small one moves up to fill the row.
+            let partner = rest.firstIndex { displaySize(for: $0) == .small }
+            result.append(.pair(widget, partner.map { rest.remove(at: $0) }))
         }
         return result
     }

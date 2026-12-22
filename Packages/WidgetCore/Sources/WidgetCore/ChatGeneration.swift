@@ -62,6 +62,11 @@ public struct WidgetChatState {
     public private(set) var isGenerating = false
     public private(set) var errorMessage: String?
     public private(set) var inFlightTurnID: UUID?
+    /// Steps of the newest build. They stay after it ends.
+    public private(set) var progress = BuildProgress()
+    /// The last finished design. Partials are drawn over it, and a failed or
+    /// stopped build goes back to it, so a half-built one is never kept.
+    private var settledDesign: WidgetDesign?
     public let original: WidgetDesign?
 
     public init(
@@ -70,6 +75,7 @@ public struct WidgetChatState {
     ) {
         self.original = original
         self.design = design ?? original
+        settledDesign = design ?? original
         self.turns = turns
     }
 
@@ -94,6 +100,12 @@ public struct WidgetChatState {
         inFlightTurnID = turn.id
         isGenerating = true
         errorMessage = nil
+        progress = BuildProgress()
+    }
+
+    public mutating func note(_ event: RemoteGenerationEvent) {
+        guard isGenerating else { return }
+        progress.apply(event)
     }
 
     @discardableResult
@@ -117,6 +129,7 @@ public struct WidgetChatState {
     public mutating func stop() -> String? {
         guard isGenerating else { return nil }
         isGenerating = false
+        design = settledDesign
         return removeUnfinishedTurn()
     }
 
@@ -140,6 +153,7 @@ public struct WidgetChatState {
         // reply and design or clear a later error.
         guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
         design = result.design
+        settledDesign = result.design
         turns[turns.count - 1].reply = result.reply
         isGenerating = false
         inFlightTurnID = nil
@@ -151,6 +165,8 @@ public struct WidgetChatState {
         // unfinished turn. `complete` and `removeUnfinishedTurn` clear it.
         errorMessage = message
         isGenerating = false
+        design = settledDesign
+        progress.apply(.error(message))
     }
 
     @discardableResult
@@ -187,7 +203,9 @@ public protocol AsyncWidgetGenerating: Sendable {
 /// renders each design the bridge asks about with the injected renderer,
 /// and posts the PNGs back. DEBUG-only config gates it in the app target.
 public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
-    public typealias RenderHandler = @Sendable (_ design: Data, _ sizes: [WidgetSize]) async -> [RemoteRenderImage]
+    public typealias RenderHandler = @Sendable (
+        _ design: Data, _ sizes: [WidgetSize], _ web: [String: JSONValue]?
+    ) async -> [RemoteRenderImage]
 
     private let baseURL: URL
     private let token: String
@@ -205,6 +223,18 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
     }
 
     public func generate(
+        prompt: String, sizes: [WidgetSize], existing: WidgetDesign?,
+        onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
+    ) async throws -> SampleWidgetGeneration.Result {
+        do {
+            return try await stream(prompt: prompt, sizes: sizes, existing: existing, onEvent: onEvent)
+        } catch let error as URLError {
+            if error.code == .cancelled { throw CancellationError() }
+            throw BridgeGenerationError.unreachable
+        }
+    }
+
+    private func stream(
         prompt: String, sizes: [WidgetSize], existing: WidgetDesign?,
         onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
     ) async throws -> SampleWidgetGeneration.Result {
@@ -232,17 +262,20 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         var splitter = SSEEventSplitter()
         var finalDesign: WidgetDesign?
         var failure: Error?
+        var progress = BuildProgress()
 
         for try await chunk in bytes {
             try Task.checkCancellation()
             let payloads = splitter.append(Data([chunk]))
             for text in payloads {
                 guard let event = RemoteGenerationEvent.parse(text) else { continue }
+                progress.apply(event)
                 switch event {
-                case .renderRequest(let id, let designData, let renderSizes):
+                case .renderRequest(let id, let designData, let renderSizes, let web):
                     await onEvent(event)
-                    let images = await renderHandler(designData, renderSizes)
+                    let images = await renderHandler(designData, renderSizes, web)
                     try await postRenderBack(id: id, images: images)
+                    continue
                 case .done(let designData, let ok):
                     if ok, let design = try? decoder.decode(WidgetDesign.self, from: designData) {
                         finalDesign = design
@@ -262,14 +295,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         }
         return SampleWidgetGeneration.Result(
             design: design,
-            reply: reply(for: existing)
+            reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing)
         )
-    }
-
-    private func reply(for existing: WidgetDesign?) -> String {
-        existing == nil
-            ? "Here's your widget, built from your sentence."
-            : "Done — your widget has been updated."
     }
 
     private func encodeBody(
@@ -306,6 +333,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
 
 public enum BridgeGenerationError: Error, LocalizedError, Equatable, Sendable {
     case badResponse
+    case unreachable
     case httpStatus(Int)
     case remote(String)
     case missingDesign
@@ -315,8 +343,14 @@ public enum BridgeGenerationError: Error, LocalizedError, Equatable, Sendable {
         switch self {
         case .badResponse:
             return "The bridge did not answer. Is it running?"
+        case .unreachable:
+            return "Sill lost the connection to your PC. Check that the PC and Tailscale are on, then try again."
+        case .httpStatus(401):
+            return "The bridge code is missing or wrong. Enter the current one in Settings, Developer."
+        case .httpStatus(409):
+            return "Another widget is still being built. Try again when it is done."
         case .httpStatus(let status):
-            return "The bridge returned an error (\(status))."
+            return "The bridge returned an error (\(status)). Try again."
         case .remote(let message):
             return message
         case .missingDesign:

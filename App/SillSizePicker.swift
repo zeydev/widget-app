@@ -74,7 +74,7 @@ struct SillSizePicker: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 sizeDiagram(choice)
-                    .frame(height: 54, alignment: .leading)
+                    .frame(height: 54, alignment: .bottomLeading)
                 Text(choice.title)
                     .font(theme.body(size: 17))
                     .fontWeight(.semibold)
@@ -86,7 +86,7 @@ struct SillSizePicker: View {
                     .padding(.top, 2)
             }
             .padding(11)
-            .frame(maxWidth: .infinity, minHeight: 126, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 126, alignment: .topLeading)
             .background(
                 (isSelected ? theme.accent.opacity(0.11) : theme.surface),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -123,7 +123,7 @@ struct SillSizePicker: View {
         case .small: "The space of four apps"
         case .medium: "A full row"
         case .large: "Half the screen"
-        case .all: "Pick one when you place it"
+        case .all: "Decide later"
         }
     }
 

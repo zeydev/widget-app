@@ -55,7 +55,7 @@ final class WidgetChatStateTests: XCTestCase {
 
         state.fail("boom")
         state.setPartialDesign(fixture)
-        XCTAssertEqual(state.design, fixture, "A partial preview must not land after failure.")
+        XCTAssertNil(state.design, "A failed build must not leave a half-built design behind.")
     }
 
     func testFailRetryAndEditFailedPrompt() throws {

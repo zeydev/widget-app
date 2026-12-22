@@ -1,0 +1,59 @@
+import Foundation
+import XCTest
+@testable import WidgetCore
+
+final class BuildProgressTests: XCTestCase {
+    private func progress(_ lines: [String]) -> BuildProgress {
+        var progress = BuildProgress()
+        for event in lines.compactMap(RemoteGenerationEvent.parse) { progress.apply(event) }
+        return progress
+    }
+
+    func testStepsFollowTheStreamAndNeverShowJSON() {
+        let result = progress([
+            #"{"type":"step","id":"data","label":"Finding live data","state":"running"}"#,
+            #"{"type":"tool","id":"tool-1","name":"Search the web","detail":"UAAP standings","state":"running"}"#,
+            #"{"type":"tool","id":"tool-1","name":"Search the web","detail":"UAAP standings","state":"done"}"#,
+            #"{"type":"step","id":"data","label":"Finding live data","state":"done"}"#,
+            #"{"type":"delta","text":"{\"layouts\":"}"#,
+            #"{"type":"delta","text":"15}}]}]}}}"}"#,
+        ])
+        XCTAssertEqual(result.steps.map(\.label), ["Search the web: UAAP standings", "Designing the widget"])
+        XCTAssertEqual(result.current?.id, "design")
+    }
+
+    func testRepeatedPhaseMovesToTheEndAndDoneSettlesEverything() {
+        let lines = [
+            #"{"type":"repair"}"#, #"{"type":"checked","result":{"ok":true}}"#, #"{"type":"repair"}"#,
+        ]
+        XCTAssertEqual(progress(lines).steps.map(\.id), ["check", "repair"])
+        let done = progress(lines + [#"{"type":"done","design":{"layouts":{}},"ok":true}"#])
+        XCTAssertNil(done.current)
+    }
+
+    func testMissingDataIsKeptForTheReply() {
+        let result = progress([
+            #"{"type":"step","id":"data-missing","label":"No live source: flight gates","state":"failed"}"#,
+        ])
+        XCTAssertEqual(result.missing, "flight gates")
+    }
+
+    func testReplyNamesTheSourceThePermissionAndTheGap() throws {
+        let url = try XCTUnwrap(Bundle.module.url(
+            forResource: "note", withExtension: "json", subdirectory: "Fixtures/examples"
+        ))
+        var design = try JSONDecoder().decode(WidgetDesign.self, from: Data(contentsOf: url))
+        design.name = "Pulse"
+        design.bindings = nil
+        XCTAssertEqual(BuildReply.text(design: design, isEdit: false), "Pulse is ready.")
+
+        design.bindings = try JSONDecoder().decode(Bindings.self, from: Data(#"""
+        {"web":{"url":"https://api.example.com/v1","refreshMinutes":30,"mappings":{"a":"b"}},"health":{"metrics":["steps"]}}
+        """#.utf8))
+        let reply = BuildReply.text(design: design, isEdit: true, missing: "flight gates.")
+        XCTAssertTrue(reply.hasPrefix("Pulse is updated."))
+        XCTAssertTrue(reply.contains("api.example.com and refresh about every 30 minutes"))
+        XCTAssertTrue(reply.contains("allow access to Health"))
+        XCTAssertTrue(reply.contains("live source for this: flight gates."))
+    }
+}

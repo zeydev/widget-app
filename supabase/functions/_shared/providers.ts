@@ -7,6 +7,7 @@
 // and the repair loop.
 
 import type { Provider, Size } from "../../../ai/generate.ts";
+import { createMuseProvider, MUSE_BASE_URL, MUSE_MODEL } from "../../../ai/providers/muse.ts";
 
 type Env = (name: string) => string | undefined;
 
@@ -69,6 +70,20 @@ export function selectProvider(
 ): Provider | null {
   const name = env("SILL_PROVIDER");
   if (name === FAKE_PROVIDER_NAME) return createFakeProvider(sizes);
+
+  // Muse on the Meta Model API Responses endpoint. The key is an edge
+  // function secret, never sent by the client. The provider also answers
+  // tool calls, which turns on the connector data step.
+  if (name === "muse") {
+    const apiKey = env("SILL_MUSE_KEY");
+    if (!apiKey) return null;
+    return createMuseProvider({
+      apiKey,
+      baseURL: env("SILL_MUSE_URL") ?? MUSE_BASE_URL,
+      model: env("SILL_MUSE_MODEL") ?? MUSE_MODEL,
+      effort: env("SILL_MUSE_EFFORT"),
+    });
+  }
 
   // -------------------------------------------------------------------------
   // Add a hosted API provider here later.

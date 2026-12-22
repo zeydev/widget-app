@@ -14,8 +14,8 @@ import sys
 DEFAULTS = {
     "SUPABASE_URL": "https://your-project-ref.supabase.co",
     "SUPABASE_ANON_KEY": "your-anon-key",
-    "REVENUECAT_API_KEY": "appl_your_revenuecat_key",
-    "POSTHOG_API_KEY": "phc_your_posthog_key",
+    "REVENUECAT_API_KEY": "appl_your-revenuecat-key",
+    "POSTHOG_API_KEY": "phc_your-posthog-key",
     "POSTHOG_HOST": "https://us.i.posthog.com",
     "APP_URL_SCHEME": "sill",
 }

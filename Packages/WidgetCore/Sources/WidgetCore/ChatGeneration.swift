@@ -213,6 +213,10 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         var request = URLRequest(url: baseURL.appendingPathComponent("api/generate"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // The bridge only runs the connector data step for authorized requests.
+        if !token.isEmpty {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
         request.httpBody = payload
         request.timeoutInterval = 600
 

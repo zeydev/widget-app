@@ -66,6 +66,8 @@ export type GenerateOptions = {
   prompt: string;
   sizes: Size[];
   current?: unknown;
+  /** Extra request text, such as connector data from gatherData. */
+  context?: string;
   signal?: AbortSignal;
   now?: Date;
   onEvent?: (event: GenerateEvent) => void;
@@ -168,11 +170,14 @@ export function buildRequest(input: {
   sizes: Size[];
   current?: unknown;
   now?: Date;
+  /** Extra user-message text, such as real data fetched from connectors. */
+  context?: string;
 }): BuiltRequest {
   const sizes = normalizeSizes(input.sizes);
   const now = input.now ?? new Date();
   const trimmed = input.prompt.trim();
   if (trimmed.length === 0) throw new Error("The prompt is empty.");
+  const context = input.context?.trim() ? ["", input.context.trim()] : [];
 
   if (input.mode === "edit") {
     if (input.current === undefined) throw new Error("An edit request needs the current design.");
@@ -190,6 +195,7 @@ export function buildRequest(input: {
           "",
           `Requested sizes: ${sizeList(sizes)}.`,
           `Today is ${isoDay(now)}.`,
+          ...context,
         ].join("\n"),
       },
     ];
@@ -205,6 +211,7 @@ export function buildRequest(input: {
       `Today is ${isoDay(now)}.`,
       "",
       `Request: ${trimmed}`,
+      ...context,
     ].join("\n"),
   });
   return { system, messages, sizes };
@@ -485,6 +492,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       sizes,
       current: options.current,
       now,
+      context: options.context,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -546,6 +554,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
             sizes,
             current: options.current,
             now,
+            context: options.context,
           });
           fresh.messages.push({
             role: "user",

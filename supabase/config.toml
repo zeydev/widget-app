@@ -6,6 +6,9 @@ project_id = "sill"
 site_url = "sill://auth/callback"
 additional_redirect_urls = ["sill://auth/callback", "sill://reset-password"]
 enable_signup = true
+# Sill has no visible accounts. Each device gets an invisible anonymous
+# session, used only to own its connected apps. Sync tables still refuse it.
+enable_anonymous_sign_ins = true
 
 [auth.email]
 enable_signup = true
@@ -46,5 +49,21 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.purge-unverified-accounts]
+# A scheduler has no JWT. The handler checks the x-cron-secret header against CRON_SECRET.
+verify_jwt = false
+
+[functions.connectors]
+# The gateway verifies the caller's JWT before the handler runs.
+verify_jwt = true
+
+[functions.connector-callback]
+# Called by OAuth servers and the system browser, which carry no Supabase JWT.
+verify_jwt = false
+
+[functions.widget-source]
+# Fetched by the widget's web binding with no auth header; the path token is the secret.
+verify_jwt = false
+
+[functions.refresh-sources]
 # A scheduler has no JWT. The handler checks the x-cron-secret header against CRON_SECRET.
 verify_jwt = false

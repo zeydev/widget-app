@@ -20,6 +20,7 @@ import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, defaultModelGroups } from "../ai/providers/index.ts";
 import type { CheckResult } from "../lang/checker.ts";
+import type { createConnectorBridge } from "./connectors.ts";
 import { check as checkDesign } from "../lang/checker.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -60,6 +61,8 @@ type BridgeOptions = {
   visionRounds?: number;
   judgeRounds?: number;
   renderTimeoutMs?: number;
+  /** Connector routes and the data step; absent when not configured. */
+  connectors?: ReturnType<typeof createConnectorBridge>;
 };
 
 function parseRenderImages(value: unknown): StudioRenderImage[] | null {
@@ -509,6 +512,16 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     let capturedRunInfo: { variantRequested: string | null; variantObserved: string | null; providerIDObserved: string | null; modelIDObserved: string | null } | undefined;
     try {
       const provider = await providerFor(parsed.model);
+      // Connector data only for requests carrying the bridge token: the
+      // bridge listens on the network and connector data is private.
+      const connectors = bridge?.connectors;
+      const data = connectors !== undefined && connectors.authorized(req)
+        ? await connectors.dataStep({
+          prompt: parsed.prompt,
+          signal: controller.signal,
+          onEvent: (event) => sendRawEvent(res, event),
+        })
+        : undefined;
       const vision = bridge !== undefined && bridge.vision !== false;
       result = await generateWidget({
         provider,
@@ -516,6 +529,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         prompt: parsed.prompt,
         sizes: parsed.sizes,
         current: parsed.current,
+        context: data?.context,
         signal: controller.signal,
         now: startedAt,
         visionRevise: vision,
@@ -533,6 +547,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           sendEvent(res, event);
         },
       });
+      if (result.ok && data !== undefined) await data.finalize(result.design).catch(() => {});
       const infoFn = (provider as { lastRunInfo?: unknown }).lastRunInfo;
       if (typeof infoFn === "function") {
         capturedRunInfo = (infoFn as () => typeof capturedRunInfo).call(provider);
@@ -582,6 +597,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? "/", `http://${HOST}`);
     const pathname = url.pathname;
+    if (bridge?.connectors !== undefined && await bridge.connectors.handle(req, res, url)) return;
 
     if (req.method === "GET") {
       if (pathname === "/" || pathname === "/index.html") {
@@ -692,6 +708,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       pending.resolve([]);
     }
     renderPending.clear();
+    bridge?.connectors?.stop();
     active?.abort();
     await new Promise<void>((resolveClose) => {
       server.close(() => resolveClose());
@@ -715,6 +732,28 @@ if (invoked) {
   const token = process.env["SILL_BRIDGE_TOKEN"] ?? (bridgeMode ? bridgeRandomBytes(18).toString("base64url") : "");
   const host = process.env["SILL_BRIDGE_HOST"] ?? (bridgeMode ? "0.0.0.0" : HOST);
   const { bridgeDefaultModel } = await import("../ai/providers/index.ts");
+  const port = Number(process.env["SILL_STUDIO_PORT"] ?? DEFAULT_PORT);
+  let connectors: ReturnType<typeof createConnectorBridge> | undefined;
+  if (bridgeMode) {
+    const { createConnectorBridge } = await import("./connectors.ts");
+    const { createMuseProvider, MUSE_MODEL } = await import("../ai/providers/muse.ts");
+    const { proxyBaseURL } = await import("../ai/providers/proxy.ts");
+    connectors = createConnectorBridge({
+      token,
+      // The data step: the Muse API in production settings, the local proxy
+      // (same Responses format) by default for testing.
+      toolModel: createMuseProvider({
+        baseURL: process.env["SILL_MUSE_URL"] ?? proxyBaseURL(),
+        apiKey: process.env["SILL_MUSE_KEY"] ?? process.env["SILL_PROXY_KEY"],
+        model: process.env["SILL_MUSE_MODEL"] ?? MUSE_MODEL,
+        effort: process.env["SILL_MUSE_DATA_EFFORT"] ?? "low",
+      }),
+      sourceBase: process.env["SILL_SOURCE_BASE_URL"],
+      httpsRedirect: process.env["SILL_OAUTH_HTTPS_REDIRECT"],
+      loopbackRedirect: `http://127.0.0.1:${port}/api/connectors/callback`,
+    });
+    connectors.startRefreshLoop();
+  }
   const studio = createStudioServer({
     defaultModel: bridgeMode ? bridgeDefaultModel() : undefined,
     bridge: bridgeMode
@@ -724,10 +763,10 @@ if (invoked) {
           vision: process.env["SILL_BRIDGE_VISION"] !== "0",
           visionRounds: 2,
           judgeRounds: 2,
+          connectors,
         }
       : undefined,
   });
-  const port = Number(process.env["SILL_STUDIO_PORT"] ?? DEFAULT_PORT);
   if (!Number.isFinite(port) || port <= 0) {
     console.error("SILL_STUDIO_PORT must be a positive number.");
     process.exitCode = 1;

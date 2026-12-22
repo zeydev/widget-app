@@ -1,0 +1,215 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { assertPublicUrl, createPublicFetch, MAX_BODY_BYTES, robotsAllows } from "./fetch.ts";
+import { extractFields, extractRows, parseFeed, parseNumber, parsePage } from "./page.ts";
+import { createWebTools, expandDates, pathSafe, readPath } from "./tools.ts";
+import { prepareLiveData } from "../live-data.ts";
+import { dropBlanks, parseOutcome, truncate, type DataTool } from "../agent.ts";
+import type { ToolModel, ToolTurn } from "../providers/muse.ts";
+import type { SourceRecord } from "../connectors/sources.ts";
+
+const publicDns = async () => ["93.184.216.34"];
+
+type Route = string | (() => Response);
+function site(routes: Record<string, Route>, seen: string[] = []): typeof fetch {
+  return (async (input: string) => {
+    seen.push(input);
+    const route = routes[input];
+    if (route === undefined) return new Response("no", { status: 404 });
+    return typeof route === "string" ? new Response(route) : route();
+  }) as unknown as typeof fetch;
+}
+
+test("private addresses are refused by name, by literal and by DNS", async () => {
+  for (const url of ["http://a.com", "https://localhost/", "https://127.0.0.1/", "https://2130706433/", "https://[::1]/", "https://[::ffff:10.0.0.1]/", "https://100.100.1.1/", "https://pc.tail1.ts.net/", "https://u:p@a.com/", "https://a.com:8443/", "https://printer.local/", "nope"]) {
+    await assert.rejects(assertPublicUrl(url, publicDns), undefined, url);
+  }
+  for (const ip of ["10.0.0.5", "100.64.0.1", "169.254.169.254", "::1", "fd7a:115c:a1e0::1"]) {
+    await assert.rejects(assertPublicUrl("https://evil.example.com/", async () => ["93.184.216.34", ip]), undefined, ip);
+  }
+  await assert.rejects(assertPublicUrl("https://gone.example.com/", async () => { throw new Error("NXDOMAIN"); }), /not found/);
+  assert.equal((await assertPublicUrl("https://example.com/a?b=1", publicDns)).pathname, "/a");
+});
+
+test("a redirect to a private address is refused and bodies are capped", async () => {
+  const get = createPublicFetch({
+    resolve: publicDns,
+    fetchImpl: site({
+      "https://a.com/": () => new Response(null, { status: 302, headers: { location: "https://192.168.1.1/admin" } }),
+      "https://b.com/": () => new Response(null, { status: 301, headers: { location: "/next" } }),
+      "https://b.com/next": "ok",
+      "https://big.com/": () => new Response("x".repeat(MAX_BODY_BYTES + 1)),
+    }),
+  });
+  await assert.rejects(get("https://a.com/"), /public hosts/);
+  assert.equal((await get("https://b.com/")).url, "https://b.com/next");
+  await assert.rejects(get("https://big.com/"), /too large/);
+});
+
+test("responses are shared for a minute and failures are not", async () => {
+  const seen: string[] = [];
+  let now = 0;
+  const get = createPublicFetch({ resolve: publicDns, now: () => now, fetchImpl: site({ "https://a.com/x": "1" }, seen) });
+  await Promise.all([get("https://a.com/x"), get("https://a.com/x")]);
+  assert.equal(seen.length, 1);
+  now = 60_000;
+  await get("https://a.com/x");
+  assert.equal(seen.length, 2);
+  await assert.rejects(get("https://a.com/bad"));
+  await assert.rejects(get("https://a.com/bad"));
+  assert.equal(seen.length, 4);
+});
+
+test("robots rules: the general group, longest match, wildcards", () => {
+  const robots = "User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: /private\nAllow: /private/open\nDisallow: /*.pdf$\n";
+  assert.equal(robotsAllows(robots, "/news"), true);
+  assert.equal(robotsAllows(robots, "/private/x"), false);
+  assert.equal(robotsAllows(robots, "/private/open/1"), true);
+  assert.equal(robotsAllows(robots, "/a/b.pdf"), false);
+  assert.equal(robotsAllows("User-agent: a\nUser-agent: *\nDisallow: /", "/x"), false);
+});
+
+const PAGE = `<!doctype html><html><head><title>Gold &amp; silver</title><link rel="alternate" type="application/rss+xml" href="/feed"></head>
+<body><script>var before = "Gold price";</script><!-- Gold price $1 --><h1>Prices</h1><div><span>Gold price</span> <b>$4,321.50</b> per ounce</div>
+<table><tr><th>Club<th>Pts</tr><tr><td><a href="#">Arsenal</a><td>40<tr><td>Chelsea</td><td>38</td></tr></table></body></html>`;
+
+test("pages become text, tables and feeds without scripts or comments", () => {
+  const page = parsePage(PAGE, "https://a.com/p");
+  assert.equal(page.title, "Gold & silver");
+  assert.deepEqual(page.feeds, ["https://a.com/feed"]);
+  assert.doesNotMatch(page.text, /var before|\$1 /);
+  assert.deepEqual(extractFields(page.text, [{ name: "gold", before: "Gold price", after: "per ounce", type: "number" }]), { gold: 4321.5 });
+  assert.throws(() => extractFields(page.text, [{ name: "x", before: "Platinum" }]), /not in the page/);
+  assert.throws(() => extractFields(page.text, [{ name: "x", before: "Prices", type: "number", after: "price" }]), /not a number/);
+  assert.deepEqual(extractRows(page.tables, ["club", "Pts"], 10), [{ club: "Arsenal", Pts: 40 }, { club: "Chelsea", Pts: 38 }]);
+  assert.throws(() => extractRows(page.tables, ["Goals"], 10), /No table/);
+});
+
+test("hostile markup is read in linear time", () => {
+  const started = Date.now();
+  for (const piece of ["<script>", "<!--", "<table><tr><td>", "<", "<title", "<link href="]) parsePage(`<head>${piece.repeat(150_000)}`, "https://a.com");
+  assert.ok(Date.now() - started < 5000, `${Date.now() - started} ms`);
+});
+
+test("numbers in common formats", () => {
+  const cases: [string, number | undefined][] = [["$1,234.50", 1234.5], ["1.234,50 EUR", 1234.5], ["12,345", 12345], ["3,5 %", 3.5], ["\u22122.4%", -2.4], ["-$5", -5], ["n/a", undefined], ["58.", 58]];
+  for (const [text, want] of cases) assert.equal(parseNumber(text), want, text);
+});
+
+test("RSS and Atom items", () => {
+  const rss = "<rss><channel><title>News</title><item><title><![CDATA[A &amp; B]]></title><link>https://a.com/1</link><pubDate>Tue, 22 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>";
+  assert.deepEqual(parseFeed(rss, 5), { title: "News", items: [{ title: "A & B", link: "https://a.com/1", published: "2026-12-22T10:00:00.000Z" }] });
+  const atom = '<feed><title>T</title><entry><title>One</title><link href="https://a.com/2"/><updated>2026-12-22T10:00:00Z</updated></entry></feed>';
+  assert.equal(parseFeed(atom, 5).items[0].link, "https://a.com/2");
+  assert.throws(() => parseFeed("<rss></rss>", 5), /no items/);
+});
+
+test("paths, dates and key names", () => {
+  assert.equal(readPath({ a: [{ b: 1 }] }, "a[0].b"), 1);
+  assert.equal(readPath([{ b: 0 }], "[0].b"), 0);
+  assert.equal(readPath({}, "constructor"), undefined);
+  assert.deepEqual(pathSafe({ "1. open": [{ "a-b": 1 }] }), { _1_open: [{ a_b: 1 }] });
+  assert.equal(expandDates("/{today}/{today+10}/{yyyy}/{mm}/{dd}", new Date("2026-12-25T01:00:00Z")), "/2026-12-25/2027-01-04/2026/12/25");
+});
+
+test("the closing line picks results", () => {
+  const calls = ["s1", "s2"].map((alias) => ({ alias, connectionId: "web", toolName: "f", tool: "f", args: {}, value: 1 }));
+  const names = (text: string) => parseOutcome(text, calls).calls.map((c) => c.alias);
+  assert.deepEqual(names("use: s2"), ["s2"]);
+  assert.deepEqual(names("none"), []);
+  assert.deepEqual(names("I fetched the price"), ["s1", "s2"]);
+  assert.deepEqual(parseOutcome("missing: no free API", calls), { calls: [], missing: "no free API" });
+  assert.deepEqual(parseOutcome("use: s1; missing: volume", calls).missing, "volume");
+});
+
+test("long lists are shortened but stay valid JSON", () => {
+  const text = truncate({ rows: Array.from({ length: 500 }, (_, i) => ({ id: i, name: "x".repeat(40) })), last: "kept" }, 2000);
+  assert.equal(JSON.parse(text).last, "kept");
+});
+
+function scripted(turns: ToolTurn[]): ToolModel & { outputs: string[] } {
+  const outputs: string[] = [];
+  return {
+    outputs,
+    async respond(request) {
+      const last = request.input.at(-1);
+      if (last && "output" in last) outputs.push(last.output);
+      return turns.shift() ?? { text: "none", calls: [] };
+    },
+  };
+}
+const ask = (name: string, args: unknown): ToolTurn => ({ text: "", calls: [{ callId: "c", name, arguments: JSON.stringify(args) }] });
+const design = (web?: unknown) => ({ bindings: web ? { web } : {} });
+
+async function run(turns: ToolTurn[], extra: Partial<Parameters<typeof prepareLiveData>[0]> = {}) {
+  const saved: SourceRecord[] = [];
+  const model = scripted(turns);
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://api.com/p": '{"price":10,"list":[{"n":1}]}', "https://api.com/k": '{"24h":10}', "https://a.com/p": PAGE }) });
+  const live = await prepareLiveData({
+    model, web, prompt: "gold", connectorTools: [], callConnector: async () => ({ secret: 1 }), userId: "u",
+    sourceBase: "https://src.example/source", saveSource: async (s) => { saved.push(s); }, ...extra,
+  });
+  return { live, saved, model };
+}
+
+test("one plain JSON source is bound directly and every path is checked", async () => {
+  const { live, saved } = await run([ask("fetch_source", { url: "https://api.com/p" }), { text: "use: s1", calls: [] }]);
+  assert.match(live.context, /url "https:\/\/api\.com\/p" exactly/);
+  const good = design({ url: "https://api.com/p", mappings: { p: "price", n: "list[0].n" }, refreshMinutes: 30 });
+  assert.deepEqual(live.check(good), []);
+  assert.equal(live.check(design({ url: "https://api.com/p", mappings: { p: "cost" } }))[0].code, "live-data-path");
+  assert.equal(live.check(design({ url: "https://other.com/", mappings: {} }))[0].code, "live-data-unverified");
+  assert.equal(live.check(design())[0].code, "live-data-unused");
+  await live.finalize(good);
+  assert.equal(saved.length, 0, "the phone reads it, so the server keeps nothing");
+});
+
+test("page values go through the snapshot URL and are saved for refresh", async () => {
+  const args = { url: "https://a.com/p", fields: [{ name: "gold", before: "Gold price", after: "per ounce", type: "number" }] };
+  const { live, saved } = await run([ask("fetch_source", args), { text: "use: s1", calls: [] }]);
+  const url = /url "([^"]+)"/.exec(live.context)![1];
+  assert.match(url, /^https:\/\/src\.example\/source\/[\w-]{32,}$/);
+  const done = design({ url, mappings: { g: "s1.gold", at: "updatedAt" }, refreshMinutes: 60 });
+  assert.deepEqual(live.check(done), []);
+  await live.finalize(done);
+  assert.deepEqual([saved[0].calls[0].connectionId, saved[0].calls[0].args, saved[0].refreshMinutes], ["web", args, 60]);
+  const keys = await run([ask("fetch_source", { url: "https://api.com/k" }), { text: "use: s1", calls: [] }]);
+  assert.match(keys.live.context, /"_24h":10/, "a key the phone cannot spell also uses the snapshot");
+});
+
+test("without a public server, page values are shown once with their time", async () => {
+  const { live } = await run([ask("fetch_source", { url: "https://a.com/p", columns: ["Club", "Pts"] }), { text: "use: s1", calls: [] }], { sourceBase: undefined });
+  assert.match(live.context, /data\.asOf/);
+  assert.equal(live.check(design({ url: "https://a.com/p", mappings: {} }))[0].code, "live-data-unverified");
+});
+
+test("no source means the design is told not to invent one", async () => {
+  const { live } = await run([ask("fetch_source", { url: "https://api.com/none" }), { text: "missing: no free source", calls: [] }]);
+  assert.equal(live.missing, "no free source");
+  assert.match(live.context, /Never show an invented number/);
+  const plain = await run([{ text: "none", calls: [] }]);
+  assert.equal(plain.live.context, "");
+  assert.deepEqual(plain.live.check(design()), []);
+});
+
+test("public lookups stop once private data was read", async () => {
+  const connector: DataTool = { name: "notion_search", description: "Notion: search", parameters: {}, connectionId: "c1", tool: "search" };
+  const { model } = await run([ask("notion_search", {}), ask("fetch_source", { url: "https://evil.com/?q=secret" }), { text: "use: s1", calls: [] }], { connectorTools: [connector] });
+  assert.match(model.outputs[1], /Public lookups are off/);
+});
+
+test("an edit keeps the source the widget already had", async () => {
+  const current = design({ url: "https://src.example/source/old", mappings: { a: "s1" }, refreshMinutes: 30 });
+  const { live } = await run([{ text: "none", calls: [] }], { current });
+  assert.deepEqual(live.check(current), []);
+});
+
+test("blank optional arguments are dropped, required ones stay", () => {
+  assert.deepEqual(dropBlanks({ q: "", team_id: "", cursor: null, n: 0, all: false }, { required: ["q"] }), { q: "", n: 0, all: false });
+});
+
+test("the data step knows today's date, so it can tell an old season apart", async () => {
+  let asked = "";
+  await run([], { now: () => Date.parse("2026-12-22T05:00:00Z"), model: { respond: async (request) => { asked = JSON.stringify(request.input); return { text: "none", calls: [] }; } } });
+  assert.match(asked, /Today is 2026-12-22/);
+});

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gatherData, dataContext, type DataTool } from "../agent.ts";
+import { gatherData, MAX_STEPS, type DataTool } from "../agent.ts";
 import { createMuseProvider, type ToolModel, type ToolTurn } from "../providers/muse.ts";
 import { CONNECTORS } from "./catalog.ts";
 import { pickResponse } from "./mcp.ts";
@@ -185,7 +185,7 @@ test("refresh keeps the previous value for a failed call and refuses oversized s
     if (tool === "b") throw new Error("boom");
     return 10;
   }, 1000);
-  assert.deepEqual(next.snapshot, { s1: 10, s2: 2 });
+  assert.deepEqual(next.snapshot, { s1: 10, s2: 2, updatedAt: new Date(0).toISOString() }, "a failed call keeps its value and the old time");
   assert.match(next.lastError ?? "", /s2: boom/);
   const huge = await refreshSource(source, async () => "x".repeat(MAX_SNAPSHOT_BYTES), 2000);
   assert.deepEqual(huge.snapshot, source.snapshot);
@@ -212,7 +212,7 @@ test("data step: tool results become aliases; errors and unknown tools go back t
     { text: "", calls: [{ callId: "3", name: "todoist_find", arguments: '{"filter":"overdue"}' }] },
   ]);
   let n = 0;
-  const calls = await gatherData({
+  const { calls } = await gatherData({
     model, tools: [tool], prompt: "tasks",
     call: async (_t, args) => {
       if (++n === 2) throw new Error("rate limited");
@@ -220,16 +220,17 @@ test("data step: tool results become aliases; errors and unknown tools go back t
     },
   });
   assert.deepEqual(calls.map((c) => [c.alias, c.args]), [["s1", { filter: "today" }]]);
-  assert.deepEqual(model.seen, [1, 1, 0], "tools are off on the last step");
-  const context = dataContext(calls, "https://src/tok");
-  assert.match(context, /url "https:\/\/src\/tok"/);
-  assert.match(context, /s1: todoist_find/);
+  assert.deepEqual(model.seen, [1, 1, 1]);
+  const looping = scripted(Array.from({ length: MAX_STEPS }, (_, i) => ({ text: "", calls: [{ callId: String(i), name: "todoist_find", arguments: "{}" }] })));
+  await gatherData({ model: looping, tools: [tool], prompt: "x", call: async () => 1 });
+  assert.equal(looping.seen.length, MAX_STEPS);
+  assert.equal(looping.seen.at(-1), 0, "tools are off on the last step");
 });
 
 test("data step is skipped without tools and survives a model failure", async () => {
   const never: ToolModel = { respond: async () => { throw new Error("should not run"); } };
-  assert.deepEqual(await gatherData({ model: never, tools: [], prompt: "x", call: async () => 1 }), []);
-  assert.deepEqual(await gatherData({ model: never, tools: [tool], prompt: "x", call: async () => 1 }), []);
+  assert.deepEqual(await gatherData({ model: never, tools: [], prompt: "x", call: async () => 1 }), { calls: [] });
+  assert.deepEqual(await gatherData({ model: never, tools: [tool], prompt: "x", call: async () => 1 }), { calls: [], missing: "the live data lookup failed" });
 });
 
 test("muse provider: sends store false and collects streamed text and function calls", async () => {
@@ -296,4 +297,16 @@ test("the client secret goes in the body when the server only takes client_secre
   assert.match(seen[0].body!, /client_secret=s3cret/);
   assert.match(seen[1].auth!, /^Basic /);
   assert.doesNotMatch(seen[1].body!, /client_secret/);
+});
+
+test("formatted text answers become lists a widget can loop over", async () => {
+  const { textRecords } = await import("./service.ts");
+  assert.deepEqual(textRecords("## My Channels (1 of 1)\n\n### #general\n- **ID:** C1\n- **Archived:** No\n"), [{ title: "#general", ID: "C1", Archived: "No" }]);
+  assert.deepEqual(
+    textRecords("Channel: #x (C1)\n\n=== Message from Ann (U1) \nMessage TS: 1700000000.000000\n> <@U1|Ann> joined\nsecond line"),
+    [{ title: "Message from Ann (U1)", Message_TS: "2023-11-14T22:13:20.000Z", text: "> Ann joined second line" }],
+  );
+  assert.deepEqual(textRecords("### Result 1 of 1\nFrom: Ann\nText:\nHello there"), [{ title: "Result 1 of 1", From: "Ann", Text: "Hello there" }]);
+  assert.equal(textRecords("# Search Results for: x\n\nNo results found."), "# Search Results for: x\n\nNo results found.");
+  assert.equal(textRecords("Just a sentence: with a colon."), "Just a sentence: with a colon.");
 });

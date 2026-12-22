@@ -5,10 +5,18 @@
 // No model runs on refresh: the same tool calls are repeated as-is.
 
 import type { GatheredCall } from "../agent.ts";
-import { snapshotOf } from "../agent.ts";
+import { pathSafe } from "../web/tools.ts";
 
 export const MIN_REFRESH_MINUTES = 15;
 export const MAX_SNAPSHOT_BYTES = 200_000;
+
+/**
+ * The object a widget's web binding reads: { s1: ..., s2: ..., updatedAt }.
+ * `updatedAt` is when every value was last fresh, so a widget can show it.
+ */
+export function snapshotOf(calls: Array<Pick<GatheredCall, "alias" | "value">>, now: number): Record<string, unknown> {
+  return { ...Object.fromEntries(calls.map((call) => [call.alias, pathSafe(call.value)])), updatedAt: new Date(now).toISOString() };
+}
 
 export type SourceCall = Pick<GatheredCall, "alias" | "connectionId" | "tool" | "args">;
 
@@ -49,7 +57,7 @@ export function newSource(input: {
     userId: input.userId,
     calls: input.calls.map(({ alias, connectionId, tool, args }) => ({ alias, connectionId, tool, args })),
     refreshMinutes: Math.max(MIN_REFRESH_MINUTES, input.refreshMinutes),
-    snapshot: snapshotOf(input.calls),
+    snapshot: snapshotOf(input.calls, input.now),
     updatedAt: input.now,
     createdAt: input.now,
   };
@@ -72,11 +80,12 @@ export async function refreshSource(
   const errors: string[] = [];
   for (const entry of source.calls) {
     try {
-      snapshot[entry.alias] = await call(entry.connectionId, entry.tool, entry.args);
+      snapshot[entry.alias] = pathSafe(await call(entry.connectionId, entry.tool, entry.args));
     } catch (error) {
       errors.push(`${entry.alias}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
+  if (errors.length === 0) snapshot["updatedAt"] = new Date(now).toISOString();
   // The app's web fetcher rejects bodies over 256 KB whole; keep the old
   // snapshot rather than serve one the widget would drop.
   if (new TextEncoder().encode(JSON.stringify(snapshot)).length > MAX_SNAPSHOT_BYTES) {

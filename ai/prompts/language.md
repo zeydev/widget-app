@@ -265,7 +265,7 @@ Requires `bindings.home` (`{}`). Fields: `home.status` (`ok`, `denied`, `unavail
 
 ### web
 
-Requires `bindings.web`: `url` (public HTTPS JSON), `mappings` (alias to JSON path like `data.price`, `items[0].bid`, `s1.tasks`), `refreshMinutes` (at least 15). A mapped array works with `foreach`. Bind only a URL the request or connector data gives.
+Requires `bindings.web`: `url` (public HTTPS JSON), `mappings` (alias to JSON path like `data.price`, `items[0].bid`, `s1.tasks`), `refreshMinutes` (at least 15). A mapped array works with `foreach`. Bind only a URL the request or its live data section gives. With neither, show `--` for live public values, never a made-up number.
 
 ### feed
 

@@ -18,6 +18,9 @@ import type { Provider, StreamRequest } from "../generate.ts";
 export const DEFAULT_PROXY_URL = "http://127.0.0.1:8318/v1";
 export const DEFAULT_PROXY_MODEL = "muse-ember-1.1";
 
+/** Searches the web through the proxy. Checked 2026-12-22. */
+export const PROXY_SEARCH_MODEL = "gpt-6-luna";
+
 export type ProxyOptions = {
   baseURL?: string;
   apiKey?: string;

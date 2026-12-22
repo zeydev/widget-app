@@ -68,6 +68,8 @@ export type GenerateOptions = {
   current?: unknown;
   /** Extra request text, such as connector data from gatherData. */
   context?: string;
+  /** Extra errors beyond the language checker, such as an unverified data URL. */
+  extraCheck?: (design: unknown) => Issue[];
   signal?: AbortSignal;
   now?: Date;
   onEvent?: (event: GenerateEvent) => void;
@@ -222,6 +224,7 @@ export function buildRepairRequest(input: {
   current: unknown;
   errors: Issue[];
   now?: Date;
+  context?: string;
 }): BuiltRequest {
   const sizes = normalizeSizes(input.sizes);
   const now = input.now ?? new Date();
@@ -243,6 +246,7 @@ export function buildRepairRequest(input: {
         "",
         `Requested sizes: ${sizeList(sizes)}.`,
         `Today is ${isoDay(now)}.`,
+        ...(input.context?.trim() ? ["", input.context.trim(), ""] : []),
         "Return the full corrected design as one JSON object.",
       ].join("\n"),
     },
@@ -570,6 +574,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
 
       design = parsed;
       checked = withSizeIssues(check(parsed, { now }), sizes, parsed);
+      const extra = options.extraCheck?.(parsed) ?? [];
+      if (extra.length > 0) checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };
       emit({ type: "checked", result: checked });
 
       // A vision revision that breaks the checker falls back to the
@@ -590,7 +596,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         if (!fitRepairSpent && attempt < 4 && fitIssues.length > 0) {
           fitRepairSpent = true;
           emit({ type: "repair", errors: fitIssues });
-          request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now });
+          request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now, context: options.context });
           continue;
         }
         const maxVisionRounds = Math.max(0, Math.floor(options.visionRounds ?? 1));
@@ -629,7 +635,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       if (!checkerRepairSpent && attempt < 4) {
         checkerRepairSpent = true;
         emit({ type: "repair", errors: checked.errors });
-        request = buildRepairRequest({ sizes, current: parsed, errors: checked.errors, now });
+        request = buildRepairRequest({ sizes, current: parsed, errors: checked.errors, now, context: options.context });
         continue;
       }
       break;

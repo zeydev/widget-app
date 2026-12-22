@@ -1,0 +1,203 @@
+// The web tools of the data step. `web_search` and `open_page` are for
+// looking around. `fetch_source` is the only one whose result can feed a
+// widget: it proves a source works now, and the same call is replayed on
+// every refresh, with no model involved.
+
+import type { ToolSpec } from "../providers/muse.ts";
+import { createPublicFetch, robotsAllows, type Fetched, type FetchOptions } from "./fetch.ts";
+import { extractFields, extractRows, isFeed, keyName, parseFeed, parsePage, type Field } from "./page.ts";
+
+export const WEB_CONNECTION = "web";
+const MAX_ITEMS = 20;
+const MAX_VALUE_BYTES = 150_000;
+const MAX_PHONE_URL = 400;
+
+export type Search = (query: string, signal?: AbortSignal) => Promise<string>;
+
+export type WebTools = {
+  tools: (ToolSpec & { tool: string; explore: boolean })[];
+  call(tool: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown>;
+  /** True when the phone can fetch this URL itself and read the same answer. */
+  phoneReadable(url: string): boolean;
+};
+
+const text = (description: string) => ({ type: "string", description });
+
+/** `{today}`, `{today+3}`, `{yyyy}`, `{mm}`, `{dd}` in UTC, so a dated URL stays current. */
+export function expandDates(url: string, now: Date): string {
+  const iso = (days: number): string => new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  const [yyyy, mm, dd] = iso(0).split("-");
+  return url
+    .replace(/\{today([+-]\d{1,3})?\}/g, (_, days?: string) => iso(Number(days ?? 0)))
+    .replaceAll("{yyyy}", yyyy).replaceAll("{mm}", mm).replaceAll("{dd}", dd);
+}
+
+/** Reads `a.b[0].c`. A leading index such as `[0].c` is allowed here. */
+export function readPath(value: unknown, path: string): unknown {
+  let current = value;
+  for (const part of path.split(/[.[\]]+/).filter((p) => p.length > 0)) {
+    if (current === null || typeof current !== "object") return undefined;
+    if (!Object.hasOwn(current, part)) return undefined;
+    current = (current as Record<string, unknown>)[part];
+  }
+  return current;
+}
+
+/** Renames keys a widget's JSON path cannot spell, such as "24h_change". */
+export function pathSafe(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(pathSafe);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? key : keyName(key), pathSafe(inner)]));
+}
+
+function parseJson(body: string): unknown {
+  const start = body.trimStart();
+  if (!/^[[{]/.test(start)) return undefined;
+  try {
+    return JSON.parse(start);
+  } catch {
+    return undefined;
+  }
+}
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
+}
+
+function fieldsOf(value: unknown): Field[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 12).map((raw) => {
+    const field = raw as Partial<Field> | null;
+    if (typeof field?.name !== "string" || typeof field.before !== "string") throw new Error("Each field needs name and before.");
+    return { name: keyName(field.name), before: field.before, after: typeof field.after === "string" ? field.after : undefined, type: field.type === "number" ? "number" as const : "text" as const };
+  });
+}
+
+export function createWebTools(options: FetchOptions & { search?: Search }): WebTools {
+  const get = createPublicFetch(options);
+  const now = options.now ?? Date.now;
+  const readable = new Set<string>();
+
+  async function getPage(url: string, signal?: AbortSignal): Promise<Fetched> {
+    const target = new URL(url);
+    const robots = await get(`${target.origin}/robots.txt`, signal).catch(() => undefined);
+    if (robots && !/^\s*</.test(robots.text) && !robotsAllows(robots.text, target.pathname + target.search)) {
+      throw new Error(`${target.hostname} asks programs not to read this page. Use another source.`);
+    }
+    return await get(url, signal);
+  }
+
+  async function openPage(args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
+    const page = await getPage(expandDates(String(args["url"] ?? ""), new Date(now())), signal);
+    const json = parseJson(page.text);
+    if (json !== undefined) return { kind: "json", hint: "Use fetch_source with this URL.", value: json };
+    if (isFeed(page.contentType, page.text)) return { kind: "feed", hint: "Use fetch_source with this URL.", ...parseFeed(page.text, 3) };
+    const parsed = parsePage(page.text, page.url);
+    const find = typeof args["find"] === "string" ? args["find"].trim() : "";
+    const at = find.length > 0 ? parsed.text.toLowerCase().indexOf(find.toLowerCase()) : -1;
+    return {
+      kind: "page",
+      title: parsed.title,
+      ...(find.length > 0 && at < 0 ? { note: `"${find}" is not on this page.` } : {}),
+      feeds: parsed.feeds.slice(0, 5),
+      tables: parsed.tables.slice(0, 8).map((rows) => ({ rows: rows.length, first: rows.slice(0, 2).map((row) => row.slice(0, 12).map((cell) => cell.slice(0, 40))) })),
+      text: at < 0 ? parsed.text.slice(0, 5000) : parsed.text.slice(Math.max(0, at - 1200), at + 2500),
+    };
+  }
+
+  async function fetchSource(args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
+    const url = expandDates(String(args["url"] ?? ""), new Date(now()));
+    const columns = strings(args["columns"]).slice(0, 8);
+    const fields = fieldsOf(args["fields"]);
+    const limit = Math.min(MAX_ITEMS, Math.max(1, Math.floor(Number(args["limit"]) || 10)));
+    const reading = columns.length > 0 || fields.length > 0;
+    const fetched = reading ? await getPage(url, signal) : await get(url, signal);
+
+    let value: unknown;
+    const json = parseJson(fetched.text);
+    if (json !== undefined) {
+      const path = typeof args["path"] === "string" ? args["path"].trim() : "";
+      value = path.length > 0 ? readPath(json, path) : json;
+      if (value === undefined || value === null) throw new Error(`Nothing at path "${path}". Top level keys: ${Object.keys(json as object).slice(0, 20).join(", ")}.`);
+      if (typeof value === "object" && Object.keys(value).length === 0) throw new Error("The source answered with no data.");
+      const error = (json as Record<string, unknown>)["error"];
+      if (path.length === 0 && error !== undefined && error !== null && error !== false) throw new Error(`The source answered with an error: ${JSON.stringify(error).slice(0, 200)}`);
+    } else if (isFeed(fetched.contentType, fetched.text)) {
+      value = parseFeed(fetched.text, limit);
+    } else if (reading) {
+      const page = parsePage(fetched.text, fetched.url);
+      value = {
+        ...(fields.length > 0 ? extractFields(page.text, fields) : {}),
+        ...(columns.length > 0 ? { rows: extractRows(page.tables, columns, limit) } : {}),
+      };
+    } else {
+      throw new Error("This is a web page, not JSON or a feed. Call open_page, then call fetch_source with fields or columns.");
+    }
+    if (new TextEncoder().encode(JSON.stringify(value)).length > MAX_VALUE_BYTES) {
+      throw new Error("The answer is too large for a widget. Ask for less, or set path to the part you need.");
+    }
+    if (value === json && json !== null && !Array.isArray(json) && url === args["url"] && url.length <= MAX_PHONE_URL && JSON.stringify(pathSafe(json)) === JSON.stringify(json)) {
+      readable.add(url);
+    }
+    return value;
+  }
+
+  const url = text("Public https URL. For a dated URL write {today}, {today+6}, {today-30} (YYYY-MM-DD) or {yyyy} {mm} {dd}, never a fixed date.");
+  const tools: WebTools["tools"] = [
+    {
+      name: "open_page", tool: "open_page", explore: true,
+      description: "Read a web page: Shows a public page's text, tables and feeds so you can choose what to read from it. The result is not kept.",
+      parameters: { type: "object", properties: { url, find: text("Optional words to jump to.") }, required: ["url"] },
+    },
+    {
+      name: "fetch_source", tool: "fetch_source", explore: false,
+      description: "Test a live source: Fetches public JSON, an RSS or Atom feed, or values from a web page, and keeps it as a source the widget refreshes from. For a page give fields or columns, copied from what open_page showed.",
+      parameters: {
+        type: "object",
+        properties: {
+          url,
+          path: text("JSON only, optional: the part to keep, for example data.items. Use it when the answer is large."),
+          fields: {
+            type: "array",
+            description: "Pages only: single values, found by the exact page text around them.",
+            items: {
+              type: "object",
+              properties: {
+                name: text("Short key, letters and underscores."),
+                before: text("Exact page text right before the value. Pick a label that stays the same when the value changes."),
+                after: text("Optional exact text right after the value. Without it the value ends at the next \" | \"."),
+                type: { type: "string", enum: ["number", "text"] },
+              },
+              required: ["name", "before", "type"],
+            },
+          },
+          columns: { type: "array", items: { type: "string" }, description: "Pages only: header names of the table to read. Rows arrive as rows[]." },
+          limit: { type: "integer", description: "Most rows or feed items, up to 20." },
+        },
+        required: ["url"],
+      },
+    },
+  ];
+  if (options.search) {
+    tools.unshift({
+      name: "web_search", tool: "web_search", explore: true,
+      description: "Search the web: Finds public sources. Describe only the public data. Never include names, private details or connected app data.",
+      parameters: { type: "object", properties: { query: text("What to find, for example: free keyless JSON API for NBA scores.") }, required: ["query"] },
+    });
+  }
+
+  return {
+    tools,
+    phoneReadable: (target) => readable.has(target),
+    async call(tool, args, signal) {
+      if (tool === "web_search" && options.search) {
+        const query = String(args["query"] ?? "").trim().slice(0, 300);
+        if (query.length === 0) throw new Error("The query is empty.");
+        return await options.search(query, signal);
+      }
+      if (tool === "open_page") return await openPage(args, signal);
+      if (tool === "fetch_source") return await fetchSource(args, signal);
+      throw new Error(`Unknown web tool ${tool}.`);
+    },
+  };
+}

@@ -518,6 +518,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       const data = connectors !== undefined && connectors.authorized(req)
         ? await connectors.dataStep({
           prompt: parsed.prompt,
+          current: parsed.current,
           signal: controller.signal,
           onEvent: (event) => sendRawEvent(res, event),
         })
@@ -530,6 +531,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         sizes: parsed.sizes,
         current: parsed.current,
         context: data?.context,
+        extraCheck: data?.check,
         signal: controller.signal,
         now: startedAt,
         visionRevise: vision,
@@ -736,18 +738,29 @@ if (invoked) {
   let connectors: ReturnType<typeof createConnectorBridge> | undefined;
   if (bridgeMode) {
     const { createConnectorBridge } = await import("./connectors.ts");
-    const { createMuseProvider, MUSE_MODEL } = await import("../ai/providers/muse.ts");
-    const { proxyBaseURL } = await import("../ai/providers/proxy.ts");
+    const { createMuseProvider, MUSE_MODEL, withFallback } = await import("../ai/providers/muse.ts");
+    const { proxyBaseURL, PROXY_SEARCH_MODEL } = await import("../ai/providers/proxy.ts");
+    // Search needs a model whose endpoint really searches. Through the proxy
+    // that is GPT or Claude; Muse searches only on Meta's own API.
+    const searcher = createMuseProvider({
+      baseURL: process.env["SILL_MUSE_URL"] ?? proxyBaseURL(),
+      apiKey: process.env["SILL_MUSE_KEY"] ?? process.env["SILL_PROXY_KEY"],
+      model: process.env["SILL_SEARCH_MODEL"] ?? (process.env["SILL_MUSE_URL"] ? process.env["SILL_MUSE_MODEL"] ?? MUSE_MODEL : PROXY_SEARCH_MODEL),
+      effort: "low",
+      timeoutMs: 90_000,
+    });
     connectors = createConnectorBridge({
       token,
+      search: (query, signal) => searcher.search(query, signal),
       // The data step: the Muse API in production settings, the local proxy
       // (same Responses format) by default for testing.
-      toolModel: createMuseProvider({
+      // The search model steps in when Muse is out of quota.
+      toolModel: withFallback(createMuseProvider({
         baseURL: process.env["SILL_MUSE_URL"] ?? proxyBaseURL(),
         apiKey: process.env["SILL_MUSE_KEY"] ?? process.env["SILL_PROXY_KEY"],
         model: process.env["SILL_MUSE_MODEL"] ?? MUSE_MODEL,
         effort: process.env["SILL_MUSE_DATA_EFFORT"] ?? "low",
-      }),
+      }), searcher),
       sourceBase: process.env["SILL_SOURCE_BASE_URL"],
       httpsRedirect: process.env["SILL_OAUTH_HTTPS_REDIRECT"],
       loopbackRedirect: `http://127.0.0.1:${port}/api/connectors/callback`,

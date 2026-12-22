@@ -11,6 +11,7 @@
     "studio": "node --disable-warning=ExperimentalWarning studio/server.ts",
     "bridge": "node --disable-warning=ExperimentalWarning studio/server.ts --bridge",
     "studio:smoke": "node --disable-warning=ExperimentalWarning scripts/studio-smoke.ts",
+    "live": "node --disable-warning=ExperimentalWarning scripts/live-check.ts",
     "eval": "node scripts/eval.ts",
     "eval:report": "node scripts/eval-report.ts"
   }

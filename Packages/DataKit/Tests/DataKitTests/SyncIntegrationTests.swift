@@ -87,7 +87,10 @@ final class SyncIntegrationTests: XCTestCase {
       // session, and the pending sign-up user makes admin createUser for the
       // same email fail with email_exists. Create the confirmed user via
       // the service key first, then sign in with it.
-      let admin = SupabaseClient(supabaseURL: url, supabaseKey: serviceKey)
+      let admin = SupabaseClient(
+        supabaseURL: url, supabaseKey: serviceKey,
+        options: SupabaseClientOptions(auth: .init(storage: InMemoryAuthStorage()))
+      )
       _ = try await admin.auth.admin.createUser(
         attributes: AdminUserAttributes(email: email, emailConfirm: true, password: login)
       )
@@ -107,7 +110,10 @@ final class SyncIntegrationTests: XCTestCase {
       try? await client.auth.signOut(scope: .local)
       // Only the admin API can remove the user, and deleting it cascades the rows.
       if let serviceKey, !serviceKey.isEmpty, let id = UUID(uuidString: owner) {
-        let admin = SupabaseClient(supabaseURL: url, supabaseKey: serviceKey)
+        let admin = SupabaseClient(
+          supabaseURL: url, supabaseKey: serviceKey,
+          options: SupabaseClientOptions(auth: .init(storage: InMemoryAuthStorage()))
+        )
         _ = try? await admin.auth.admin.deleteUser(id: id)
       }
     }

@@ -1,0 +1,52 @@
+[
+  {
+    "variant": "main",
+    "result_bundle": "build/TestResults.xcresult",
+    "log_file": "uitest.log",
+    "only_testing": "",
+    "screenshot_env": "",
+    "appearance": "light",
+    "content_size": "large",
+    "wanted": "library-empty size-picker chat-empty chat-built widget-preview saved-confirmation library-saved home-screen-guide widget-detail chat-edit delete-confirmation generation-error generation-loading"
+  },
+  {
+    "variant": "dark",
+    "result_bundle": "build/DarkResults.xcresult",
+    "log_file": "uitest-dark.log",
+    "only_testing": "SillUITests/SillScreenshotTests/testPreviewScreenshotDark",
+    "screenshot_env": "dark",
+    "appearance": "dark",
+    "content_size": "large",
+    "wanted": "widget-preview-dark"
+  },
+  {
+    "variant": "accessibility",
+    "result_bundle": "build/AccessibilityResults.xcresult",
+    "log_file": "uitest-accessibility.log",
+    "only_testing": "SillUITests/SillScreenshotTests/testPreviewScreenshotAccessibility;SillUITests/SillAccessibilityTests/testCreateWidgetReachableAtAccessibilityExtraExtraExtraLarge",
+    "screenshot_env": "accessibility",
+    "appearance": "light",
+    "content_size": "accessibility-extra-extra-extra-large",
+    "wanted": "widget-preview-accessibility chat-empty-accessibility"
+  },
+  {
+    "variant": "reduce-transparency",
+    "result_bundle": "build/ReduceTransparencyResults.xcresult",
+    "log_file": "uitest-reduce-transparency.log",
+    "only_testing": "SillUITests/SillScreenshotTests/testPreviewScreenshotReduceTransparency",
+    "screenshot_env": "reduce-transparency",
+    "appearance": "light",
+    "content_size": "large",
+    "wanted": "widget-preview-reduce-transparency"
+  },
+  {
+    "variant": "reduce-motion",
+    "result_bundle": "build/ReduceMotionResults.xcresult",
+    "log_file": "uitest-reduce-motion.log",
+    "only_testing": "SillUITests/SillScreenshotTests/testReduceMotionLibraryScreenshot",
+    "screenshot_env": "reduce-motion",
+    "appearance": "light",
+    "content_size": "large",
+    "wanted": "library-empty-reduce-motion chat-empty-reduce-motion"
+  }
+]

@@ -47,3 +47,44 @@ jobs:
         run: |
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,inbucket
           supabase test db
+
+  # The Swift sync engine against a real PostgREST and Postgres. On Linux the
+  # database runs natively. On a Mac runner it needed an emulator, took 50
+  # minutes and often timed out. DataKit's unit tests still run on iOS in ci.yml.
+  sync:
+    name: Sync integration (DataKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: v3.5.0
+      - name: Start local Supabase
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta
+      - name: Restore Swift build
+        uses: actions/cache@v6
+        with:
+          path: .swift-build
+          key: swift-6.2-noble-datakit-${{ hashFiles('Packages/DataKit/Package.swift') }}
+      - name: Test
+        run: |
+          status=$(supabase status -o json)
+          url=$(jq -r '.API_URL // "http://127.0.0.1:54321"' <<< "$status")
+          anon=$(jq -r '.ANON_KEY // .PUBLISHABLE_KEY // empty' <<< "$status")
+          service=$(jq -r '.SERVICE_ROLE_KEY // .SECRET_KEY // empty' <<< "$status")
+          if [ -z "$anon" ] || [ -z "$service" ] || [ "$anon" = "$service" ]; then
+            echo "::error::supabase status fields: $(jq -c keys <<< "$status")"
+            exit 1
+          fi
+          set -o pipefail
+          docker run --rm --network host \
+            -v "$PWD/Packages/DataKit:/w" -v "$PWD/.swift-build:/build" -w /w \
+            -e SYNC_TEST_SUPABASE_URL="$url" \
+            -e SYNC_TEST_SUPABASE_ANON_KEY="$anon" \
+            -e SYNC_TEST_SUPABASE_SERVICE_KEY="$service" \
+            swift:6.2-noble bash -c '
+              apt-get update -qq && apt-get install -y -qq libsqlite3-dev > /dev/null
+              swift test --scratch-path /build; code=$?; chmod -R a+rwX /build; exit $code' 2>&1 | tee sync.log
+          # A skipped test also exits 0, so require that it really ran.
+          grep -q "SyncIntegrationTests.testPushPullAndConflict' passed" sync.log || { echo "::error::the sync test did not run"; exit 1; }

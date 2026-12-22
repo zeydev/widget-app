@@ -23,7 +23,7 @@ import { createClaudeProvider } from "./claude-cli.ts";
 import { createCodexProvider } from "./codex-cli.ts";
 import { createOpencodeCliProvider } from "./opencode-cli.ts";
 import { createMuseProvider, MUSE_BASE_URL } from "./muse.ts";
-import { createProxyProvider } from "./proxy.ts";
+import { createProxyProvider, fetchProxyModels } from "./proxy.ts";
 import type { Provider } from "../generate.ts";
 
 export type CliKind = "proxy" | "muse" | "opencode" | "claude" | "codex" | "fake";
@@ -143,8 +143,9 @@ function codexDescriptor(model: string): OptionDescriptor[] {
   return [spec !== undefined ? effortDescriptor(spec) : genericDescriptor("medium")];
 }
 
-function proxyDescriptor(model: string): OptionDescriptor[] {
-  if (model === "muse-ember-1.1") return [effortDescriptor(EMBER_LEVELS)];
+function proxyDescriptor(selector: string): OptionDescriptor[] {
+  const model = selector.replace(/^go\//, "");
+  if (model.startsWith("muse-")) return [effortDescriptor(EMBER_LEVELS)];
   if (model.startsWith("claude-")) return claudeDescriptor(model);
   if (model.startsWith("gpt-")) return codexDescriptor(model);
   return [genericDescriptor("high")];
@@ -229,6 +230,27 @@ export function defaultModelGroups(): ModelGroup[] {
       optionDescriptors: build(codexModels, (model) => codexDescriptor(model.split("#")[0])),
     },
   ];
+}
+
+/**
+ * The default groups with the proxy group replaced by what the proxy serves
+ * now: the usual picks first, then everything else by name. Falls back to
+ * the built-in list when the proxy is down.
+ */
+export async function liveModelGroups(fetchModels = fetchProxyModels): Promise<ModelGroup[]> {
+  const groups = defaultModelGroups();
+  const live = await fetchModels();
+  if (live === undefined) return groups;
+  return groups.map((group) => {
+    if (group.kind !== "proxy") return group;
+    const usual = group.models.filter((model) => live.includes(model));
+    const models = [...usual, ...live.filter((model) => !usual.includes(model))];
+    return {
+      ...group,
+      models,
+      optionDescriptors: Object.fromEntries(models.map((model) => [model, proxyDescriptor(model)])),
+    };
+  });
 }
 
 export function createProviderForSelector(selector: string): Provider {

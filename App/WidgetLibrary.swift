@@ -292,6 +292,8 @@ final class WidgetLibrary {
         ContactsSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         photoStore?.removeOrphans(keeping: keptIDs)
         MotionSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        FocusSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
+        MusicSnapshotStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         FeedStore(appGroup: appGroup)?.removeOrphans(keeping: keptIDs)
         // Shared assets survive because referencedAssetIDs is the union over all published designs.
         // Skipped only on decode failure: the design orphan sweep above is

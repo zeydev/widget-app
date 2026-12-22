@@ -28,7 +28,7 @@ Deno.test("sealed tokens round-trip, and tampering or a wrong key is rejected", 
 const USER = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 
 const store: GenerationStore = {
-  authenticate: async () => ({ id: USER, isAnonymous: false }),
+  authenticate: async () => ({ id: USER }),
   consumeCredit: async () => ({ ok: true, reason: null, retryAfterSeconds: null, usageId: 1 }),
   refundCredit: async () => {},
   markUsage: async () => {},

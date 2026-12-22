@@ -3,6 +3,8 @@ import Contacts
 import CoreLocation
 import EventKit
 import HealthKit
+import Intents
+import MusicKit
 import Photos
 import SwiftUI
 import UserNotifications
@@ -18,6 +20,9 @@ public enum PermissionKind: String, CaseIterable, Sendable {
     case health
     case location
     case contacts
+    case focus
+    case music
+    case home
 
     public var title: String {
         switch self {
@@ -29,6 +34,9 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .health: return "Use your health data"
         case .location: return "Use your location"
         case .contacts: return "Use your contacts"
+        case .focus: return "See your Focus"
+        case .music: return "See your music"
+        case .home: return "See your Home"
         }
     }
 
@@ -50,6 +58,12 @@ public enum PermissionKind: String, CaseIterable, Sendable {
             return "Place weather and sun widgets where you are, and show your current place name. Your location stays on this device."
         case .contacts:
             return "Show birthdays countdowns from your contacts. Your contacts stay on this device."
+        case .focus:
+            return "Show whether a Focus is on in your widgets. Sill reads only on or off, not which Focus."
+        case .music:
+            return "Show songs you recently played or play most from Apple Music. Sill only reads, and it stays on this device."
+        case .home:
+            return "Show your lights, locks, doors and temperatures from Apple Home. Sill only reads, when you open it, and it stays on this device."
         }
     }
 
@@ -64,6 +78,9 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .health: return "heart.fill"
         case .location: return "location.fill"
         case .contacts: return "person.crop.circle"
+        case .focus: return "moon.fill"
+        case .music: return "music.note"
+        case .home: return "house.fill"
         }
     }
 }
@@ -103,6 +120,9 @@ public enum HealthPermissionMetric: String, CaseIterable, Sendable {
     case stepLength
     case bodyMassIndex
     case workouts
+    case water
+    case mindful
+    case rings
 }
 
 /// Reads and requests the system permission. No prompt is shown unless the OS
@@ -121,11 +141,17 @@ public enum PermissionCenter {
         case .reminders:
             return map(EKEventStore.authorizationStatus(for: .reminder))
         case .health:
-            return healthStatus()
+            return await healthStatus()
         case .location:
             return map(CLLocationManager().authorizationStatus)
         case .contacts:
             return map(CNContactStore.authorizationStatus(for: .contacts))
+        case .focus:
+            return map(INFocusStatusCenter.default.authorizationStatus)
+        case .music:
+            return map(MusicAuthorization.currentStatus)
+        case .home:
+            return await homeStatus()
         }
     }
 
@@ -166,6 +192,22 @@ public enum PermissionCenter {
             try? await Task.sleep(nanoseconds: 300_000_000)
         case .contacts:
             _ = try? await CNContactStore().requestAccess(for: .contacts)
+        case .focus:
+            // VERIFY: INFocusStatusCenter.requestAuthorization(completionHandler:)
+            // on iOS 17; the callback API is wrapped so the answer is read
+            // back through status(for:) like the other kinds.
+            _ = await withCheckedContinuation {
+                (continuation: CheckedContinuation<INFocusStatusAuthorizationStatus, Never>) in
+                INFocusStatusCenter.default.requestAuthorization { status in
+                    continuation.resume(returning: status)
+                }
+            }
+        case .music:
+            // VERIFY: MusicAuthorization.request() async on iOS 17; the
+            // answer is read back through status(for:) like the other kinds.
+            _ = await MusicAuthorization.request()
+        case .home:
+            await requestHome()
         }
         return await status(for: kind)
     }
@@ -194,6 +236,13 @@ public enum PermissionCenter {
 
     /// Per-metric HealthKit status without prompting. Same mapping as
     /// `requestHealth` reports after its one prompt.
+    ///
+    /// HealthKit hides read authorization: `authorizationStatus(for:)` is
+    /// the write status and reads `.sharingDenied` for a read-only grant.
+    /// So this reports whether the user has answered the read prompt for
+    /// the metrics' types: answered counts as `.authorized` (a denied read
+    /// just renders empty), not asked is `.notDetermined`, and an unknown
+    /// answer is `.denied`. Every metric in one request shares the answer.
     public static func healthStatuses(
         metrics: Set<HealthPermissionMetric>
     ) async -> [HealthPermissionMetric: PermissionAuthorization] {
@@ -204,33 +253,39 @@ public enum PermissionCenter {
                 uniqueKeysWithValues: metrics.map { ($0, PermissionAuthorization.denied) }
             )
         }
-        let store = HKHealthStore()
+        let answer = await requestAnswer(read: Set(typesByMetric.values))
         var statuses: [HealthPermissionMetric: PermissionAuthorization] = [:]
         for metric in metrics {
-            guard let type = typesByMetric[metric] else {
-                statuses[metric] = .denied
-                continue
-            }
-            statuses[metric] = mapAuthorization(store.authorizationStatus(for: type))
+            statuses[metric] = typesByMetric[metric] == nil ? .denied : answer
         }
         return statuses
     }
 
-    // HealthKit authorization is per-type; stepCount is the proxy status
-    // type for the generic primer path.
-    // VERIFY: HKHealthStore.authorizationStatus(for:) API +
-    // HKAuthorizationStatus cases on iOS 17.
-    private static func healthStatus() -> PermissionAuthorization {
+    // The generic primer path asks about every metric type at once, the
+    // same set `request(.health)` prompts for.
+    private static func healthStatus() async -> PermissionAuthorization {
         guard HKHealthStore.isHealthDataAvailable(),
-              let types = healthReadTypes() else { return .denied }
-        return mapAuthorization(HKHealthStore().authorizationStatus(for: types.stepCount))
+              let typesByMetric = healthTypes(for: Set(HealthPermissionMetric.allCases))
+        else { return .denied }
+        return await requestAnswer(read: Set(typesByMetric.values))
     }
 
-    private static func mapAuthorization(_ status: HKAuthorizationStatus) -> PermissionAuthorization {
+    // VERIFY: async statusForAuthorizationRequest(toShare:read:) (iOS 15+,
+    // the async form of getRequestStatusForAuthorization). Never prompts.
+    private static func requestAnswer(read types: Set<HKObjectType>) async -> PermissionAuthorization {
+        guard let status = try? await HKHealthStore().statusForAuthorizationRequest(
+            toShare: [], read: types
+        ) else { return .denied }
+        return mapRequestStatus(status)
+    }
+
+    /// Answered counts as granted: HealthKit never reveals a read denial.
+    // VERIFY: HKAuthorizationRequestStatus cases on iOS 17.
+    static func mapRequestStatus(_ status: HKAuthorizationRequestStatus) -> PermissionAuthorization {
         switch status {
-        case .sharingAuthorized: return .authorized
-        case .notDetermined: return .notDetermined
-        case .sharingDenied: return .denied
+        case .unnecessary: return .authorized
+        case .shouldRequest: return .notDetermined
+        case .unknown: return .denied
         @unknown default: return .denied
         }
     }
@@ -266,6 +321,9 @@ public enum PermissionCenter {
             case .stepLength: result[metric] = types.stepLength
             case .bodyMassIndex: result[metric] = types.bodyMassIndex
             case .workouts: result[metric] = types.workouts
+            case .water: result[metric] = types.water
+            case .mindful: result[metric] = types.mindful
+            case .rings: result[metric] = types.rings
             }
         }
         return result
@@ -292,6 +350,9 @@ public enum PermissionCenter {
         var stepLength: HKQuantityType
         var bodyMassIndex: HKQuantityType
         var workouts: HKObjectType
+        var water: HKQuantityType
+        var mindful: HKCategoryType
+        var rings: HKObjectType
     }
 
     private static func healthReadTypes() -> HealthReadTypes? {
@@ -320,7 +381,10 @@ public enum PermissionCenter {
               let flightsClimbed = HKQuantityType.quantityType(forIdentifier: .flightsClimbed),
               let walkingSpeed = HKQuantityType.quantityType(forIdentifier: .walkingSpeed),
               let stepLength = HKQuantityType.quantityType(forIdentifier: .walkingStepLength),
-              let bodyMassIndex = HKQuantityType.quantityType(forIdentifier: .bodyMassIndex)
+              let bodyMassIndex = HKQuantityType.quantityType(forIdentifier: .bodyMassIndex),
+              // VERIFY: .dietaryWater and .mindfulSession resolve on iOS 17.
+              let water = HKQuantityType.quantityType(forIdentifier: .dietaryWater),
+              let mindful = HKCategoryType.categoryType(forIdentifier: .mindfulSession)
         else { return nil }
         return HealthReadTypes(
             stepCount: stepCount,
@@ -342,7 +406,12 @@ public enum PermissionCenter {
             walkingSpeed: walkingSpeed,
             stepLength: stepLength,
             bodyMassIndex: bodyMassIndex,
-            workouts: HKWorkoutType.workoutType()
+            workouts: HKWorkoutType.workoutType(),
+            water: water,
+            mindful: mindful,
+            // VERIFY: HKObjectType.activitySummaryType() is a valid read type
+            // for requestAuthorization(toShare:read:) on iOS 17.
+            rings: HKObjectType.activitySummaryType()
         )
     }
 
@@ -400,6 +469,53 @@ public enum PermissionCenter {
     }
 
     private static func map(_ status: CNAuthorizationStatus) -> PermissionAuthorization {
+        switch status {
+        case .notDetermined: return .notDetermined
+        case .authorized: return .authorized
+        case .denied, .restricted: return .denied
+        @unknown default: return .denied
+        }
+    }
+
+    // VERIFY: MusicAuthorization.Status cases (.notDetermined, .denied,
+    // .restricted, .authorized) and MusicAuthorization.currentStatus on iOS 17.
+    private static func map(_ status: MusicAuthorization.Status) -> PermissionAuthorization {
+        switch status {
+        case .notDetermined: return .notDetermined
+        case .authorized: return .authorized
+        case .denied, .restricted: return .denied
+        @unknown default: return .denied
+        }
+    }
+
+    /// Home access without prompting: creating an HMHomeManager shows
+    /// the prompt, so before the primer has asked this answers
+    /// `.notDetermined` without touching HomeKit.
+    @MainActor
+    private static func homeStatus() async -> PermissionAuthorization {
+        guard HomeManagerLoader.accessRequested else { return .notDetermined }
+        let loader = HomeManagerLoader.shared
+        _ = await loader.wait(timeout: .seconds(2)) {
+            loader.authorizationUpdated || loader.homesLoaded || loader.authorization != .notDetermined
+        }
+        return loader.authorization
+    }
+
+    // VERIFY: the Home prompt appears when the app creates its first
+    // HMHomeManager (there is no explicit request call), and the answer
+    // arrives through homeManager(_:didUpdate:) on iOS 13+. Needs the
+    // com.apple.developer.homekit entitlement and NSHomeKitUsageDescription.
+    @MainActor
+    private static func requestHome() async {
+        HomeManagerLoader.markAccessRequested()
+        let loader = HomeManagerLoader.shared
+        _ = await loader.wait(timeout: .seconds(120)) {
+            loader.authorization != .notDetermined
+        }
+    }
+
+    // VERIFY: INFocusStatusAuthorizationStatus cases on iOS 17.
+    private static func map(_ status: INFocusStatusAuthorizationStatus) -> PermissionAuthorization {
         switch status {
         case .notDetermined: return .notDetermined
         case .authorized: return .authorized

@@ -783,6 +783,9 @@ export type Scope = {
   hasContacts?: boolean;
   hasPhotos?: boolean;
   hasMotion?: boolean;
+  hasFocus?: boolean;
+  hasMusic?: boolean;
+  hasHome?: boolean;
   feedAliases?: string[] | null;
   itemFields?: string[] | null;
   itemValue?: unknown;
@@ -799,7 +802,8 @@ export const HEALTH_FIELDS = [
   "vo2Max", "activeEnergy", "basalEnergy", "exerciseMinutes", "standHours",
   "weight", "height", "flightsClimbed", "walkingSpeed", "stepLength",
   "bodyMassIndex", "latestWorkoutMinutesAgo", "deepSleepMinutes",
-  "remSleepMinutes", "coreSleepMinutes", "awakeMinutes",
+  "remSleepMinutes", "coreSleepMinutes", "awakeMinutes", "waterLiters",
+  "mindfulMinutes", "moveGoal", "exerciseGoal", "standGoal",
 ];
 export const CALENDAR_FIELDS = ["events", "next", "todayCount", "status", "hasAccess"];
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
@@ -808,10 +812,13 @@ export const LOCATION_FIELDS = ["latitude", "longitude", "place", "accuracyMeter
 export const CONTACTS_FIELDS = ["birthdays", "next", "status", "hasAccess"];
 export const PHOTOS_FIELDS = ["assetID", "mode", "takenAt", "place"];
 export const MOTION_FIELDS = ["steps", "floorsAscended", "floorsDescended", "distanceMeters", "activity", "isStationary"];
+export const FOCUS_FIELDS = ["isOn", "status"];
+export const MUSIC_FIELDS = ["items", "latest", "status"];
+export const HOME_FIELDS = ["items", "lightsOn", "name", "status", "temperature"];
 export const BATTERY_FIELDS = ["level", "isCharging", "state"];
 
 function knownRoots(scope: Scope): string[] {
-  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "location", "contacts", "photos", "motion", "feed", "battery", "data", "state"];
+  const roots = ["date", "countdown", "sun", "weather", "health", "web", "calendar", "reminders", "location", "contacts", "photos", "motion", "focus", "music", "home", "feed", "battery", "data", "state"];
   if (scope.inForeach) roots.push("item", "index");
   return roots;
 }
@@ -911,6 +918,27 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
     });
     return;
   }
+  if (name === "focus" && scope.hasFocus === false) {
+    issues.push({
+      code: "focus-missing-binding",
+      message: "focus needs bindings.focus. Add a focus binding or remove focus expressions.",
+    });
+    return;
+  }
+  if (name === "music" && scope.hasMusic === false) {
+    issues.push({
+      code: "music-missing-binding",
+      message: "music needs bindings.music.mode. Add a music binding or remove music expressions.",
+    });
+    return;
+  }
+  if (name === "home" && scope.hasHome === false) {
+    issues.push({
+      code: "home-missing-binding",
+      message: "home needs bindings.home. Add a home binding or remove home expressions.",
+    });
+    return;
+  }
   if (name === "feed" && scope.feedAliases == null) {
     issues.push({
       code: "feed-missing-binding",
@@ -964,6 +992,18 @@ function checkChain(root: ExprNode, segments: ChainSegment[], scope: Scope, issu
   }
   if (name === "motion" && first?.type === "field" && !MOTION_FIELDS.includes(first.field)) {
     issues.push({ code: "expr-unknown-field", message: `Unknown motion field "${first.field}". Known: ${MOTION_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "focus" && first?.type === "field" && !FOCUS_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown focus field "${first.field}". Known: ${FOCUS_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "music" && first?.type === "field" && !MUSIC_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown music field "${first.field}". Known: ${MUSIC_FIELDS.join(", ")}.` });
+    return;
+  }
+  if (name === "home" && first?.type === "field" && !HOME_FIELDS.includes(first.field)) {
+    issues.push({ code: "expr-unknown-field", message: `Unknown home field "${first.field}". Known: ${HOME_FIELDS.join(", ")}.` });
     return;
   }
   if (name === "feed" && first?.type === "field" && scope.feedAliases != null && !scope.feedAliases.includes(first.field)) {
@@ -1087,6 +1127,18 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       }
       if (name === "motion" && scope.hasMotion === false) {
         issues.push({ code: "motion-missing-binding", message: "motion needs bindings.motion. Add a motion binding or remove motion expressions." });
+        return;
+      }
+      if (name === "focus" && scope.hasFocus === false) {
+        issues.push({ code: "focus-missing-binding", message: "focus needs bindings.focus. Add a focus binding or remove focus expressions." });
+        return;
+      }
+      if (name === "music" && scope.hasMusic === false) {
+        issues.push({ code: "music-missing-binding", message: "music needs bindings.music.mode. Add a music binding or remove music expressions." });
+        return;
+      }
+      if (name === "home" && scope.hasHome === false) {
+        issues.push({ code: "home-missing-binding", message: "home needs bindings.home. Add a home binding or remove home expressions." });
         return;
       }
       if (name === "feed" && scope.feedAliases == null) {

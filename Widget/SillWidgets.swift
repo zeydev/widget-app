@@ -39,6 +39,13 @@ struct DesignEntry: TimelineEntry {
     let photo: WidgetPhotoSnapshot?
     /// Latest motion snapshot for the design, when one exists.
     let motion: WidgetMotionSnapshot?
+    /// Latest Focus snapshot for the design, when one exists.
+    let focus: WidgetFocusSnapshot?
+    /// Latest music snapshot for the design, when one exists.
+    let music: WidgetMusicSnapshot?
+    /// Device-global Apple Home snapshot from the last app open, when one
+    /// exists. HomeKit cannot be read here, so values can be stale.
+    let home: WidgetHomeSnapshot?
     /// Latest feed data for the design, when one exists.
     let feed: WidgetFeedData?
     /// Latest button interaction state for the design, when one exists.
@@ -79,6 +86,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             contacts: nil,
             photo: nil,
             motion: nil,
+            focus: nil,
+            music: nil,
+            home: nil,
             feed: nil,
             state: nil
         )
@@ -111,6 +121,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let contacts = contactsSnapshot(designID: configuration.designID)
         let photo = photoSnapshot(designID: configuration.designID)
         let motion = motionSnapshot(designID: configuration.designID)
+        let focus = focusSnapshot(designID: configuration.designID)
+        let music = musicSnapshot(designID: configuration.designID)
+        let home = homeSnapshot()
         let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let entries = dates.map { item in
@@ -127,6 +140,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 contacts: contacts,
                 photo: photo,
                 motion: motion,
+                focus: focus,
+                music: music,
+                home: home,
                 feed: feed,
                 state: state
             )
@@ -153,6 +169,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let contacts = contactsSnapshot(designID: configuration.designID)
         let photo = photoSnapshot(designID: configuration.designID)
         let motion = motionSnapshot(designID: configuration.designID)
+        let focus = focusSnapshot(designID: configuration.designID)
+        let music = musicSnapshot(designID: configuration.designID)
+        let home = homeSnapshot()
         let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
         let noSelectionEntry = DesignEntry(
@@ -168,6 +187,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             contacts: nil,
             photo: nil,
             motion: nil,
+            focus: nil,
+            music: nil,
+            home: nil,
             feed: nil,
             state: nil
         )
@@ -186,6 +208,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 contacts: nil,
                 photo: nil,
                 motion: nil,
+                focus: nil,
+                music: nil,
+                home: nil,
                 feed: nil,
                 state: nil
             )
@@ -207,6 +232,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             contacts: contacts,
             photo: photo,
             motion: motion,
+            focus: focus,
+            music: music,
+            home: home,
             feed: feed,
             state: state
         )
@@ -249,6 +277,20 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     private func motionSnapshot(designID: String?) -> WidgetMotionSnapshot? {
         guard let designID else { return nil }
         return MotionSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func focusSnapshot(designID: String?) -> WidgetFocusSnapshot? {
+        guard let designID else { return nil }
+        return FocusSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func musicSnapshot(designID: String?) -> WidgetMusicSnapshot? {
+        guard let designID else { return nil }
+        return MusicSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: designID)
+    }
+
+    private func homeSnapshot() -> WidgetHomeSnapshot? {
+        HomeSnapshotStore(appGroup: Bundle.main.appGroupID)?.read()
     }
 
     private func feedData(designID: String?) -> WidgetFeedData? {
@@ -372,6 +414,9 @@ struct SillWidgetView: View {
                     contactsData: entry.contacts?.contextData,
                     photosData: entry.photo?.contextData,
                     motionData: entry.motion?.contextData,
+                    focusData: entry.focus?.contextData,
+                    musicData: entry.music?.contextData,
+                    homeData: entry.home?.contextData,
                     feedData: entry.feed.map { $0.widgetCoreFields(mappings: design.bindings?.feed?.mappings ?? [:]) },
                     battery: BatteryStore.stored(appGroup: Bundle.main.appGroupID).map {
                         BatteryData(level: $0.level, isCharging: $0.isCharging, state: $0.state)
@@ -511,7 +556,12 @@ extension WidgetHealthSnapshot {
             deepSleepMinutes: values.deepSleepMinutes,
             remSleepMinutes: values.remSleepMinutes,
             coreSleepMinutes: values.coreSleepMinutes,
-            awakeMinutes: values.awakeMinutes
+            awakeMinutes: values.awakeMinutes,
+            waterLiters: values.waterLiters,
+            mindfulMinutes: values.mindfulMinutes,
+            moveGoal: values.moveGoal,
+            exerciseGoal: values.exerciseGoal,
+            standGoal: values.standGoal
         )
     }
 }
@@ -562,6 +612,49 @@ extension WidgetMotionSnapshot {
             distanceMeters: values.distanceMeters,
             activity: values.activity,
             isStationary: values.isStationary
+        )
+    }
+}
+
+// Duplicated from App/FocusFetcher.swift. Keep the copies in sync.
+extension WidgetFocusSnapshot {
+    var contextData: FocusContextData? {
+        guard let values else { return nil }
+        return FocusContextData(isOn: values.displayIsOn, status: values.status)
+    }
+}
+
+// Duplicated from App/MusicFetcher.swift. Keep the copies in sync.
+extension WidgetMusicSnapshot {
+    var contextData: MusicContextData? {
+        guard let values else { return nil }
+        return MusicContextData(
+            items: values.displayItems.map {
+                MusicItemContextData(title: $0.title, artist: $0.artist, album: $0.album)
+            },
+            status: values.status
+        )
+    }
+}
+
+// Duplicated from App/HomeFetcher.swift. Keep the copies in sync.
+extension WidgetHomeSnapshot {
+    var contextData: HomeContextData? {
+        guard let values else { return nil }
+        return HomeContextData(
+            name: values.name,
+            items: values.displayItems.map { item in
+                let value: EvalValue?
+                switch item.value {
+                case .text(let text)?: value = .string(text)
+                case .number(let number)?: value = .number(number)
+                case nil: value = nil
+                }
+                return HomeItemContextData(name: item.name, room: item.room, kind: item.kind, value: value)
+            },
+            lightsOn: values.lightsOn,
+            temperature: values.temperature,
+            status: values.status
         )
     }
 }

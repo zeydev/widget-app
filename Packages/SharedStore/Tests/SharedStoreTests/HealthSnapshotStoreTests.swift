@@ -273,6 +273,75 @@ final class HealthSnapshotStoreTests: XCTestCase {
         ))
     }
 
+    func testDisplayValuesNextDayDropsWaterMindfulAndRingGoals() throws {
+        let calendar = utcCalendar()
+        let fetched = utcDate(in: calendar, year: 2026, month: 3, day: 9, hour: 20)
+        let values = HealthSnapshotValues(
+            sleepMinutes: 452,
+            waterLiters: 1.5,
+            mindfulMinutes: 12,
+            moveGoal: 500,
+            exerciseGoal: 30,
+            standGoal: 12
+        )
+        let snap = snapshot(fetchedAt: fetched, values: values)
+
+        let sameDay = try XCTUnwrap(snap.displayValues(
+            at: utcDate(in: calendar, year: 2026, month: 3, day: 9, hour: 22),
+            calendar: calendar
+        ))
+        XCTAssertEqual(sameDay.waterLiters, 1.5)
+        XCTAssertEqual(sameDay.mindfulMinutes, 12)
+        XCTAssertEqual(sameDay.moveGoal, 500)
+
+        let nextDay = try XCTUnwrap(snap.displayValues(
+            at: utcDate(in: calendar, year: 2026, month: 3, day: 10, hour: 8),
+            calendar: calendar
+        ))
+        XCTAssertNil(nextDay.waterLiters)
+        XCTAssertNil(nextDay.mindfulMinutes)
+        XCTAssertNil(nextDay.moveGoal)
+        XCTAssertNil(nextDay.exerciseGoal)
+        XCTAssertNil(nextDay.standGoal)
+        XCTAssertEqual(nextDay.sleepMinutes, 452)
+    }
+
+    func testOldSnapshotWithoutNewFieldsDecodes() throws {
+        // A file written before water/mindful/rings existed: the new
+        // optional fields decode as nil.
+        let json = """
+        {
+          "values": { "steps": 100, "sleepMinutes": 452 },
+          "fetchedAt": "2026-03-10T08:00:00Z",
+          "lastAttemptAt": "2026-03-10T08:00:00Z",
+          "lastAttemptSucceeded": true,
+          "source": "healthkit"
+        }
+        """
+        try FileManager.default.createDirectory(at: store.snapshotsDirectory, withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: store.snapshotURL(id: "old"))
+
+        let read = try XCTUnwrap(store.read(id: "old"))
+        XCTAssertEqual(read.values?.steps, 100)
+        XCTAssertNil(read.values?.waterLiters)
+        XCTAssertNil(read.values?.mindfulMinutes)
+        XCTAssertNil(read.values?.moveGoal)
+        XCTAssertNil(read.values?.exerciseGoal)
+        XCTAssertNil(read.values?.standGoal)
+    }
+
+    func testReadGateQueriesOnlyAfterThePromptWasAnswered() {
+        XCTAssertTrue(HealthReadGate.mayQuery(.answered))
+        XCTAssertFalse(HealthReadGate.mayQuery(.notAsked))
+        XCTAssertFalse(HealthReadGate.mayQuery(.unknown))
+    }
+
+    func testNewMetricsAloneCountAsAMetric() {
+        XCTAssertTrue(HealthSnapshotValues(waterLiters: 0.5).hasAnyMetric)
+        XCTAssertTrue(HealthSnapshotValues(mindfulMinutes: 5).hasAnyMetric)
+        XCTAssertTrue(HealthSnapshotValues(standGoal: 12).hasAnyMetric)
+    }
+
     func testDisplayValuesNilWhenNoMetric() {
         let calendar = utcCalendar()
         let fetched = utcDate(in: calendar, year: 2026, month: 3, day: 10, hour: 8)

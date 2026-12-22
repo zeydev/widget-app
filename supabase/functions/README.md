@@ -10,7 +10,7 @@ checker rules live in one place, not in the functions.
 Both functions require `POST` and `Authorization: Bearer <user JWT>`. The
 gateway verifies the JWT (`verify_jwt = true` in `supabase/config.toml`), and
 the handler calls `auth.getUser` again so a deleted account is rejected.
-Anonymous users are refused.
+Anonymous device sessions are accepted. A user with no credits gets 402.
 
 `generate-widget` body:
 
@@ -40,7 +40,7 @@ Errors are short JSON with no stack traces:
 |---|---|---|
 | 400 | `{"error": "invalid_prompt"}` or `{"error": "invalid_sizes"}` | Bad body |
 | 400 | `{"error": "invalid_design", "issues": [...]}` | `current` fails the checker |
-| 401 | `{"error": "unauthorized"}` | Missing, invalid or anonymous JWT |
+| 401 | `{"error": "unauthorized"}` | Missing or invalid JWT |
 | 402 | `{"error": "out_of_credits"}` | Balance is 0 |
 | 429 | `{"error": "rate_limited", "retry_after": 42}` | Over the rate limit |
 | 503 | `{"error": "provider_not_configured"}` | `SILL_PROVIDER` has no implementation |

@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 import XCTest
 @testable import UXKit
 
@@ -7,7 +8,7 @@ final class PermissionCopyTests: XCTestCase {
         // allCases is the source for settings rows and the primer, so a new kind
         // without copy would ship a blank screen.
         // Deliberate tripwire: bump when a kind is added, so its copy below is reviewed.
-        XCTAssertEqual(PermissionKind.allCases.count, 8)
+        XCTAssertEqual(PermissionKind.allCases.count, 11)
         for kind in PermissionKind.allCases {
             XCTAssertFalse(kind.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                            "\(kind) has no title")
@@ -24,6 +25,41 @@ final class PermissionCopyTests: XCTestCase {
             PermissionKind.health.message,
             "Show today's steps, distance, and sleep on your widgets. Your health data stays on this device."
         )
+    }
+
+    func testFocusKindCopy() {
+        XCTAssertEqual(PermissionKind.focus.title, "See your Focus")
+        XCTAssertEqual(PermissionKind.focus.systemImage, "moon.fill")
+    }
+
+    func testMusicKindCopy() {
+        XCTAssertEqual(PermissionKind.music.title, "See your music")
+        XCTAssertEqual(PermissionKind.music.systemImage, "music.note")
+        XCTAssertEqual(PermissionKind.music.rawValue, "music")
+    }
+
+    func testHomeKindCopy() {
+        XCTAssertEqual(PermissionKind.home.title, "See your Home")
+        XCTAssertEqual(PermissionKind.home.systemImage, "house.fill")
+        XCTAssertEqual(PermissionKind.home.rawValue, "home")
+    }
+
+    func testHealthPermissionMetricsMirrorTheLanguage() {
+        // Raw values must match WidgetCore/SharedStore HealthMetric so the
+        // app can map between them by rawValue.
+        let raw = Set(HealthPermissionMetric.allCases.map(\.rawValue))
+        XCTAssertEqual(HealthPermissionMetric.allCases.count, 23)
+        for name in ["water", "mindful", "rings"] {
+            XCTAssertTrue(raw.contains(name), "missing \(name)")
+        }
+    }
+
+    func testHealthRequestStatusMapsAnsweredToAuthorized() {
+        // HealthKit hides read denials, so an answered prompt counts as
+        // granted and only "not asked" offers the connect flow again.
+        XCTAssertEqual(PermissionCenter.mapRequestStatus(.unnecessary), .authorized)
+        XCTAssertEqual(PermissionCenter.mapRequestStatus(.shouldRequest), .notDetermined)
+        XCTAssertEqual(PermissionCenter.mapRequestStatus(.unknown), .denied)
     }
 
     func testBiometryNamesAreDistinct() {

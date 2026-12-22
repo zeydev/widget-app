@@ -26,6 +26,9 @@ public enum HealthMetric: String, Codable, Sendable, Equatable, CaseIterable {
     case stepLength
     case bodyMassIndex
     case workouts
+    case water
+    case mindful
+    case rings
 }
 
 /// Alias for App-target call sites: `SharedStore.HealthMetric` does not
@@ -47,7 +50,10 @@ public typealias HealthQueryMetric = HealthMetric
 /// in the last 7 days), `stepLength` is meters (latest in the last 7
 /// days), `bodyMassIndex` is kg/m² (latest), and
 /// `latestWorkoutMinutesAgo` is minutes since the most recent workout
-/// ended (any time). A nil per metric means no data for that metric,
+/// ended (any time). `waterLiters` is liters today, `mindfulMinutes` is
+/// minutes today (sum of mindful session durations), and `moveGoal`
+/// (kcal), `exerciseGoal` (minutes), `standGoal` (hours) are today's
+/// Activity ring goals. A nil per metric means no data for that metric,
 /// never zero. Fields added after v1 decode as nil from old snapshot
 /// files (synthesized Codable treats missing optional keys as nil).
 public struct HealthSnapshotValues: Codable, Equatable, Sendable {
@@ -77,6 +83,11 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
     public var remSleepMinutes: Double?
     public var coreSleepMinutes: Double?
     public var awakeMinutes: Double?
+    public var waterLiters: Double?
+    public var mindfulMinutes: Double?
+    public var moveGoal: Double?
+    public var exerciseGoal: Double?
+    public var standGoal: Double?
 
     public init(
         steps: Double? = nil,
@@ -104,7 +115,12 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
         deepSleepMinutes: Double? = nil,
         remSleepMinutes: Double? = nil,
         coreSleepMinutes: Double? = nil,
-        awakeMinutes: Double? = nil
+        awakeMinutes: Double? = nil,
+        waterLiters: Double? = nil,
+        mindfulMinutes: Double? = nil,
+        moveGoal: Double? = nil,
+        exerciseGoal: Double? = nil,
+        standGoal: Double? = nil
     ) {
         self.steps = steps
         self.distance = distance
@@ -132,6 +148,11 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
         self.remSleepMinutes = remSleepMinutes
         self.coreSleepMinutes = coreSleepMinutes
         self.awakeMinutes = awakeMinutes
+        self.waterLiters = waterLiters
+        self.mindfulMinutes = mindfulMinutes
+        self.moveGoal = moveGoal
+        self.exerciseGoal = exerciseGoal
+        self.standGoal = standGoal
     }
 
     /// True when at least one display metric is present.
@@ -162,6 +183,33 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
             || remSleepMinutes != nil
             || coreSleepMinutes != nil
             || awakeMinutes != nil
+            || waterLiters != nil
+            || mindfulMinutes != nil
+            || moveGoal != nil
+            || exerciseGoal != nil
+            || standGoal != nil
+    }
+}
+
+/// Whether the user has answered the HealthKit read prompt for a set of
+/// types. HealthKit hides read authorization itself (a denied read just
+/// returns no samples), so this is the only answer a fetcher can get.
+public enum HealthReadRequestState: Sendable, Equatable {
+    /// The prompt was answered (HKAuthorizationRequestStatus.unnecessary).
+    case answered
+    /// The prompt has not been shown for at least one type (.shouldRequest).
+    case notAsked
+    /// HealthKit could not say (.unknown).
+    case unknown
+}
+
+/// The read gate for health fetches. Fetches never prompt: they query only
+/// after the user answered the prompt, and otherwise fail as not
+/// authorized. Never gate reads on `authorizationStatus(for:)`, which is
+/// the write status (see docs/LESSONS.md).
+public enum HealthReadGate {
+    public static func mayQuery(_ state: HealthReadRequestState) -> Bool {
+        state == .answered
     }
 }
 
@@ -253,6 +301,11 @@ public struct WidgetHealthSnapshot: Codable, Equatable, Sendable {
         copy.exerciseMinutes = nil
         copy.standHours = nil
         copy.flightsClimbed = nil
+        copy.waterLiters = nil
+        copy.mindfulMinutes = nil
+        copy.moveGoal = nil
+        copy.exerciseGoal = nil
+        copy.standGoal = nil
         return copy.hasAnyMetric ? copy : nil
     }
 

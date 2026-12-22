@@ -62,6 +62,14 @@ targets:
           - Default
         com.apple.developer.healthkit: true
         aps-environment: development
+        # VERIFY: Focus status (INFocusStatusCenter) needs the Communication
+        # Notifications capability on the App ID; the provisioning profile
+        # must include it or signing fails.
+        com.apple.developer.usernotifications.communication: true
+        # Apple Home (HomeKit), app only: the widget extension reads the
+        # snapshot the app wrote. Needs the HomeKit capability on the
+        # App ID and a regenerated provisioning profile.
+        com.apple.developer.homekit: true
     info:
       path: App/Info.generated.plist
       properties:
@@ -99,6 +107,13 @@ targets:
         NSHealthUpdateUsageDescription: "Sill saves steps, distance, sleep, and other health metrics to your widgets and keeps them up to date."
         NSLocationWhenInUseUsageDescription: "Sill uses your location to place weather and sun widgets where you are and show your current place. Your location stays on this device."
         NSContactsUsageDescription: "Sill reads contact birthdays to show countdowns on your widgets. Your contacts stay on this device."
+        NSFocusStatusUsageDescription: "Sill reads whether a Focus is on to show it on your widgets."
+        # MusicKit needs the MusicKit App Service enabled on the App ID in
+        # the developer portal (no entitlement key); without it the
+        # recently played request fails and the music snapshot keeps its
+        # last values.
+        NSAppleMusicUsageDescription: "Sill reads your recently played music to show it on your widgets."
+        NSHomeKitUsageDescription: "Sill reads your Apple Home accessories, like lights, locks and temperatures, to show them on your widgets. Sill never controls them."
         NSMotionUsageDescription: "Sill reads today's steps, floors, distance and current activity to show them on your widgets. Your motion data stays on this device."
         NSCalendarsFullAccessUsageDescription: Show events from a calendar you pick in your widgets.
         NSRemindersFullAccessUsageDescription: Show open tasks from your Reminders list in your widgets.

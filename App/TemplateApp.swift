@@ -22,6 +22,9 @@ struct TemplateApp: App {
     private let contactsFetcher: ContactsFetcher?
     private let photoFetcher: PhotoFetcher?
     private let motionFetcher: MotionFetcher?
+    private let focusFetcher: FocusFetcher?
+    private let musicFetcher: MusicFetcher?
+    private let homeFetcher: HomeFetcher?
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -80,6 +83,9 @@ struct TemplateApp: App {
                 let contactsFetcher = ContactsFetcher(store: store, appGroup: appGroup)
                 let photoFetcher = PhotoFetcher(store: store, appGroup: appGroup)
                 let motionFetcher = MotionFetcher(store: store, appGroup: appGroup)
+                let focusFetcher = FocusFetcher(store: store, appGroup: appGroup)
+                let musicFetcher = MusicFetcher(store: store, appGroup: appGroup)
+                let homeFetcher = HomeFetcher(store: store, appGroup: appGroup)
                 weatherFetcher = fetcher
                 self.healthFetcher = healthFetcher
                 self.webFetcher = webFetcher
@@ -88,6 +94,9 @@ struct TemplateApp: App {
                 self.contactsFetcher = contactsFetcher
                 self.photoFetcher = photoFetcher
                 self.motionFetcher = motionFetcher
+                self.focusFetcher = focusFetcher
+                self.musicFetcher = musicFetcher
+                self.homeFetcher = homeFetcher
                 let lib = library
                 library?.onPublish = { [weak lib] in
                     Task {
@@ -116,6 +125,17 @@ struct TemplateApp: App {
                         if let report = await motionFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
+                        if let report = await focusFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if let report = await musicFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        // HomeKit reads only in the foreground, so home rides
+                        // publish and foreground, never the BG task.
+                        if await homeFetcher.refreshAll() == true {
+                            refreshed = true
+                        }
                         if refreshed {
                             lib?.refreshPublishedPreviews()
                         }
@@ -129,7 +149,7 @@ struct TemplateApp: App {
                     }
                 }
                 WeatherBackgroundRefresh.register(
-                    fetcher: fetcher, healthFetcher: healthFetcher, webFetcher: webFetcher, calendarFetcher: calFetcher, locationFetcher: locFetcher, contactsFetcher: contactsFetcher, photoFetcher: photoFetcher, motionFetcher: motionFetcher)
+                    fetcher: fetcher, healthFetcher: healthFetcher, webFetcher: webFetcher, calendarFetcher: calFetcher, locationFetcher: locFetcher, contactsFetcher: contactsFetcher, photoFetcher: photoFetcher, motionFetcher: motionFetcher, focusFetcher: focusFetcher, musicFetcher: musicFetcher)
             } else {
                 weatherFetcher = nil
                 healthFetcher = nil
@@ -139,8 +159,11 @@ struct TemplateApp: App {
                 contactsFetcher = nil
                 photoFetcher = nil
                 motionFetcher = nil
+                focusFetcher = nil
+                musicFetcher = nil
+                homeFetcher = nil
                 WeatherBackgroundRefresh.register(
-                    fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil, locationFetcher: nil, contactsFetcher: nil, photoFetcher: nil, motionFetcher: nil)
+                    fetcher: nil, healthFetcher: nil, webFetcher: nil, calendarFetcher: nil, locationFetcher: nil, contactsFetcher: nil, photoFetcher: nil, motionFetcher: nil, focusFetcher: nil, musicFetcher: nil)
             }
             WeatherBackgroundRefresh.schedule()
         } else {
@@ -152,6 +175,9 @@ struct TemplateApp: App {
             contactsFetcher = nil
             photoFetcher = nil
             motionFetcher = nil
+            focusFetcher = nil
+            musicFetcher = nil
+            homeFetcher = nil
         }
 
         let config = testOptions.enabled ? nil : try? AppConfig.load()
@@ -194,6 +220,9 @@ struct TemplateApp: App {
                                 await contactsFetcher?.refreshAll()
                                 await photoFetcher?.refreshAll()
                                 await motionFetcher?.refreshAll()
+                                await focusFetcher?.refreshAll()
+                                await musicFetcher?.refreshAll()
+                                await homeFetcher?.refreshAll()
                                 _ = BatteryReader.refresh(appGroup: Bundle.main.appGroupID)
                             }
                         }
@@ -316,20 +345,7 @@ struct TemplateApp: App {
               let library,
               library.widgetExists(id: widgetID)
         else { return }
-        let value: WebJSONValue
-        if let data = rawValue.data(using: .utf8),
-           let object = try? JSONSerialization.jsonObject(with: data),
-           let parsed = WebJSONValue(jsonObject: object) {
-            value = parsed
-        } else if let data = rawValue.data(using: .utf8),
-                  let object = try? JSONSerialization.jsonObject(with: data, options: [.allowFragments]),
-                  let parsed = WebJSONValue(jsonObject: object) {
-            // Fragment fallback: a bare number/bool push parses here
-            // where the object-only form above rejects it.
-            value = parsed
-        } else {
-            value = .string(rawValue)
-        }
+        let value = FeedStore.parsePushedValue(rawValue)
         _ = try? store.append(id: widgetID, key: key, value: value, source: "shortcuts")
         WidgetBridge.reload()
     }

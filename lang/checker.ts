@@ -43,12 +43,17 @@ const HEALTH_METRIC_NAMES = [
   "steps", "distance", "sleep", "heartRate", "restingHeartRate", "hrv",
   "spo2", "respiratoryRate", "vo2Max", "activeEnergy", "basalEnergy",
   "exerciseMinutes", "standHours", "weight", "height", "flightsClimbed",
-  "walkingSpeed", "stepLength", "bodyMassIndex", "workouts",
+  "walkingSpeed", "stepLength", "bodyMassIndex", "workouts", "water",
+  "mindful", "rings",
 ];
 
 // The photo modes the binding accepts. Mirrors PhotosBinding in types.ts
 // and WidgetCore; keep the three in sync.
 const PHOTOS_MODES = ["random", "recent", "onThisDay", "favourite"];
+
+// The music modes the binding accepts. Mirrors MusicBinding in types.ts
+// and WidgetCore; keep the three in sync.
+const MUSIC_MODES = ["recent", "heavyRotation"];
 
 // Feed path grammar. Mirrors the web binding's path rules (alias and
 // path shapes) with feed-specific limits from limits.ts.
@@ -374,7 +379,7 @@ class Checker {
       return;
     }
     for (const key of Object.keys(v)) {
-      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts" && key !== "photos" && key !== "motion" && key !== "feed") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location, contacts, photos, motion and feed exist.`);
+      if (key !== "countdown" && key !== "weather" && key !== "health" && key !== "web" && key !== "calendar" && key !== "reminders" && key !== "sun" && key !== "location" && key !== "contacts" && key !== "photos" && key !== "motion" && key !== "focus" && key !== "music" && key !== "home" && key !== "feed") this.error(`bindings.${key}`, "schema-unknown-field", `Unknown bindings field "${key}". Only countdown, weather, health, web, calendar, reminders, sun, location, contacts, photos, motion, focus, music, home and feed exist.`);
     }
     if ("countdown" in v && v["countdown"] !== undefined) {
       const c = v["countdown"];
@@ -598,6 +603,45 @@ class Checker {
       } else {
         for (const key of Object.keys(m)) {
           this.error(`bindings.motion.${key}`, "schema-unknown-field", `Unknown motion binding field "${key}".`);
+        }
+      }
+    }
+    if ("focus" in v && v["focus"] !== undefined) {
+      const fo = v["focus"];
+      if (!isObj(fo)) {
+        this.error("bindings.focus", "schema-wrong-type", "bindings.focus must be an object.");
+      } else {
+        for (const key of Object.keys(fo)) {
+          this.error(`bindings.focus.${key}`, "schema-unknown-field", `Unknown focus binding field "${key}".`);
+        }
+      }
+    }
+    if ("music" in v && v["music"] !== undefined) {
+      const mu = v["music"];
+      if (!isObj(mu)) {
+        this.error("bindings.music", "schema-wrong-type", "bindings.music must be an object.");
+      } else {
+        for (const key of Object.keys(mu)) {
+          if (key !== "mode") {
+            this.error(`bindings.music.${key}`, "schema-unknown-field", `Unknown music binding field "${key}".`);
+          }
+        }
+        if (!("mode" in mu)) {
+          this.error("bindings.music.mode", "schema-missing-field", "bindings.music.mode is required.");
+        } else if (typeof mu["mode"] !== "string") {
+          this.error("bindings.music.mode", "schema-wrong-type", "music mode must be a string.");
+        } else if (!MUSIC_MODES.includes(mu["mode"] as string)) {
+          this.error("bindings.music.mode", "schema-bad-value", `music mode value "${mu["mode"]}" is not valid. Known: ${MUSIC_MODES.join(", ")}.`);
+        }
+      }
+    }
+    if ("home" in v && v["home"] !== undefined) {
+      const ho = v["home"];
+      if (!isObj(ho)) {
+        this.error("bindings.home", "schema-wrong-type", "bindings.home must be an object.");
+      } else {
+        for (const key of Object.keys(ho)) {
+          this.error(`bindings.home.${key}`, "schema-unknown-field", `Unknown home binding field "${key}".`);
         }
       }
     }
@@ -1490,6 +1534,21 @@ class Checker {
     return isObj(b) && isObj(b["motion"]);
   }
 
+  hasFocus(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["focus"]);
+  }
+
+  hasMusic(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["music"]);
+  }
+
+  hasHome(): boolean {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["home"]);
+  }
+
   feedAliases(): string[] | null {
     const b = this.design["bindings"];
     if (!isObj(b) || !isObj(b["feed"])) return null;
@@ -1512,6 +1571,8 @@ class Checker {
     const staticFields: string[] | null =
       compact === "calendar.events" ? ["end", "isAllDay", "location", "start", "title"]
       : compact === "reminders.dueToday" || compact === "reminders.overdue" ? ["dueDate", "title"]
+      : compact === "music.items" ? ["album", "artist", "title"]
+      : compact === "home.items" ? ["kind", "name", "room", "value"]
       : null;
     let value: unknown = null;
     try {
@@ -2121,6 +2182,9 @@ class Checker {
       hasContacts: this.hasContacts(),
       hasPhotos: this.hasPhotos(),
       hasMotion: this.hasMotion(),
+      hasFocus: this.hasFocus(),
+      hasMusic: this.hasMusic(),
+      hasHome: this.hasHome(),
       feedAliases: this.feedAliases(),
       itemFields: null,
     };

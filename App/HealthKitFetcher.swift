@@ -25,11 +25,14 @@ enum HealthFetchError: Error {
 //
 // This fetcher never prompts the user. The only prompt path is the UXKit
 // PermissionPrimer, shown from widget detail / settings before any fetch is
-// requested. A metric whose sharing status is not authorized is skipped
-// (its field stays nil); when no requested metric is authorized the fetch
-// throws HealthFetchError.notAuthorized, and when at least one is authorized
-// but nothing came back it throws HealthFetchError.noData. The coordinator
-// records either as a failed attempt and keeps the prior snapshot.
+// requested. HealthKit hides read authorization (authorizationStatus(for:)
+// is the WRITE status), so the fetcher asks only whether the user has
+// answered the read prompt for the requested types: if not, it throws
+// HealthFetchError.notAuthorized without querying; if answered, it queries
+// every requested type. A denied read returns no samples, so its field
+// stays nil (never zero), and when nothing came back the fetch throws
+// HealthFetchError.noData. The coordinator records either as a failed
+// attempt and keeps the prior snapshot. See docs/LESSONS.md.
 struct HealthKitHealthClient: HealthClient {
     func fetchHealth(metrics: [HealthQueryMetric]) async throws -> HealthSnapshotValues {
         guard HKHealthStore.isHealthDataAvailable() else {
@@ -50,6 +53,24 @@ struct HealthKitHealthClient: HealthClient {
         if metrics.contains(.sleep), sleepType == nil { throw HealthFetchError.invalidResponse }
 
         let healthStore = HKHealthStore()
+        let requestedTypes = Set(metrics.compactMap(Self.readType(for:)))
+        guard !requestedTypes.isEmpty else { throw HealthFetchError.invalidResponse }
+        // VERIFY: async statusForAuthorizationRequest(toShare:read:) (iOS 15+,
+        // the async form of getRequestStatusForAuthorization) and the
+        // HKAuthorizationRequestStatus cases .unnecessary/.shouldRequest/.unknown.
+        // It never prompts.
+        let requestStatus = try await healthStore.statusForAuthorizationRequest(
+            toShare: [], read: requestedTypes
+        )
+        let requestState: HealthReadRequestState
+        switch requestStatus {
+        case .unnecessary: requestState = .answered
+        case .shouldRequest: requestState = .notAsked
+        case .unknown: requestState = .unknown
+        @unknown default: requestState = .unknown
+        }
+        guard HealthReadGate.mayQuery(requestState) else { throw HealthFetchError.notAuthorized }
+
         let now = Date()
         let calendar = Calendar.current
         var steps: Double?
@@ -78,27 +99,31 @@ struct HealthKitHealthClient: HealthClient {
         var stepLength: Double?
         var bodyMassIndex: Double?
         var latestWorkoutMinutesAgo: Double?
+        var waterLiters: Double?
+        var mindfulMinutes: Double?
+        var moveGoal: Double?
+        var exerciseGoal: Double?
+        var standGoal: Double?
         var authorizedMetrics: Set<HealthQueryMetric> = []
 
-        // VERIFY: HKHealthStore.authorizationStatus(for:) and the
-        // .sharingAuthorized case on iOS 17. Only an authorized metric is
-        // queried; every other metric is skipped and stays nil, so a cold
-        // launch or a background refresh can never produce a prompt.
-        if let stepType, healthStore.authorizationStatus(for: stepType) == .sharingAuthorized {
+        // The prompt was answered for every requested type, so each is
+        // queried. authorizedMetrics means "requested and answered"; a
+        // denied read simply comes back empty.
+        if let stepType {
             authorizedMetrics.insert(.steps)
             steps = try await todayTotal(
                 type: stepType, unit: HKUnit.count(),
                 store: healthStore, now: now, calendar: calendar
             )
         }
-        if let distanceType, healthStore.authorizationStatus(for: distanceType) == .sharingAuthorized {
+        if let distanceType {
             authorizedMetrics.insert(.distance)
             distance = try await todayTotal(
                 type: distanceType, unit: HKUnit.meter(),
                 store: healthStore, now: now, calendar: calendar
             )
         }
-        if let sleepType, healthStore.authorizationStatus(for: sleepType) == .sharingAuthorized {
+        if let sleepType {
             authorizedMetrics.insert(.sleep)
             let samples = try await sleepSamples(
                 type: sleepType, store: healthStore, now: now, calendar: calendar
@@ -126,8 +151,7 @@ struct HealthKitHealthClient: HealthClient {
             windowDays: Int?
         ) async -> Double? {
             guard metrics.contains(metric),
-                  let type = HKQuantityType.quantityType(forIdentifier: identifier),
-                  healthStore.authorizationStatus(for: type) == .sharingAuthorized
+                  let type = HKQuantityType.quantityType(forIdentifier: identifier)
             else { return nil }
             authorizedMetrics.insert(metric)
             return try? await latestValue(
@@ -156,8 +180,7 @@ struct HealthKitHealthClient: HealthClient {
             unit: HKUnit
         ) async -> Double? {
             guard metrics.contains(metric),
-                  let type = HKQuantityType.quantityType(forIdentifier: identifier),
-                  healthStore.authorizationStatus(for: type) == .sharingAuthorized
+                  let type = HKQuantityType.quantityType(forIdentifier: identifier)
             else { return nil }
             authorizedMetrics.insert(metric)
             return try? await todayTotal(
@@ -170,10 +193,33 @@ struct HealthKitHealthClient: HealthClient {
         exerciseMinutes = await today(.exerciseMinutes, .appleExerciseTime, unit: .minute())
         standHours = await today(.standHours, .appleStandTime, unit: .minute()).map { $0 / 60 }
         flightsClimbed = await today(.flightsClimbed, .flightsClimbed, unit: .count())
+        // VERIFY: .dietaryWater with HKUnit.liter() on iOS 17.
+        waterLiters = await today(.water, .dietaryWater, unit: .liter())
+
+        // Mindful minutes: sum of today's mindful session durations.
+        // VERIFY: HKSampleQuery delivery of .mindfulSession category
+        // samples on iOS 17.
+        if metrics.contains(.mindful),
+           let mindfulType = HKCategoryType.categoryType(forIdentifier: .mindfulSession) {
+            authorizedMetrics.insert(.mindful)
+            mindfulMinutes = try? await todayDurationMinutes(
+                type: mindfulType, store: healthStore, now: now, calendar: calendar
+            )
+        }
+
+        // Activity ring goals from today's HKActivitySummary. The ring
+        // values themselves are activeEnergy, exerciseMinutes, standHours.
+        if metrics.contains(.rings) {
+            authorizedMetrics.insert(.rings)
+            if let goals = try? await todayActivityGoals(store: healthStore, now: now, calendar: calendar) {
+                moveGoal = goals.move
+                exerciseGoal = goals.exercise
+                standGoal = goals.stand
+            }
+        }
 
         // Latest workout: minutes since the most recent workout ended.
-        if metrics.contains(.workouts),
-           healthStore.authorizationStatus(for: HKWorkoutType.workoutType()) == .sharingAuthorized {
+        if metrics.contains(.workouts) {
             authorizedMetrics.insert(.workouts)
             if let lastEnd = try? await latestWorkoutEnd(store: healthStore, now: now) {
                 latestWorkoutMinutesAgo = max(0, now.timeIntervalSince(lastEnd) / 60)
@@ -207,10 +253,45 @@ struct HealthKitHealthClient: HealthClient {
             deepSleepMinutes: deepSleepMinutes,
             remSleepMinutes: remSleepMinutes,
             coreSleepMinutes: coreSleepMinutes,
-            awakeMinutes: awakeMinutes
+            awakeMinutes: awakeMinutes,
+            waterLiters: waterLiters,
+            mindfulMinutes: mindfulMinutes,
+            moveGoal: moveGoal,
+            exerciseGoal: exerciseGoal,
+            standGoal: standGoal
         )
         guard values.hasAnyMetric else { throw HealthFetchError.noData }
         return values
+    }
+
+    /// The HealthKit read type behind each metric, used for the request
+    /// status check. Mirrors UXKit's primer type list; keep the two in sync.
+    private static func readType(for metric: HealthQueryMetric) -> HKObjectType? {
+        switch metric {
+        case .steps: return HKQuantityType.quantityType(forIdentifier: .stepCount)
+        case .distance: return HKQuantityType.quantityType(forIdentifier: .distanceWalkingRunning)
+        case .sleep: return HKCategoryType.categoryType(forIdentifier: .sleepAnalysis)
+        case .heartRate: return HKQuantityType.quantityType(forIdentifier: .heartRate)
+        case .restingHeartRate: return HKQuantityType.quantityType(forIdentifier: .restingHeartRate)
+        case .hrv: return HKQuantityType.quantityType(forIdentifier: .heartRateVariabilitySDNN)
+        case .spo2: return HKQuantityType.quantityType(forIdentifier: .oxygenSaturation)
+        case .respiratoryRate: return HKQuantityType.quantityType(forIdentifier: .respiratoryRate)
+        case .vo2Max: return HKQuantityType.quantityType(forIdentifier: .vo2Max)
+        case .activeEnergy: return HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)
+        case .basalEnergy: return HKQuantityType.quantityType(forIdentifier: .basalEnergyBurned)
+        case .exerciseMinutes: return HKQuantityType.quantityType(forIdentifier: .appleExerciseTime)
+        case .standHours: return HKQuantityType.quantityType(forIdentifier: .appleStandTime)
+        case .weight: return HKQuantityType.quantityType(forIdentifier: .bodyMass)
+        case .height: return HKQuantityType.quantityType(forIdentifier: .height)
+        case .flightsClimbed: return HKQuantityType.quantityType(forIdentifier: .flightsClimbed)
+        case .walkingSpeed: return HKQuantityType.quantityType(forIdentifier: .walkingSpeed)
+        case .stepLength: return HKQuantityType.quantityType(forIdentifier: .walkingStepLength)
+        case .bodyMassIndex: return HKQuantityType.quantityType(forIdentifier: .bodyMassIndex)
+        case .workouts: return HKWorkoutType.workoutType()
+        case .water: return HKQuantityType.quantityType(forIdentifier: .dietaryWater)
+        case .mindful: return HKCategoryType.categoryType(forIdentifier: .mindfulSession)
+        case .rings: return HKObjectType.activitySummaryType()
+        }
     }
 
     /// The most recent sample value for a quantity type in the window.
@@ -276,6 +357,89 @@ struct HealthKitHealthClient: HealthClient {
                 }
                 _ = now
                 continuation.resume(returning: end)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// Today's total minutes across category samples (mindful sessions),
+    /// clipped to [startOfDay, now]. Nil when there are no samples, never
+    /// a fake zero.
+    private func todayDurationMinutes(
+        type: HKCategoryType,
+        store: HKHealthStore,
+        now: Date,
+        calendar: Calendar
+    ) async throws -> Double? {
+        let startOfDay = calendar.startOfDay(for: now)
+        let predicate = HKQuery.predicateForSamples(
+            withStart: startOfDay, end: now, options: []
+        )
+        return try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<Double?, Error>) in
+            let query = HKSampleQuery(
+                sampleType: type,
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: nil
+            ) { (_: HKSampleQuery, samples: [HKSample]?, error: Error?) in
+                if let error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                let samples = samples ?? []
+                guard !samples.isEmpty else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let seconds = samples.reduce(0.0) { total, sample in
+                    let start = max(sample.startDate, startOfDay)
+                    let end = min(sample.endDate, now)
+                    return total + max(0, end.timeIntervalSince(start))
+                }
+                continuation.resume(returning: seconds / 60)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// Today's Activity ring goals: move (kcal), exercise (minutes), stand
+    /// (hours). Throws when there is no summary for today.
+    // VERIFY: HKActivitySummaryQuery(predicate:resultsHandler:),
+    // HKQuery.predicate(forActivitySummariesBetweenStart:end:),
+    // activeEnergyBurnedGoal, and the optional exerciseTimeGoal and
+    // standHoursGoal (iOS 16+, replacing the deprecated appleExerciseTimeGoal
+    // and appleStandHoursGoal) on iOS 17.
+    private func todayActivityGoals(
+        store: HKHealthStore,
+        now: Date,
+        calendar: Calendar
+    ) async throws -> (move: Double?, exercise: Double?, stand: Double?) {
+        var components = calendar.dateComponents([.era, .year, .month, .day], from: now)
+        components.calendar = calendar
+        let predicate = HKQuery.predicate(
+            forActivitySummariesBetweenStart: components, end: components
+        )
+        return try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<(move: Double?, exercise: Double?, stand: Double?), Error>) in
+            let query = HKActivitySummaryQuery(predicate: predicate) { _, summaries, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                guard let summary = summaries?.first else {
+                    continuation.resume(throwing: HealthFetchError.noData)
+                    return
+                }
+                let move = summary.activeEnergyBurnedGoal.doubleValue(for: .kilocalorie())
+                let exercise = summary.exerciseTimeGoal?.doubleValue(for: .minute())
+                let stand = summary.standHoursGoal?.doubleValue(for: .count())
+                // A zero goal means the ring has no goal set; keep it nil.
+                continuation.resume(returning: (
+                    move: move > 0 ? move : nil,
+                    exercise: (exercise ?? 0) > 0 ? exercise : nil,
+                    stand: (stand ?? 0) > 0 ? stand : nil
+                ))
             }
             store.execute(query)
         }
@@ -477,7 +641,12 @@ extension WidgetHealthSnapshot {
             deepSleepMinutes: values.deepSleepMinutes,
             remSleepMinutes: values.remSleepMinutes,
             coreSleepMinutes: values.coreSleepMinutes,
-            awakeMinutes: values.awakeMinutes
+            awakeMinutes: values.awakeMinutes,
+            waterLiters: values.waterLiters,
+            mindfulMinutes: values.mindfulMinutes,
+            moveGoal: values.moveGoal,
+            exerciseGoal: values.exerciseGoal,
+            standGoal: values.standGoal
         )
     }
 }

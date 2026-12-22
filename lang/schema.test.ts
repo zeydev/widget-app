@@ -182,7 +182,38 @@ test("schema bindings.health has the documented shape", () => {
   assert.equal(metrics.type, "array");
   assert.equal(metrics.minItems, 1);
   assert.equal(metrics.uniqueItems, true);
-  assert.deepEqual(metrics.items.enum, ["steps", "distance", "sleep"]);
+  assert.deepEqual(metrics.items.enum, [
+    "steps", "distance", "sleep", "heartRate", "restingHeartRate", "hrv",
+    "spo2", "respiratoryRate", "vo2Max", "activeEnergy", "basalEnergy",
+    "exerciseMinutes", "standHours", "weight", "height", "flightsClimbed",
+    "walkingSpeed", "stepLength", "bodyMassIndex", "workouts", "water",
+    "mindful", "rings",
+  ]);
+});
+
+test("schema bindings.focus is presence only", () => {
+  const focus = schema.properties.bindings.properties.focus;
+  assert.ok(focus, "schema must define bindings.focus");
+  assert.equal(focus.type, "object");
+  assert.equal(focus.additionalProperties, false);
+  assert.deepEqual(focus.properties, {});
+});
+
+test("schema bindings.music requires a known mode", () => {
+  const music = schema.properties.bindings.properties.music;
+  assert.ok(music, "schema must define bindings.music");
+  assert.equal(music.type, "object");
+  assert.deepEqual(music.required, ["mode"]);
+  assert.equal(music.additionalProperties, false);
+  assert.deepEqual(music.properties.mode.enum, ["recent", "heavyRotation"]);
+});
+
+test("schema bindings.home is presence only", () => {
+  const home = schema.properties.bindings.properties.home;
+  assert.ok(home, "schema must define bindings.home");
+  assert.equal(home.type, "object");
+  assert.equal(home.additionalProperties, false);
+  assert.deepEqual(home.properties, {});
 });
 
 test("schema bindings.web has the documented shape", () => {

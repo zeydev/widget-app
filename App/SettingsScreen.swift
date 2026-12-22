@@ -158,6 +158,9 @@ struct SettingsScreen: View {
                                 ContactsSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 PhotoSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 MotionSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                FocusSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                MusicSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
+                                HomeSnapshotStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 FeedStore(appGroup: Bundle.main.appGroupID)?.removeAll()
                                 try await sync?.ownerChanged(nil)
                                 if let owner {

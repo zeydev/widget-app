@@ -6,6 +6,7 @@ import {
   bridgeDefaultModel,
   createProviderForSelector,
   defaultModelGroups,
+  liveModelGroups,
   optionDescriptorsFor,
   parseSelector,
   selectorLabel,
@@ -233,4 +234,19 @@ test("claude and opencode descriptors expose their level sets", () => {
   // form is the test provider and carries no effort options.
   assert.equal(optionDescriptorsFor("fake")[0].options.length, 5);
   assert.deepEqual(optionDescriptorsFor("fake:dummy"), []);
+});
+
+test("live groups list new proxy models and fall back when the proxy is down", async () => {
+  const { fetchProxyModels } = await import("./proxy.ts");
+  const reply = (async () => Response.json({ data: [
+    { id: "claude-opus-9" }, { id: "muse-ember-1.1" }, { id: "go/muse-ember-1.1" },
+    { id: "go/muse-next-2" }, { id: "gpt-image-2" },
+  ] })) as typeof fetch;
+  const groups = await liveModelGroups(() => fetchProxyModels({ fetchImpl: reply }));
+  assert.deepEqual(groups[0].models, ["muse-ember-1.1", "claude-opus-9", "go/muse-next-2"]);
+  assert.ok(groups[0].optionDescriptors?.["go/muse-next-2"][0].options.some((o) => o.id === "minimal"));
+  assert.equal(groups[1].kind, "opencode");
+
+  const down = (async () => { throw new Error("refused"); }) as typeof fetch;
+  assert.deepEqual(await liveModelGroups(() => fetchProxyModels({ fetchImpl: down })), defaultModelGroups());
 });

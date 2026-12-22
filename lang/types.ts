@@ -406,7 +406,10 @@ export type HealthMetric =
   | "walkingSpeed"
   | "stepLength"
   | "bodyMassIndex"
-  | "workouts";
+  | "workouts"
+  | "water"
+  | "mindful"
+  | "rings";
 
 export type HealthBinding = {
   metrics: HealthMetric[];
@@ -438,6 +441,16 @@ export type PhotosBinding = {
 
 export type MotionBinding = Record<string, never>;
 
+export type FocusBinding = Record<string, never>;
+
+export type MusicMode = "recent" | "heavyRotation";
+
+export type MusicBinding = {
+  mode: MusicMode;
+};
+
+export type HomeBinding = Record<string, never>;
+
 export type FeedBinding = {
   mappings: { [alias: string]: string };
 };
@@ -454,6 +467,9 @@ export type Bindings = {
   contacts?: ContactsBinding;
   photos?: PhotosBinding;
   motion?: MotionBinding;
+  focus?: FocusBinding;
+  music?: MusicBinding;
+  home?: HomeBinding;
   feed?: FeedBinding;
 };
 

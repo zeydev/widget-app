@@ -54,6 +54,11 @@ export type HealthSample = {
   remSleepMinutes?: number;
   coreSleepMinutes?: number;
   awakeMinutes?: number;
+  waterLiters?: number;
+  mindfulMinutes?: number;
+  moveGoal?: number;
+  exerciseGoal?: number;
+  standGoal?: number;
 };
 
 export type LocationSample = {
@@ -70,6 +75,17 @@ export type LocationSample = {
 export type BirthdaySample = { name: string; nextDate: Date; turningAge: number | null; daysUntil: number };
 export type ContactsSample = { birthdays: BirthdaySample[]; status: string };
 export type PhotoSample = { assetID: string; mode: string; takenAt?: Date; place?: string };
+export type FocusSample = { isOn?: boolean; status: "ok" | "denied" | "unavailable" };
+export type MusicItemSample = { title: string; artist?: string; album?: string };
+export type MusicSample = { items?: MusicItemSample[]; status: "ok" | "denied" | "unavailable" };
+
+// Mirrors MusicContextData.maxItems in WidgetCore.
+export const MUSIC_MAX_ITEMS = 10;
+export type HomeItemSample = { name: string; room?: string; kind: string; value?: string | number };
+export type HomeSample = { name?: string; items?: HomeItemSample[]; lightsOn?: number; temperature?: number; status: "ok" | "denied" | "unavailable" };
+
+// Mirrors HomeContextData.maxItems in WidgetCore.
+export const HOME_MAX_ITEMS = 12;
 export type MotionSample = { steps?: number; floorsAscended?: number; floorsDescended?: number; distanceMeters?: number; activity?: string; isStationary?: boolean };
 export type BatterySample = { level?: number; isCharging: boolean; state: string };
 
@@ -231,7 +247,7 @@ function clockLabel(date: Date, tz: string): string {
 
 export function buildContext(
   design: unknown,
-  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; photos?: PhotoSample; motion?: MotionSample; feed?: { [alias: string]: Value }; battery?: BatterySample; state?: WidgetStateInput },
+  opts: { now: Date; timeZone?: string; weather?: WeatherSample; health?: HealthSample; web?: { [alias: string]: Value }; calendar?: CalendarSample; reminders?: RemindersSample; location?: LocationSample; contacts?: ContactsSample; photos?: PhotoSample; motion?: MotionSample; focus?: FocusSample; music?: MusicSample; home?: HomeSample; feed?: { [alias: string]: Value }; battery?: BatterySample; state?: WidgetStateInput },
 ): Ctx {
   const tz = validTimeZone(opts.timeZone ?? "UTC");
   const now = opts.now;
@@ -266,6 +282,9 @@ export function buildContext(
   let hasContactsBinding = false;
   let hasPhotosBinding = false;
   let hasMotionBinding = false;
+  let hasFocusBinding = false;
+  let hasMusicBinding = false;
+  let hasHomeBinding = false;
   let feedAliases: string[] | null = null;
   let healthMetrics: unknown[] | null = null;
   let webAliases: string[] | null = null;
@@ -285,6 +304,9 @@ export function buildContext(
       hasContactsBinding = isPlainObject(bindings["contacts"]);
       hasPhotosBinding = isPlainObject(bindings["photos"]);
       hasMotionBinding = isPlainObject(bindings["motion"]);
+      hasFocusBinding = isPlainObject(bindings["focus"]);
+      hasMusicBinding = isPlainObject(bindings["music"]);
+      hasHomeBinding = isPlainObject(bindings["home"]);
     }
     // The feed binding counts only with a non-empty mappings object,
     // mirroring the web gate above (the schema requires at least one mapping).
@@ -411,6 +433,11 @@ export function buildContext(
       ["stepLength", "stepLength"],
       ["bodyMassIndex", "bodyMassIndex"],
       ["workouts", "latestWorkoutMinutesAgo"],
+      ["water", "waterLiters"],
+      ["mindful", "mindfulMinutes"],
+      ["rings", "moveGoal"],
+      ["rings", "exerciseGoal"],
+      ["rings", "standGoal"],
     ];
     for (const [metric, field] of single) {
       if (!bound(metric)) continue;
@@ -572,6 +599,54 @@ export function buildContext(
     }
     if (typeof mo.isStationary === "boolean") motionObj["isStationary"] = mo.isStationary;
     ctx["motion"] = motionObj;
+  }
+
+  if (hasFocusBinding && opts.focus !== undefined && opts.focus !== null) {
+    // status always reaches the context; isOn only when the read succeeded.
+    const fo = opts.focus;
+    const focusObj: { [k: string]: Value } = { status: fo.status };
+    if (fo.status === "ok" && typeof fo.isOn === "boolean") focusObj["isOn"] = fo.isOn;
+    ctx["focus"] = focusObj;
+  }
+
+  if (hasMusicBinding && opts.music !== undefined && opts.music !== null) {
+    // Mirrors Swift MusicContextData.evalValue: status always; items (at
+    // most MUSIC_MAX_ITEMS) and latest only when the read succeeded.
+    // Missing artist or album stays absent.
+    const mu = opts.music;
+    const musicObj: { [k: string]: Value } = { status: mu.status };
+    if (mu.status === "ok") {
+      const toValue = (it: MusicItemSample): { [k: string]: Value } => {
+        const o: { [k: string]: Value } = { title: it.title };
+        if (typeof it.artist === "string" && it.artist.length > 0) o["artist"] = it.artist;
+        if (typeof it.album === "string" && it.album.length > 0) o["album"] = it.album;
+        return o;
+      };
+      const items = (mu.items ?? []).slice(0, MUSIC_MAX_ITEMS).map(toValue);
+      musicObj["items"] = items;
+      if (items[0] !== undefined) musicObj["latest"] = items[0];
+    }
+    ctx["music"] = musicObj;
+  }
+
+  if (hasHomeBinding && opts.home !== undefined && opts.home !== null) {
+    // Mirrors Swift HomeContextData.evalValue: status always; name, items
+    // (at most HOME_MAX_ITEMS), lightsOn and temperature only when the
+    // read succeeded. A missing room or value stays absent.
+    const ho = opts.home;
+    const homeObj: { [k: string]: Value } = { status: ho.status };
+    if (ho.status === "ok") {
+      if (typeof ho.name === "string" && ho.name.length > 0) homeObj["name"] = ho.name;
+      homeObj["items"] = (ho.items ?? []).slice(0, HOME_MAX_ITEMS).map((it) => {
+        const o: { [k: string]: Value } = { name: it.name, kind: it.kind };
+        if (typeof it.room === "string" && it.room.length > 0) o["room"] = it.room;
+        if (typeof it.value === "string" || (typeof it.value === "number" && Number.isFinite(it.value))) o["value"] = it.value;
+        return o;
+      });
+      homeObj["lightsOn"] = Math.max(0, Math.floor(ho.lightsOn ?? 0));
+      if (typeof ho.temperature === "number" && Number.isFinite(ho.temperature)) homeObj["temperature"] = ho.temperature;
+    }
+    ctx["home"] = homeObj;
   }
 
   if (feedAliases !== null && opts.feed !== undefined && opts.feed !== null) {

@@ -90,7 +90,7 @@ select jobname, schedule, active from cron.job;
 
 Sill shows no accounts. Each device gets an invisible anonymous session that owns its connected apps.
 
-1. Under Authentication, then Sign In / Providers, turn on Anonymous sign-ins (`enable_anonymous_sign_ins` in `config.toml`). Sync tables and the generation functions still refuse anonymous users.
+1. Under Authentication, then Sign In / Providers, turn on Anonymous sign-ins (`enable_anonymous_sign_ins` in `config.toml`). Sync tables still refuse anonymous users. The generation functions accept them and are limited by credits.
 2. Set `CONNECTOR_TOKEN_KEY` to 32 random bytes, base64 (`openssl rand -base64 32`). It seals every stored OAuth token. Keep a copy somewhere safe: losing it disconnects every device.
 3. `CRON_SECRET` (above) also guards `refresh-sources`.
 4. Store the cron secret in Vault and schedule the refresh, in the SQL editor:

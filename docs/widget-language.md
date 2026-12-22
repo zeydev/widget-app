@@ -456,14 +456,19 @@ Health is the user's own HealthKit data, read by the app and handed to the rende
 | `health.stepLength` | number | Latest average step length, in meters. |
 | `health.bodyMassIndex` | number | Latest body mass index, in kg/m². |
 | `health.latestWorkoutMinutesAgo` | number | Minutes since the most recent workout ended, in minutes. |
+| `health.waterLiters` | number | Water logged today, in liters. |
+| `health.mindfulMinutes` | number | Mindful session minutes today (sum of session durations), in minutes. |
+| `health.moveGoal` | number | Today's Move ring goal, in kilocalories. |
+| `health.exerciseGoal` | number | Today's Exercise ring goal, in minutes. |
+| `health.standGoal` | number | Today's Stand ring goal, in hours. |
 
 `health.*` requires a health binding. The binding is the per widget config, and the strict decoder and the TypeScript checker accept exactly this shape:
 
 | Field | Type | Notes |
 |---|---|---|
-| `bindings.health.metrics` | array | Required, non-empty, no duplicates. Each item is one of `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, `workouts`. |
+| `bindings.health.metrics` | array | Required, non-empty, no duplicates. Each item is one of `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, `workouts`, `water`, `mindful`, `rings`. |
 
-Only the fields whose metric the binding asks for reach the context: a `steps`-only widget never sees sleep or heart values. The sleep stage fields (`health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes`) ride the `sleep` metric. `latestWorkoutMinutesAgo` rides the `workouts` metric.
+Only the fields whose metric the binding asks for reach the context: a `steps`-only widget never sees sleep or heart values. The sleep stage fields (`health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes`) ride the `sleep` metric. `latestWorkoutMinutesAgo` rides the `workouts` metric. `waterLiters` rides `water`, `mindfulMinutes` rides `mindful`, and the ring goals (`moveGoal`, `exerciseGoal`, `standGoal`, from today's Activity summary) ride `rings`. The ring values themselves are `activeEnergy`, `exerciseMinutes`, and `standHours`, so a rings widget asks for those metrics as well. Today metrics (including water, mindful minutes, and the ring goals) are dropped at day rollover until the next refresh.
 
 Without `bindings.health.metrics` the fields above are `null` and the checker errors with `health-missing-binding`. With no health data (permission denied, or no sample for a metric) the `health` namespace is omitted entirely, never filled with a sample or zeros, so expressions read as `null` and render as empty text. When permission is denied the widget shows its empty state.
 
@@ -543,6 +548,60 @@ Motion is today totals and current activity from the motion coprocessor, read by
 
 `motion.*` requires `bindings.motion`. The binding carries no fields; its presence is the opt-in: `{}`. Any key inside it is a schema error. Without `bindings.motion` the fields above are `null` and the checker errors with `motion-missing-binding`. Motion needs no permission prompt: queries run only when the fetcher was asked for a motion-bound widget, and a denied or unavailable coprocessor throws, so the coordinator keeps the last snapshot.
 
+### Focus
+
+Focus is whether any Focus (Do Not Disturb, Sleep, Work, and so on) is on, read by the app with `INFocusStatusCenter` on-device. The app asks for Focus status permission from the permission primer, like the other on-device sources. The widget extension never queries Focus; it reads the snapshot the app wrote, so the value is as fresh as the last app refresh (foreground, publish, or the background task).
+
+| Field | Type | Notes |
+|---|---|---|
+| `focus.status` | string | One of `ok`, `denied`, or `unavailable`. |
+| `focus.isOn` | boolean | Whether a Focus is on. Present only when `focus.status` is `ok`. |
+
+`focus.*` requires `bindings.focus`. The binding carries no fields; its presence is the opt-in: `{}`. Any key inside it is a schema error. Without `bindings.focus` the fields above are `null` and the checker errors with `focus-missing-binding`. When permission is denied the snapshot records `denied` with no `isOn`; when permission was never asked or the read has no answer it records `unavailable`. With a binding but no snapshot yet the namespace is absent; there is no sample fallback.
+
+### Music
+
+Music is the user's Apple Music listening, read by the app with MusicKit on-device. The app asks for Apple Music permission from the permission primer and never prompts during a fetch. The widget extension never queries MusicKit; it reads the snapshot the app wrote, so the songs are as fresh as the last app refresh (foreground, publish, or the background task). Text only: artwork is not exposed yet.
+
+| Field | Type | Notes |
+|---|---|---|
+| `music.status` | string | One of `ok`, `denied`, or `unavailable`. |
+| `music.items` | array | Up to 10 songs for the mode. Items have `title`, `artist`, `album` (strings; `artist` and `album` absent when the library has none). Present only when `music.status` is `ok`. |
+| `music.latest` | object | The first item, same shape. Present only when `music.status` is `ok` and there is at least one song. |
+
+`music.*` requires `bindings.music`. The binding carries one required field:
+
+| Field | Type | Notes |
+|---|---|---|
+| `bindings.music.mode` | string | `recent` (recently played songs, newest first) or `heavyRotation` (library songs by play count, most played first). Unknown values are schema errors. |
+
+Without `bindings.music` the fields above are `null` and the checker errors with `music-missing-binding`. When permission is denied or restricted the snapshot records `denied` with no songs; when permission was never asked or the device cannot read Apple Music it records `unavailable`. With a binding but no snapshot yet the namespace is absent; there is no sample fallback. `foreach` over `music.items` exposes `item.title`, `item.artist`, `item.album`.
+
+### Home
+
+Home is the user's Apple Home accessories, read by the app with HomeKit. HomeKit gives data only while the app runs in the foreground, so the app reads the primary home when it opens and when a design is published, and writes a snapshot with its time; the widget shows values as of the last app open, kept as stale when a later read fails. The app asks for Home access from the permission primer and never creates a home manager (which would prompt) before that.
+
+| Field | Type | Notes |
+|---|---|---|
+| `home.status` | string | One of `ok`, `denied`, or `unavailable`. |
+| `home.name` | string | The primary home's name. Present only when `home.status` is `ok`. |
+| `home.items` | array | Up to 12 accessories, known kinds first. Items have `name`, `room` (absent when unassigned), `kind`, and `value` (absent when unread). Present only when `home.status` is `ok`. |
+| `home.lightsOn` | number | Lights that are on, counted over every accessory, not only the 12 listed. Present only when `ok`. |
+| `home.temperature` | number | The first temperature reading in Celsius, one decimal. Absent when no accessory reports one. |
+
+`kind` and `value`:
+
+| `kind` | `value` |
+|---|---|
+| `light`, `outlet` | `on` or `off` |
+| `temperature` | number, Celsius, one decimal (HomeKit reports Celsius whatever the user's unit) |
+| `humidity` | number, percent 0 to 100 |
+| `lock` | `locked`, `unlocked`, or `jammed` |
+| `door` | `open`, `closed`, `opening`, `closing`, or `stopped` (doors, garage doors, windows, contact sensors) |
+| `other` | `on` or `off` when it has a power switch, otherwise absent |
+
+`home.*` requires `bindings.home`. The binding carries no fields; its presence is the opt-in: `{}`. Any key inside it is a schema error. Without `bindings.home` the fields above are `null` and the checker errors with `home-missing-binding`. When access is denied or restricted the snapshot records `denied`; when access was never asked it records `unavailable`. With a binding but no snapshot yet the namespace is absent; there is no sample fallback. `foreach` over `home.items` exposes `item.name`, `item.room`, `item.kind`, `item.value`.
+
 ### Feed
 
 Feed is values pushed onto the device by a Shortcut (or the share sheet) and read like the web namespace, but nothing is fetched: the app appends a pushed item to the widget's feed store and reloads its timeline. `feed.*` requires `bindings.feed.mappings` (alias to JSON path, the same grammar and limits as the web binding, with `MAX_FEED_MAPPINGS`, `MAX_FEED_PATH_LENGTH`, `MAX_FEED_PATH_SEGMENTS`). The strict decoder and the TypeScript checker accept exactly this shape:
@@ -554,6 +613,8 @@ Feed is values pushed onto the device by a Shortcut (or the share sheet) and rea
 An alias is a letter followed by up to 31 letters, digits, or underscores. A path's first segment is the feed key the Shortcut supplied, and the remainder walks the pushed value: a Shortcut that pushes `{"temp": 21}` under key `room` with mapping `"roomTemp": "room.temp"` makes `feed.roomTemp` read `21`. A plain-text push arrives as a string value under its key, so a path with one segment reads the whole push. Extraction mirrors web: a missing key, a wrong-type step, a `null` in the middle, or an out-of-range index makes only that alias read as `null`. Only aliases listed in the mappings reach the context, and an alias outside the mappings is an `expr-unknown-field` error naming the known aliases (`feed-missing-binding` when there is no feed binding at all).
 
 Pushing. The app handles `sill://feed/<widget id>?key=<k>&value=<v>`: a Shortcut's Open URL action appends one item, parsing `value` as JSON first (so objects and arrays push whole) and falling back to a plain string. Items are pruned at 30 days, so a Shortcut that stops sending cannot pin stale facts forever. The share extension receives text or one web URL, stores it under the key `shared`, and appends it to the newest feed-bound widget; both paths reload timelines after the write. The widget extension never writes feed data.
+
+Silent pushes. The app also offers an App Intent, "Update Sill Widget", in the Shortcuts app. It takes the widget, a key, and a value, appends the item the same way as the URL (the same JSON-first parsing with string fallback), and reloads timelines without opening the app, so a Shortcuts automation can push values in the background.
 
 ### Battery
 
@@ -704,7 +765,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
-8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way. `photos.*` without `bindings.photos` (`photos-missing-binding`), `motion.*` without `bindings.motion` (`motion-missing-binding`), and `feed.*` without `bindings.feed.mappings` (`feed-missing-binding`, with a `feed` alias outside the mappings an `expr-unknown-field` error) are errors the same way. `battery.*` needs no binding and has no missing-binding error; unknown battery fields are still `expr-unknown-field`.
+8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way. `photos.*` without `bindings.photos` (`photos-missing-binding`), `motion.*` without `bindings.motion` (`motion-missing-binding`), `focus.*` without `bindings.focus` (`focus-missing-binding`), `music.*` without `bindings.music` (`music-missing-binding`), `home.*` without `bindings.home` (`home-missing-binding`), and `feed.*` without `bindings.feed.mappings` (`feed-missing-binding`, with a `feed` alias outside the mappings an `expr-unknown-field` error) are errors the same way. `battery.*` needs no binding and has no missing-binding error; unknown battery fields are still `expr-unknown-field`.
 9. A `foreach` over a non-array expression is an error when the checker can prove the type. Runtime `null` still renders nothing.
 10. Image `ref` is a per-user photo asset id; its form is checked here and its existence and size caps are enforced by the app when the photo is stored. A missing asset renders the ground/background color. `asset` must appear in `KNOWN_ASSETS`.
 
@@ -738,7 +799,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `expr-unknown-function` | A call names a function outside the whitelist. |
 | `expr-arity` | A whitelisted function got the wrong number of arguments. |
 | `expr-unknown-identifier` | An expression root is not a known binding name. |
-| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, `location`, `contacts`, `photos`, `motion`, `feed`, `battery`, or `item` field does not exist. For `web` and `feed`, the message names the mapped aliases. |
+| `expr-unknown-field` | A `date`, `countdown`, `weather`, `health`, `web`, `calendar`, `reminders`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `home`, `feed`, `battery`, or `item` field does not exist. For `web` and `feed`, the message names the mapped aliases. |
 | `expr-unknown-data-key` | A `data.*` key or index does not exist in the design data. |
 | `expr-bad-pattern` | A `format` or `dateFormat` pattern literal is not known. |
 | `item-outside-foreach` | `item` or `index` is used outside a `foreach` child. |
@@ -751,6 +812,9 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `contacts-missing-binding` | `contacts.*` is used without `bindings.contacts` (rule 8). |
 | `photos-missing-binding` | `photos.*` is used without `bindings.photos` (rule 8). |
 | `motion-missing-binding` | `motion.*` is used without `bindings.motion` (rule 8). |
+| `focus-missing-binding` | `focus.*` is used without `bindings.focus` (rule 8). |
+| `music-missing-binding` | `music.*` is used without `bindings.music` (rule 8). |
+| `home-missing-binding` | `home.*` is used without `bindings.home` (rule 8). |
 | `feed-missing-binding` | `feed.*` is used without `bindings.feed.mappings` (rule 8). |
 | `sun-missing-binding` | `sun.*` is used without `bindings.sun` (rule 8). |
 | `foreach-non-array` | A `foreach` items expression is provably not an array (rule 9). |

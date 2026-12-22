@@ -205,6 +205,11 @@ public struct HealthData: Sendable, Equatable {
     public var remSleepMinutes: Double?
     public var coreSleepMinutes: Double?
     public var awakeMinutes: Double?
+    public var waterLiters: Double?
+    public var mindfulMinutes: Double?
+    public var moveGoal: Double?
+    public var exerciseGoal: Double?
+    public var standGoal: Double?
 
     public init(
         steps: Double? = nil,
@@ -232,7 +237,12 @@ public struct HealthData: Sendable, Equatable {
         deepSleepMinutes: Double? = nil,
         remSleepMinutes: Double? = nil,
         coreSleepMinutes: Double? = nil,
-        awakeMinutes: Double? = nil
+        awakeMinutes: Double? = nil,
+        waterLiters: Double? = nil,
+        mindfulMinutes: Double? = nil,
+        moveGoal: Double? = nil,
+        exerciseGoal: Double? = nil,
+        standGoal: Double? = nil
     ) {
         self.steps = steps
         self.distance = distance
@@ -260,6 +270,11 @@ public struct HealthData: Sendable, Equatable {
         self.remSleepMinutes = remSleepMinutes
         self.coreSleepMinutes = coreSleepMinutes
         self.awakeMinutes = awakeMinutes
+        self.waterLiters = waterLiters
+        self.mindfulMinutes = mindfulMinutes
+        self.moveGoal = moveGoal
+        self.exerciseGoal = exerciseGoal
+        self.standGoal = standGoal
     }
 
     /// Nil fields are omitted, never coerced to 0, so a missing metric
@@ -343,6 +358,21 @@ public struct HealthData: Sendable, Equatable {
         }
         if let awakeMinutes {
             fields["awakeMinutes"] = .number(awakeMinutes)
+        }
+        if let waterLiters {
+            fields["waterLiters"] = .number(waterLiters)
+        }
+        if let mindfulMinutes {
+            fields["mindfulMinutes"] = .number(mindfulMinutes)
+        }
+        if let moveGoal {
+            fields["moveGoal"] = .number(moveGoal)
+        }
+        if let exerciseGoal {
+            fields["exerciseGoal"] = .number(exerciseGoal)
+        }
+        if let standGoal {
+            fields["standGoal"] = .number(standGoal)
         }
         return .object(fields)
     }
@@ -537,6 +567,158 @@ public struct MotionContextData: Sendable, Equatable {
     }
 }
 
+/// The `focus` root: whether any Focus is on, read by the app with
+/// INFocusStatusCenter. `status` is `ok`, `denied`, or `unavailable`;
+/// `isOn` reaches the context only when `status` is `ok`, so a denied
+/// read never shows a stale value.
+public struct FocusContextData: Sendable, Equatable {
+    public var isOn: Bool?
+    public var status: String
+
+    public init(isOn: Bool? = nil, status: String) {
+        self.isOn = isOn
+        self.status = status
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["status": .string(status)]
+        if status == "ok", let isOn {
+            fields["isOn"] = .bool(isOn)
+        }
+        return .object(fields)
+    }
+}
+
+/// One song in the `music` root. `artist` and `album` are dropped from
+/// the context when the library has no value, never invented.
+public struct MusicItemContextData: Sendable, Equatable {
+    public var title: String
+    public var artist: String?
+    public var album: String?
+
+    public init(title: String, artist: String? = nil, album: String? = nil) {
+        self.title = title
+        self.artist = artist
+        self.album = album
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["title": .string(title)]
+        if let artist, !artist.isEmpty {
+            fields["artist"] = .string(artist)
+        }
+        if let album, !album.isEmpty {
+            fields["album"] = .string(album)
+        }
+        return .object(fields)
+    }
+}
+
+/// The `music` root: Apple Music listening read by the app with
+/// MusicKit. `status` is `ok`, `denied`, or `unavailable`; `items` (at
+/// most `maxItems`) and `latest` (the first item) reach the context only
+/// when `status` is `ok`, so a revoked permission never shows songs.
+public struct MusicContextData: Sendable, Equatable {
+    public static let maxItems = 10
+
+    public var items: [MusicItemContextData]
+    public var status: String
+
+    public init(items: [MusicItemContextData] = [], status: String) {
+        self.items = items
+        self.status = status
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["status": .string(status)]
+        if status == "ok" {
+            let capped = Array(items.prefix(Self.maxItems))
+            fields["items"] = .array(capped.map(\.evalValue))
+            if let first = capped.first {
+                fields["latest"] = first.evalValue
+            }
+        }
+        return .object(fields)
+    }
+}
+
+/// One accessory in the `home` root. `room` and `value` are dropped from
+/// the context when absent, never invented. `value` is a short string
+/// (`on`, `locked`, `open`, ...) or a number (Celsius, percent).
+public struct HomeItemContextData: Sendable, Equatable {
+    public var name: String
+    public var room: String?
+    public var kind: String
+    public var value: EvalValue?
+
+    public init(name: String, room: String? = nil, kind: String, value: EvalValue? = nil) {
+        self.name = name
+        self.room = room
+        self.kind = kind
+        self.value = value
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["name": .string(name), "kind": .string(kind)]
+        if let room, !room.isEmpty {
+            fields["room"] = .string(room)
+        }
+        switch value {
+        case .some(.string(let text)) where !text.isEmpty:
+            fields["value"] = .string(text)
+        case .some(.number(let number)) where number.isFinite:
+            fields["value"] = .number(number)
+        default:
+            break
+        }
+        return .object(fields)
+    }
+}
+
+/// The `home` root: Apple Home accessories read by the app with HomeKit
+/// while it runs. `status` is `ok`, `denied`, or `unavailable`; `name`,
+/// `items` (at most `maxItems`), `lightsOn` and `temperature` reach the
+/// context only when `status` is `ok`. Mirrors the home block in
+/// lang/context.ts.
+public struct HomeContextData: Sendable, Equatable {
+    public static let maxItems = 12
+
+    public var name: String?
+    public var items: [HomeItemContextData]
+    public var lightsOn: Int
+    public var temperature: Double?
+    public var status: String
+
+    public init(
+        name: String? = nil,
+        items: [HomeItemContextData] = [],
+        lightsOn: Int = 0,
+        temperature: Double? = nil,
+        status: String
+    ) {
+        self.name = name
+        self.items = items
+        self.lightsOn = lightsOn
+        self.temperature = temperature
+        self.status = status
+    }
+
+    public var evalValue: EvalValue {
+        var fields: [String: EvalValue] = ["status": .string(status)]
+        if status == "ok" {
+            if let name, !name.isEmpty {
+                fields["name"] = .string(name)
+            }
+            fields["items"] = .array(items.prefix(Self.maxItems).map(\.evalValue))
+            fields["lightsOn"] = .number(Double(max(0, lightsOn)))
+            if let temperature, temperature.isFinite {
+                fields["temperature"] = .number(temperature)
+            }
+        }
+        return .object(fields)
+    }
+}
+
 /// The `battery` root data: the device battery level and charging
 /// state, read by the app process (UIDevice). Unlike the other
 /// namespaces it needs no binding and no permission: the app reads it
@@ -594,6 +776,9 @@ public struct WidgetContext: Sendable {
         contactsData: ContactsContextData? = nil,
         photosData: PhotoContextData? = nil,
         motionData: MotionContextData? = nil,
+        focusData: FocusContextData? = nil,
+        musicData: MusicContextData? = nil,
+        homeData: HomeContextData? = nil,
         feedData: [String: JSONValue]? = nil,
         battery: BatteryData? = nil,
         state: WidgetInteractionState? = nil
@@ -719,6 +904,17 @@ public struct WidgetContext: Sendable {
             if !binding.metrics.contains(.workouts) {
                 filtered.latestWorkoutMinutesAgo = nil
             }
+            if !binding.metrics.contains(.water) {
+                filtered.waterLiters = nil
+            }
+            if !binding.metrics.contains(.mindful) {
+                filtered.mindfulMinutes = nil
+            }
+            if !binding.metrics.contains(.rings) {
+                filtered.moveGoal = nil
+                filtered.exerciseGoal = nil
+                filtered.standGoal = nil
+            }
             values["health"] = filtered.evalValue
         }
         if let binding = design.bindings?.web, let web {
@@ -758,6 +954,15 @@ public struct WidgetContext: Sendable {
         }
         if design.bindings?.motion != nil, let motionData {
             values["motion"] = motionData.evalValue
+        }
+        if design.bindings?.focus != nil, let focusData {
+            values["focus"] = focusData.evalValue
+        }
+        if design.bindings?.music != nil, let musicData {
+            values["music"] = musicData.evalValue
+        }
+        if design.bindings?.home != nil, let homeData {
+            values["home"] = homeData.evalValue
         }
         if let binding = design.bindings?.feed, let feedData {
             // Only aliases the binding maps reach the context, mirroring web.

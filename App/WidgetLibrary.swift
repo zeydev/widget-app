@@ -201,7 +201,8 @@ final class WidgetLibrary {
         let fireHook = !suppressPublishHook
         suppressPublishHook = false
         guard let designStore else { return }
-        guard let widgets = try? store.fetchAll(SavedWidget.self) else { return }
+        // Newest first: the widget gallery offers the first one by default.
+        guard let widgets = try? savedWidgets() else { return }
         var summaries: [PublishedDesignSummary] = []
         var keptIDs: Set<String> = []
         var referencedAssetIDs: Set<String> = []

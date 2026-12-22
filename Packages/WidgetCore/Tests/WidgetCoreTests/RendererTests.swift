@@ -10,6 +10,17 @@ final class RendererTests: XCTestCase {
     let now = ISO8601DateFormatter().date(from: "2026-12-10T09:30:00Z")!
     let utc = TimeZone(secondsFromGMT: 0)!
 
+    func testButtonLabelStaysReadableOnItsOwnFill() throws {
+        let design = try XCTUnwrap(fixtureDesignCases().first?.design)
+        let dark = ColorResolver(design: design, colorScheme: .dark)
+        let light = ColorResolver(design: design, colorScheme: .light)
+        XCTAssertFalse(dark.buttonLabelIsWhite(on: .color("#EAF2F8")))
+        XCTAssertTrue(light.buttonLabelIsWhite(on: .color("#10243A")))
+        XCTAssertTrue(dark.buttonLabelIsWhite(on: .color("#EAF2F822")))
+        XCTAssertTrue(dark.buttonLabelIsWhite(on: nil))
+        XCTAssertFalse(light.buttonLabelIsWhite(on: nil))
+    }
+
     // Slug is the fixture filename without ".json" (e.g. "world-clock").
     // Golden file names are built from it, so it must stay stable.
     func fixtureDesignCases() throws -> [(slug: String, design: WidgetDesign)] {

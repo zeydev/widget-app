@@ -472,3 +472,13 @@ test("widgetCss returns shared scoped styles", () => {
   assert.ok(css.includes(".sill-widget"));
   assert.ok(css.includes("box-sizing:border-box"));
 });
+
+test("a button label turns dark on a pale fill in dark mode, and light on a deep fill in light mode", () => {
+  const button = (background: unknown) => minimal({ type: "vstack", background: "ground", children: [
+    { type: "button", label: "Add glass", action: "increment", stateKey: "glasses", background },
+  ] });
+  assert.ok(render(button("#EAF2F8"), "small", true).includes("line-height:1.2;color:#000000"));
+  assert.ok(render(button("#10243A"), "small", false).includes("line-height:1.2;color:#FFFFFF"));
+  // A see-through fill says nothing about what is behind it.
+  assert.ok(render(button("#EAF2F822"), "small", true).includes("line-height:1.2;color:#FFFFFF"));
+});

@@ -229,9 +229,9 @@ function joinPath(base: string, key: string): string {
   return base === "" ? key : `${base}.${key}`;
 }
 
-type Rgb = { r: number; g: number; b: number; a: number };
+export type Rgb = { r: number; g: number; b: number; a: number };
 
-function parseHex(s: string): Rgb | null {
+export function parseHex(s: string): Rgb | null {
   if (!HEX_RE.test(s)) return null;
   return {
     r: parseInt(s.slice(1, 3), 16),
@@ -249,7 +249,7 @@ function luminance(c: { r: number; g: number; b: number }): number {
   return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
 }
 
-function contrastRatio(fg: Rgb, bg: Rgb): number {
+export function contrastRatio(fg: Rgb, bg: Rgb): number {
   const l1 = luminance(fg);
   const l2 = luminance(bg);
   const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
@@ -1730,6 +1730,14 @@ class Checker {
             this.warn(path, "contrast-low", `Text contrast ${ratio.toFixed(2)}:1 is below ${threshold}:1 for ${size}pt text.`);
           }
         }
+      }
+    }
+    // A button's own fill picks its label color (buttonLabelColor in render.ts).
+    // Without one the label is plain black or white on whatever is behind it.
+    if (node["type"] === "button" && !this.bgColors(node["background"], appearance).some((c) => c.a >= 0.5)) {
+      const label = parseHex(appearance === "dark" ? "#FFFFFF" : "#000000")!;
+      if (this.bgColors(effBg, appearance).length > 0 && contrastRatio(label, this.worstBg(effBg, appearance, label)) < 3) {
+        this.warn(path, "contrast-low", `The button label is ${appearance === "dark" ? "white" : "black"} in ${appearance} mode and hard to read here. Give the button its own solid background.`);
       }
     }
     if (node["type"] === "symbol") {

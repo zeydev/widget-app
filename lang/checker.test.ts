@@ -1835,3 +1835,15 @@ test("formatIssues numbers the errors", () => {
   assert.match(text, /^1\. /);
   assert.equal(formatIssues(check(validDesign())), "No errors.");
 });
+
+test("a button with no fill of its own warns when its label is hard to read", () => {
+  const warned = (background?: string) => {
+    const d = validDesign();
+    d.state = { glasses: { type: "number", default: 0 } };
+    d.layouts.small.background = "#10243A";
+    d.layouts.small.children[0] = { type: "button", label: "Add", action: "increment", stateKey: "glasses", ...(background ? { background } : {}) };
+    return check(d).warnings.some((w) => w.code === "contrast-low" && w.message.includes("button label"));
+  };
+  assert.equal(warned(), true);
+  assert.equal(warned("#EAF2F8"), false);
+});

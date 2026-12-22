@@ -13,24 +13,62 @@ struct ColorResolver {
     let colorScheme: ColorScheme
 
     func color(_ spec: String) -> Color {
+        hex(spec).flatMap(parseHex) ?? .primary
+    }
+
+    /// Follows palette names to a hex value.
+    private func hex(_ spec: String) -> String? {
         var seen = spec
         for _ in 0..<4 {
-            if seen.hasPrefix("#") {
-                return parseHex(seen) ?? .primary
-            }
+            if seen.hasPrefix("#") { return seen }
             var next: String?
             if colorScheme == .dark, let dark = design.paletteDark?[seen] {
                 next = dark
             } else if let light = design.palette?[seen] {
                 next = light
             }
-            guard let next else { return .primary }
+            guard let next else { return nil }
             seen = next
         }
-        return .primary
+        return nil
+    }
+
+    /// Buttons carry no color of their own. The label is white in dark mode
+    /// and black in light mode, unless the button's own fill makes that hard
+    /// to read. Matches buttonLabelColor in lang/render.ts.
+    func buttonLabelIsWhite(on fill: Fill?) -> Bool {
+        let specs: [String] = switch fill {
+        case let .color(spec): [spec]
+        case let .gradient(.linear(stops, _)): stops.map(\.color)
+        case let .gradient(.radial(stops, _, _)): stops.map(\.color)
+        case nil: []
+        }
+        let fills = specs.compactMap { hex($0).flatMap(rgba) }.filter { $0.alpha >= 0.5 }
+        let prefersWhite = colorScheme == .dark
+        guard !fills.isEmpty else { return prefersWhite }
+        func worst(_ white: Bool) -> Double {
+            fills.map { fill in
+                func channel(_ v: Double) -> Double {
+                    v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+                }
+                let luminance = 0.2126 * channel(fill.red) + 0.7152 * channel(fill.green)
+                    + 0.0722 * channel(fill.blue)
+                return white ? 1.05 / (luminance + 0.05) : (luminance + 0.05) / 0.05
+            }.min() ?? 0
+        }
+        if worst(prefersWhite) >= 3 { return prefersWhite }
+        return worst(!prefersWhite) > worst(prefersWhite) ? !prefersWhite : prefersWhite
     }
 
     func parseHex(_ text: String) -> Color? {
+        rgba(text).map {
+            Color(.sRGB, red: $0.red, green: $0.green, blue: $0.blue, opacity: $0.alpha)
+        }
+    }
+
+    private func rgba(
+        _ text: String
+    ) -> (red: Double, green: Double, blue: Double, alpha: Double)? {
         let hex = String(text.dropFirst())
         guard hex.count == 6 || hex.count == 8,
               let value = UInt64(hex, radix: 16) else { return nil }
@@ -46,7 +84,7 @@ struct ColorResolver {
             blue = Double((value >> 8) & 0xFF) / 255
             alpha = Double(value & 0xFF) / 255
         }
-        return Color(.sRGB, red: red, green: green, blue: blue, opacity: alpha)
+        return (red, green, blue, alpha)
     }
 
     func gradientStops(_ stops: [GradientStop]) -> [Gradient.Stop] {
@@ -302,6 +340,10 @@ struct NodeView: View {
         if mods.clip == true {
             view = AnyView(view.clipped())
         }
+        // Wrapped last, so the padding and fill count as part of the button.
+        if case let .button(fields, _) = node {
+            view = tappable(view, fields)
+        }
         return view
     }
 
@@ -540,7 +582,7 @@ struct NodeView: View {
 
     func buttonView(_ fields: ButtonFields) -> AnyView {
         // Modifiers carry no font or color, so the label uses this default.
-        let content = HStack(spacing: 4) {
+        AnyView(HStack(spacing: 4) {
             if let symbol = fields.symbol {
                 Image(systemName: symbol)
                     .accessibilityHidden(true)
@@ -550,7 +592,13 @@ struct NodeView: View {
             }
         }
         .font(.system(size: 13, weight: .semibold))
-        guard let designID else { return AnyView(content) }
+        .foregroundStyle(
+            resolver.buttonLabelIsWhite(on: node.modifiers.background) ? Color.white : .black
+        ))
+    }
+
+    func tappable(_ content: AnyView, _ fields: ButtonFields) -> AnyView {
+        guard let designID else { return content }
         var numberValue = 0.0
         var boolValue = false
         var textValue = ""
@@ -580,8 +628,10 @@ struct NodeView: View {
             textValue: textValue,
             valueKind: valueKind
         )) {
-            content
-        })
+            content.contentShape(Rectangle())
+        }
+        // The default style adds its own gray plate in widgets.
+        .buttonStyle(.plain))
     }
 
     func shapeView(_ fields: ShapeFields) -> AnyView {

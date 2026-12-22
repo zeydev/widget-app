@@ -320,7 +320,7 @@ struct SillSmallWidget: Widget {
             SillWidgetView(entry: entry, size: .small)
         }
         .configurationDisplayName("Sill, small")
-        .description("One saved Sill design at the small size.")
+        .description("Shows the design you pick. Your newest one comes first.")
         .supportedFamilies([.systemSmall])
         .contentMarginsDisabled()
     }
@@ -338,7 +338,7 @@ struct SillMediumWidget: Widget {
             SillWidgetView(entry: entry, size: .medium)
         }
         .configurationDisplayName("Sill, medium")
-        .description("One saved Sill design at the medium size.")
+        .description("Shows the design you pick. Your newest one comes first.")
         .supportedFamilies([.systemMedium])
         .contentMarginsDisabled()
     }
@@ -356,7 +356,7 @@ struct SillLargeWidget: Widget {
             SillWidgetView(entry: entry, size: .large)
         }
         .configurationDisplayName("Sill, large")
-        .description("One saved Sill design at the large size.")
+        .description("Shows the design you pick. Your newest one comes first.")
         .supportedFamilies([.systemLarge])
         .contentMarginsDisabled()
     }

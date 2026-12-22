@@ -61,9 +61,9 @@ struct SillChatScreen: View {
 
     /// Shown after a first build, as follow-up edits.
     private static let editStarters = [
-        "Warmer sky",
-        "Make it darker",
-        "Make the accent blue",
+        "Make it simpler",
+        "Make the text bigger",
+        "Try different colors",
     ]
 
     private var titleText: String {

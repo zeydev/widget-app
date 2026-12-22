@@ -15,6 +15,8 @@
 // The renderer never throws. A node that fails or has an unknown type becomes a
 // small red outline so the studio and the gallery keep rendering.
 
+import { contrastRatio, parseHex } from "./checker.ts";
+import type { Rgb } from "./checker.ts";
 import { evaluate, interpolate, isTruthy } from "./expr.ts";
 import type { Ctx } from "./expr.ts";
 import { MAX_LIST_ITEMS } from "./limits.ts";
@@ -1011,6 +1013,19 @@ function baseDivider(node: Node, state: RenderState, axis: Axis): Box {
   return { style: { height: "1px", alignSelf: "stretch", backgroundColor: color, flexShrink: 0 }, html: "" };
 }
 
+// White in dark mode and black in light mode, unless the button's own fill
+// makes that hard to read. Matches buttonLabelIsWhite in WidgetView.swift.
+function buttonLabelColor(state: RenderState, fill: unknown): string {
+  const preferred = state.dark ? "#FFFFFF" : "#000000";
+  const other = state.dark ? "#000000" : "#FFFFFF";
+  const specs = typeof fill === "string" ? [fill]
+    : isObj(fill) && Array.isArray(fill["stops"]) ? fill["stops"].map((s) => (isObj(s) ? s["color"] : null)) : [];
+  const fills = specs.map((s) => parseHex(resolveColor(state, s))).filter((c): c is Rgb => c !== null && c.a >= 0.5);
+  if (fills.length === 0) return preferred;
+  const worst = (label: string): number => Math.min(...fills.map((c) => contrastRatio(parseHex(label)!, c)));
+  return worst(preferred) >= 3 || worst(preferred) >= worst(other) ? preferred : other;
+}
+
 function baseButton(node: Node, ctx: Ctx, state: RenderState): Box {
   const parts: string[] = [];
   if (typeof node["symbol"] === "string") {
@@ -1023,11 +1038,6 @@ function baseButton(node: Node, ctx: Ctx, state: RenderState): Box {
   if (typeof node["label"] === "string") {
     parts.push(`<span>${escapeHtml(interpolate(node["label"] as string, ctx))}</span>`);
   }
-  // Buttons carry no color field, so node["color"] is always absent here.
-  // Fall back to the adaptive primary the Swift button label uses.
-  const buttonColor = typeof node["color"] === "string"
-    ? resolveColor(state, node["color"])
-    : (state.dark ? "#FFFFFF" : "#000000");
   return {
     style: {
       display: "inline-flex",
@@ -1037,7 +1047,7 @@ function baseButton(node: Node, ctx: Ctx, state: RenderState): Box {
       fontSize: "13px",
       fontWeight: 600,
       lineHeight: 1.2,
-      color: buttonColor,
+      color: buttonLabelColor(state, node["background"]),
     },
     html: parts.join(""),
   };

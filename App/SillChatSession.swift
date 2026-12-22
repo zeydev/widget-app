@@ -119,18 +119,18 @@ final class SillChatSession {
         designData: Data, sizes: [WidgetSize], web: [String: JSONValue]?
     ) async -> [RemoteRenderImage] {
         guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: designData) else { return [] }
-        let live = await DraftLiveValues.load(design.bindings)
+        // These pictures leave the phone: public data and examples only.
+        let live = await DraftLiveValues.loadPublic(design.bindings)
         var images: [RemoteRenderImage] = []
         for widgetSize in sizes where design.layout(for: widgetSize) != nil {
             for dark in [false, true] {
                 let view = WidgetView(
                     design: design,
                     size: widgetSize,
-                    now: .now,
-                    timeZone: .current,
                     weather: live.weather,
-                    health: live.health,
+                    health: PhoneValues.exampleHealth,
                     web: web ?? live.web,
+                    phone: PhoneValues.example(),
                     colorScheme: dark ? .dark : .light
                 )
                 .frame(width: widgetSize.referenceWidth, height: widgetSize.referenceHeight)
@@ -247,6 +247,11 @@ final class SillChatSession {
         }
     }
 
+    /// What the phone knows for this design: read just now, or last saved.
+    var phoneValues: PhoneValues {
+        live.phone ?? widgetID.map { PhoneValues.saved(id: $0) } ?? PhoneValues()
+    }
+
     /// Reads the sources again, for example after access was allowed.
     func reloadLive() {
         guard let design else { return }
@@ -261,8 +266,7 @@ final class SillChatSession {
         liveBindings = design.bindings
         liveTask?.cancel()
         if !sameSource { live = DraftLiveValues(web: draftWeb) }
-        guard design.bindings?.weather != nil || design.bindings?.web != nil
-            || design.bindings?.health != nil else {
+        guard design.bindings != nil else {
             isLoadingLive = false
             return
         }
@@ -272,7 +276,7 @@ final class SillChatSession {
             guard let self, !Task.isCancelled else { return }
             live = DraftLiveValues(
                 weather: loaded.weather ?? live.weather, web: loaded.web ?? live.web,
-                health: loaded.health ?? live.health
+                health: loaded.health ?? live.health, phone: loaded.phone
             )
             isLoadingLive = false
         }

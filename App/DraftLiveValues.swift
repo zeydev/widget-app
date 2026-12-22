@@ -10,13 +10,24 @@ struct DraftLiveValues: Equatable {
     var web: [String: JSONValue]?
     /// Read only after Health access was answered. This never prompts.
     var health: HealthData?
+    /// Nil until the first load ends.
+    var phone: PhoneValues?
 
     @MainActor
     static func load(_ bindings: Bindings?) async -> DraftLiveValues {
         async let weather = loadWeather(bindings?.weather)
         async let web = loadWeb(bindings?.web)
         async let health = loadHealth(bindings?.health)
-        return await DraftLiveValues(weather: weather, web: web, health: health)
+        async let phone = PhoneValues.load(bindings)
+        return await DraftLiveValues(weather: weather, web: web, health: health, phone: phone)
+    }
+
+    /// Weather and web values only, nothing personal.
+    @MainActor
+    static func loadPublic(_ bindings: Bindings?) async -> DraftLiveValues {
+        async let weather = loadWeather(bindings?.weather)
+        async let web = loadWeb(bindings?.web)
+        return await DraftLiveValues(weather: weather, web: web)
     }
 
     private static func loadWeather(_ binding: WeatherBinding?) async -> WeatherData? {

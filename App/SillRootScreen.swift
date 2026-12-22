@@ -27,7 +27,7 @@ struct SillRootScreen: View {
         var weather: WeatherData? = nil
         var health: HealthData? = nil
         var web: [String: JSONValue]? = nil
-        var calendar: CalendarContextData? = nil
+        var phone = PhoneValues()
         var state: WidgetInteractionState? = nil
     }
 
@@ -109,7 +109,7 @@ struct SillRootScreen: View {
                 weather: item.weather,
                 health: item.health,
                 web: item.web,
-                calendar: item.calendar,
+                phone: item.phone,
                 state: item.state
             )
         }
@@ -179,7 +179,7 @@ struct SillRootScreen: View {
                     weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
                     health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                     web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
-                    calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil,
+                    phone: session.phoneValues,
                     state: session.widgetID.map { snapshotState(id: $0) } ?? nil
                 ) { size in
                     if isDraft {
@@ -190,7 +190,7 @@ struct SillRootScreen: View {
                             weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
                             health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                             web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
-                            calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil,
+                            phone: session.phoneValues,
                             state: session.widgetID.map { snapshotState(id: $0) } ?? nil
                         )
                     }
@@ -203,7 +203,7 @@ struct SillRootScreen: View {
                     weather: snapshotWeather(id: widget.id),
                     health: snapshotHealth(id: widget.id),
                     web: snapshotWeb(id: widget.id),
-                    calendar: snapshotCalendar(id: widget.id),
+                    phone: PhoneValues.saved(id: widget.id),
                     state: snapshotState(id: widget.id)
                 ) {
                     install = Install(
@@ -211,7 +211,7 @@ struct SillRootScreen: View {
                         weather: snapshotWeather(id: widget.id),
                         health: snapshotHealth(id: widget.id),
                         web: snapshotWeb(id: widget.id),
-                        calendar: snapshotCalendar(id: widget.id),
+                        phone: PhoneValues.saved(id: widget.id),
                         state: snapshotState(id: widget.id)
                     )
                 }
@@ -255,9 +255,6 @@ struct SillRootScreen: View {
     private func snapshotWeb(id: String) -> [String: JSONValue]? {
         WebSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.values?.widgetCoreFields
     }
-    private func snapshotCalendar(id: String) -> CalendarContextData? {
-        CalendarSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.contextData
-    }
 
     private func snapshotState(id: String) -> WidgetInteractionState? {
         WidgetStateStore(appGroup: library.appGroup)?.read(id: id)
@@ -282,7 +279,7 @@ struct SillRootScreen: View {
             weather: snapshotWeather(id: widget.id),
             health: snapshotHealth(id: widget.id),
             web: snapshotWeb(id: widget.id),
-            calendar: snapshotCalendar(id: widget.id),
+            phone: PhoneValues.saved(id: widget.id),
             state: snapshotState(id: widget.id)
         )
     }
@@ -306,7 +303,7 @@ struct SillRootScreen: View {
                 weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
                 health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                 web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
-                calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil,
+                phone: session.phoneValues,
                 state: session.widgetID.map { snapshotState(id: $0) } ?? nil
             )
         } catch {

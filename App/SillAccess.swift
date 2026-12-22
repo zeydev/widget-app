@@ -5,7 +5,7 @@ import UXKit
 import WidgetCore
 
 /// One row for each thing a design reads from the phone that still needs a
-/// yes. It sits right under the widget, because without it the widget is
+/// yes. It sits next to the widget, because without it the widget is
 /// blank. Draws nothing once every answer is in.
 struct SillAccessCard: View {
     let bindings: Bindings?
@@ -15,7 +15,7 @@ struct SillAccessCard: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var blocked: [PermissionKind: PermissionAuthorization] = [:]
-    @State private var asking: PermissionKind?
+    @State private var isAsking = false
 
     private var rows: [PermissionKind] { Self.needed(bindings).filter { blocked[$0] != nil } }
 
@@ -28,20 +28,23 @@ struct SillAccessCard: View {
             // The answer may have changed in iOS Settings.
             if phase == .active { Task { await reload() } }
         }
-        .sheet(isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
-            if let kind = asking {
-                PermissionPrimer(
-                    kind: kind, healthMetrics: kind == .health ? Self.healthMetrics(bindings) : nil
-                ) { result in
-                    asking = nil
-                    Task {
-                        await reload()
-                        if result == .authorized || result == .limited {
-                            NotificationCenter.default.post(name: .sillAccessGranted, object: nil)
-                            onAnswered()
-                        }
-                    }
-                }
+    }
+
+    /// The row already says why, so iOS asks right away.
+    private func ask(_ kind: PermissionKind) {
+        guard !isAsking else { return }
+        isAsking = true
+        Task {
+            if kind == .health {
+                _ = await PermissionCenter.requestHealth(metrics: Self.healthMetrics(bindings))
+            } else {
+                _ = await PermissionCenter.request(kind)
+            }
+            isAsking = false
+            await reload()
+            if blocked[kind] == nil {
+                NotificationCenter.default.post(name: .sillAccessGranted, object: nil)
+                onAnswered()
             }
         }
     }
@@ -52,7 +55,7 @@ struct SillAccessCard: View {
             if denied {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             } else {
-                asking = kind
+                ask(kind)
             }
         } label: {
             HStack(spacing: 12) {
@@ -73,7 +76,7 @@ struct SillAccessCard: View {
                 Spacer(minLength: 8)
                 Text(denied ? "Settings" : "Allow")
                     .font(theme.body(size: 15).weight(.semibold))
-                    .foregroundStyle(theme.background)
+                    .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .background(theme.accent, in: Capsule())

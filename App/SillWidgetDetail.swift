@@ -481,7 +481,7 @@ struct SillWidgetDetail: View {
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
-            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, calendar: calendarSnapshot?.contextData, location: locationSnapshot?.locationData(at: .now), contacts: contactsSnapshot?.contextData, state: widgetState)
+            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: widgetState)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)

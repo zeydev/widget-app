@@ -107,14 +107,31 @@ final class HealthSleepTests: XCTestCase {
 
         let summary = HealthSleep.summarize(samples: samples, now: now, calendar: calendar)
 
-        assertMinutes(summary.minutes, 120)
+        // Three nights ago is not last night, but it counts in the average.
+        XCTAssertNil(summary.minutes)
         assertMinutes(summary.averageMinutes, 120)
-        XCTAssertEqual(summary.label, "Mar 6 \u{2013} Mar 7")
+        XCTAssertNil(summary.label)
+    }
+
+    func testBeforeNoonTheNightEndingYesterdayIsStillLastNight() {
+        let calendar = makeCalendar(timeZoneID: "UTC")
+        let samples = [
+            HealthSleepSample(
+                start: date(in: calendar, year: 2026, month: 3, day: 8, hour: 23),
+                end: date(in: calendar, year: 2026, month: 3, day: 9, hour: 7),
+                isSleep: true
+            )
+        ]
+        let early = date(in: calendar, year: 2026, month: 3, day: 10, hour: 4)
+        let later = date(in: calendar, year: 2026, month: 3, day: 10, hour: 13)
+
+        assertMinutes(HealthSleep.summarize(samples: samples, now: early, calendar: calendar).minutes, 480)
+        XCTAssertNil(HealthSleep.summarize(samples: samples, now: later, calendar: calendar).minutes)
     }
 
     func testAwakeSamplesAreExcluded() {
         let calendar = makeCalendar(timeZoneID: "UTC")
-        let now = date(in: calendar, year: 2026, month: 3, day: 10, hour: 15)
+        let now = date(in: calendar, year: 2026, month: 3, day: 10, hour: 9)
         let samples = [
             // Awake in the most recent window: must not become a night, and
             // must not add minutes anywhere.

@@ -645,10 +645,13 @@ public enum HealthSleep {
         }
 
         let nights = windows.filter { $0.minutes > 0 }
-        guard let lastNight = nights.first else {
+        guard !nights.isEmpty else {
             return HealthSleepStages(minutes: 0, averageMinutes: 0, label: nil)
         }
         let averageMinutes = nights.reduce(0.0) { $0 + $1.minutes } / Double(nights.count)
+        guard let lastNight = nights.first(where: { isLastNight(endingOn: $0.day, now: now, calendar: calendar) }) else {
+            return HealthSleepStages(minutes: 0, averageMinutes: averageMinutes, label: nil)
+        }
         var label: String? = nil
         if let previousDay = calendar.date(byAdding: .day, value: -1, to: lastNight.day) {
             let formatter = DateFormatter()
@@ -668,6 +671,16 @@ public enum HealthSleep {
         )
     }
 
+    /// Widgets call this value "last night", so an older night must not stand
+    /// in for it. Before noon the night ending yesterday still counts, because
+    /// the current one may not be over.
+    static func isLastNight(endingOn day: Date, now: Date, calendar: Calendar) -> Bool {
+        let today = calendar.startOfDay(for: now)
+        if day == today { return true }
+        return calendar.component(.hour, from: now) < 12
+            && day == calendar.date(byAdding: .day, value: -1, to: today)
+    }
+
     /// Summarises sleep over the seven night windows ending today and the six
     /// days before it.
     ///
@@ -677,9 +690,9 @@ public enum HealthSleep {
     /// transition still starts and ends at local noon. Minutes per window are
     /// the union of the asleep samples clipped to the window: overlapping
     /// samples merge before durations are summed, so duplicate or overlapping
-    /// asleep samples never double-count. The summary reports the most recent
-    /// window with minutes over zero, and the mean over every window with
-    /// minutes over zero. The label names the window dates, not the samples.
+    /// asleep samples never double-count. The summary reports last night only
+    /// (see `isLastNight`), and the mean over every window with minutes over
+    /// zero. The label names the window dates, not the samples.
     public static func summarize(
         samples: [HealthSleepSample],
         now: Date,
@@ -744,10 +757,13 @@ public enum HealthSleep {
         }
 
         let nights = windows.filter { $0.minutes > 0 }
-        guard let lastNight = nights.first else {
+        guard !nights.isEmpty else {
             return Summary()
         }
         let averageMinutes = nights.reduce(0.0) { $0 + $1.minutes } / Double(nights.count)
+        guard let lastNight = nights.first(where: { isLastNight(endingOn: $0.day, now: now, calendar: calendar) }) else {
+            return Summary(minutes: nil, averageMinutes: averageMinutes, label: nil)
+        }
 
         guard let previousDay = calendar.date(byAdding: .day, value: -1, to: lastNight.day) else {
             return Summary(

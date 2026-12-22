@@ -242,12 +242,8 @@ struct SillWidgetTile: View {
     var health: HealthData? = nil
     /// Live snapshot web values when available. Nil draws no web values.
     var web: [String: JSONValue]? = nil
-    /// Live snapshot calendar data when available.
-    var calendar: CalendarContextData? = nil
-    /// Live snapshot location when available.
-    var location: LocationData? = nil
-    /// Live snapshot contacts data when available.
-    var contacts: ContactsContextData? = nil
+    /// Calendar, music, location and the other values read from the phone.
+    var phone = PhoneValues()
     var designID: String? = nil
     /// Live button interaction state when available. Nil draws the defaults.
     var state: WidgetInteractionState? = nil
@@ -264,7 +260,7 @@ struct SillWidgetTile: View {
     var body: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
-            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, health: health, web: web, calendarData: calendar, location: location, contactsData: contacts, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state)
+            WidgetView(design: design, size: size, weather: weather, health: health, web: web, phone: phone, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {
                     if showsChrome {

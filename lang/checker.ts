@@ -87,7 +87,7 @@ const NODE_FIELDS: { [k: string]: string[] } = {
   gradient: ["gradient"],
   spacer: ["minLength"],
   ring: ["progress", "lineWidth", "color", "track"],
-  bars: ["values", "color", "highlightIndex", "gap", "radius"],
+  bars: ["values", "style", "color", "highlightIndex", "gap", "radius"],
   divider: ["color"],
   button: ["label", "symbol", "action", "stateKey", "amount", "value"],
   scene: ["sky", "sun", "ridges", "water", "subjects"],
@@ -1291,6 +1291,7 @@ class Checker {
       }
       case "bars": {
         this.checkExprString(node, "values", path);
+        this.enumField(node, "style", path, ["bars", "line"]);
         if (node["color"] !== undefined) this.checkColorValue(node["color"], `${path}.color`);
         const hi = node["highlightIndex"];
         if (hi !== undefined) {

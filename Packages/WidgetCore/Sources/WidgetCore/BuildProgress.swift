@@ -40,12 +40,24 @@ public struct BuildProgress: Equatable, Sendable {
                     ? String(label.dropFirst(Self.missingPrefix.count)) : label
             }
             // Once single lookups are listed, the umbrella step adds nothing.
-            if id == Self.lookupID, steps.contains(where: { $0.id.hasPrefix("tool-") }) { return }
-            set(BuildStep(id: id, label: label, status: status))
+            if id == Self.lookupID, steps.contains(where: { $0.id.hasPrefix("tool-") }) {
+                steps.removeAll { $0.id == Self.lookupID }
+            } else {
+                set(BuildStep(id: id, label: label, status: status))
+            }
+            // The first design text takes a while, so say what comes next.
+            if status != .running, id == Self.lookupID || id == Self.missingID {
+                begin("design", "Designing the widget")
+            }
         case let .tool(id, name, detail, status):
             steps.removeAll { $0.id == Self.lookupID }
             let label = detail.map { "\(name): \($0)" } ?? name
+            // Two reads of one site are one line to a person.
+            steps.removeAll { $0.id != id && $0.label == label }
             set(BuildStep(id: id, label: label, status: status))
+            if current == nil {
+                steps.append(BuildStep(id: Self.lookupID, label: "Reading what came back", status: .running))
+            }
         case .delta:
             if current == nil { set(BuildStep(id: "design", label: "Designing the widget", status: .running)) }
         case let .checked(ok):

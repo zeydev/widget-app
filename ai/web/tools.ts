@@ -166,7 +166,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     },
     {
       name: "fetch_source", tool: "fetch_source", explore: false,
-      description: "Test a live source: Fetches public JSON, an RSS or Atom feed, or values from a web page, and keeps it as a source the widget refreshes from. For a page give fields or columns, copied from what open_page showed.",
+      description: "Read live data: Fetches public JSON, an RSS or Atom feed, or values from a web page, and keeps it as a source the widget refreshes from. For a page give fields or columns, copied from what open_page showed.",
       parameters: {
         type: "object",
         properties: {

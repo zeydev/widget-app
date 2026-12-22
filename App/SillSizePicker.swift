@@ -121,7 +121,7 @@ struct SillSizePicker: View {
     private func subtitle(for choice: WidgetSizeChoice) -> String {
         switch choice {
         case .small: "The space of four apps"
-        case .medium: "A full row"
+        case .medium: "The space of eight apps"
         case .large: "Half the screen"
         case .all: "Decide later"
         }

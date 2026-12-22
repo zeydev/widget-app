@@ -333,6 +333,8 @@ export type BarsNode = CommonModifiers & {
   type: "bars";
   values: string;
   color?: ColorValue;
+  /** bars start at zero. line runs from the lowest value to the highest. */
+  style?: "bars" | "line";
   highlightIndex?: number | string;
   gap?: number;
   radius?: number;

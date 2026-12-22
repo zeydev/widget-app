@@ -1115,8 +1115,10 @@ private struct SillBuildSteps: View {
                 .accessibilityIdentifier("build-steps")
             }
             ForEach(visible) { step in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    icon(step.status).frame(width: 16)
+                HStack(alignment: .top, spacing: 8) {
+                    // As tall as the first line, so spinners and checks line up.
+                    Text(verbatim: " ").font(theme.body(size: 15)).frame(width: 16)
+                        .overlay { icon(step.status) }
                     Text(step.label)
                         .font(theme.body(size: 15))
                         .foregroundStyle(step.status == .running ? theme.text : theme.textMuted)

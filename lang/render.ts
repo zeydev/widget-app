@@ -981,19 +981,52 @@ function baseRing(node: Node, ctx: Ctx, state: RenderState): Box {
   };
 }
 
+/** A number, a numeric string, or the value of a [time, value] pair. */
+function chartValue(item: unknown): number | null {
+  const v = Array.isArray(item) ? item[item.length - 1] : item;
+  if (isNum(v)) return v;
+  return typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
+}
+
+function highlightOf(node: Node, ctx: Ctx): number | null {
+  const raw = node["highlightIndex"];
+  const value = typeof raw === "string" ? evaluate(raw, ctx) : raw;
+  return isNum(value) ? Math.round(value) : null;
+}
+
+/** Lowest to highest value, so small moves in a large number still show. */
+function chartLine(node: Node, ctx: Ctx, state: RenderState, values: (number | null)[]): Box | null {
+  const known = values.filter((v): v is number => v !== null);
+  if (known.length === 0) return null;
+  const low = Math.min(...known);
+  const span = Math.max(...known) - low;
+  const color = resolveColor(state, node["color"]);
+  const spots = values.flatMap((v, i) => v === null ? [] : [{
+    i, x: values.length > 1 ? (i / (values.length - 1)) * 100 : 50, y: span > 0 ? 94 - ((v - low) / span) * 88 : 50,
+  }]);
+  const line = spots.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+  const marked = spots.find((p) => p.i === highlightOf(node, ctx));
+  const dot = marked === undefined ? "" :
+    `<div style="position:absolute;left:${marked.x.toFixed(2)}%;top:${marked.y.toFixed(2)}%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background-color:${color}"></div>`;
+  return {
+    style: { position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0 },
+    html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style="display:block;overflow:visible" aria-hidden="true">` +
+      `<polygon points="${spots[0].x.toFixed(2)},100 ${line} ${spots[spots.length - 1].x.toFixed(2)},100" fill="${color}" opacity="0.15"/>` +
+      `<polyline points="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${dot}`,
+  };
+}
+
 function baseBars(node: Node, ctx: Ctx, state: RenderState): Box | null {
   const raw = evaluate(typeof node["values"] === "string" ? node["values"] : "", ctx);
   if (!Array.isArray(raw) || raw.length === 0) return null;
-  const values = raw.map((v) => (isNum(v) ? Math.max(0, v) : 0));
+  const points = raw.map(chartValue);
+  if (node["style"] === "line") return chartLine(node, ctx, state, points);
+  const values = points.map((v) => Math.max(0, v ?? 0));
   const max = Math.max(0, ...values);
   const gap = Math.max(0, numOr(node["gap"], 4));
   const radius = clamp(numOr(node["radius"], 2), 0, 60);
   const color = resolveColor(state, node["color"]);
-  let highlight: number | null = isNum(node["highlightIndex"]) ? Math.round(node["highlightIndex"] as number) : null;
-  if (highlight === null && typeof node["highlightIndex"] === "string") {
-    const value = evaluate(node["highlightIndex"] as string, ctx);
-    if (isNum(value)) highlight = Math.round(value);
-  }
+  const highlight = highlightOf(node, ctx);
   const bars = values.map((value, index) => {
     const height = max > 0 ? (value / max) * 100 : 0;
     const opacity = highlight !== null && index !== highlight ? 0.35 : 1;

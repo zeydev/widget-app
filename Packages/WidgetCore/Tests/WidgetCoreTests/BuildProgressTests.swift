@@ -22,6 +22,18 @@ final class BuildProgressTests: XCTestCase {
         XCTAssertEqual(result.current?.id, "design")
     }
 
+    func testRepeatedLookupsShareALineAndSomethingIsAlwaysActive() {
+        let read = { (id: String, state: String) in
+            #"{"type":"tool","id":"\#(id)","name":"Read live data","detail":"coingecko.com","state":"\#(state)"}"#
+        }
+        let looking = progress([
+            #"{"type":"step","id":"data","label":"Finding live data","state":"running"}"#,
+            read("tool-1", "running"), read("tool-2", "running"), read("tool-1", "done"), read("tool-2", "done"),
+        ])
+        XCTAssertEqual(looking.steps.map(\.label), ["Read live data: coingecko.com", "Reading what came back"])
+        XCTAssertEqual(looking.current?.label, "Reading what came back")
+    }
+
     func testRepeatedPhaseMovesToTheEndAndDoneSettlesEverything() {
         let lines = [
             #"{"type":"repair"}"#, #"{"type":"checked","result":{"ok":true}}"#, #"{"type":"repair"}"#,

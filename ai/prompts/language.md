@@ -134,7 +134,7 @@ A gradient may stand alone as a `gradient` node, or fill a `background`, a shape
 
 #### bars
 
-`values` is an array expression such as `data.temps`. `color` is the bar color. `highlightIndex` is a number or an expression string. `gap` is the space between bars. `radius` rounds the bar tops.
+`values` is an array expression such as `data.temps`, of numbers or `[time, value]` pairs. `style` is `bars` (default, from zero) or `line` (lowest to highest, for prices, weight, temperature). `highlightIndex` (number or expression) marks one. `gap` and `radius` shape the bars.
 
 #### divider
 

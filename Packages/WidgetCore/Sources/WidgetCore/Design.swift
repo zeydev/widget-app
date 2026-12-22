@@ -1424,8 +1424,14 @@ public struct RingFields: Codable, Sendable, Equatable {
     }
 }
 
+public enum ChartStyle: String, Codable, Sendable, Equatable {
+    case bars, line
+}
+
 public struct BarsFields: Codable, Sendable, Equatable {
     public var values: String
+    /// Bars start at zero. A line runs from the lowest value to the highest.
+    public var style: ChartStyle?
     public var color: String?
     public var highlightIndex: HighlightIndex?
     public var gap: Double?
@@ -1433,9 +1439,10 @@ public struct BarsFields: Codable, Sendable, Equatable {
 
     public init(
         values: String, color: String? = nil, highlightIndex: HighlightIndex? = nil,
-        gap: Double? = nil, radius: Double? = nil
+        gap: Double? = nil, radius: Double? = nil, style: ChartStyle? = nil
     ) {
         self.values = values
+        self.style = style
         self.color = color
         self.highlightIndex = highlightIndex
         self.gap = gap
@@ -1723,7 +1730,7 @@ enum NodeKeys: String, CodingKey {
     case gradient
     case minLength
     case progress, lineWidth, track
-    case values, highlightIndex, gap
+    case values, style, highlightIndex, gap
     case label, symbol, action, stateKey, amount
     case sky, sun, ridges, water, subjects
     case padding, frame, offset, rotation, opacity, blur, cornerRadius, clip
@@ -1925,7 +1932,7 @@ extension Node: Codable {
             ), try Modifiers.decode(from: container))
         case "bars":
             try rejectUnknownKeys(decoder,
-                allowed: allowed(["values", "color", "highlightIndex", "gap", "radius"]),
+                allowed: allowed(["values", "style", "color", "highlightIndex", "gap", "radius"]),
                 context: "bars node"
             )
             self = .bars(BarsFields(
@@ -1933,7 +1940,8 @@ extension Node: Codable {
                 color: try container.decodeIfPresent(String.self, forKey: .color),
                 highlightIndex: try container.decodeIfPresent(HighlightIndex.self, forKey: .highlightIndex),
                 gap: try container.decodeIfPresent(Double.self, forKey: .gap),
-                radius: try container.decodeIfPresent(Double.self, forKey: .radius)
+                radius: try container.decodeIfPresent(Double.self, forKey: .radius),
+                style: try container.decodeIfPresent(ChartStyle.self, forKey: .style)
             ), try Modifiers.decode(from: container))
         case "divider":
             try rejectUnknownKeys(decoder, allowed: allowed(["color"]), context: "divider node"
@@ -2062,6 +2070,7 @@ extension Node: Codable {
             try m.encode(into: &container)
         case let .bars(f, m):
             try container.encode(f.values, forKey: .values)
+            try container.encodeIfPresent(f.style, forKey: .style)
             try container.encodeIfPresent(f.color, forKey: .color)
             try container.encodeIfPresent(f.highlightIndex, forKey: .highlightIndex)
             try container.encodeIfPresent(f.gap, forKey: .gap)

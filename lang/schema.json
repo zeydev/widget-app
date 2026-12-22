@@ -1536,6 +1536,12 @@
         "color": {
           "$ref": "#/$defs/color"
         },
+        "style": {
+          "enum": [
+            "bars",
+            "line"
+          ]
+        },
         "highlightIndex": {
           "anyOf": [
             {

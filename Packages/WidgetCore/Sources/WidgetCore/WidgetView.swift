@@ -368,38 +368,20 @@ struct NodeView: View {
                 alignment: Self.horizontalAlignment(fields.alignment),
                 spacing: CGFloat(fields.spacing ?? 0)
             ) {
-                ForEach(fields.children.indices, id: \.self) { index in
-                    NodeView(
-                        node: fields.children[index], context: context, design: design,
-                        engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        designID: designID, rootBackground: rootBackground
-                    )
-                }
+                childViews(fields.children)
             })
         case let .hstack(fields, _):
             return AnyView(HStack(
                 alignment: Self.verticalAlignment(fields.alignment),
                 spacing: CGFloat(fields.spacing ?? 0)
             ) {
-                ForEach(fields.children.indices, id: \.self) { index in
-                    NodeView(
-                        node: fields.children[index], context: context, design: design,
-                        engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        designID: designID, rootBackground: rootBackground
-                    )
-                }
+                childViews(fields.children)
             })
         case let .zstack(fields, _):
             return AnyView(ZStack(
                 alignment: fields.alignment.map(Self.alignmentValue) ?? .center
             ) {
-                ForEach(fields.children.indices, id: \.self) { index in
-                    NodeView(
-                        node: fields.children[index], context: context, design: design,
-                        engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        designID: designID, rootBackground: rootBackground
-                    )
-                }
+                childViews(fields.children)
             })
         case let .foreach(fields, _):
             let items = foreachItems(fields.items)
@@ -463,6 +445,44 @@ struct NodeView: View {
         case .center: .center
         case .bottom: .bottom
         case nil: .center
+        }
+    }
+
+    struct ChildSlot {
+        let node: Node
+        let context: WidgetContext
+    }
+
+    /// A foreach adds its items to the stack it sits in, so items in a row go
+    /// across. Its own modifiers apply to each item. Matches expandChildren
+    /// in lang/render.ts.
+    func childSlots(_ children: [Node]) -> [ChildSlot] {
+        children.flatMap { child -> [ChildSlot] in
+            guard case let .foreach(fields, modifiers) = child else {
+                return [ChildSlot(node: child, context: context)]
+            }
+            if let condition = modifiers.ifExpr,
+               !engine.evaluate(condition, context: context).isTruthy {
+                return []
+            }
+            var own = modifiers
+            own.ifExpr = nil
+            let node = own == Modifiers()
+                ? fields.child : Node.zstack(ZStackFields(children: [fields.child]), own)
+            return foreachItems(fields.items).enumerated().map { index, item in
+                ChildSlot(node: node, context: context.adding(item: item, index: index))
+            }
+        }
+    }
+
+    func childViews(_ children: [Node]) -> some View {
+        let slots = childSlots(children)
+        return ForEach(slots.indices, id: \.self) { index in
+            NodeView(
+                node: slots[index].node, context: slots[index].context, design: design,
+                engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
+                designID: designID, rootBackground: rootBackground
+            )
         }
     }
 
@@ -616,8 +636,6 @@ struct NodeView: View {
         case nil:
             break
         }
-        // VERIFY: Button(intent:) in a widget runs WidgetButtonIntent without
-        // opening the app; confirm on device that designID reaches perform().
         return AnyView(Button(intent: WidgetButtonIntent(
             designID: designID,
             stateKey: fields.stateKey,
@@ -866,16 +884,59 @@ struct NodeView: View {
         })
     }
 
-    func barsView(_ fields: BarsFields) -> AnyView {
-        var values: [Double] = []
-        if case let .array(items) = engine.evaluate(fields.values, context: context) {
-            values = items.map { item in
-                if case let .number(value) = item { return value }
-                return 0
+    /// Numbers, numeric strings, or the value of each [time, value] pair.
+    func chartValues(_ source: String) -> [Double?] {
+        guard case let .array(items) = engine.evaluate(source, context: context) else {
+            return []
+        }
+        return items.map { item in
+            var item = item
+            if case let .array(pair) = item, let last = pair.last { item = last }
+            switch item {
+            case let .number(value): return value
+            case let .string(text): return Double(text).flatMap { $0.isFinite ? $0 : nil }
+            default: return nil
             }
         }
+    }
+
+    /// Lowest to highest value, so small moves in a large number still show.
+    func lineView(_ values: [Double?], color: Color, highlight: Int?) -> AnyView {
+        let known = values.compactMap { $0 }
+        guard let low = known.min(), let high = known.max() else { return AnyView(Color.clear) }
+        return AnyView(GeometryReader { proxy in
+            let size = proxy.size
+            let spots: [(index: Int, point: CGPoint)] = values.enumerated().compactMap { index, value in
+                guard let value else { return nil }
+                let x = values.count > 1 ? Double(index) / Double(values.count - 1) : 0.5
+                let y = high > low ? 0.94 - (value - low) / (high - low) * 0.88 : 0.5
+                return (index, CGPoint(x: x * size.width, y: y * size.height))
+            }
+            let line = Path { path in path.addLines(spots.map { $0.point }) }
+            let area = Path { path in
+                guard let first = spots.first, let last = spots.last else { return }
+                path.addLines([CGPoint(x: first.point.x, y: size.height)] + spots.map { $0.point }
+                    + [CGPoint(x: last.point.x, y: size.height)])
+                path.closeSubpath()
+            }
+            ZStack(alignment: .topLeading) {
+                area.fill(color.opacity(0.15))
+                line.stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                if let spot = spots.first(where: { $0.index == highlight }) {
+                    Circle().fill(color).frame(width: 7, height: 7).position(spot.point)
+                }
+            }
+        })
+    }
+
+    func barsView(_ fields: BarsFields) -> AnyView {
+        let points = chartValues(fields.values)
         let highlight = highlightIndex(fields.highlightIndex)
         let baseColor = fields.color.map { resolver.color($0) } ?? .primary
+        if fields.style == .line {
+            return lineView(points, color: baseColor, highlight: highlight)
+        }
+        let values = points.map { $0 ?? 0 }
         let gap = CGFloat(fields.gap ?? 4)
         let radius = CGFloat(fields.radius ?? 2)
         let peak = values.max() ?? 0

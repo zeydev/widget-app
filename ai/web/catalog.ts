@@ -17,7 +17,7 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     topic: "Weather anywhere, all in one: now, the next 12 hours and today's high and low, with rain chance, wind, humidity, feels like", path: "hourly.precipitation_probability[0]",
     url: "https://api.open-meteo.com/v1/forecast?latitude=<lat>&longitude=<lon>&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto",
     example: "https://api.open-meteo.com/v1/forecast?latitude=14.6&longitude=120.98&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto",
-    note: "The hourly lists run in parallel from the current hour. Times are local to the place. Add temperature_unit=fahrenheit only when asked or for a US place.",
+    note: "The hourly lists run in parallel from the current hour. Times are local to the place. weather_code 0 or 1 is Clear, never Sunny, because it can be night. Add temperature_unit=fahrenheit only when asked or for a US place.",
   },
   {
     topic: "Daily forecast anywhere, up to 16 days: high, low, rain chance, UV", path: "daily.temperature_2m_max[0]",
@@ -68,6 +68,12 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     note: "strTimestamp is UTC without a Z. It lists one game. During a game that is the current one, with scores, and afterwards it moves to the next. That still counts as the answer: label it by its date, not as upcoming.",
   },
   {
+    topic: "Scores and games in one league on one day", path: "events",
+    url: "https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d={today}&l=<league id: 4387 NBA, 4391 NFL, 4424 MLB, 4380 NHL, 4328 Premier League, 4335 La Liga, 4480 Champions League>",
+    example: "https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d={today}&s=Basketball",
+    note: "Gives up to 3 games, dated in UTC, with intHomeScore and intAwayScore once a game starts. US evening games fall on the next UTC day. events is null on a day with no games, so show a no games line then.",
+  },
+  {
     topic: "Football league table", path: "table[0].strTeam",
     url: "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=<league id, 4328 is the Premier League>&s=<2026-2027>",
     example: "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4328",
@@ -90,6 +96,12 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     topic: "Hacker News front page", path: "hits[0].title",
     url: "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8",
     example: "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8",
+  },
+  {
+    topic: "Next rocket launch, by any company", path: "results[0].net",
+    url: "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=1&hide_recent_previous=true&mode=list&search=<SpaceX, or leave search out>",
+    example: "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=1&hide_recent_previous=true&mode=list&search=SpaceX",
+    note: "net is the planned time in UTC.",
   },
   {
     topic: "Tides at a US station", path: "predictions[0].v",

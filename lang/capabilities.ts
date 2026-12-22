@@ -17,7 +17,7 @@ export const PHONE_SOURCES: Record<string, Source> = {
   },
   sun: { fields: SUN_FIELDS, about: "sunrise and sunset today at fixed coordinates" },
   date: { fields: DATE_FIELDS, about: "the current date and time" },
-  countdown: { fields: COUNTDOWN_FIELDS, about: "time to one date", notHere: "the date of an event the user did not give. Look that up" },
+  countdown: { fields: COUNTDOWN_FIELDS, about: "time to one date", notHere: "the date of an event the user did not give. Look that up, except a holiday on the same date every year, such as Christmas" },
   health: {
     fields: HEALTH_FIELDS, about: "today's totals, last night's sleep and the latest readings from Apple Health",
     notHere: "earlier days, weekly history, and sets, reps or weight lifted",

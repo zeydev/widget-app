@@ -482,3 +482,16 @@ test("a button label turns dark on a pale fill in dark mode, and light on a deep
   // A see-through fill says nothing about what is behind it.
   assert.ok(render(button("#EAF2F822"), "small", true).includes("line-height:1.2;color:#FFFFFF"));
 });
+
+test("a line chart reads time and price pairs, and a repeated list in a row goes across", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "bars", style: "line", values: "data.history", color: "accent", highlightIndex: 2, frame: { height: 60, maxWidth: "infinity" } },
+    { type: "bars", values: "data.history", color: "accent", frame: { height: 60, maxWidth: "infinity" } },
+  ] });
+  (design as { data?: unknown }).data = { history: [[1, 44000], [2, "46000"], [3, 45000]] };
+  const html = render(design, "small");
+  // Lowest at the bottom, highest at the top, the middle halfway.
+  assert.ok(html.includes('points="0.00,94.00 50.00,6.00 100.00,50.00"'), html);
+  assert.ok(html.includes("left:100.00%;top:50.00%"), html);
+  assert.ok(html.includes("height:95.65%"), html);
+});

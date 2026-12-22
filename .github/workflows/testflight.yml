@@ -2,11 +2,6 @@ name: TestFlight
 
 on:
   workflow_dispatch:
-    inputs:
-      skip_full_tests:
-        description: Upload without a passed full CI run on this commit
-        type: boolean
-        default: false
 
 concurrency:
   group: testflight-upload
@@ -14,29 +9,10 @@ concurrency:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
-  # Pull requests run only part of the suite, so the full run is required here.
-  gate:
-    name: Full tests passed
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Find a passed full run
-        if: ${{ !inputs.skip_full_tests }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=workflow_dispatch&status=success&head_sha=$GITHUB_SHA" -q .total_count)
-          if [ "$passed" -eq 0 ]; then
-            echo "::error::No passed full CI run on $GITHUB_SHA. Run: gh workflow run ci.yml --ref $GITHUB_REF_NAME"
-            exit 1
-          fi
-
   testflight:
     name: Upload to TestFlight
-    needs: gate
     runs-on: macos-26
     timeout-minutes: 45
     steps:

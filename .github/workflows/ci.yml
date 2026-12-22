@@ -1,40 +1,8 @@
 name: CI
 
+# Manual only. App behavior is tested on a real iPhone from a TestFlight build,
+# so Mac minutes go to builds. Run this when the phone cannot answer the question.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "lang/**"
-      - "ai/**"
-      - "studio/**"
-      - "evals/**"
-      - "scripts/**"
-      - "docs/**"
-      - "supabase/**"
-      - "**/*.md"
-      - "package.json"
-      - ".gitignore"
-      - "tools/**"
-      - "deno.json"
-      - ".github/workflows/web.yml"
-      - ".github/workflows/testflight.yml"
-  pull_request:
-    paths-ignore:
-      - "lang/**"
-      - "ai/**"
-      - "studio/**"
-      - "evals/**"
-      - "scripts/**"
-      - "docs/**"
-      - "supabase/**"
-      - "**/*.md"
-      - "package.json"
-      - ".gitignore"
-      - "tools/**"
-      - "deno.json"
-      - ".github/workflows/web.yml"
-      - ".github/workflows/testflight.yml"
-  # A manual run is the full suite. TestFlight requires one on the same commit.
   workflow_dispatch:
 
 concurrency:
@@ -42,8 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Mac minutes are slow and paid, so a change runs only what it can break:
-  # changed packages plus dependents, and the main app variant.
   plan:
     name: Plan
     runs-on: ubuntu-latest
@@ -53,26 +19,13 @@ jobs:
       variants: ${{ steps.plan.outputs.variants }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - name: Choose jobs
         id: plan
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          FULL: ${{ github.event_name == 'workflow_dispatch' }}
-        run: |
-          python3 tools/ci_plan.py --self-test
-          if [ "$FULL" = true ]; then
-            python3 tools/ci_plan.py --full
-          else
-            git diff --name-only "$BASE...HEAD" > changed.txt
-            python3 tools/ci_plan.py changed.txt
-          fi | tee -a "$GITHUB_OUTPUT"
+        run: python3 tools/ci_plan.py | tee -a "$GITHUB_OUTPUT"
 
   packages:
     name: ${{ matrix.pkg }}
     needs: plan
-    if: needs.plan.outputs.packages != '[]'
     # Xcode 26 is required here: posthog-ios 4.x declares swift-tools 6.2,
     # which Xcode 16.4 on macos-15 cannot resolve.
     runs-on: macos-26
@@ -162,7 +115,6 @@ jobs:
   app:
     name: App (${{ matrix.variant }})
     needs: plan
-    if: needs.plan.outputs.variants != '[]'
     runs-on: macos-26
     timeout-minutes: 40
     strategy:

@@ -1,144 +1,167 @@
-# {{APP_NAME}} Privacy Policy
+# Sill Privacy Policy
 
-**Effective date:** {{EFFECTIVE_DATE}}
+**Effective date:** {{EFFECTIVE_DATE}}  
 **Last updated:** {{EFFECTIVE_DATE}}
 
-{{APP_NAME}} ("we," "us," or "our") is operated by {{COMPANY_LEGAL_NAME}}. This Privacy Policy explains what information the {{APP_NAME}} iOS app (the "App") and the {{WEBSITE}} website collect, how we use it, who we share it with, and the choices you have.
+Sill ("Sill," "we," "us," or "our") is operated by Zachary Yao, an individual based in the Philippines. This policy explains what information the Sill website (the "Website") and the Sill iPhone app (the "App") handle, why, who receives it, and what you can do about it.
 
-Where the EU or UK General Data Protection Regulation applies, {{COMPANY_LEGAL_NAME}} is the **data controller** for the personal data described below.
+Where the EU or UK General Data Protection Regulation applies, Zachary Yao is the data controller for the personal data described here.
 
-Questions or requests: **{{CONTACT_EMAIL}}**
+Questions or requests: **vicztan@gmail.com**
 
-**In short:** we process your email address and, if you use email and password sign-in, the password you give to our authentication provider. We store the content you create in the App so it syncs across your signed-in devices. Our backend provider receives your IP address and request information. App analytics is off until you turn it on, and you can turn it off in Settings. Apple processes purchases, and RevenueCat checks your subscription status. We do not sell your information or use it for third-party ads. You can delete your account in Settings. Section 4 describes what may remain after deletion.
-
----
-
-## 1. Information We Collect
-
-**Account information.** When you create an account, we collect your email address and an account identifier issued by Supabase Auth. If you sign up with email and password, you give both to Supabase Auth. If you use Sign in with Apple, we receive the email and identifier Apple shares, never your Apple password. Apple may share your name the first time you sign in; if it does, we store it on your profile.
-
-**Using the App before you sign in.** You can use the App before signing in. Your content stays on your device until you sign in. When you sign in, it uploads to our backend and syncs across your signed-in devices.
-
-**Content you create.** Your account stores the items you create in the App and your preferences. [Describe each synced data type in plain words. List optional free-text fields and say they are optional.] When you delete an item, the App keeps a deletion record (the item's identifier and deletion time) so another device cannot restore it. Deletion records are removed when your account is deleted.
-
-**Subscription data.** Premium is an optional auto-renewing subscription. Apple processes purchases and keeps its own purchase records. The App sends your account identifier to RevenueCat to check for an active subscription and load App Store prices. RevenueCat sends subscription events to our backend, and we store your entitlement status, its expiry time, and event identifiers on your account so Premium works on all your devices. RevenueCat's privacy notice describes the device and operating-system information it may receive.
-
-**Analytics data.** App analytics through PostHog is off until you agree to it, and is processed on the basis of your consent. You can turn it off in Settings; turning it off stops collection. Analytics events use your account identifier as the analytics identifier. Events do not include your name, email, or any text you type. The events cover screens viewed and the actions listed in [link or appendix: your event list], plus technical information such as App version, operating-system version, device type, and a session identifier. We do not record your screen or use session replay. We keep analytics events for [RETENTION, for example one year]. When you delete your account, we ask PostHog to delete the analytics person and events linked to your identifier.
-
-**Email.** We send account verification and password reset emails through Resend. Resend receives your email address and the message, which contains a time-limited link.
-
-**Network information.** When the App connects to our backend, Supabase receives your IP address and the request information needed to handle the call, such as user agent and request path. Supabase keeps these logs for the period its documentation describes for our plan.
-
-<!-- OPTIONAL: in-app feedback. Delete if unused. -->
-**Feedback.** If you send feedback through the in-app form, we store your message, the time you sent it, and the account that sent it. We read it to answer you and improve the App. It is deleted when your account is deleted.
-
-<!-- OPTIONAL: public feedback board. Delete if unused. -->
-**Public feedback board.** The App can open a public feedback board hosted by [VENDOR] at [URL]. We do not send your account details or app content to it. If you post, vote, or comment, [VENDOR] receives that content and may collect your IP address, device and browser information, and cookies. Posts are public. Do not post personal or sensitive information. [VENDOR]'s privacy policy applies to its processing.
-
-<!-- OPTIONAL: push notifications. Delete if unused. -->
-**Push notification data.** If you allow it, the App registers a push token with our backend so we can send notifications. The stored record includes the token, your account identifier, the push environment, and [list fields]. We delete the record [WHEN].
-
-Local reminders that the App schedules on your device stay on your device and are not sent to us.
-
-**What we do not collect:** precise location, contacts, photos, microphone or camera data, advertising identifiers, or browsing history. [Edit this list so every item is true for your app.]
-
-**Health data.** With your permission, the App reads your step count, distance, and sleep through Apple HealthKit. That data is processed and stored only on your device. We never upload it, sell it, or share it.
-
-**Calendar and reminders data.** With your permission, the App reads events from a calendar you pick and your open reminders through Apple EventKit, so your widgets can show them. Event titles, times, and locations, and reminder titles and due dates, are processed and stored only on your device, in a snapshot file in the App Group that the widget reads. We never upload them, sell them, or share them. If you revoke calendar or reminders permission, change or remove a widget's calendar binding, or delete the widget, the stored snapshot is cleared.
+**In short:** the Website stores your email address if you join the waitlist, and nothing else you type. The App has no sign-up. Your widgets and chats are saved on your iPhone. When you use AI in a test build, your request and the design you are changing go to a computer we operate and to an AI provider. What widgets read from Health, Calendar, Photos and other iPhone apps stays on your iPhone, apart from the coordinates Apple uses to name a place. If you connect another service, such as Notion, our server stores what it needs to read that service for you. We do not sell your information, show ads, or use analytics or tracking cookies.
 
 ---
 
-## 2. How We Use Your Information
+## 1. The Website and waitlist
 
-- Run your account and sync your content across your devices
-- Send account verification and password reset emails
-- Check your subscription status and unlock Premium
-- Understand feature use and fix bugs, only if you turn analytics on
-- Answer support and privacy requests sent to {{CONTACT_EMAIL}}
-- Comply with legal obligations
+**Waitlist.** If you join the waitlist, we store your email address and the time you signed up. We use them to send your invite and occasional updates about Sill. Joining is optional. To leave the list, email vicztan@gmail.com or reply to any message we send, and we will delete your address.
 
-We do not use your data for third-party ads, and we do not sell or rent your personal information. {{APP_NAME}} does not make decisions based only on automated processing that have legal or similarly significant effects on you.
+**Technical data.** When you open the Website, our hosting provider, Vercel, receives your IP address and standard request information such as the page requested and your browser type. When you submit the waitlist form, the request passes through Vercel to our database provider, Supabase. We do not store your IP address with your waitlist entry.
+
+**Cookies.** The Website does not set cookies and does not use analytics, advertising or tracking tools. Its fonts and images are served from the Website itself.
 
 ---
 
-## 3. Who We Share Data With
+## 2. The App
 
-| Provider | Purpose | What they receive |
+The App is being tested and is not publicly available yet. This section describes how it works today. We will update it before a public release if anything changes.
+
+**No sign-up.** The App does not ask for your name, email address or a password.
+
+**Your widgets and chats.** The widgets you make, their earlier versions and your chat text are saved on your iPhone. When you ask the AI to make or change a widget, the information described under "AI generation" below leaves your iPhone.
+
+**Information from your iPhone.** A widget can show information from Apple Health, Calendar, Reminders, Contacts (birthdays), Photos, Apple Music, Apple Home, motion, location, Focus status and battery. The App reads these only when a widget uses them, and iOS asks for your permission where it requires it. The App saves what the widget needs on your iPhone. We do not send this information to our server. You can turn off access at any time in iPhone Settings.
+
+**Place names.** To show the name of a place for your location or for a photo, the App asks Apple's geocoding service, so Apple receives those coordinates.
+
+**Weather.** If a widget shows weather, the App sends the place you typed, and that place's coordinates, to Open-Meteo, a weather service. Open-Meteo also receives your IP address. The App does not send Open-Meteo your iPhone's location.
+
+**Web data.** A widget can load information from a web address in its design. Your iPhone contacts that address directly, so the site that runs it receives your IP address and standard request information.
+
+**AI generation.** AI generation is currently limited to test builds. In those builds, your request, the design you are changing and preview pictures of the draft go to a computer we operate, which passes them to an AI model provider. A design can include text you added, a weather place and its coordinates, internal identifiers for a chosen calendar or contact, and the private web address of its connected data. If you connected a service, the AI can also read information from it to build your widget.
+
+The model chosen in the test build decides which provider receives this. Providers can include Anthropic, OpenAI, Meta, DeepSeek, Z.ai (GLM) and Moonshot AI (Kimi), and some requests pass through OpenCode. They handle information under their own terms. Please do not put sensitive information in a request. Before we open AI generation to the public, we will update this section.
+
+**Connected apps.** You can choose to connect a service such as Notion, Todoist or Linear. When you open Connected apps, the App creates a random identifier for your iPhone on our server, even if you do not connect anything. It is not linked to your name or email address. If you connect a service:
+
+- You sign in on the service's own page. We never see your password. The service gives us access tokens, which we encrypt before we store them.
+- Our server stores which service you connected, which information each widget reads, and the latest copy of that information, so the widget can show it.
+- Our server refreshes that information on a schedule while the widget's data source exists, even when the App is closed.
+- Each widget loads its latest copy through a long, random web address. Anyone who has that address could read that copy, so do not share it.
+- Sill is designed only to read from your connected services. We use only tools that the service marks as read-only or whose names indicate reading, and we rely on the service to label them correctly. Some services offer only a permission that also allows changes. The service's sign-in page shows what you are granting.
+
+**Health information from a connected service.** Some services, such as athletedata, hold health information. If you connect one, our server stores the health information your widget shows, and the AI provider receives it when you make the widget. We do this only with your explicit consent, which the App asks for before you connect. You can withdraw it by disconnecting the service.
+
+**Test builds that use our computer.** Some test builds connect to a computer we operate instead of our server. On that computer, access tokens are stored in a file that is not separately encrypted, and testers who use the same computer share its connections. "Delete server data" does not reach it. To delete data there, disconnect each service in the App and email us to remove saved AI requests.
+
+**TestFlight.** If you test the App through Apple's TestFlight, Apple gives us information such as your name and email address (unless you joined by public link), device model, iOS version, how often you used the test build, crash logs, and any feedback or screenshots you send. We use it to run the test and fix problems.
+
+**Technical data.** When the App contacts our server, Supabase receives your IP address and standard request information.
+
+**What the App does not use:** advertising identifiers, analytics, or tracking across other companies' apps and websites.
+
+---
+
+## 3. How we use information
+
+- Send waitlist invites and updates about Sill
+- Make, show and refresh the widgets you ask for
+- Answer your questions and requests
+- Keep the Website and server secure and working
+- Meet our legal obligations
+
+We do not sell or rent personal information, and we do not use it for advertising. We do not use your widgets, chats or connected information to train AI models. AI model providers handle what they receive under their own terms, which may differ. We do not make decisions about you based only on automated processing that have legal or similarly significant effects.
+
+---
+
+## 4. Who receives information
+
+| Recipient | Why | What it receives |
 |---|---|---|
-| **Supabase** | Authentication, database, backend functions | Email, password for email sign-in, account and content data, entitlement status, feedback, request IP and metadata |
-| **Resend** | Account verification and password reset email | Your email address and a time-limited link |
-| **Apple** | Sign in with Apple, App Store purchases[, push notifications] | Apple account information you share, purchase records[, push tokens and payloads] |
-| **RevenueCat** | Subscription status and App Store prices | Your account identifier, purchase and entitlement information, device and operating-system information |
-| **PostHog** | App analytics, only if you opt in | The events and technical information in Section 1, keyed to your account identifier |
+| **Supabase** | Database and server functions | Waitlist email and sign-up time, connected-app data described in Section 2, IP address and request information |
+| **Vercel** | Website hosting | IP address and request information; your waitlist email as it passes through to Supabase |
+| **Google (Gmail)** | Our email inbox | Messages you send us, our replies, and your email address when we send a waitlist message |
+| **Apple** | iOS services, TestFlight and place names | Coordinates for place names, your email address if we invite you to TestFlight by email, and information Apple handles under its own privacy policy |
+| **Open-Meteo** | Weather and place search | The place you typed, its coordinates, IP address |
+| **AI model providers** | Making and changing widgets in test builds | The information described under "AI generation" |
+| **Services you connect** | Reading the information you chose | Requests made with the access you granted |
 
-Providers that process personal data for us do so under data processing terms and only for the purposes in this Policy. Apple processes the data it receives as an independent company under its own privacy policy.
+If we start using an email delivery service to send waitlist messages, we will add it to this table before we use it.
 
-We may disclose information if the law requires it, or to protect the rights, property, or safety of {{APP_NAME}}, our users, or others. If {{APP_NAME}} is involved in a merger, acquisition, or sale of assets, personal information may transfer to the successor, which must honor this Policy.
+Apple, Open-Meteo and the services you connect handle information under their own privacy policies.
 
----
-
-## 4. Data Retention and Deletion
-
-**Account deletion.** You can delete your account in **Settings, Delete account**. If you signed in with Apple, we also ask Apple to revoke the App's Sign in with Apple authorization; if Apple does not confirm, deletion still completes. When deletion succeeds, we delete your account and its linked records from our active systems, and we ask PostHog to delete your analytics data. If the App cannot confirm whether deletion completed, it keeps your local data and tells you to contact {{CONTACT_EMAIL}} before trying again. Deletion cannot be undone.
-
-**What deletion does not remove.** Deleting your account does not cancel an Apple subscription; cancel it in your Apple Account settings. We do not delete purchase records held by Apple or RevenueCat. You can email us to ask about deleting your RevenueCat record. Copies in provider backups and logs may remain for the periods the providers describe. PostHog processes deletion requests on its own schedule.
-
-**Unverified accounts.** An email account that never confirms its email address may be deleted automatically after [N] days.
-
-**Active accounts.** If you do not delete your account, we keep your data while your account is active.
+We may also disclose information if the law requires it, or where needed to protect the rights or safety of our users, the public or Sill. If Sill is transferred to a new operator, personal information may move with it, and the new operator must honor this policy.
 
 ---
 
-## 5. Your Rights
+## 5. How long we keep information
 
-Depending on where you live, you may have the right to access, correct, export, or delete your personal data, to object to or restrict processing, and to withdraw consent.
+- **Waitlist email:** until you ask us to remove it, or until we no longer need the list to send invites and updates about Sill.
+- **Connected apps:** when you disconnect a service, we delete its access tokens and the widget data stored on our server. Information already shown in a widget can remain on your iPhone until you delete that widget. If you do not disconnect, we keep this data until you delete your server data.
+- **AI requests in test builds:** the computer we operate saves each finished request, the resulting design and technical details such as the model used. It does not save the preview pictures. We keep these records while we are testing AI generation, and delete yours sooner if you email us.
+- **Widgets and chats on your iPhone:** until you delete the widget or the App. Copies may also be in your own iPhone backups.
+- **Support messages:** as long as we need them to answer you and keep a record of your request.
+- **Server logs:** Supabase lists one day of log access for the plan we use. Vercel and Supabase may keep their own records for longer under their policies.
 
-- **Delete your account:** Settings, Delete account.
-- **Export your data:** [Settings, Export, if your app has it]. You can also email {{CONTACT_EMAIL}} to make an access or portability request. That request is free and does not require a subscription.
-- **Other requests:** email {{CONTACT_EMAIL}}. We may ask for information to verify your identity. We will respond within the time the law requires. If we cannot grant a request, we will explain why and how to complain or appeal, unless the law prevents us. We will not discriminate against you for exercising your rights.
-- **Withdraw consent:** turn analytics off in Settings, or email us. Withdrawal does not affect processing before it.
+**Deleting your server data.** If you used Connected apps, open Settings in the App and choose "Delete server data." This deletes your random identifier, your connections, their access tokens and the stored widget data from our database. It does not delete widgets on your iPhone or anything in the services you connected. We keep a record that the deletion happened, containing the old random identifier, for about 30 days. If the App says it could not confirm the deletion, try again or email us.
 
-Reading this Policy or accepting the Terms is not consent to optional analytics.
+Deleting the App does not delete server data by itself. Use "Delete server data" first.
 
-**EU and UK users:** you may also lodge a complaint with your local data protection authority (in the UK, the Information Commissioner's Office). Our legal bases are:
-- Account, content, sync, email, and subscription data: performance of our contract with you (Art. 6(1)(b)).
-- Subscription records: contract and legal obligations (Art. 6(1)(b) and (c)).
-- Network logs and security: our legitimate interest in operating and securing the service (Art. 6(1)(f)).
-- Feedback: our legitimate interest in answering you and improving the App (Art. 6(1)(f)).
-- App analytics: your consent, which you can withdraw in Settings (Art. 6(1)(a)).
-- Answering privacy requests and keeping required records: legal obligations (Art. 6(1)(c)).
-
-**California residents:** if the CCPA applies to us, you have the right to know, correct, and delete personal information, and to opt out of its sale or sharing. We do not sell or share personal information as California law defines those terms.
-
-[Add any rights section your jurisdiction requires, such as a local data protection law, a data protection officer, or a breach notification clause.]
+Disconnecting a service does not cancel the permission at the service itself. To do that, remove Sill in that service's own settings.
 
 ---
 
-## 6. Security
+## 6. Your rights
 
-We use account-level access rules that limit each account to its own records, and we encrypt data in transit. No system is fully secure, and we cannot guarantee absolute security.
+Depending on where you live, you may have the right to access, correct, delete or receive a copy of your personal information, to object to or limit how we use it, and to withdraw consent. Withdrawing consent does not affect what we did before you withdrew it.
 
----
+Email **vicztan@gmail.com** to make a request. It is free unless the law allows a fee. We may ask for information to confirm the request is yours. Because the App has no sign-up, we may not be able to tell which server data belongs to you from your email address alone. "Delete server data" in the App is the most direct way to remove it. We will reply within the time the law requires.
 
-## 7. Children's Privacy
+**Philippines.** The Data Privacy Act of 2012 (Republic Act No. 10173) gives you the right to be informed, to access and correct your information, to object, to have information blocked, removed or destroyed in the cases the law describes, to data portability, to claim damages, and to complain to the National Privacy Commission at [privacy.gov.ph](https://privacy.gov.ph). For privacy matters, contact Zachary Yao at vicztan@gmail.com.
 
-{{APP_NAME}} is for people aged {{MIN_AGE}} or older. The App does not ask for your date of birth or verify your age. We do not knowingly collect personal information from anyone under {{MIN_AGE}}. If you believe a child under {{MIN_AGE}} has created an account, contact {{CONTACT_EMAIL}} and we will delete it.
+**EU and UK.** Where the GDPR or UK GDPR applies, our legal bases are:
 
----
+- Waitlist messages: your consent, which you can withdraw at any time.
+- Making widgets, connected apps, weather and other features you ask for: performing our agreement with you.
+- Health information from a connected service: your explicit consent.
+- Security, server logs, test feedback and answering messages: our legitimate interest in running Sill safely and helping you.
+- Handling privacy requests and required records: our legal obligations.
 
-## 8. International Data
+You can complain to your local data protection authority or, in the UK, to the Information Commissioner's Office. You can also complain to us directly by email.
 
-{{APP_NAME}} is operated from [COUNTRY]. Our Supabase project is hosted in [REGION]. PostHog analytics data is hosted in [US or EU]. Our providers may process information in other countries. Supabase, PostHog, and RevenueCat publish data processing terms that describe safeguards for international transfers, including standard contractual clauses where they apply. Email {{CONTACT_EMAIL}} to ask about the safeguards for a transfer.
-
----
-
-## 9. Changes to This Policy
-
-We may update this Policy as the App changes. We will update the "Last updated" date. For material changes, we will tell you in the App or by email before they take effect. A notice, or your continued use, does not replace any separate consent the law requires for new processing.
+**California.** We do not sell or share personal information as California law defines those terms.
 
 ---
 
-## 10. Contact Us
+## 7. Where information is processed
 
-{{COMPANY_LEGAL_NAME}}
-**{{CONTACT_EMAIL}}**
+Sill is operated from the Philippines. Our Supabase database is hosted in Ireland. Vercel and the other recipients in Section 4 may process information in other countries, including the United States. Privacy laws differ between countries. Email us if you want to know about the safeguards that apply to a transfer.
+
+---
+
+## 8. Security
+
+On our server, we encrypt the access tokens for connected apps before storing them, use encrypted connections, and do not allow the Website or App to read the connected-app or waitlist tables directly. Test builds that use our computer work differently, as Section 2 describes. No system is completely secure, and we cannot guarantee security.
+
+If a breach affects your personal information, we will notify you and the authorities when and as the law requires.
+
+---
+
+## 9. Children
+
+Sill is for people aged 13 and older. The Website and App do not ask for or verify your age. If you are under 18, or under the age at which you can consent where you live, ask a parent or guardian to read this policy and agree before you join the waitlist or use the App. We do not knowingly collect personal information from children under 13. If you believe a child under 13 has given us information, email vicztan@gmail.com and we will delete it.
+
+---
+
+## 10. Changes to this policy
+
+We will update this page and its "Last updated" date when our practices change. If a change is significant, we will tell you before it takes effect, on the Website, in the App or by email. If the law requires your consent for a change, we will ask for it.
+
+---
+
+## 11. Contact
+
+Zachary Yao, operator of Sill  
+Philippines  
+**vicztan@gmail.com**

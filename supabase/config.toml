@@ -67,3 +67,7 @@ verify_jwt = false
 [functions.refresh-sources]
 # A scheduler has no JWT. The handler checks the x-cron-secret header against CRON_SECRET.
 verify_jwt = false
+
+[functions.waitlist]
+# Public website form. The handler validates, caps and stores only the email.
+verify_jwt = false

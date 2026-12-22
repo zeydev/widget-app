@@ -1,120 +1,131 @@
-# {{APP_NAME}} Terms of Service
+# Sill Terms of Service
 
-**Effective date:** {{EFFECTIVE_DATE}}
+**Effective date:** {{EFFECTIVE_DATE}}  
 **Last updated:** {{EFFECTIVE_DATE}}
 
-These Terms of Service ("Terms") are an agreement between you and {{COMPANY_LEGAL_NAME}} ("we," "us," or "our") for your use of the {{APP_NAME}} iOS app (the "App") and {{WEBSITE}} (the "Website"). By using the App or Website, you agree to these Terms. Subscription and Apple terms apply only to the App. If you do not agree, do not use the App or Website.
+These Terms of Service ("Terms") are an agreement between you and Zachary Yao, an individual based in the Philippines who operates Sill ("Sill," "we," "us," or "our"). They cover the Sill website (the "Website") and the Sill iPhone app (the "App"). By using the Website or App, you agree to the parts that apply to it. If you do not agree, do not use them.
 
-**In short:** you must be {{MIN_AGE}} or older, you own what you create, Premium is an auto-renewing subscription billed by Apple, you can delete your account in Settings, and these Terms are governed by {{GOVERNING_LAW}} law without limiting your mandatory rights.
-
----
-
-## 1. Eligibility
-
-You must be at least {{MIN_AGE}} years old to use the App. The App does not ask for your date of birth or verify your age. By using the App, you confirm that you meet this requirement.
+**In short:** you must be 13 or older. You own what you make. AI and live data can be wrong, so check anything important. The App is still being tested. Philippine law applies, without limiting rights that cannot be waived where you live.
 
 ---
 
-## 2. Your Account
+## 1. Who can use Sill
 
-You are responsible for the information you provide, for keeping your sign-in details secure, and for activity under your account. Tell us at {{CONTACT_EMAIL}} if you suspect unauthorized access.
-
----
-
-## 3. Subscriptions and Billing
-
-Premium is an optional auto-renewing subscription. Apple processes purchases through In-App Purchase, and we use RevenueCat to manage subscription status.
-
-- **Auto-renewal:** your subscription renews automatically unless you cancel at least 24 hours before the end of the current period.
-- **Charges:** for a purchase without a free trial, Apple charges your Apple Account when you confirm the purchase. Renewals are charged within 24 hours before the end of each period at the price Apple shows.
-- **Managing or canceling:** manage or cancel in your Apple Account settings. We cannot cancel it for you. **Deleting your account does not cancel your subscription.** Apple keeps billing an active subscription until you cancel it.
-- **Free trials:** if Apple offers you a free trial, Apple does not bill you until the trial ends. The subscription then renews at the price and period shown when you enrolled, unless you cancel at least 24 hours before the trial ends.
-- **Refunds:** Apple handles refunds at [reportaproblem.apple.com](https://reportaproblem.apple.com). Nothing in these Terms limits a refund or other right that consumer protection law gives you.
-- **Price changes:** Apple sends any notice or consent request that its rules and the law require. If consent is required and you do not give it, the subscription will not renew at the higher price.
+You must be at least 13 years old. If you are under the age of majority where you live, a parent or guardian must agree to these Terms for you. We do not verify your age. By using Sill, you confirm that you meet these requirements.
 
 ---
 
-## 4. Acceptable Use
+## 2. The waitlist and test versions
 
-You agree not to reverse-engineer the App except as the law permits, use the App or Website for any unlawful purpose, try to access our systems or other users' data without permission, or interfere with the App's or Website's normal operation.
+Joining the waitlist does not guarantee an invite, a date or a price. You can leave the waitlist at any time by emailing vicztan@gmail.com.
 
----
+The App is being tested. Test versions may have bugs, lose data, change, or stop working. If you use Apple's TestFlight, Apple's TestFlight terms also apply.
 
-## 5. Your Content
-
-You own the content you create in the App. You give us a limited license to store, process, and sync it to provide the service and to comply with the law, as described in our [Privacy Policy](https://{{WEBSITE}}/privacy.html). We do not use your content to train models or share it beyond what that Policy describes.
-
-If you send us feedback, we may use it to improve the App.
-
-<!-- OPTIONAL: public feedback board. Delete if unused. -->
-Content you post on the public feedback board is public. Do not post personal or sensitive information. We may remove posts.
+Sill is free while we test it and sells nothing today. If we offer paid features later, we will show the price and terms before you buy, and update these Terms.
 
 ---
 
-## 6. Intellectual Property
+## 3. Using Sill responsibly
 
-The App, its name, logo, and design belong to {{COMPANY_LEGAL_NAME}}. These Terms give you no rights to our trademarks or source code beyond the license to use the App.
+Do not:
 
----
-
-## 7. Third-Party Services
-
-The App uses Apple (Sign in with Apple and App Store payments), Supabase (authentication, database, backend), Resend (account email), RevenueCat (subscription management), and PostHog (analytics, only if you opt in). Where you use a third-party service directly, its terms also apply. Our use of providers does not remove our responsibilities under the law or our Privacy Policy.
-
----
-
-## 8. Disclaimer of Warranties
-
-The App and Website are provided "as is" and "as available," without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose, and non-infringement, except as the law requires. [If your app touches health, money, or safety, say what it is not, for example "not a medical service."]
+- break the law or violate other people's rights with Sill
+- use Sill to make harmful, deceptive or infringing content
+- try to access systems, data or connections that are not yours
+- disrupt Sill, get around its limits, or overload it or the services it reads from
+- reverse-engineer the App, except where the law allows it
 
 ---
 
-## 9. Limitation of Liability
+## 4. Your content
 
-To the extent the law permits, we are not liable for indirect, incidental, special, or consequential damages arising from your use of the App or Website. Apple's Standard EULA contains its own limitation of liability for the App.
+You own what you type and the widgets you make, to the extent the law allows. We claim no ownership of them. AI can give similar results to different people, so a widget may not be unique.
 
-**This limitation does not apply to damages caused by fraud, gross negligence, or willful misconduct, and nothing here limits liability that the law does not allow to be limited.**
+You give us permission to store, process and send your content only as needed to run Sill for you, as our [Privacy Policy](/privacy) describes. We do not use it to train AI models. AI model providers handle what they receive under their own terms, which may differ.
 
----
+Make sure you have the right to use any photos, text or data you put in a widget.
 
-## 10. Termination and Changes to the App
-
-You can stop using the App at any time and delete your account in **Settings, Delete account**. When deletion completes, we delete your account and its data from our active systems, as described in Section 4 of the [Privacy Policy](https://{{WEBSITE}}/privacy.html). Deleting your account does not cancel your subscription (see Section 3).
-
-We may change, limit, or remove features, and the App may sometimes be unavailable. We may suspend or end your access if you break these Terms. Sections 3 (for charges already made), 5, 6, 8, 9, 11, 12, and 13 survive termination where relevant.
+If you send us suggestions, we may use them to improve Sill without owing you anything.
 
 ---
 
-## 11. Apple App Store Terms
+## 5. AI and live information
 
-The App is licensed to you under Apple's Licensed Application End User License Agreement (the "Standard EULA") at https://www.apple.com/legal/internet-services/itunes/dev/stdeula/. These Terms add to the Standard EULA. If they conflict about your license to use the App, the Standard EULA controls.
+Sill uses AI to make widgets, and widgets can show information from other sources, such as weather, markets, health and calendars. AI can make mistakes. Information can be wrong, late or missing, and iOS decides when widgets refresh.
 
-{{COMPANY_LEGAL_NAME}}, not Apple, is responsible for the App and its content. Apple has no obligation to support the App; send support requests to {{CONTACT_EMAIL}}.
+**Do not rely on Sill for safety, medical, financial, legal or emergency decisions.** Check the original source first. Sill is not a medical device or a financial adviser.
 
 ---
 
-## 12. Governing Law and Disputes
+## 6. Connected services
 
-These Terms are governed by the laws of {{GOVERNING_LAW}}, without regard to conflict-of-law rules. Apple's Standard EULA has its own governing-law terms. If mandatory law lets you bring a claim in the courts where you live, these Terms do not stop you. Nothing here limits mandatory consumer protection rights where you live.
+You can connect services run by other companies. Connect only accounts you are allowed to use. Those companies' terms apply to their services, and they may change or end access at any time. You can disconnect a service in Settings, under Connected apps.
+
+We are not responsible for services we do not control. This does not remove any responsibility the law gives us.
+
+---
+
+## 7. Our rights
+
+Sill's name, logo, design and software belong to us or our licensors. We give you a personal, non-transferable, revocable license to use the App under these Terms. Names and logos of other companies belong to their owners. Showing them does not mean those companies endorse Sill.
+
+---
+
+## 8. Apple
+
+If you get the App from Apple, Apple's [Licensed Application End User License Agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) also applies to your license to use the App. If it conflicts with these Terms about that license, Apple's agreement controls.
+
+We, not Apple, are responsible for the App and its support. Send support requests to vicztan@gmail.com.
+
+---
+
+## 9. No warranties
+
+To the extent the law allows, the Website and App are provided "as is" and "as available," without warranties of any kind, including warranties of merchantability, fitness for a particular purpose and non-infringement.
+
+---
+
+## 10. Limits on liability
+
+To the extent the law allows, we are not liable for indirect, incidental, special or consequential damages, or for lost data or profits, arising from your use of the Website or App.
+
+This does not limit liability for fraud, gross negligence or willful misconduct, or any other liability that the law does not allow us to limit.
+
+---
+
+## 11. Ending use
+
+You can stop using Sill at any time. To delete connected-app data from our server, choose "Delete server data" in the App's Settings before you delete the App. To leave the waitlist, or to delete data from a test computer we operate, email vicztan@gmail.com.
+
+We may change or end any part of Sill. We may suspend or end your access if you break these Terms or put Sill or other people at risk. Sections 4, 7, 9, 10, 12 and 13 continue to apply where relevant.
+
+---
+
+## 12. Governing law and disputes
+
+The laws of the Republic of the Philippines govern these Terms, without regard to conflict-of-law rules. Philippine courts have non-exclusive jurisdiction over disputes. If the law where you live gives you rights that cannot be waived, including the right to bring a claim in your local courts, these Terms do not take them away.
+
+Please email us first so we can try to solve the problem.
 
 ---
 
 ## 13. General
 
-- **Severability.** If any part of these Terms is unenforceable, the rest stays in effect.
-- **Entire agreement.** These Terms and the Privacy Policy are the entire agreement about the App and Website. If they conflict about personal information, the Privacy Policy controls. Accepting these Terms is not a separate privacy consent.
-- **No waiver.** Not enforcing a term is not a waiver of it.
-- **Assignment.** You may not assign these Terms without our consent. We may assign them in a merger, acquisition, or sale of assets.
+- If part of these Terms cannot be enforced, the rest still applies.
+- These Terms and any terms we show you for a specific feature are our whole agreement about Sill. The Privacy Policy explains how we handle personal information. Accepting these Terms is not consent to optional uses of your information.
+- If we do not enforce a term, we do not give up the right to enforce it later.
+- You may not transfer these Terms without our consent. We may transfer them to a new operator of Sill, and this will not reduce your rights.
 
 ---
 
-## 14. Changes to These Terms
+## 14. Changes to these Terms
 
-We may update these Terms. We will update the "Last updated" date and, for material changes, tell you in the App or by email before they take effect. Using the App after changes take effect means you accept them, except where the law requires a separate agreement.
+We may update these Terms. We will change the "Last updated" date and, if a change is significant, tell you on the Website, in the App or by email before it takes effect. If you do not agree to a change, stop using Sill before it takes effect.
 
 ---
 
 ## 15. Contact
 
-{{COMPANY_LEGAL_NAME}}
-**{{CONTACT_EMAIL}}**
+Zachary Yao, operator of Sill  
+Philippines  
+**vicztan@gmail.com**

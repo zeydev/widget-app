@@ -96,10 +96,11 @@ export class SupabaseConnectionStore implements ConnectionStore {
   }
 
   async remove(userId: string, id: string): Promise<void> {
+    // Widget data first, so a failure leaves the connection in place to retry.
+    const { error: sourcesError } = await this.db.from("widget_sources").delete().eq("user_id", userId).contains("calls", [{ connectionId: id }]);
+    if (sourcesError) throw new Error("widget data delete failed");
     const { error } = await this.db.from("connector_connections").delete().eq("user_id", userId).eq("id", id);
     if (error) throw new Error("connection delete failed");
-    // Sources that read this connection would only ever fail now.
-    await this.db.from("widget_sources").delete().eq("user_id", userId).contains("calls", [{ connectionId: id }]);
   }
 
   async putPending(pending: PendingAuth): Promise<void> {

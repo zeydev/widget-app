@@ -23,7 +23,7 @@ struct SillLibraryScreen: View {
     /// Receives the raw bytes of a picked `.json` file. The parent validates
     /// and saves; this view only reads the file.
     var onImport: (Data) -> Void = { _ in }
-    var onDeveloper: (() -> Void)? = nil
+    var onSettings: () -> Void = {}
 
     @Environment(\.theme) private var theme
     @State private var designsByID: [String: WidgetDesign] = [:]
@@ -107,12 +107,8 @@ struct SillLibraryScreen: View {
                 }
             }
             Spacer(minLength: 0)
-            #if DEBUG || SILL_TESTFLIGHT
-            if let onDeveloper {
-                SillRoundButton(symbol: "gearshape", label: "Developer settings") { onDeveloper() }
-                    .accessibilityIdentifier("open-developer")
-            }
-            #endif
+            SillRoundButton(symbol: "gearshape", label: "Settings") { onSettings() }
+                .accessibilityIdentifier("open-settings")
             SillRoundButton(symbol: "square.and.arrow.down", label: "Import a widget") {
                 showingImporter = true
             }

@@ -2,6 +2,18 @@
 
 These are templates, not legal advice. They describe what the template stack does out of the box. Your app will differ. Have each app's documents reviewed for the countries where you offer it before you publish them.
 
+## Status for Sill
+
+`privacy-policy.md` and `terms-of-service.md` are filled in for Sill (2026-12-22): operated by Zachary Yao as an individual, Philippine law, 13+. A lawyer has not reviewed them. The website repo renders them with `publish/render.py`; editing them here does not change the live pages until the site is rebuilt and deployed.
+
+Open before a public launch:
+
+- Name the production AI provider, and re-check every "test build" sentence.
+- Confirm each provider's data processing terms and the safeguard used for transfers outside the EU and UK.
+- The PC bridge shares one set of connections and stores tokens unencrypted. Do not give it to other testers.
+- `App/PrivacyInfo.xcprivacy` still lists email, name, purchases and analytics, which the app does not collect today.
+- `data-flow-inventory.md` and `subprocessors.md` still describe the template's full stack, including services that are off.
+
 ## Files
 
 | File | What it is |

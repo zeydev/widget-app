@@ -96,8 +96,9 @@ targets:
         POSTHOG_HOST: $(POSTHOG_HOST)
         APP_URL_SCHEME: $(APP_URL_SCHEME)
         AppGroupID: group.com.zeydev.sill
-        PRIVACY_POLICY_URL: https://example.com/privacy
-        TERMS_OF_SERVICE_URL: https://example.com/terms
+        # Empty hides the link. Set both once the website is live.
+        PRIVACY_POLICY_URL: ""
+        TERMS_OF_SERVICE_URL: ""
         APP_STORE_URL: ""
         NSCameraUsageDescription: Take a photo to use in the app.
         NSPhotoLibraryUsageDescription: Choose a photo to use in the app.

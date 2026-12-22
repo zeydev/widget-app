@@ -1,6 +1,7 @@
 """Render privacy-policy.md and terms-of-service.md into HTML pages.
 
-Usage: py -3 render.py [out_dir]   (needs: pip install markdown-it-py)
+Usage: py -3 render.py [out_dir] [effective_date] [template.html]
+(needs: pip install markdown-it-py)
 Refuses to render while any {{PLACEHOLDER}} remains.
 """
 import html
@@ -15,8 +16,10 @@ LEGAL = HERE.parent
 PAGES = {"privacy": "privacy-policy.md", "terms": "terms-of-service.md"}
 
 
-def render(src: Path, template: str) -> str:
+def render(src: Path, template: str, effective: str) -> str:
     text = src.read_text(encoding="utf-8")
+    if effective:
+        text = text.replace("{{EFFECTIVE_DATE}}", effective)
     left = sorted(set(re.findall(r"\{\{[A-Z_]+\}\}", text)))
     if left:
         raise SystemExit(f"{src.name}: fill placeholders first: {', '.join(left)}")
@@ -29,9 +32,11 @@ def render(src: Path, template: str) -> str:
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "out"
     out.mkdir(parents=True, exist_ok=True)
-    template = (HERE / "template.html").read_text(encoding="utf-8")
+    effective = sys.argv[2] if len(sys.argv) > 2 else ""
+    template_path = Path(sys.argv[3]) if len(sys.argv) > 3 else HERE / "template.html"
+    template = template_path.read_text(encoding="utf-8")
     for name, src in PAGES.items():
-        (out / f"{name}.html").write_text(render(LEGAL / src, template), encoding="utf-8", newline="\n")
+        (out / f"{name}.html").write_text(render(LEGAL / src, template, effective), encoding="utf-8", newline="\n")
         print(f"wrote {out / (name + '.html')}")
 
 

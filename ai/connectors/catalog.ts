@@ -41,7 +41,7 @@ export const CONNECTORS: Connector[] = [
   { id: "googlesheets", name: "Google Sheets", kind: "needs-app", color: "34A853", logo: "glyph", gives: "Any number you track in a sheet", note: "Same Google OAuth app as Calendar; drive.file plus the Google picker, so only sheets the user picks." },
   { id: "notion", name: "Notion", kind: "ready", url: "https://mcp.notion.com/mcp", redirect: "app", color: "000000", logo: "glyph", gives: "Tasks, reading lists, database counts" },
   { id: "applemusic", name: "Apple Music", kind: "native", color: "FA243C", logo: "glyph", gives: "Recently played, top songs", note: "MusicKit on device." },
-  { id: "athletedata", name: "athletedata", kind: "ready", url: "https://mcp.athletedata.health/mcp", redirect: "app", color: "111111", logo: "app", gives: "Garmin, WHOOP and Oura recovery and sleep", note: "Paid athletedata account required." },
+  { id: "athletedata", name: "athletedata", kind: "ready", url: "https://mcp.athletedata.health/mcp", redirect: "app", color: "111111", logo: "app", gives: "Garmin, WHOOP and Oura recovery and sleep (paid account)", note: "Paid athletedata account required." },
   { id: "oura", name: "Oura", kind: "adapter", color: "000000", logo: "app", gives: "Sleep score, readiness, activity", note: "No hosted MCP; Oura API v2 with a registered Oura app." },
   { id: "todoist", name: "Todoist", kind: "ready", url: "https://ai.todoist.net/mcp", redirect: "app", color: "E44332", logo: "glyph", gives: "Today, overdue count, next task" },
   { id: "slack", name: "Slack", kind: "needs-app", url: "https://mcp.slack.com/mcp", color: "4A154B", logo: "app", gives: "Unread mentions, a channel's last message" },

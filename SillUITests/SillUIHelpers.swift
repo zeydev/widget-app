@@ -14,7 +14,8 @@ import XCTest
 /// `continue-size`, `send-prompt`, `open-preview`, `save-widget`,
 /// `add-to-home-screen`, `finish-guide`, `edit-widget`,
 /// `delete-widget`, `confirm-delete-widget`, `retry-generation`,
-/// `dismiss-saved`, `composer-plus`, `remove-attachment`. The attach
+/// `dismiss-saved`, `composer-plus`, `remove-attachment`, `open-settings`,
+/// `settings-connected-apps`, `settings-done`. The attach
 /// pop-up rows are matched by label (`Camera`, `Photos`, `Files`), not
 /// identifier.
 ///
@@ -89,6 +90,9 @@ enum SillID {
     static let createWidgetTopEmpty = "create-widget-top-empty"
     static let closeSizePicker = "close-size-picker"
     static let sizeAll = "size-all"
+    static let openSettings = "open-settings"
+    static let settingsConnectedApps = "settings-connected-apps"
+    static let settingsDone = "settings-done"
 }
 
 extension XCTestCase {

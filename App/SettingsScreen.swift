@@ -42,7 +42,7 @@ struct SettingsScreen: View {
                     }
                     .accessibilityIdentifier("settings-connected-apps")
                 } footer: {
-                    Text("Let your widgets read from apps like Notion, Todoist and Linear.")
+                    sectionNote(Text("Let your widgets read from apps like Notion, Todoist and Linear."))
                 }
 
                 Section {
@@ -52,7 +52,7 @@ struct SettingsScreen: View {
                         row("iPhone permissions", symbol: "hand.raised")
                     }
                 } footer: {
-                    Text("Choose what Sill can read, such as Calendar, Health or Photos. Opens iPhone Settings.")
+                    sectionNote(Text("Choose what Sill can read, such as Calendar, Health or Photos. Opens iPhone Settings."))
                 }
 
                 privacySection
@@ -124,12 +124,12 @@ struct SettingsScreen: View {
                 }
             }
         } header: {
-            Text("Privacy")
+            sectionNote(Text("Privacy"))
         } footer: {
             if let deletionMessage {
-                Text(deletionMessage)
+                sectionNote(Text(deletionMessage))
             } else {
-                Text("Your widgets and chats are saved on this iPhone.")
+                sectionNote(Text("Your widgets and chats are saved on this iPhone."))
             }
         }
     }
@@ -157,7 +157,7 @@ struct SettingsScreen: View {
     // MARK: About
 
     private var aboutSection: some View {
-        Section("About") {
+        Section {
             if let url = URL(string: "mailto:\(Self.supportEmail)?subject=Sill%20support") {
                 Link(destination: url) { row("Contact support", symbol: "envelope") }
             }
@@ -168,10 +168,17 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("open-developer")
             }
             #endif
+        } header: {
+            sectionNote(Text("About"))
         }
     }
 
     // MARK: Helpers
+
+    /// Quieter than the rows, so the rows read first.
+    private func sectionNote(_ text: Text) -> some View {
+        text.font(theme.body(size: 13)).foregroundStyle(theme.textMuted)
+    }
 
     private func row(_ title: LocalizedStringKey, symbol: String) -> some View {
         Label {

@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
-import { createProviderForSelector, defaultModelGroups } from "../ai/providers/index.ts";
+import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
 import type { CheckResult } from "../lang/checker.ts";
 import type { createConnectorBridge } from "./connectors.ts";
 import { check as checkDesign } from "../lang/checker.ts";
@@ -613,7 +613,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         sendJson(res, 200, {
           model: defaultModel,
           sizes: SIZE_ORDER,
-          groups: defaultModelGroups().map((group) => {
+          groups: (await liveModelGroups()).map((group) => {
             const bare = (model: string) => model.split("#")[0];
             return {
               kind: group.kind,

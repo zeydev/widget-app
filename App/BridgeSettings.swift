@@ -46,10 +46,8 @@ enum BridgeSettings {
     }
 
     /// One picker row: a bare model and every reasoning level its backend
-    /// accepts. Keep in sync with `defaultModelGroups()` in
-    /// `ai/providers/index.ts`; the power user can still type any selector
-    /// the bridge understands into the model field.
-    struct ModelChoice: Identifiable {
+    /// accepts. The bridge's live list replaces the built-in one once loaded.
+    struct ModelChoice: Codable, Identifiable {
         let label: String
         /// Bare selector without `#effort` (for example `proxy:muse-ember-1.1`).
         let baseValue: String
@@ -65,7 +63,67 @@ enum BridgeSettings {
         }
     }
 
-    static let modelChoices: [ModelChoice] = [
+    static let modelListKey = "sill.bridgeModelList"
+
+    /// The last list the bridge sent, or the built-in one before that.
+    static var modelChoices: [ModelChoice] {
+        guard let data = UserDefaults.standard.data(forKey: modelListKey),
+              let saved = try? JSONDecoder().decode([ModelChoice].self, from: data),
+              !saved.isEmpty else { return builtInChoices }
+        return saved
+    }
+
+    /// `GET /api/config` on the bridge.
+    private struct BridgeConfig: Decodable {
+        struct Group: Decodable {
+            let kind: String
+            let models: [String]
+            let optionDescriptors: [String: [Descriptor]]
+        }
+        struct Descriptor: Decodable {
+            struct Option: Decodable {
+                let id: String
+                let isDefault: Bool?
+            }
+            let options: [Option]
+        }
+        let groups: [Group]
+    }
+
+    /// Asks the bridge which models it can run now and saves the answer.
+    static func refreshModels(baseURL: URL, token: String) async throws -> [ModelChoice] {
+        var request = URLRequest(url: baseURL.appendingPathComponent("api/config"))
+        request.timeoutInterval = 10
+        if !token.isEmpty {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw URLError(.badServerResponse)
+        }
+        let config = try JSONDecoder().decode(BridgeConfig.self, from: data)
+        let names = ["proxy": "Proxy", "opencode": "OpenCode", "claude": "Claude CLI", "codex": "Codex CLI"]
+        var seen = Set<String>()
+        var choices: [ModelChoice] = []
+        for group in config.groups {
+            for base in group.models where seen.insert(base).inserted {
+                let options = group.optionDescriptors[base]?.first?.options ?? []
+                let model = base.split(separator: ":", maxSplits: 1).last.map(String.init) ?? base
+                choices.append(ModelChoice(
+                    label: builtInChoices.first { $0.baseValue == base }?.label
+                        ?? "\(names[group.kind] ?? group.kind) · \(model)",
+                    baseValue: base,
+                    efforts: options.map(\.id),
+                    defaultEffort: options.first { $0.isDefault == true }?.id ?? ""
+                ))
+            }
+        }
+        guard !choices.isEmpty else { throw URLError(.cannotParseResponse) }
+        UserDefaults.standard.set(try JSONEncoder().encode(choices), forKey: modelListKey)
+        return choices
+    }
+
+    private static let builtInChoices: [ModelChoice] = [
         ModelChoice(label: "Proxy · Ember 1.1", baseValue: "proxy:muse-ember-1.1",
                     efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
                     defaultEffort: "high"),

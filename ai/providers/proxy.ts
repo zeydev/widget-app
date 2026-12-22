@@ -68,6 +68,34 @@ export function proxyBaseURL(): string {
   return (process.env["SILL_PROXY_URL"] ?? DEFAULT_PROXY_URL).replace(/\/+$/, "");
 }
 
+/**
+ * Text models the proxy serves right now, so new upstream models appear
+ * without a code change. Undefined when the proxy cannot be reached.
+ */
+export async function fetchProxyModels(
+  options: Pick<ProxyOptions, "baseURL" | "apiKey" | "fetchImpl" | "timeoutMs"> = {},
+): Promise<string[] | undefined> {
+  const baseURL = (options.baseURL ?? proxyBaseURL()).replace(/\/+$/, "");
+  const apiKey = options.apiKey ?? process.env["SILL_PROXY_KEY"] ?? "";
+  try {
+    const response = await (options.fetchImpl ?? fetch)(`${baseURL}/models`, {
+      headers: apiKey.length > 0 ? { Authorization: `Bearer ${apiKey}` } : {},
+      signal: AbortSignal.timeout(options.timeoutMs ?? 3000),
+    });
+    if (!response.ok) return undefined;
+    const body = await response.json() as { data?: { id?: unknown }[] };
+    const ids = new Set((body.data ?? []).map((model) => model.id).filter((id): id is string => typeof id === "string"));
+    const models = [...ids].filter((id) =>
+      !/^(go\/)?(gpt-image|codex-auto-review)/.test(id) &&
+      // `go/x` is the same model as `x` when both are listed.
+      !(id.startsWith("go/") && ids.has(id.slice(3)))
+    );
+    return models.length > 0 ? models.sort() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createProxyProvider(options: ProxyOptions = {}): ProxyProvider {
   const baseURL = (options.baseURL ?? proxyBaseURL()).replace(/\/+$/, "");
   const apiKey = options.apiKey ?? process.env["SILL_PROXY_KEY"] ?? "";

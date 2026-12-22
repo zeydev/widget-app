@@ -24,6 +24,10 @@ struct DeveloperMenu: View {
     @State private var selectedBase = BridgeSettings.split(selector: BridgeSettings.model).base
     @State private var selectedEffort = BridgeSettings.split(selector: BridgeSettings.model).effort
 
+    @State private var modelChoices = BridgeSettings.modelChoices
+    @State private var modelStatus: String?
+    @State private var loadingModels = false
+
     @State private var widgetSummary = "None"
     @State private var publishedSummary = "Not loaded yet"
     @State private var note: String?
@@ -55,10 +59,15 @@ struct DeveloperMenu: View {
                         .autocapitalization(.none)
                         .autocorrectionDisabled()
                     Picker("Model", selection: $selectedBase) {
-                        ForEach(BridgeSettings.modelChoices, id: \.baseValue) { choice in
+                        // Keep a saved model selectable after the bridge drops it.
+                        if !modelChoices.contains(where: { $0.baseValue == selectedBase }) {
+                            Text(selectedBase).tag(selectedBase)
+                        }
+                        ForEach(modelChoices, id: \.baseValue) { choice in
                             Text(choice.label).tag(choice.baseValue)
                         }
                     }
+                    .pickerStyle(.navigationLink)
                     .onChange(of: selectedBase) { _, base in
                         if let choice = BridgeSettings.choice(forBase: base),
                            !choice.efforts.contains(selectedEffort) {
@@ -74,6 +83,15 @@ struct DeveloperMenu: View {
                             }
                         }
                         .onChange(of: selectedEffort) { _, _ in writeBridgeModel() }
+                    }
+                    Button(loadingModels ? "Refreshing models" : "Refresh models") {
+                        Task { await refreshModels() }
+                    }
+                    .disabled(loadingModels)
+                    if let modelStatus {
+                        Text(modelStatus)
+                            .font(theme.body(size: 12))
+                            .foregroundStyle(theme.textMuted)
                     }
                     Text("Runs on your PC (`npm run bridge`) over Tailscale. The model runs through your CLI subscriptions on the PC; nothing leaves it.")
                         .font(theme.body(size: 12))
@@ -131,6 +149,7 @@ struct DeveloperMenu: View {
                 }
             }
             .onAppear(perform: refreshWidget)
+            .task { await refreshModels() }
         }
     }
 
@@ -138,6 +157,24 @@ struct DeveloperMenu: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
+    }
+
+    private func refreshModels() async {
+        let configured = config.generationBaseURL
+        guard !loadingModels, let url = BridgeSettings.effectiveURL(configured: configured) else { return }
+        loadingModels = true
+        defer { loadingModels = false }
+        do {
+            modelChoices = try await BridgeSettings.refreshModels(
+                baseURL: url,
+                token: BridgeSettings.effectiveToken(configured: config.generationBridgeToken ?? "")
+            )
+            modelStatus = "\(modelChoices.count) models from the bridge."
+        } catch is CancellationError {
+            return
+        } catch {
+            modelStatus = "Could not reach the bridge. Showing the last saved list."
+        }
     }
 
     private func writeBridgeModel() {

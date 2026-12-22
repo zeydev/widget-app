@@ -328,6 +328,15 @@ test("calendar upcoming runs past today and drops events that ended", () => {
   assert.deepEqual((evaluate("calendar.upcoming", ctx) as { title: string }[]).map((e) => e.title), ["Now", "Later"]);
 });
 
+test("a weekday's place in a daily list holds on every day, even before a refresh", () => {
+  const week = (start: number) => Array.from({ length: 8 }, (_, i) => new Date(Date.UTC(2026, 11, start + i)).toISOString().slice(0, 10));
+  for (let day = 20; day < 27; day++) for (const late of [0, 1]) {
+    const ctx = { ...buildContext(BASE_DESIGN, { now: new Date(`2026-12-${day}T09:30:00Z`), timeZone: "UTC" }), web: { times: week(day - late) } };
+    assert.equal(evaluate('dateFormat(web.times[(14 - date.weekday) % 7 - daysUntil(web.times[0])], "EEE")', ctx), "Sat");
+    assert.equal(evaluate('dateFormat(web.times[(15 - date.weekday) % 7 - daysUntil(web.times[0])], "EEE")', ctx), "Sun");
+  }
+});
+
 test("dates without a zone read the same in every time zone", () => {
   for (const timeZone of ["America/Los_Angeles", "UTC", "Asia/Manila"]) {
     const ctx = buildContext(BASE_DESIGN, { now: new Date("2026-12-10T09:30:00Z"), timeZone });

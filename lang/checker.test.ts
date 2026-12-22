@@ -1247,6 +1247,8 @@ test("a named weekday read from a fixed forecast position is caught", () => {
   ] } } }).warnings.map((w) => w.code).filter((c) => c === "fixed-day");
   assert.deepEqual(codes({ high: "daily.temperature_2m_max[3]" }, "This weekend {{ web.high }}"), ["fixed-day"]);
   assert.deepEqual(codes({ satMax: "daily.temperature_2m_max[3]" }, "{{ web.satMax }}"), ["fixed-day"]);
+  assert.deepEqual(codes({ highs: "daily.temperature_2m_max" }, "Saturday {{ web.highs[3] }}"), ["fixed-day"]);
+  assert.deepEqual(codes({ highs: "daily.temperature_2m_max", times: "daily.time" }, "Saturday {{ web.highs[(14 - date.weekday) % 7 - daysUntil(web.times[0])] }}"), []);
   assert.deepEqual(codes({ sunrise: "daily.sunrise[1]" }, "Tomorrow {{ web.sunrise }}"), []);
   assert.deepEqual(codes({ high: "daily.temperature_2m_max" }, "Weekend {{ len(web.high) }}"), []);
 });

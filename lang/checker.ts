@@ -1962,10 +1962,12 @@ class Checker {
     };
     walk(layouts);
     const named = new RegExp(`\\b(?:weekend|${day})\\b`, "i").test(typed.join("\n"));
+    const source = JSON.stringify(layouts);
     for (const [alias, path] of Object.entries(mappings)) {
-      if (typeof path !== "string" || !/\bdaily\b.*\[[1-9]\d*\]/.test(path)) continue;
-      if (!named && !new RegExp(`^(?:${day})(?=[A-Z_\\d]|$)`).test(alias)) continue;
-      this.warn(`bindings.web.mappings.${alias}`, "fixed-day", `"${path}" counts from today, so tomorrow it is a different weekday. Map the whole lists, such as "daily.time", use foreach over the dates, and show a row only when its date is the day you want: "if": "dateFormat(item, \\"EEE\\") == \\"Sat\\"". Read the other lists with [index].`);
+      if (typeof path !== "string" || !/\bdaily\b/.test(path)) continue;
+      const fixed = /\[[1-9]\d*\]/.test(path) || new RegExp(`\\bweb\\.${alias}\\[\\s*[1-9]\\d*\\s*\\]`).test(source);
+      if (!fixed || (!named && !new RegExp(`^(?:${day})(?=[A-Z_\\d]|$)`).test(alias))) continue;
+      this.warn(`bindings.web.mappings.${alias}`, "fixed-day", `A fixed position in the daily list counts from today, so tomorrow it is a different weekday. Map the whole lists and work the position out. With "daily.time" mapped as times, Saturday is [(14 - date.weekday) % 7 - daysUntil(web.times[0])] and Sunday is [(15 - date.weekday) % 7 - daysUntil(web.times[0])]. Use that in place of every fixed number, for example web.highs[(14 - date.weekday) % 7 - daysUntil(web.times[0])].`);
       return;
     }
   }

@@ -1,7 +1,9 @@
 import Foundation
 import GRDB
 import Supabase
+#if canImport(os)
 import os
+#endif
 
 /// A synced value type. `kind` maps to server table `<kind>` and RPC `upsert_<kind>_lww`.
 public protocol SyncRecord: Codable, Sendable {

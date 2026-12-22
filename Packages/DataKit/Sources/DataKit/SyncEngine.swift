@@ -1,6 +1,8 @@
 import Foundation
 import Supabase
+#if canImport(os)
 import os
+#endif
 
 /// Pull-then-push last-write-wins sync for the given kinds, one account at a time.
 public actor SyncEngine {

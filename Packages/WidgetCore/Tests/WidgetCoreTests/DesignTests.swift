@@ -911,4 +911,16 @@ final class DesignTests: XCTestCase {
             refreshMinutes: 14
         ), "Web refresh interval must be at least 15 minutes.")
     }
+
+    func testFixedFrameSizesAreExactAndWinOverLimits() {
+        let fixed = FrameValue(width: 38, height: 20, minWidth: 10, maxWidth: .infinity)
+        XCTAssertEqual(fixed.widthRange.min, 38)
+        XCTAssertEqual(fixed.widthRange.max, 38)
+        XCTAssertEqual(fixed.heightRange.min, 20)
+        XCTAssertEqual(fixed.heightRange.max, 20)
+        let flexible = FrameValue(minWidth: 10, maxWidth: .infinity)
+        XCTAssertEqual(flexible.widthRange.min, 10)
+        XCTAssertEqual(flexible.widthRange.max, .infinity)
+        XCTAssertNil(flexible.heightRange.max)
+    }
 }

@@ -451,6 +451,16 @@ public struct FrameValue: Codable, Sendable, Equatable {
 }
 
 extension FrameValue {
+    /// `width` is exact, so it sets both ends and wins over the limits. An
+    /// ideal size would be ignored, because a widget always proposes one.
+    var widthRange: (min: CGFloat?, max: CGFloat?) {
+        ((width ?? minWidth).map { CGFloat($0) }, (width ?? maxWidth?.value).map { CGFloat($0) })
+    }
+
+    var heightRange: (min: CGFloat?, max: CGFloat?) {
+        ((height ?? minHeight).map { CGFloat($0) }, (height ?? maxHeight?.value).map { CGFloat($0) })
+    }
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,

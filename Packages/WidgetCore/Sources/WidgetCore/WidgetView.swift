@@ -297,13 +297,11 @@ struct NodeView: View {
             }
         }
         if let frame = mods.frame {
+            let width = frame.widthRange
+            let height = frame.heightRange
             view = AnyView(view.frame(
-                minWidth: frame.minWidth.map { CGFloat($0) },
-                idealWidth: frame.width.map { CGFloat($0) },
-                maxWidth: frame.maxWidth.map { CGFloat($0.value) },
-                minHeight: frame.minHeight.map { CGFloat($0) },
-                idealHeight: frame.height.map { CGFloat($0) },
-                maxHeight: frame.maxHeight.map { CGFloat($0.value) },
+                minWidth: width.min, maxWidth: width.max,
+                minHeight: height.min, maxHeight: height.max,
                 alignment: frame.alignment.map(Self.alignmentValue) ?? .center
             ))
         }

@@ -20,7 +20,7 @@ import { connectorEnv, type ConnectorEnv } from "./connector-env.ts";
 
 export type GenerationKind = "generate" | "edit";
 
-export type Caller = { id: string; isAnonymous: boolean };
+export type Caller = { id: string };
 
 export type CreditResult = {
   ok: boolean;
@@ -123,8 +123,7 @@ export function createSupabaseStore(admin: SupabaseClient): GenerationStore {
     async authenticate(token) {
       const { data, error } = await admin.auth.getUser(token);
       if (error || !data?.user?.id) return null;
-      const user = data.user as { id: string; is_anonymous?: boolean };
-      return { id: user.id.toLowerCase(), isAnonymous: user.is_anonymous === true };
+      return { id: data.user.id.toLowerCase() };
     },
 
     async consumeCredit(userId, kind) {
@@ -342,7 +341,8 @@ export function createGenerationHandler(
     } catch {
       return json(503, { error: "auth_unavailable" });
     }
-    if (!caller || caller.isAnonymous) return json(401, { error: "unauthorized" });
+    // Every device signs in anonymously; credits are what bound spending.
+    if (!caller) return json(401, { error: "unauthorized" });
 
     const text = await request.text().catch(() => null);
     if (text === null) return json(400, { error: "invalid_body" });

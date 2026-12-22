@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import type { GenerateEvent, Provider, StreamRequest } from "../../../ai/generate.ts";
 import { check } from "../../../lang/checker.ts";
-import { createGenerationHandler } from "./generation.ts";
+import { createGenerationHandler, createSupabaseStore } from "./generation.ts";
 import type { Caller, CreditResult, GenerationKind, GenerationStore } from "./generation.ts";
 import { fakeDesign } from "./providers.ts";
 import streamContract from "./fixtures/stream-contract.json" with { type: "json" };
@@ -25,7 +25,7 @@ const contract = streamContract as unknown as StreamContract;
 const CONTRACT_NOW = () => new Date("2026-01-15T12:00:00.000Z");
 
 const USER_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
-const DEFAULT_CALLER: Caller = { id: USER_ID, isAnonymous: false };
+const DEFAULT_CALLER: Caller = { id: USER_ID };
 const OK_CREDIT: CreditResult = {
   ok: true,
   reason: null,
@@ -171,8 +171,8 @@ Deno.test("rejects a request without a bearer token", async () => {
   assert.equal(response.status, 401);
 });
 
-Deno.test("rejects anonymous users", async () => {
-  const store = new FakeStore({ caller: { id: USER_ID, isAnonymous: true } });
+Deno.test("rejects a token with no user", async () => {
+  const store = new FakeStore({ caller: null });
   const handler = createGenerationHandler("generate", { store, provider: recordingProvider("{}") });
   const response = await handler(makeRequest({ prompt: "a widget", sizes: ["small"] }));
   assert.equal(response.status, 401);
@@ -212,6 +212,14 @@ Deno.test("rejects invalid bodies with 400", async () => {
   const payload = await response.json() as { error?: string; issues?: unknown[] };
   assert.equal(payload.error, "invalid_design");
   assert.ok(Array.isArray(payload.issues) && payload.issues.length > 0);
+});
+
+Deno.test("the store accepts an anonymous device session", async () => {
+  const admin = {
+    auth: { getUser: async () => ({ data: { user: { id: USER_ID, is_anonymous: true } }, error: null }) },
+  };
+  const store = createSupabaseStore(admin as unknown as Parameters<typeof createSupabaseStore>[0]);
+  assert.deepEqual(await store.authenticate("token"), { id: USER_ID.toLowerCase() });
 });
 
 Deno.test("returns 402 when the account has no credits", async () => {

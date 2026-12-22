@@ -699,6 +699,8 @@ Fetches coalesce by URL and mappings: widgets bound to the same endpoint with th
 
 `state.*` reads values that buttons wrote for the saved design. State is per saved design, not per placed widget: every placed instance of the same design reads and writes the same keys. Keys are design-defined and need no declaration; any key a button writes can be read. `state.<key>` is the current value for that key. `state.<key>ChangedAt` is the date of the last write to that key.
 
+A key that ends in `Today` (such as `waterToday`) belongs to one local day. Once that day is over it reads as `null`, its `ChangedAt` does too, and the next tap counts from zero.
+
 A key no button has written yet reads as `null`. In text `null` renders empty, and arithmetic or `format` on `null` gives `null`, so guard state reads with the ternary before use: `{{ state.glasses == null ? 0 : state.glasses }}` shows `0` until the first tap. There is no coalesce operator; `== null` plus the ternary is the fallback idiom.
 
 Button writes are read-modify-write serialized under an advisory file lock when the lock is taken. If the lock cannot be taken within a short bound, the write proceeds unlocked and whole-file last-write-wins may lose a tap silently. Reset and tap resolve in lock-acquisition order: a tap that locks after a reset recreates its single key. `changedAt` has whole-second precision.

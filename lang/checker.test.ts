@@ -1193,6 +1193,17 @@ test("a state value no button sets is caught", () => {
   assert.deepEqual(unset("other"), ["No button sets state.seconds, s"]);
 });
 
+test("a daily count that never resets and a wrong zone label are caught", () => {
+  const codes = (value: string, stateKey: string) => check({ version: 1, name: "Water", layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+    { type: "text", value, font: { size: 13 }, color: "#111111" },
+    { type: "button", label: "Add", action: "increment", stateKey },
+  ] } } }).warnings.map((w) => w.code).filter((c) => /state|zone/.test(c));
+  assert.deepEqual(codes("{{ state.water }} today", "water"), ["state-not-daily"]);
+  assert.deepEqual(codes("{{ state.waterToday }} today", "waterToday"), []);
+  assert.deepEqual(codes("{{ state.water }} in total", "water"), []);
+  assert.deepEqual(codes("{{ dateFormat(date.now, \"HH:mm\") }} UTC", "water"), ["zone-label"]);
+});
+
 test("a list that only fits while empty is caught with its live rows", () => {
   const row = { type: "vstack", spacing: 6, if: "index < 3", children: [1, 2, 3].map(() => ({ type: "text", value: "{{ item.name }}", font: { size: 17 }, color: "#111111", lineLimit: 1, frame: { height: 28 } })) };
   const design = (max: string) => ({

@@ -679,11 +679,15 @@ export function buildContext(
 
   const stateObj: { [k: string]: Value } = {};
   if (opts.state) {
-    for (const [k, v] of Object.entries(opts.state.values)) stateObj[k] = v;
+    // A key ending in Today belongs to one local day.
+    const changed = opts.state.changedAt ?? {};
+    const dayStart = startOfDayInTz(now, tz).getTime();
+    const stale = (k: string): boolean => k.endsWith("Today") && changed[k] !== undefined && new Date(changed[k]).getTime() < dayStart;
+    for (const [k, v] of Object.entries(opts.state.values)) if (!stale(k)) stateObj[k] = v;
     // System entries win on collision: a changedAt date overwrites a value
     // stored under the same derived "<key>ChangedAt" name.
-    for (const [k, v] of Object.entries(opts.state.changedAt ?? {})) {
-      stateObj[`${k}ChangedAt`] = v;
+    for (const [k, v] of Object.entries(changed)) {
+      if (!stale(k)) stateObj[`${k}ChangedAt`] = v;
     }
   }
   ctx["state"] = stateObj;

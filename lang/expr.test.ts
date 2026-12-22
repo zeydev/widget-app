@@ -309,6 +309,14 @@ const allDay = (title: string, start: string, end: string): CalendarEventSample 
   title, start: new Date(start), end: new Date(end), location: null, isAllDay: true,
 });
 
+test("a Today key empties at local midnight, other keys stay", () => {
+  const state = { values: { waterToday: 3, total: 9 }, changedAt: { waterToday: new Date("2026-12-22T15:59:00Z"), total: new Date("2026-12-22T15:59:00Z") } };
+  const at = (iso: string) => buildContext(BASE_DESIGN, { now: new Date(iso), timeZone: "Asia/Manila", state });
+  assert.equal(evaluate("state.waterToday", at("2026-12-22T15:59:30Z")), 3);
+  assert.equal(evaluate("state.waterToday", at("2026-12-22T16:00:00Z")), null);
+  assert.equal(evaluate("state.total", at("2026-12-22T16:00:00Z")), 9);
+});
+
 test("calendar upcoming runs past today and drops events that ended", () => {
   const event = (title: string, start: string, end: string) => ({ title, start: new Date(start), end: new Date(end), location: null, isAllDay: false });
   const ctx = buildContext(BASE_DESIGN, { now: new Date("2026-12-10T09:30:00Z"), calendar: { calendarStatus: "ok", events: [

@@ -1922,7 +1922,12 @@ class Checker {
     const read = new Map<string, string>();
     const walk = (value: unknown, path: string): void => {
       if (typeof value === "string") {
-        for (const [, key] of value.matchAll(/\bstate\.([A-Za-z]\w*)/g)) if (!read.has(key)) read.set(key, path);
+        const keys = [...value.matchAll(/\bstate\.([A-Za-z]\w*)/g)].map((m) => m[1]);
+        for (const key of keys) if (!read.has(key)) read.set(key, path);
+        const daily = keys.find((key) => !/(Today|ChangedAt)$/.test(key));
+        if (daily !== undefined && /\btoday\b/i.test(value.replace(/\{\{.*?\}\}/g, ""))) {
+          this.warn(path, "state-not-daily", `The text says today, but state.${daily} never starts over. Rename the key to ${daily}Today here and in its buttons: a key ending in Today starts empty each day.`);
+        }
       } else if (Array.isArray(value)) value.forEach((v, i) => walk(v, `${path}[${i}]`));
       else if (isObj(value)) {
         if (value["type"] === "button" && typeof value["stateKey"] === "string") written.add(value["stateKey"]);
@@ -2002,6 +2007,16 @@ class Checker {
     if (needed > h * 1.05) {
       this.warn(path, "content-too-tall", `The content needs about ${needed.toFixed(0)}pt of height and the ${size} size has ${h}pt, so the top and bottom are cut off. Remove about ${Math.ceil(needed - h)}pt and no more: tighten spacing and padding first, then show one row less and count it in the "N more" line. Keep the header and the hero.`);
     }
+  }
+
+  /** dateFormat gives the user's local time, so a zone written after it is wrong. */
+  checkZoneLabel(node: unknown, path: string): void {
+    if (typeof node === "string") {
+      if (/dateFormat\(.*\}\}\s*\(?(UTC|GMT)\b/.test(node)) {
+        this.warn(path, "zone-label", "dateFormat already shows the user's local time. Remove the UTC or GMT label.");
+      }
+    } else if (Array.isArray(node)) node.forEach((n, i) => this.checkZoneLabel(n, `${path}[${i}]`));
+    else if (isObj(node)) for (const [k, v] of Object.entries(node)) this.checkZoneLabel(v, `${path}.${k}`);
   }
 
   walkOverflow(node: unknown, path: string, availW: number, canvasH: number): void {
@@ -2300,6 +2315,7 @@ class Checker {
     }
     this.checkAppearanceSame(layouts);
     this.checkStateWriters(layouts);
+    this.checkZoneLabel(layouts, "layouts");
     // Image byte and dimension caps cannot be proved from a design
     // alone (rule 10). They are enforced when the app stores a per-user
     // photo ref (JPEG, at most 1600px longest side and MAX_IMAGE_BYTES).

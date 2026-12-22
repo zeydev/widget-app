@@ -82,6 +82,20 @@ final class WidgetStateStoreTests: XCTestCase {
         XCTAssertEqual(next.changedAt["count"], now)
     }
 
+    func testTodayKeyStartsOverOnTheNextDayAndOtherKeysDoNot() throws {
+        let yesterday = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -1, to: now))
+        let state = WidgetInteractionState(
+            values: ["waterToday": .number(5), "total": .number(5)],
+            changedAt: ["waterToday": yesterday, "total": yesterday])
+
+        XCTAssertNil(state.current(at: now).values["waterToday"])
+        XCTAssertEqual(state.current(at: now).values["total"], .number(5))
+        XCTAssertEqual(state.current(at: yesterday), state)
+        let tapped = state.applying(
+            InteractionAction(kind: .increment, stateKey: "waterToday"), at: now)
+        XCTAssertEqual(tapped.values["waterToday"], .number(1))
+    }
+
     func testIncrementMissingKeyByExplicitAmount() {
         let next = WidgetInteractionState.empty.applying(action(.increment, amount: 2.5), at: now)
 

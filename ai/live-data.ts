@@ -187,7 +187,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
       "```",
       "Every live value on the widget must come from these mappings, including names, dates and units that can change. Never copy a value from the answer into text or data, and never invent one.",
       "Before the first refresh a mapped value is null. Guard the hero value: {{ web.x == null ? \"--\" : web.x }}.",
-      ...(direct ? [] : ["The path updatedAt is the UTC time of the last refresh. In medium and large show it small with dateFormat."]),
+      ...(direct ? [] : ["The path updatedAt is the time of the last refresh. In medium and large show it small with dateFormat, which gives the user's local time."]),
       ...(hosts.length > 0 ? [`In medium and large, credit the source in small text: ${hosts.join(", ")}.`] : []),
       factsText(facts, direct !== undefined),
       missingText,

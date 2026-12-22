@@ -281,7 +281,7 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 ### state
 
-`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget. Keys are design-defined with no declaration step. `state.<key>ChangedAt` dates the last write. An untapped key is `null` and renders empty; guard it: `{{ state.glasses == null ? 0 : state.glasses }}` (arithmetic on `null` stays `null`). `changedAt` has whole-second precision.
+`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget. A key ending in `Today` empties at local midnight. `state.<key>ChangedAt` dates the last write. An untapped key is `null` and renders empty; guard it: `{{ state.glasses == null ? 0 : state.glasses }}` (arithmetic on `null` stays `null`). `changedAt` has whole-second precision.
 
 ## Hard limits
 

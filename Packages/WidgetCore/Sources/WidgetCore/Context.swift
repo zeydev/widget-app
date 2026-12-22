@@ -792,7 +792,9 @@ public struct WidgetContext: Sendable {
         } else {
             values["data"] = .object([:])
         }
-        values["state"] = state?.evalObject ?? .object([:])
+        var localCalendar = Calendar(identifier: .gregorian)
+        localCalendar.timeZone = timeZone
+        values["state"] = state?.current(at: now, calendar: localCalendar).evalObject ?? .object([:])
         if let targetText = design.bindings?.countdown?.target,
            let target = parseISODate(targetText, timeZone: timeZone) {
             values["countdown"] = countdownFields(

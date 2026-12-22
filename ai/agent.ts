@@ -78,7 +78,7 @@ Rules:
 On the phone. You never see these values, only that the field exists:
 ${phoneCatalogText()}
 
-Kept by the widget: a value the user changes with buttons. It starts at zero. NOT here: an automatic daily reset or a history per day.`;
+Kept by the widget: a value the user changes with buttons. It starts at zero, and can start over each day. NOT here: a history per day, or a clock that runs.`;
 
 const webInstructions = (canSearch: boolean): string => `
 

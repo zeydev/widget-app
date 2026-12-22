@@ -7,6 +7,7 @@
 // no bindings.web.mappings or no web values are provided: never a
 // sample, never a default.
 
+import { MAX_LIST_ITEMS } from "./limits.ts";
 import type { Ctx, Value } from "./expr.ts";
 import type { WidgetStateInput } from "./types.ts";
 
@@ -497,6 +498,7 @@ export function buildContext(
       });
       ctx["calendar"] = {
         events: today.map(toValue),
+        upcoming: decorated.filter((d) => d.w[1] > nowMs).slice(0, MAX_LIST_ITEMS).map((d) => toValue(d.e)),
         next: nextEvent
           ? toValue(nextEvent)
           : { title: null, start: null, end: null, location: null, isAllDay: null },

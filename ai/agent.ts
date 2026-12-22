@@ -289,7 +289,7 @@ export async function gatherData(input: {
   }
   if (facts !== undefined) {
     const used = new Set(facts.filter((f) => f.from === "live").flatMap((f) => f.ref.match(/\bs\d+/g) ?? []));
-    const missing = facts.filter((f) => f.from === "missing").map((f) => f.need).join(", ");
+    const missing = facts.filter((f) => f.from === "missing").map((f) => f.need.split(/\s[\u2013\u2014-]\s|[:;(]/)[0].trim()).join(", ");
     return { calls: gathered.filter((call) => used.has(call.alias)), facts, ...(missing ? { missing } : {}) };
   }
   closing ??= "";

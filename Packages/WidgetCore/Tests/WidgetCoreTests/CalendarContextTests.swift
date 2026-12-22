@@ -167,6 +167,21 @@ final class CalendarContextTests: XCTestCase {
         XCTAssertEqual(objectField(reminders, "overdueCount"), .number(0))
     }
 
+    func testUpcomingRunsPastTodayAndDropsEndedEvents() throws {
+        let data = CalendarContextData(
+            events: [
+                event("Later", "2026-12-14T08:00:00Z", "2026-12-14T09:00:00Z"),
+                event("Ended", "2026-12-09T08:00:00Z", "2026-12-09T09:00:00Z"),
+                event("Tomorrow", "2026-12-11T08:00:00Z", "2026-12-11T09:00:00Z"),
+            ],
+            openReminders: [], calendarStatus: "ok", remindersStatus: "ok"
+        )
+        let context = WidgetContext.make(
+            design: try sampleDesign(), now: now, timeZone: utc, calendarData: data)
+        let upcoming = try arrayField(try XCTUnwrap(context.values["calendar"]), "upcoming")
+        XCTAssertEqual(upcoming.map { objectField($0, "title") }, [.string("Tomorrow"), .string("Later")])
+    }
+
     func testDeniedDataReadsDeniedAndEmpty() throws {
         let data = CalendarContextData(
             events: [], openReminders: [], calendarStatus: "denied", remindersStatus: "denied"

@@ -808,6 +808,8 @@ public struct WidgetContext: Sendable {
             let next = nextEvent(events: events, now: now, timeZone: timeZone)
             values["calendar"] = .object([
                 "events": .array(today.map(\.evalValue)),
+                "upcoming": .array(
+                    upcomingEvents(events: events, now: now, timeZone: timeZone).map(\.evalValue)),
                 "next": next?.evalValue ?? .object([
                     "title": .null,
                     "start": .null,
@@ -1106,6 +1108,18 @@ public struct WidgetContext: Sendable {
             .sorted {
                 eventLess($0, $1, timeZone: timeZone)
             }
+    }
+
+    /// Events that have not ended yet, soonest first, capped at the 20 items
+    /// a `foreach` can show.
+    static func upcomingEvents(
+        events: [CalendarEventData], now: Date, timeZone: TimeZone
+    ) -> [CalendarEventData] {
+        Array(
+            events
+                .filter { normalizedInterval(for: $0, timeZone: timeZone).end > now }
+                .sorted { eventLess($0, $1, timeZone: timeZone) }
+                .prefix(20))
     }
 
     /// The soonest event whose normalized start is at or after `now`.

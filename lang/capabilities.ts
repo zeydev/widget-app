@@ -23,8 +23,8 @@ export const PHONE_SOURCES: Record<string, Source> = {
     notHere: "earlier days, weekly history, and sets, reps or weight lifted",
   },
   calendar: {
-    fields: CALENDAR_FIELDS, items: { events: ["title", "start", "end", "location", "isAllDay"], next: ["title", "start", "end", "location", "isAllDay"] },
-    about: "today's events and the next one", notHere: "a list of any other day",
+    fields: CALENDAR_FIELDS, items: { events: ["title", "start", "end", "location", "isAllDay"], upcoming: ["title", "start", "end", "location", "isAllDay"], next: ["title", "start", "end", "location", "isAllDay"] },
+    about: "events is today's list, upcoming is the list from now up to 30 days ahead, next is the next one", notHere: "past days",
   },
   reminders: { fields: REMINDERS_FIELDS, items: { dueToday: ["title", "dueDate"], overdue: ["title", "dueDate"] }, about: "open, due today and overdue reminders" },
   location: { fields: LOCATION_FIELDS, about: "where the phone is now", notHere: "a way to look up web data for that place, because the server never sees it" },

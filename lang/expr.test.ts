@@ -309,6 +309,16 @@ const allDay = (title: string, start: string, end: string): CalendarEventSample 
   title, start: new Date(start), end: new Date(end), location: null, isAllDay: true,
 });
 
+test("calendar upcoming runs past today and drops events that ended", () => {
+  const event = (title: string, start: string, end: string) => ({ title, start: new Date(start), end: new Date(end), location: null, isAllDay: false });
+  const ctx = buildContext(BASE_DESIGN, { now: new Date("2026-12-10T09:30:00Z"), calendar: { calendarStatus: "ok", events: [
+    event("Later", "2026-12-14T08:00:00Z", "2026-12-14T09:00:00Z"),
+    event("Ended", "2026-12-10T08:00:00Z", "2026-12-10T09:00:00Z"),
+    event("Now", "2026-12-10T09:00:00Z", "2026-12-10T10:00:00Z"),
+  ] } });
+  assert.deepEqual((evaluate("calendar.upcoming", ctx) as { title: string }[]).map((e) => e.title), ["Now", "Later"]);
+});
+
 test("calendar next includes an event starting exactly now", () => {
   const ctx = calendarCtx([timed("Now", "2026-12-10T09:30:00Z", "2026-12-10T10:00:00Z")]);
   assert.equal(evaluate("calendar.todayCount", ctx), 1);

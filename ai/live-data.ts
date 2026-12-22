@@ -52,7 +52,7 @@ function siteName(url: string): string {
   return labels.slice((labels.at(-2) ?? "").length <= 3 && (labels.at(-1) ?? "").length === 2 ? -3 : -2).join(".");
 }
 
-const MISSING_RULE = "Never show an invented number, name, score or price as if it were real. Show \"--\" where the value would go, with a short line such as \"No live source\".";
+const MISSING_RULE = "Never show an invented number, name, score or price as if it were real. Show \"--\" where the value would go, with a short line such as \"No live source\". That line is only for the missing thing. Phone data without access says what to allow, such as \"Allow Music in Sill\". Title the widget for what it can really show: \"Recently played\", not \"Now playing\".";
 
 export function bindingIssues(design: unknown, input: { url?: string; value?: unknown; allowed: string }): Issue[] {
   const web = webBinding(design);

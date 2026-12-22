@@ -1573,7 +1573,7 @@ class Checker {
     // reminders), so their item fields come from this static table.
     const compact = itemsSrc.replace(/\s+/g, "");
     const staticFields: string[] | null =
-      compact === "calendar.events" ? ["end", "isAllDay", "location", "start", "title"]
+      compact === "calendar.events" || compact === "calendar.upcoming" ? ["end", "isAllDay", "location", "start", "title"]
       : compact === "reminders.dueToday" || compact === "reminders.overdue" ? ["dueDate", "title"]
       : compact === "music.items" ? ["album", "artist", "title"]
       : compact === "home.items" ? ["kind", "name", "room", "value"]
@@ -1980,7 +1980,7 @@ class Checker {
     const { w, h } = CANVAS[size];
     const needed = this.leastHeight(node, w, this.liveCtx) ?? 0;
     if (needed > h * 1.05) {
-      this.warn(path, "content-too-tall", `The content needs about ${needed.toFixed(0)}pt of height and the ${size} size has ${h}pt, so the top and bottom are cut off. Show fewer rows and count the rest in the "N more" line, then tighten spacing. Keep the header and the hero.`);
+      this.warn(path, "content-too-tall", `The content needs about ${needed.toFixed(0)}pt of height and the ${size} size has ${h}pt, so the top and bottom are cut off. Remove about ${Math.ceil(needed - h)}pt and no more: tighten spacing and padding first, then show one row less and count it in the "N more" line. Keep the header and the hero.`);
     }
   }
 

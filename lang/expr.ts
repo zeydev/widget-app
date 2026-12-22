@@ -805,7 +805,7 @@ export const HEALTH_FIELDS = [
   "remSleepMinutes", "coreSleepMinutes", "awakeMinutes", "waterLiters",
   "mindfulMinutes", "moveGoal", "exerciseGoal", "standGoal",
 ];
-export const CALENDAR_FIELDS = ["events", "next", "todayCount", "status", "hasAccess"];
+export const CALENDAR_FIELDS = ["events", "upcoming", "next", "todayCount", "status", "hasAccess"];
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
 export const SUN_FIELDS = ["sunrise", "sunset", "sunriseLabel", "sunsetLabel", "isDay", "progress", "sunsetInMinutes", "sunriseInMinutes", "dayLengthMinutes"];
 export const LOCATION_FIELDS = ["latitude", "longitude", "place", "accuracyMeters", "speedMetersPerSecond", "altitudeMeters", "courseDegrees", "timestamp", "ageMinutes"];

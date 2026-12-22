@@ -2124,9 +2124,14 @@ class Checker {
       const children = node["children"] as unknown[];
       const spacing = isNum(node["spacing"]) ? (node["spacing"] as number) : 0;
       const fixedWidths = children.map((child) => this.fixedWidth(child));
-      const fixed = fixedWidths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
+      // Children with an if are usually alternatives, such as one icon per
+      // weather, so only the widest of them takes room.
+      const optional = children.map((child) => isObj(child) && typeof child["if"] === "string");
+      const fixed = fixedWidths.reduce<number>((sum, width, i) => sum + (optional[i] ? 0 : width ?? 0), 0)
+        + Math.max(0, ...fixedWidths.map((width, i) => optional[i] ? width ?? 0 : 0));
       const flexible = fixedWidths.filter((width) => width === null).length;
-      const spacingTotal = spacing * Math.max(0, children.length - 1);
+      const shown = children.length - Math.max(0, optional.filter(Boolean).length - 1);
+      const spacingTotal = spacing * Math.max(0, shown - 1);
       const available = Math.max(0, inner - fixed - spacingTotal);
       const flexW = flexible > 0 ? available / flexible : inner;
       // Unframed one-line labels can take their intrinsic widths when the

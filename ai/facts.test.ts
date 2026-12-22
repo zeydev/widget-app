@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
-import { homeText } from "./live-data.ts";
+import { bindingIssues, homeText } from "./live-data.ts";
 import { gatherData, plainNeed, todayText, unitsText, type DataTool } from "./agent.ts";
 import { factProblems, factUseIssues, parseFacts, readRef, type Fact } from "./facts.ts";
 import { LANGUAGE_MD } from "./prompts.gen.ts";
@@ -117,4 +117,11 @@ test("the designer knows the user's city", () => {
   assert.equal(homeText("UTC"), "");
   assert.equal(homeText("Etc/GMT+8"), "");
   assert.equal(homeText(undefined), "");
+});
+
+test("a source's own \"seconds ago\" is refused, because it goes stale", () => {
+  const url = "https://example.com/gold";
+  const codes = (value: string) => bindingIssues({ bindings: { web: { url, mappings: { at: "at" } } } }, { url, value: { at: value }, allowed: "" }).map((i) => i.code);
+  assert.deepEqual(codes("a few seconds ago"), ["live-data-stale"]);
+  assert.deepEqual(codes("2026-12-22T22:40:00Z"), []);
 });

@@ -1253,6 +1253,14 @@ test("a named weekday read from a fixed forecast position is caught", () => {
   assert.deepEqual(codes({ high: "daily.temperature_2m_max" }, "Weekend {{ len(web.high) }}"), []);
 });
 
+test("one icon per condition leaves room for the text beside it", () => {
+  const icon = (n: number) => ({ type: "symbol", name: "sun.max.fill", if: `date.hour == ${n}`, color: "#111111", fontSize: 20, frame: { width: 40, height: 40 } });
+  const result = check({ version: 1, name: "Weather", layouts: { small: { type: "hstack", spacing: 8, background: "#FFFFFF", children: [
+    { type: "text", value: "26", font: { size: 30 }, lineLimit: 1, color: "#111111" }, ...[1, 2, 3, 4, 5].map(icon),
+  ] } } });
+  assert.deepEqual(result.warnings.filter((w) => w.code === "text-overflow"), []);
+});
+
 test("a list that only fits while empty is caught with its live rows", () => {
   const row = { type: "vstack", spacing: 6, if: "index < 3", children: [1, 2, 3].map(() => ({ type: "text", value: "{{ item.name }}", font: { size: 17 }, color: "#111111", lineLimit: 1, frame: { height: 28 } })) };
   const design = (max: string) => ({

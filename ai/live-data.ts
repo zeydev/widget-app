@@ -64,11 +64,17 @@ export function bindingIssues(design: unknown, input: { url?: string; value?: un
     if (input.url === undefined && input.allowed.includes(web.url)) return [];
     return [{ path: "bindings.web.url", code: "live-data-unverified", message: input.url === undefined ? "This URL was never tested. Remove bindings.web and every web.* value." : `Only the tested URL works: "${input.url}".` }];
   }
-  return Object.entries((web.mappings ?? {}) as Record<string, unknown>).flatMap(([alias, path]) =>
-    typeof path !== "string" || readPath(input.value, path) !== undefined ? [] : [{
-      path: `bindings.web.mappings.${alias}`, code: "live-data-path", message: `Nothing at "${path}" in the live data. Use a path that exists in the snapshot.`,
-    }]
-  );
+  return Object.entries((web.mappings ?? {}) as Record<string, unknown>).flatMap(([alias, path]) => {
+    if (typeof path !== "string") return [];
+    const at = `bindings.web.mappings.${alias}`;
+    const found = readPath(input.value, path);
+    if (found === undefined) return [{ path: at, code: "live-data-path", message: `Nothing at "${path}" in the live data. Use a path that exists in the snapshot.` }];
+    // The widget shows it unchanged until the next refresh, so it goes stale at once.
+    if (typeof found === "string" && found.length < 40 && /\b(ago|just now)\s*$/i.test(found)) {
+      return [{ path: at, code: "live-data-stale", message: `"${found}" is only true at the moment of the lookup. Remove it, or map the timestamp and show it with dateFormat.` }];
+    }
+    return [];
+  });
 }
 
 export function mappedValues(design: unknown, value: unknown): Record<string, unknown> | undefined {

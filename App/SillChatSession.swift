@@ -26,6 +26,9 @@ final class SillChatSession {
     @ObservationIgnored var featuredAssetID: String?
     @ObservationIgnored private var liveBindings: Bindings?
     @ObservationIgnored private var liveTask: Task<Void, Never>?
+    /// Live values the server sent along for the review pictures. The design's
+    /// own link only answers once the build is done.
+    @ObservationIgnored private var draftWeb: [String: JSONValue]?
     private var state: WidgetChatState
     /// Real values for the design on screen. See `DraftLiveValues`.
     private(set) var live = DraftLiveValues()
@@ -126,6 +129,7 @@ final class SillChatSession {
                     now: .now,
                     timeZone: .current,
                     weather: live.weather,
+                    health: live.health,
                     web: web ?? live.web,
                     colorScheme: dark ? .dark : .light
                 )
@@ -169,6 +173,7 @@ final class SillChatSession {
         state.begin(turn)
         buildStarted = .now
         buildSeconds = nil
+        draftWeb = nil
         let delay: Duration = testOptions.slowGeneration ? .seconds(5) : .milliseconds(700)
         generation = Task { [weak self] in
             guard let self else { return }
@@ -215,6 +220,9 @@ final class SillChatSession {
                             self.state.setPartialDesign(design)
                             self.refreshLive(for: design)
                         }
+                    case .renderRequest(_, _, _, let web?):
+                        self.draftWeb = web
+                        self.live.web = web
                     case .error(let message):
                         self.state.fail(message)
                     default:
@@ -239,6 +247,12 @@ final class SillChatSession {
         }
     }
 
+    /// Reads the sources again, for example after access was allowed.
+    func reloadLive() {
+        guard let design else { return }
+        refreshLive(for: design, force: true)
+    }
+
     /// Loads real values when the design's sources change. `force` also
     /// retries a source that was not ready while the design was streaming.
     private func refreshLive(for design: WidgetDesign, force: Bool = false) {
@@ -246,8 +260,9 @@ final class SillChatSession {
         let sameSource = design.bindings == liveBindings
         liveBindings = design.bindings
         liveTask?.cancel()
-        if !sameSource { live = DraftLiveValues() }
-        guard design.bindings?.weather != nil || design.bindings?.web != nil else {
+        if !sameSource { live = DraftLiveValues(web: draftWeb) }
+        guard design.bindings?.weather != nil || design.bindings?.web != nil
+            || design.bindings?.health != nil else {
             isLoadingLive = false
             return
         }
@@ -255,7 +270,10 @@ final class SillChatSession {
         liveTask = Task { [weak self] in
             let loaded = await DraftLiveValues.load(design.bindings)
             guard let self, !Task.isCancelled else { return }
-            live = DraftLiveValues(weather: loaded.weather ?? live.weather, web: loaded.web ?? live.web)
+            live = DraftLiveValues(
+                weather: loaded.weather ?? live.weather, web: loaded.web ?? live.web,
+                health: loaded.health ?? live.health
+            )
             isLoadingLive = false
         }
     }

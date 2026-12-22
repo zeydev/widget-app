@@ -123,4 +123,13 @@ final class HealthDisplayTextTests: XCTestCase {
             "Not fetched yet\nAllow Health access in Settings to show steps."
         )
     }
+
+    func testAnsweredAccessWithNoSamplesIsNotCalledAPermissionProblem() {
+        XCTAssertEqual(
+            HealthDisplayText.freshnessText(
+                snapshot: nil, metricNames: ["steps", "sleep"], now: Date(), accessAnswered: true
+            ),
+            "No data for steps and sleep yet"
+        )
+    }
 }

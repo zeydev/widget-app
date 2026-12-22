@@ -8,12 +8,15 @@ import WidgetCore
 struct DraftLiveValues: Equatable {
     var weather: WeatherData?
     var web: [String: JSONValue]?
+    /// Read only after Health access was answered. This never prompts.
+    var health: HealthData?
 
     @MainActor
     static func load(_ bindings: Bindings?) async -> DraftLiveValues {
         async let weather = loadWeather(bindings?.weather)
         async let web = loadWeb(bindings?.web)
-        return await DraftLiveValues(weather: weather, web: web)
+        async let health = loadHealth(bindings?.health)
+        return await DraftLiveValues(weather: weather, web: web, health: health)
     }
 
     private static func loadWeather(_ binding: WeatherBinding?) async -> WeatherData? {
@@ -22,6 +25,16 @@ struct DraftLiveValues: Equatable {
             place: binding.place, latitude: binding.latitude,
             longitude: binding.longitude, units: units
         ).weatherData
+    }
+
+    private static func loadHealth(_ binding: HealthBinding?) async -> HealthData? {
+        let metrics = (binding?.metrics ?? []).compactMap { HealthQueryMetric(rawValue: $0.rawValue) }
+        guard !metrics.isEmpty,
+              let values = try? await HealthKitHealthClient().fetchHealth(metrics: metrics) else { return nil }
+        let now = Date.now
+        return WidgetHealthSnapshot(
+            values: values, fetchedAt: now, lastAttemptAt: now, lastAttemptSucceeded: true, source: "healthkit"
+        ).healthData(at: now, calendar: .current)
     }
 
     private static func loadWeb(_ binding: WebBinding?) async -> [String: JSONValue]? {

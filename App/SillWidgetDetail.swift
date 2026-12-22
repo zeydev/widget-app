@@ -63,7 +63,6 @@ struct SillWidgetDetail: View {
     @State private var widgetState: WidgetInteractionState?
     @State private var healthSnapshot: WidgetHealthSnapshot?
     @State private var healthStatuses: [HealthPermissionMetric: PermissionAuthorization] = [:]
-    @State private var showHealthPrimer = false
     @State private var isSavingWeather = false
     @State private var weatherSaveError: String?
     @State private var seededWidgetID: String?
@@ -255,17 +254,6 @@ struct SillWidgetDetail: View {
         (healthBinding?.metrics ?? []).map(\.rawValue)
     }
 
-    /// True when the connect flow should be offered: snapshot values are
-    /// missing (nil or no metric) or any binding metric is not yet
-    /// authorized. Not yet loaded statuses count as not authorized, so the
-    /// button appears before the status task lands and settles after.
-    private var needsHealthConnection: Bool {
-        guard showsHealthSettings, !bindingMetricSet.isEmpty else { return false }
-        let valuesMissing = healthSnapshot?.values?.hasAnyMetric != true
-        let statusesIncomplete = bindingMetricSet.contains { healthStatuses[$0] != .authorized }
-        return valuesMissing || statusesIncomplete
-    }
-
     private var availableSizes: [WidgetSize] {
         guard let design else { return [] }
         return SillWidgetSizes.available(in: design)
@@ -291,8 +279,13 @@ struct SillWidgetDetail: View {
                     sizePicker
                         .padding(.top, 16)
                 }
+                SillAccessCard(bindings: design?.bindings) {
+                    reloadPermissionStatuses()
+                    reloadDesign()
+                }
+                .padding(.top, 20)
                 actions
-                    .padding(.top, 20)
+                    .padding(.top, 12)
                 Text("Edits reach your Home Screen after you save.")
                     .font(theme.body(size: 13))
                     .foregroundStyle(theme.textMuted)
@@ -303,10 +296,6 @@ struct SillWidgetDetail: View {
                 }
                 metaCard
                     .padding(.top, 16)
-                if needsHealthConnection {
-                    healthCard
-                        .padding(.top, 16)
-                }
                 if showsWeatherSettings {
                     weatherCard
                         .padding(.top, 16)
@@ -386,16 +375,6 @@ struct SillWidgetDetail: View {
         }
         .onChange(of: widget.designJSON) { _, _ in
             reloadDesign()
-        }
-        .sheet(isPresented: $showHealthPrimer) {
-            PermissionPrimer(kind: .health, healthMetrics: bindingMetricSet) { result in
-                showHealthPrimer = false
-                if result == .authorized || result == .limited {
-                    NotificationCenter.default.post(name: .sillHealthRefreshRequested, object: nil)
-                    reloadDesign()
-                }
-            }
-            .background(theme.background)
         }
         .alert(
             "Delete \(widget.name)?",
@@ -1081,7 +1060,7 @@ struct SillWidgetDetail: View {
             Text("Calendar")
                 .font(theme.body(size: 16).weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("Events stay on this device in the app group snapshot. Only the calendar you pick here is read.")
+            Text("Events stay on this device in the app group snapshot. Pick one calendar here, or read them all.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
             calendarPermissionArea
@@ -1101,43 +1080,6 @@ struct SillWidgetDetail: View {
                     .font(theme.body(size: 16))
                     .foregroundStyle(theme.accent)
                     .accessibilityIdentifier("open-settings-reminders")
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(theme.rule, lineWidth: 1)
-        }
-    }
-
-    /// Connect flow, shown only while data is missing or a binding metric
-    /// is not authorized. The primer is the only place that prompts; the
-    /// guidance lines come from the same freshness text as the meta row.
-    private var healthCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Health data")
-                .font(theme.body(size: 16).weight(.semibold))
-                .foregroundStyle(theme.text)
-            Text(healthFreshnessText)
-                .font(theme.body(size: 13))
-                .foregroundStyle(theme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 16) {
-                Button("Connect health data") { showHealthPrimer = true }
-                    .font(theme.body(size: 16))
-                    .foregroundStyle(theme.accent)
-                    .accessibilityIdentifier("connect-health-data")
-                // Mirrors the Settings permission rows: once the system
-                // answer is known only iOS Settings can change it.
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                }
-                .font(theme.body(size: 16))
-                .foregroundStyle(theme.accent)
-                .accessibilityIdentifier("open-health-settings")
-                Spacer(minLength: 8)
             }
         }
         .padding(16)
@@ -1228,9 +1170,11 @@ struct SillWidgetDetail: View {
     }
 
     private func loadCalendars() {
-        var list = EKCalendarDataClient.listCalendars()
+        var list = [(id: "all", title: "All calendars")] + EKCalendarDataClient.listCalendars()
         missingBoundCalendar = false
-        if let boundID = calendarBinding?.calendarID,
+        if let boundID = calendarBinding?.calendarID, EKCalendarDataClient.readsEveryCalendar(boundID) {
+            selectedCalendarID = "all"
+        } else if let boundID = calendarBinding?.calendarID,
            !list.contains(where: { $0.id == boundID }) {
             // The bound calendar is gone (deleted or no longer shared).
             // Show a synthetic row so the selection stays visible instead
@@ -1902,6 +1846,7 @@ struct SillWidgetDetail: View {
                 .multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, 16)
+        .padding(.vertical, 12)
         .frame(minHeight: 52)
         .accessibilityElement(children: .combine)
     }
@@ -2034,7 +1979,8 @@ struct SillWidgetDetail: View {
         HealthDisplayText.freshnessText(
             snapshot: healthSnapshot,
             metricNames: healthMetricNames,
-            now: .now
+            now: .now,
+            accessAnswered: !healthStatuses.isEmpty && healthStatuses.values.allSatisfy { $0 == .authorized }
         )
     }
 

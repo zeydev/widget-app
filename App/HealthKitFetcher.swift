@@ -111,23 +111,24 @@ struct HealthKitHealthClient: HealthClient {
         // denied read simply comes back empty.
         if let stepType {
             authorizedMetrics.insert(.steps)
-            steps = try await todayTotal(
+            // One empty reading must not take the others down with it.
+            steps = try? await todayTotal(
                 type: stepType, unit: HKUnit.count(),
                 store: healthStore, now: now, calendar: calendar
             )
         }
         if let distanceType {
             authorizedMetrics.insert(.distance)
-            distance = try await todayTotal(
+            distance = try? await todayTotal(
                 type: distanceType, unit: HKUnit.meter(),
                 store: healthStore, now: now, calendar: calendar
             )
         }
         if let sleepType {
             authorizedMetrics.insert(.sleep)
-            let samples = try await sleepSamples(
+            let samples = (try? await sleepSamples(
                 type: sleepType, store: healthStore, now: now, calendar: calendar
-            )
+            )) ?? []
             let summary = HealthSleep.summarize(samples: samples, now: now, calendar: calendar)
             sleepMinutes = summary.minutes
             sleepAverageMinutes = summary.averageMinutes
@@ -445,8 +446,9 @@ struct HealthKitHealthClient: HealthClient {
         }
     }
 
-    /// Today's cumulative total for one quantity type. A nil statistics
-    /// result stays nil; it is never coerced to a fake zero.
+    /// Today's cumulative total for one quantity type. Nothing recorded
+    /// today is a true zero only when the past week has samples, because a
+    /// refused read also comes back empty. Otherwise it stays nil.
     private func todayTotal(
         type: HKQuantityType,
         unit: HKUnit,
@@ -460,7 +462,7 @@ struct HealthKitHealthClient: HealthClient {
         let predicate = HKQuery.predicateForSamples(
             withStart: startOfDay, end: now, options: .strictStartDate
         )
-        return try await withCheckedThrowingContinuation {
+        let total: Double? = try await withCheckedThrowingContinuation {
             (continuation: CheckedContinuation<Double?, Error>) in
             // VERIFY: HKStatisticsQuery quantitySamplePredicate initializer and
             // .cumulativeSum option; handler may run on an arbitrary queue.
@@ -469,7 +471,8 @@ struct HealthKitHealthClient: HealthClient {
                 quantitySamplePredicate: predicate,
                 options: .cumulativeSum
             ) { _, statistics, error in
-                if let error {
+                // HealthKit reports "no samples yet today" as an error.
+                if let error, (error as? HKError)?.code != .errorNoData {
                     continuation.resume(throwing: error)
                     return
                 }
@@ -477,6 +480,11 @@ struct HealthKitHealthClient: HealthClient {
             }
             store.execute(query)
         }
+        if let total { return total }
+        let recent = try? await latestValue(
+            type: type, unit: unit, store: store, now: now, windowDays: 7
+        )
+        return recent == nil ? nil : 0
     }
 
     private func sleepSamples(

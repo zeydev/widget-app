@@ -513,6 +513,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let checkerRepairs = 0;
   let fitRepairSpent = false;
   let visionRoundsDone = 0;
+  const startedMs = Date.now();
   let fallback: { design: unknown; check: CheckResult } | undefined;
   const versions: unknown[] = [];
 
@@ -606,6 +607,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           options.visionRevise &&
           options.renderForReview &&
           visionRoundsDone < maxVisionRounds &&
+          // A second look is worth the wait only while the build is still quick.
+          (visionRoundsDone === 0 || Date.now() - startedMs < 40_000) &&
           attempt < 4
         ) {
           visionRoundsDone++;

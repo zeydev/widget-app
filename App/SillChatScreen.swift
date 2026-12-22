@@ -84,6 +84,7 @@ struct SillChatScreen: View {
 
     /// Live snapshot health for the widget being edited, if any.
     private var sessionHealth: HealthData? {
+        if let health = session.live.health { return health }
         guard let id = session.widgetID else { return nil }
         return HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.healthData(at: .now, calendar: .current)
     }
@@ -369,6 +370,9 @@ struct SillChatScreen: View {
             if !session.isEditing {
                 if let design = session.design {
                     buildCard(design: design)
+                    if !session.isGenerating {
+                        SillAccessCard(bindings: design.bindings) { session.reloadLive() }
+                    }
                 } else if session.isGenerating {
                     buildingCard
                 }

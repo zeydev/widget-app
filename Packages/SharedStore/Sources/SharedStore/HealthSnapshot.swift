@@ -780,8 +780,14 @@ public enum HealthDisplayText {
     public static func freshnessText(
         snapshot: WidgetHealthSnapshot?,
         metricNames: [String],
-        now: Date
+        now: Date,
+        accessAnswered: Bool = false
     ) -> String {
+        // iOS never says that reading was refused, so once the question was
+        // answered an empty result is described as what it is.
+        if accessAnswered, !metricNames.isEmpty, snapshot?.values?.hasAnyMetric != true {
+            return "No data for \(joinedNames(metricNames)) yet"
+        }
         guard let snapshot else {
             return withGuidance("Not fetched yet", metricNames: metricNames)
         }

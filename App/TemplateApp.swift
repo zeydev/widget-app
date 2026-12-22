@@ -227,6 +227,19 @@ struct TemplateApp: App {
                             }
                         }
                     }
+                    .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
+                        Task { @MainActor in
+                            await healthFetcher?.refreshAll()
+                            await calendarFetcher?.refreshAll()
+                            await locationFetcher?.refreshAll()
+                            await contactsFetcher?.refreshAll()
+                            await photoFetcher?.refreshAll()
+                            await focusFetcher?.refreshAll()
+                            await musicFetcher?.refreshAll()
+                            await homeFetcher?.refreshAll()
+                            library.refreshPublishedPreviews()
+                        }
+                    }
                     .onReceive(NotificationCenter.default.publisher(for: .sillHealthRefreshRequested)) { _ in
                         Task { @MainActor in
                             let report = await healthFetcher?.refreshAll()

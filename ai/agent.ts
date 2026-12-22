@@ -189,7 +189,7 @@ export async function gatherData(input: {
 
   /** Runs one lookup. The result gets its alias later, so parallel calls keep their order. */
   async function lookup(tool: DataTool, args: Record<string, unknown>, id: string): Promise<{ value?: unknown; error?: string }> {
-    const shown = { type: "tool" as const, id, name: tool.description.split(":")[0] ?? tool.name, detail: toolDetail(tool, args) };
+    const shown = { type: "tool" as const, id, name: tool.web ? tool.description.split(":")[0] : `Read ${tool.description.split(":")[0]}`, detail: toolDetail(tool, args) };
     emit({ ...shown, state: "running" });
     try {
       const value = await input.call(tool, args, input.signal);

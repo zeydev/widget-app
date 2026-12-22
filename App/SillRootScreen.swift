@@ -177,7 +177,7 @@ struct SillRootScreen: View {
                     actionTitle: isDraft ? "Save widget" : "Add to Home Screen",
                     actionEnabled: isDraft ? session.canSave : !session.isGenerating,
                     weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
-                    health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
+                    health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                     web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
                     calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil,
                     state: session.widgetID.map { snapshotState(id: $0) } ?? nil
@@ -188,7 +188,7 @@ struct SillRootScreen: View {
                         install = Install(
                             design: design, size: size, isNew: false, showsSaved: false,
                             weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
-                            health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
+                            health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                             web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
                             calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil,
                             state: session.widgetID.map { snapshotState(id: $0) } ?? nil
@@ -304,7 +304,7 @@ struct SillRootScreen: View {
             install = Install(
                 design: design, size: size, isNew: !session.isEditing, showsSaved: true,
                 weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
-                health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
+                health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                 web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
                 calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil,
                 state: session.widgetID.map { snapshotState(id: $0) } ?? nil

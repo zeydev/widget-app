@@ -126,7 +126,7 @@ public enum BuildReply {
         }
         let access = permissions(bindings)
         if !access.isEmpty {
-            parts.append("Save it, then allow access to \(ListFormatter.localizedString(byJoining: access)) so it can fill in.")
+            parts.append("It fills in from \(ListFormatter.localizedString(byJoining: access)) once you allow it.")
         }
         if let missing, !missing.isEmpty {
             let what = missing.trimmingCharacters(in: CharacterSet(charactersIn: ". \n"))

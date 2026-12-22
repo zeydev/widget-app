@@ -265,6 +265,8 @@ type SessionRecord = {
   check: CheckResult | undefined;
   error: string | undefined;
   timings: { firstDeltaMs: number | null; totalMs: number };
+  /** What happened when, so a slow build can be explained. */
+  log?: string[];
   variantRequested?: string | null;
   variantObserved?: string | null;
   providerIDObserved?: string | null;
@@ -483,6 +485,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     const startedMs = Date.now();
     let firstDeltaMs: number | null = null;
     let lastCheck: CheckResult | undefined;
+    const log: string[] = [];
     let settled = false;
 
     res.on("close", () => {
@@ -547,6 +550,10 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
             firstDeltaMs = Date.now() - startedMs;
           }
           if (event.type === "checked") lastCheck = event.result;
+          if (event.type !== "delta" && event.type !== "partial" && event.type !== "done") {
+            const why = event.type === "repair" ? ": " + event.errors.map((e) => `${e.code} ${e.message}`).join(" | ").slice(0, 600) : "";
+            log.push(`${((Date.now() - startedMs) / 1000).toFixed(1)}s ${event.type}${why}`);
+          }
           sendEvent(res, event);
         },
       });
@@ -587,6 +594,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       check: lastCheck ?? result.check,
       error: result.error,
       timings: { firstDeltaMs, totalMs: Date.now() - startedMs },
+      log,
     };
     try {
       const path = await saveSession(record);

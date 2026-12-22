@@ -24,7 +24,7 @@ import WidgetCore
 /// `save-widget`.
 struct SillChatScreen: View {
     @Bindable var session: SillChatSession
-    let account: AccountService?
+    var account: AccountService? = nil
     let onPreview: () -> Void
     let onSave: () -> Void
 

@@ -1236,6 +1236,8 @@ test("all-day events and counts without access do not make false claims", () => 
   assert.deepEqual(codes("{{ reminders.openCount }} open"), ["count-without-access"]);
   assert.deepEqual(codes("{{ reminders.openCount }} open", "reminders.hasAccess"), []);
   assert.deepEqual(codes("Nothing due today", "len(reminders.dueToday) == 0"), ["count-without-access"]);
+  assert.deepEqual(codes("{{ len(reminders.dueToday) }} due"), ["count-without-access"]);
+  assert.deepEqual(codes("{{ len(reminders.dueToday) }} due", "len(reminders.dueToday) > 0"), []);
   assert.deepEqual(codes("Nothing due today", "reminders.hasAccess && len(reminders.dueToday) == 0"), []);
 });
 

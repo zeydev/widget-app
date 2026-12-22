@@ -81,7 +81,7 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 #### symbol
 
-`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `tomato.fill`, or one live name: `{{ weather.symbol }}`. The system prompt closes with the known-symbol list by subject.  `fontSize` follows the text size limits. Unknown names warn but do not fail.
+`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `tomato.fill`, or one live name: `{{ weather.symbol }}`. The system prompt ends with the known symbols. `fontSize` follows the text size limits. Unknown names warn but do not fail.
 
 #### shape
 
@@ -221,7 +221,7 @@ Requires `bindings.sun` `{lat, lon}` in degrees (lat -66 to 66, lon -180 to 180)
 
 ### weather
 
-`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (the next 6 hours; items have only `hour`, `temp`, `symbol`). The app fetches live values for the `bindings.weather` place. There is no rain chance, wind, humidity, UV or later day here: show those only from `web.*`, and never type them into `data`.
+Requires `bindings.weather` `{place, latitude, longitude, units}`, units `metric` or `imperial`. Fields: `weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (the next 6 hours; items have only `hour`, `temp`, `symbol`). No rain chance, wind, humidity, UV or later day here: show those only from `web.*`, and never type them into `data`.
 
 ### health
 

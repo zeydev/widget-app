@@ -2011,3 +2011,13 @@ test("a crescent beside the moon phase is reported, a phase drawing or plain nig
   assert.equal(warned("moonphase.full.moon", "Moon phase"), false);
   assert.equal(warned("moon.fill", "Sleep"), false);
 });
+
+test("a mapping may take one column of a list", () => {
+  const errors = (path: string) => check({
+    version: 1, name: "Rate", palette: { ground: "#FFFFFF", ink: "#111111" },
+    bindings: { web: { url: "https://example.com/a.json", refreshMinutes: 30, mappings: { usd: path } } },
+    layouts: { small: { type: "vstack", children: [{ type: "bars", values: "web.usd", style: "line", color: "ink", frame: { height: 40 } }] } },
+  }).errors.filter((e) => e.path.includes("mappings"));
+  assert.deepEqual(errors("s1.rates[].USD"), []);
+  assert.equal(errors("s1.rates[.USD").length, 1);
+});

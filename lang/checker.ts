@@ -62,7 +62,7 @@ function isValidFeedPath(path: string): boolean {
   if (/\s/.test(path) || path.includes("\\")) return false;
   const segments = path.split(".");
   if (segments.length < 1 || segments.length > MAX_FEED_PATH_SEGMENTS) return false;
-  return segments.every((segment) => /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d+\])*$/.test(segment));
+  return segments.every((segment) => /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d*\])*$/.test(segment));
 }
 
 const SIZES = ["small", "medium", "large"] as const;
@@ -112,7 +112,7 @@ const WEB_ALIAS_RE = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
 // One dot-segment of a web JSON path: an identifier plus zero or more
 // bracket indexes like [0]. Anchored, so a leading bracket, dot, or digit,
 // an empty segment, or a malformed bracket all fail the segment.
-const WEB_PATH_SEGMENT_RE = /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d+\])*$/;
+const WEB_PATH_SEGMENT_RE = /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d*\])*$/;
 
 function isValidWebPath(path: string): boolean {
   if (path.length === 0 || path.length > MAX_WEB_PATH_LENGTH) return false;

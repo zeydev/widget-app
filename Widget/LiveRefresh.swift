@@ -36,9 +36,13 @@ enum LiveRefresh {
             fetchedAt: last?.fetchedAt, lastAttemptAt: last?.lastAttemptAt,
             lastAttemptSucceeded: last?.lastAttemptSucceeded ?? true, minutes: LiveFetchRule.weatherMinutes, now: now
         ) {
+            // The app reads the location. The widget uses the last one it saved.
+            let here = design.bindings?.location == nil ? nil
+                : LocationSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values
+            let spot = WeatherSpot(weather, here: here)
             _ = await WeatherFetchCoordinator(store: store, client: OpenMeteoWeatherClient()).refresh(requests: [
                 WeatherFetchRequest(
-                    widgetID: id, place: weather.place, latitude: weather.latitude, longitude: weather.longitude, units: units
+                    widgetID: id, place: spot.place, latitude: spot.latitude, longitude: spot.longitude, units: units
                 ),
             ])
         }

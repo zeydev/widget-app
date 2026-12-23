@@ -1214,7 +1214,7 @@ struct SillWidgetDetail: View {
             Text("Location")
                 .font(theme.body(size: 16).weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("Your location is used only for this widget. Apple looks up the place name.")
+            Text("Your location is used only for this widget. Apple looks up the place name. Weather that follows you sends your approximate location to Open-Meteo.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
             locationPermissionArea

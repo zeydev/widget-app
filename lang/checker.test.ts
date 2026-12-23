@@ -1901,6 +1901,14 @@ test("arc node with a sun.progress marker passes", () => {
   assert.ok(result.ok, JSON.stringify(result.errors));
 });
 
+test("weather that follows the user needs the location binding", () => {
+  const codes = (bindings: object) => check({ ...validDesign(), bindings: { ...(validDesign() as any).bindings, ...bindings } }).errors.map((e) => e.code);
+  const weather = { place: "Manila", latitude: 14.6, longitude: 121, units: "metric", followsLocation: true };
+  assert.deepEqual(codes({ weather, location: {} }), []);
+  assert.deepEqual(codes({ weather }), ["location-missing-binding"]);
+  assert.deepEqual(codes({ weather: { ...weather, followsLocation: "yes" } }), ["schema-wrong-type"]);
+});
+
 test("a sun path has both ends on the horizon", () => {
   const lopsided = (start: number, end: number) => check(arcDesign({ start, end })).warnings.some((w) => w.code === "arc-lopsided");
   assert.ok(lopsided(248, 338));
@@ -2007,4 +2015,16 @@ test("an album cover needs the music binding and its own mode", () => {
   assert.deepEqual(cover("music-heavyRotation", { music: { mode: "heavyRotation" } }), []);
   assert.deepEqual(cover("music-recent", { music: { mode: "heavyRotation" } }), ["music-cover"]);
   assert.deepEqual(cover("music-recent"), ["music-cover"]);
+});
+
+test("a chart that draws nothing with the real data is reported", () => {
+  const warned = (rows: unknown) => check({
+    version: 1, name: "Rate", palette: { ground: "#FFFFFF", ink: "#111111" },
+    bindings: { web: { url: "https://example.com/a.json", refreshMinutes: 30, mappings: { rows: "rows" } } },
+    layouts: { small: { type: "vstack", children: [{ type: "bars", values: "web.rows", style: "line", color: "ink", frame: { height: 40 } }] } },
+  }, { web: { rows } }).warnings.some((w) => w.code === "live-value-blank");
+  assert.equal(warned([{ USD: 1, EUR: 2 }, { USD: 2, EUR: 3 }]), true);
+  assert.equal(warned({ a: 1 }), true);
+  assert.equal(warned([{ date: "2026-12-21", USD: 1 }, { date: "2026-12-22", USD: 2 }]), false);
+  assert.equal(warned([1, 2, 3]), false);
 });

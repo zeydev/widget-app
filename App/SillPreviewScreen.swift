@@ -1,6 +1,7 @@
 import DesignKit
 import SharedStore
 import SwiftUI
+import UXKit
 import WidgetCore
 
 struct SillPreviewScreen: View {
@@ -379,6 +380,25 @@ struct SillHomeIcons: View {
             }
         }
     }
+}
+
+/// The icon of the Apple app a permission reads from. Nil where the kit has
+/// none, such as Contacts and Home.
+struct SillAppleAppIcon: View {
+    private let icon: HomeIcon
+
+    init?(_ kind: PermissionKind) {
+        switch kind {
+        case .health: icon = .health
+        case .calendar: icon = .calendar
+        case .reminders: icon = .reminders
+        case .photos: icon = .photos
+        case .music: icon = .music
+        default: return nil
+        }
+    }
+
+    var body: some View { HomeIconImage(icon, width: 34) }
 }
 
 private enum HomeIcon {

@@ -57,6 +57,8 @@ export type GenerateEvent =
   | { type: "partial"; design: unknown }
   | { type: "checked"; result: CheckResult }
   | { type: "repair"; errors: Issue[] }
+  /** What the step really does, in plain words. */
+  | { type: "step"; id: string; label: string; state: "running" | "done" | "failed" }
   | { type: "revise"; images: number }
   | { type: "judge"; pick: number; count: number }
   | { type: "done"; design: unknown; attempts: number; ok: boolean }
@@ -111,6 +113,23 @@ export type GenerateOptions = {
 
 /** Checker warnings a new design must fix: each one makes the widget say something untrue. */
 const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "live-value-blank", "arc-lopsided"];
+
+const REPAIR_WORDS: [RegExp, string][] = [
+  [/^output-not-json/, "Starting the design again, the last one was cut off"],
+  [/^(invented-fact|dropped-fact|live-data-unverified)/, "Replacing facts that have no real source"],
+  [/^(live-|fact-unused|data-|stuck-value|expr-|.*missing-binding|count-without-access|empty-not-handled|music-cover)/, "Fixing how live values are read"],
+  [/^(fixed-place|follow-)/, "Fixing which place it uses"],
+  [/^(fixed-|countdown-days|all-day-time|zone-label|state-)/, "Fixing something that would be wrong tomorrow"],
+  [/^(text-overflow|text-too-small)/, "Fixing text that does not fit"],
+  [/^content-too/, "Making everything fit the widget"],
+  [/^(contrast|symbol-contrast|appearance)/, "Making faint text easier to read"],
+  [/^(arc-|scene-|path-|shape-)/, "Fixing the drawing"],
+];
+
+/** Names the problems being fixed, the most serious first. */
+export function repairLabel(errors: Issue[]): string {
+  return REPAIR_WORDS.find(([code]) => errors.some((error) => code.test(error.code)))?.[1] ?? "Fixing a mistake in the design";
+}
 
 /** Labels use a middle dot, not a dash between two parts. Quotes and list data keep theirs. */
 export function plainDashes(design: unknown): unknown {
@@ -666,6 +685,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
             { path: "$", code: "output-not-json", message: `Return exactly one complete JSON object with no prose or fences. ${jsonProblem(lastText)}` },
           ];
           emit({ type: "repair", errors: repairErrors });
+          emit({ type: "step", id: "repair", label: repairLabel(repairErrors), state: "running" });
           // A truncated reply carries no design to repair, and quoting it back
           // invites the model to repeat the same over-long output. Restart
           // from the original request with a compactness instruction instead.
@@ -739,6 +759,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         if (needsFit) {
           fitRepairs++;
           emit({ type: "repair", errors: fitIssues });
+          emit({ type: "step", id: "repair", label: repairLabel(fitIssues), state: "running" });
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now, context: options.context });
           continue;
         }
@@ -769,6 +790,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         // Fit problems go along, or they would cost a repair of their own.
         const errors = [...checked.errors, ...fitIssues];
         emit({ type: "repair", errors });
+        emit({ type: "step", id: "repair", label: repairLabel(errors), state: "running" });
         request = buildRepairRequest({ sizes, current: parsed, errors, now, context: options.context });
         continue;
       }

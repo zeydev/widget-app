@@ -59,10 +59,8 @@ struct SillAccessCard: View {
             }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: kind.systemImage)
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(theme.accent)
-                    .frame(width: 28)
+                icon(kind)
+                    .frame(width: 34, height: 34)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Needs \(Self.name(kind))")
@@ -90,6 +88,19 @@ struct SillAccessCard: View {
         .buttonStyle(PressButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("allow-\(kind.rawValue)")
+    }
+
+    /// The Apple app's own icon where there is one, so it is clear whose
+    /// data this is.
+    @ViewBuilder
+    private func icon(_ kind: PermissionKind) -> some View {
+        if let app = SillAppleAppIcon(kind) {
+            app
+        } else {
+            Image(systemName: kind.systemImage)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(theme.accent)
+        }
     }
 
     private func reload() async {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { assertPublicUrl, createPublicFetch, MAX_BODY_BYTES, robotsAllows } from "./fetch.ts";
 import { extractFields, extractRows, parseFeed, parseNumber, parsePage } from "./page.ts";
-import { datedRows, createWebTools, expandDates, pathSafe, readPath, relativeDates } from "./tools.ts";
+import { datedRows, createWebTools, expandDates, pathSafe, readPath, readSource, relativeDates } from "./tools.ts";
 import { mappedValues, prepareLiveData } from "../live-data.ts";
 import { dropBlanks, parseOutcome, truncate, type DataTool } from "../agent.ts";
 import type { ToolModel, ToolTurn } from "../providers/muse.ts";
@@ -108,6 +108,9 @@ test("paths, dates and key names", () => {
   assert.equal(readPath({ a: [{ b: 1 }] }, "a[0].b"), 1);
   assert.equal(readPath([{ b: 0 }], "[0].b"), 0);
   assert.equal(readPath({}, "constructor"), undefined);
+  assert.deepEqual(readSource({ rates: [{ date: "2026-12-21", USD: 1 }, { USD: 2 }, {}] }, "rates[].USD"), [1, 2]);
+  assert.equal(readSource({ rates: 1 }, "rates[].USD"), undefined);
+  assert.equal(readSource({ a: [{ b: 1 }] }, "a[0].b"), 1);
   assert.deepEqual(pathSafe({ "1. open": [{ "a-b": 1 }] }), { _1_open: [{ a_b: 1 }] });
   assert.equal(expandDates("/{today}/{today+10}/{yyyy}/{mm}/{dd}", new Date("2026-12-25T01:00:00Z")), "/2026-12-25/2027-01-04/2026/12/25");
 });

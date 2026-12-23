@@ -12,7 +12,7 @@
 
 import { ASK_RULES, ASK_TOOL, parseQuestion, type Question } from "./ask.ts";
 import { phoneCatalogText } from "../lang/capabilities.ts";
-import { factProblems, FINISH_TOOL, parseFacts, type Fact } from "./facts.ts";
+import { factProblems, FINISH_TOOL, parseFacts, parseNote, type Fact } from "./facts.ts";
 import { catalogText } from "./web/catalog.ts";
 import type { InputItem, ToolModel, ToolSpec } from "./providers/muse.ts";
 
@@ -45,6 +45,8 @@ export type Gathered = {
   missing?: string;
   /** Every fact with its checked source. Absent when the model never gave a list. */
   facts?: Fact[];
+  /** One sentence for the user about what was done instead. */
+  note?: string;
   /** Set when the model is not sure what the user means. Nothing is designed. */
   ask?: Question;
 };
@@ -96,7 +98,7 @@ Public data (prices, scores, rates, standings, news, tides, air quality, flights
 - For a web page, call open_page, then fetch_source with fields or columns.
 - Check that the result is what was asked for: right team, place, currency, season and date. A result that is old or about something else does not count: a league table with every match played is last season's. In a URL that names a season or year, use the current one.
 - Text values must read well on a small widget. If a page only has the answer inside a long sentence, look for a source with a cleaner value.
-- If the user names a website or URL, use that one.
+- If the user names a website, company or URL as the source, use that one. If it does not answer, never leave the fact blank while another good source has it: use that and say so in note.
 - Never use a source that needs a key, a login or payment.
 
 Known sources:
@@ -178,6 +180,23 @@ export function todayText(now: Date, timeZone: string): string {
   return `Today is ${day} (${format({ weekday: "long" }, "en-US")}), ${format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, "en-GB")} in ${timeZone}.`;
 }
 
+const SAY = "say";
+
+/** Asks for one honest line per turn, which the app shows as the step. */
+function withSay(tool: ToolSpec): ToolSpec {
+  const properties = tool.parameters["properties"];
+  if (properties === null || typeof properties !== "object" || Object.hasOwn(properties, SAY)) return tool;
+  return { ...tool, parameters: { ...tool.parameters, properties: { ...properties, [SAY]: { type: "string", description: "Always fill this in. Shown to the user as the current step: what you just found or decided and why you do this, in one plain sentence of at most 14 words. Only what is true now. No tool names, URLs or field names." } } } };
+}
+
+/** Removes the line from the arguments, so no lookup ever receives it. */
+export function takeSay(args: Record<string, unknown> | undefined): string | undefined {
+  if (args === undefined || typeof args[SAY] !== "string") return undefined;
+  const line = (args[SAY] as string).replace(/\s+/g, " ").replace(/\s*[\u2013\u2014]\s*/g, ", ").trim().replace(/\.$/, "");
+  delete args[SAY];
+  return line.length < 4 || line.length > 140 || /https?:|[{}<>`]|\bs\d+\.|\w_\w/.test(line) ? undefined : line;
+}
+
 /** Models fill unused optional fields with "" or null, which strict servers reject. */
 export function dropBlanks(args: Record<string, unknown>, parameters: Record<string, unknown>): Record<string, unknown> {
   const required = Array.isArray(parameters["required"]) ? parameters["required"] : [];
@@ -201,15 +220,17 @@ export async function gatherData(input: {
   if (input.tools.length === 0) return { calls: gathered };
   const web = input.tools.filter((tool) => tool.web);
   const instructions = INSTRUCTIONS + (input.canAsk ? ASK_RULES : "") + (web.length > 0 ? webInstructions(web.some((tool) => tool.tool === "web_search")) : "");
-  const label = web.length > 0 ? "Finding live data" : "Checking your connected apps";
+  // True from the first moment. Lookups are listed only when one really runs.
+  const label = "Working out what this needs";
   let readPrivate = false;
   let closing: string | undefined;
   let failure: string | undefined;
   let facts: Fact[] | undefined;
+  let note: string | undefined;
   let rejections = 0;
   const emit = input.onEvent ?? (() => {});
   const byName = new Map(input.tools.map((tool) => [tool.name, tool]));
-  const specs: ToolSpec[] = [...input.tools.map(({ name, description, parameters }) => ({ name, description, parameters })), ...(input.canAsk ? [ASK_TOOL] : []), FINISH_TOOL];
+  const specs: ToolSpec[] = [...input.tools.map(({ name, description, parameters }) => withSay({ name, description, parameters })), ...(input.canAsk ? [ASK_TOOL] : []), withSay(FINISH_TOOL)];
   const say = (text: string): InputItem => ({ role: "user", content: [{ type: "input_text", text }] });
   const items: InputItem[] = [say(`${todayText(input.now ?? new Date(), input.timeZone ?? "UTC")} ${unitsText(input.timeZone ?? "UTC")}\nWidget request: ${input.prompt}`)];
   const answered = new Map<string, string>();
@@ -231,6 +252,7 @@ export async function gatherData(input: {
 
   emit({ type: "step", id: "data", label, state: "running" });
   let callCount = 0;
+  let lastSaid: string | undefined;
   let warned = false;
   try {
     for (let step = 1; step <= MAX_STEPS && facts === undefined; step++) {
@@ -256,10 +278,17 @@ export async function gatherData(input: {
       const ask = asked && parseQuestion(parseArgs(asked.arguments));
       if (ask) return { calls: [], ask };
       const webClosed = readPrivate;
+      const parsedCalls = turn.calls.map((call) => parseArgs(call.arguments));
+      // The model's own words about this turn. Its reasoning itself is not returned.
+      const said = parsedCalls.map(takeSay).find((line) => line !== undefined);
+      if (said !== undefined && said !== lastSaid) {
+        lastSaid = said;
+        emit({ type: "step", id: `say-${step}`, label: said, state: "done" });
+      }
 
-      const jobs = turn.calls.map((call) => {
+      const jobs = turn.calls.map((call, index) => {
         const tool = byName.get(call.name);
-        const parsed = parseArgs(call.arguments);
+        const parsed = parsedCalls[index];
         const args = parsed && tool ? dropBlanks(parsed, tool.parameters) : parsed;
         const key = `${call.name} ${JSON.stringify(args)}`;
         const refuse = (output: string) => ({ call, output: Promise.resolve<{ value?: unknown; error?: string }>({ error: output }), tool, args, key });
@@ -282,6 +311,7 @@ export async function gatherData(input: {
           const listed = parseFacts(args);
           const problems = listed ? factProblems(listed, gathered, input.prompt) : [];
           if (listed && (problems.length === 0 || last || rejections >= MAX_REJECTIONS)) {
+            note = parseNote(args);
             const bad = new Map(problems.map((p) => [p.fact, p.problem]));
             facts = listed.map((fact) => bad.has(fact) ? { need: fact.need, from: "missing", ref: "no source found" } : fact);
             break;
@@ -321,7 +351,7 @@ export async function gatherData(input: {
   if (facts !== undefined) {
     const used = new Set(facts.filter((f) => f.from === "live").flatMap((f) => f.ref.match(/\bs\d+/g) ?? []));
     const missing = facts.filter((f) => f.from === "missing").map((f) => plainNeed(f.need)).filter(Boolean).join(", ");
-    return { calls: gathered.filter((call) => used.has(call.alias)), facts, ...(missing ? { missing } : {}) };
+    return { calls: gathered.filter((call) => used.has(call.alias)), facts, ...(missing ? { missing } : {}), ...(note ? { note } : {}) };
   }
   closing ??= "";
   const outcome = parseOutcome(closing, gathered);

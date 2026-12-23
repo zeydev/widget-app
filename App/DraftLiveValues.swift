@@ -47,7 +47,7 @@ struct DraftLiveValues: Equatable {
 
     @MainActor
     static func load(_ bindings: Bindings?) async -> DraftLiveValues {
-        async let weather = loadWeather(bindings?.weather)
+        async let weather = loadWeather(bindings?.weather, here: bindings?.location != nil)
         async let web = loadWeb(bindings?.web)
         async let health = loadHealth(bindings?.health)
         async let phone = PhoneValues.load(bindings)
@@ -57,16 +57,20 @@ struct DraftLiveValues: Equatable {
     /// Weather and web values only, nothing personal.
     @MainActor
     static func loadPublic(_ bindings: Bindings?) async -> DraftLiveValues {
-        async let weather = loadWeather(bindings?.weather)
+        async let weather = loadWeather(bindings?.weather, here: false)
         async let web = loadWeb(bindings?.web)
         return await DraftLiveValues(weather: weather, web: web)
     }
 
-    private static func loadWeather(_ binding: WeatherBinding?) async -> WeatherData? {
+    private static func loadWeather(_ binding: WeatherBinding?, here: Bool) async -> WeatherData? {
         guard let binding, let units = WeatherUnitSystem(rawValue: binding.units.rawValue) else { return nil }
+        // Throws without permission, and never asks for it.
+        var fix: LocationSnapshotValues?
+        if here, binding.followsLocation == true { fix = try? await CoreLocationClient().fetchLocation() }
+        let spot = WeatherSpot(binding, here: fix)
         return try? await OpenMeteoWeatherClient().fetchWeather(
-            place: binding.place, latitude: binding.latitude,
-            longitude: binding.longitude, units: units
+            place: spot.place, latitude: spot.latitude,
+            longitude: spot.longitude, units: units
         ).weatherData
     }
 

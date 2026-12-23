@@ -362,7 +362,7 @@ Bindings are filled each time the widget refreshes. The expression context is bu
 
 ### Weather
 
-Live weather is a snapshot the app fetches from Open-Meteo (no API key) and writes to the App Group. The widget extension also fetches weather and web values when they are due, so a widget stays live while the app is closed. Weather is place based: the phone's own location is never sent to the weather service. With `bindings.location`, `sun.*` follows the phone, because it is worked out on the device.
+Live weather is a snapshot the app fetches from Open-Meteo (no API key) and writes to the App Group. The widget extension also fetches weather and web values when they are due, so a widget stays live while the app is closed. Weather is place based. Only when the person asks, `bindings.weather.followsLocation: true` with `bindings.location` makes it follow the phone, and the position goes to Open-Meteo rounded to about a kilometer. With `bindings.location`, `sun.*` follows the phone, because it is worked out on the device.
 
 | Field | Type | Notes |
 |---|---|---|

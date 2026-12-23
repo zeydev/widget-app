@@ -65,6 +65,8 @@ struct PhotosLibraryClient: PhotoClient {
         guard assets.count > 0 else { return nil }
         let candidates = (0..<assets.count).compactMap { index -> String? in
             let asset = assets.object(at: index)
+            // A screenshot is not a photo someone wants on the Home Screen, unless they made it a favourite.
+            if mode != "favourite", asset.mediaSubtypes.contains(.photoScreenshot) { return nil }
             return excludeIDs.contains(asset.localIdentifier) ? nil : asset.localIdentifier
         }
         guard !candidates.isEmpty else { return nil }
@@ -87,6 +89,7 @@ struct PhotosLibraryClient: PhotoClient {
             guard let created = asset.creationDate else { return }
             let parts = calendar.dateComponents([.month, .day], from: created)
             if parts.month == month && parts.day == day,
+               !asset.mediaSubtypes.contains(.photoScreenshot),
                !excludeIDs.contains(asset.localIdentifier) {
                 candidates.append(asset.localIdentifier)
             }

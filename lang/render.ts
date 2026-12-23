@@ -15,7 +15,7 @@
 // The renderer never throws. A node that fails or has an unknown type becomes a
 // small red outline so the studio and the gallery keep rendering.
 
-import { contrastRatio, parseHex } from "./checker.ts";
+import { chartValue, contrastRatio, parseHex } from "./checker.ts";
 import type { Rgb } from "./checker.ts";
 import { evaluate, interpolate, isTruthy } from "./expr.ts";
 import type { Ctx } from "./expr.ts";
@@ -979,13 +979,6 @@ function baseRing(node: Node, ctx: Ctx, state: RenderState): Box {
     style: { width: "100%", height: "100%" },
     html: `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" aria-hidden="true">${trackEl}${arc}</svg>`,
   };
-}
-
-/** A number, a numeric string, or the value of a [time, value] pair. */
-function chartValue(item: unknown): number | null {
-  const v = Array.isArray(item) ? item[item.length - 1] : item;
-  if (isNum(v)) return v;
-  return typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
 }
 
 function highlightOf(node: Node, ctx: Ctx): number | null {

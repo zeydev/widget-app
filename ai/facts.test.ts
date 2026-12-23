@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
-import { bindingIssues, fixedPlaceIssues, homeText } from "./live-data.ts";
-import { gatherData, plainNeed, todayText, unitsText, type DataTool, hasTextNumbers } from "./agent.ts";
-import { factProblems, factUseIssues, parseFacts, readRef, type Fact } from "./facts.ts";
+import { bindingIssues, fixedPlaceIssues, homeText, weatherFollowIssues } from "./live-data.ts";
+import { repairLabel } from "./generate.ts";
+import { gatherData, plainNeed, takeSay, todayText, unitsText, type DataTool, hasTextNumbers } from "./agent.ts";
+import { factProblems, factUseIssues, parseFacts, parseNote, readRef, type Fact } from "./facts.ts";
 import { LANGUAGE_MD } from "./prompts.gen.ts";
 import type { ToolTurn } from "./providers/muse.ts";
 
@@ -103,6 +104,26 @@ test("today is the user's day", () => {
   assert.equal(todayText(now, "Asia/Manila"), "Today is 2026-12-23 (Wednesday), 07:40 in Asia/Manila.");
 });
 
+test("the step line is the model's own and never reaches a lookup", () => {
+  const args: Record<string, unknown> = { say: "The phone has no rain chance, so I check a forecast.", url: "u" };
+  assert.equal(takeSay(args), "The phone has no rain chance, so I check a forecast");
+  assert.deepEqual(args, { url: "u" });
+  for (const bad of ["", "calling fetch_source", "see https://x.y", "x".repeat(150)]) assert.equal(takeSay({ say: bad }), undefined, bad);
+});
+
+test("a repair step names the real problem", () => {
+  const label = (...codes: string[]) => repairLabel(codes.map((code) => ({ path: "", code, message: "" })));
+  assert.equal(label("contrast-low"), "Making faint text easier to read");
+  assert.equal(label("contrast-low", "invented-fact"), "Replacing facts that have no real source");
+  assert.equal(label("fixed-place"), "Fixing which place it uses");
+  assert.equal(label("limit-nodes"), "Fixing a mistake in the design");
+});
+
+test("a note to the user is one plain sentence", () => {
+  assert.equal(parseNote({ note: "Kraken did not answer,  so this uses CoinGecko" }), "Kraken did not answer, so this uses CoinGecko.");
+  for (const bad of ["", "see https://x.y", "uses s1.price instead", 4, "x".repeat(201)]) assert.equal(parseNote({ note: bad }), undefined, String(bad));
+});
+
 test("missing facts read as plain words, and units fit the place", () => {
   assert.equal(plainNeed("Philippines score from a fetch_source result, and confirmation this is the game"), "Philippines score");
   assert.equal(plainNeed("Linear issues assigned to me"), "Linear issues assigned to me");
@@ -111,12 +132,24 @@ test("missing facts read as plain words, and units fit the place", () => {
   assert.match(unitsText("America/Toronto"), /Celsius/);
 });
 
+test("weather follows the user only when they ask", () => {
+  const fixed = { bindings: { weather: {} } };
+  const following = { bindings: { weather: { followsLocation: true }, location: {} } };
+  const codes = (prompt: string, design: unknown, current?: unknown) => weatherFollowIssues(prompt, design, current).map((issue) => issue.code);
+  assert.deepEqual(codes("Weather today", fixed), []);
+  assert.deepEqual(codes("Weather where I am", following), ["follow-not-asked"]);
+  assert.deepEqual(codes("Yeah make it follow me", fixed, fixed), ["follow-missing"]);
+  assert.deepEqual(codes("Weather at my current location", following), []);
+  assert.deepEqual(codes("Make the text bigger", following, following), []);
+  assert.deepEqual(codes("Stop following me, use Paris", fixed, following), []);
+  assert.deepEqual(codes("Bitcoin price, follow the market", { bindings: {} }), []);
+});
+
 test("where I am follows the phone, not a guessed city", () => {
   const sun = { bindings: { sun: { lat: 14.6, lon: 121 } } };
   const codes = (prompt: string, design: unknown) => fixedPlaceIssues(prompt, design).map((issue) => issue.code);
   assert.deepEqual(codes("Sunrise and sunset times where I am", sun), ["fixed-place"]);
   assert.deepEqual(codes("Sunset where I\u2019m", sun), ["fixed-place"]);
-  // The phone's location never goes to the weather service.
   assert.deepEqual(codes("Weather where I am", { bindings: { weather: {} } }), []);
   assert.deepEqual(codes("Sunrise where I am", { bindings: { ...sun.bindings, location: {} } }), []);
   assert.deepEqual(codes("Sunrise in Paris", sun), []);

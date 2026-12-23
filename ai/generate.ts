@@ -113,6 +113,7 @@ const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "count
 
 const REPAIR_WORDS: [RegExp, string][] = [
   [/^output-not-json/, "Starting the design again, the last one was cut off"],
+  [/^leftover/, "Taking out what you removed"],
   [/^(invented-fact|dropped-fact|live-data-unverified)/, "Replacing facts that have no real source"],
   [/^(live-|fact-unused|data-|stuck-value|expr-|.*missing-binding|count-without-access|empty-not-handled|music-cover)/, "Fixing how live values are read"],
   [/^(fixed-place|follow-)/, "Fixing which place it uses"],
@@ -678,7 +679,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       const lastTry = fallback === undefined && attempt >= 4;
       // A forgotten detail is worth repairs, but not worth failing the whole widget.
       const extra = (checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [])
-        .filter((issue) => !(lastTry && issue.code === "dropped-fact"));
+        .filter((issue) => !(lastTry && (issue.code === "dropped-fact" || issue.code === "leftover")));
       // Harmless in a saved design, but a new one would show a dead value.
       const faults = checked.warnings.filter((issue) => REPAIR_CODES.includes(issue.code));
       // Worth a repair, but once the repairs are spent a valid widget beats an error.

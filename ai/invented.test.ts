@@ -15,6 +15,7 @@ test("the checker sees typed data, text and live fields", () => {
 
 test("a verdict becomes repair issues, and ok becomes none", () => {
   assert.deepEqual(parseVerdict("ok"), []);
+  assert.equal(parseVerdict("leftover: humidity in the small print")[0].code, "leftover");
   const issues = parseVerdict("invented: 70% rain at 1 PM in data.hours\n- invented: Sample hourly");
   assert.equal(issues.length, 2);
   assert.equal(issues[0].code, "invented-fact");

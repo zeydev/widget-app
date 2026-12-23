@@ -69,12 +69,8 @@ export function earlierText(earlier: string[] | undefined): string {
   return ["Earlier in this chat the user asked, oldest first:", ...earlier.map((text, i) => `${i + 1}. ${text}`), "These are done and are only here to explain words in the new request, such as \"both\", \"the first one\", \"like before\" or \"put it back\". An address after \"this read\" is where that version got its values: to go back to a source, fetch that address again. The new request always wins: what it drops or replaces must go, also when this list asked for it."].join("\n");
 }
 
-/** "Just the temperature" was read as "leave it as it is", and "Only the time" as a clock. */
-export function onlyText(prompt: string): string {
-  return /^\s*(just|only)\s+((show|keep)\s+)?(me\s+)?(the|my|its|how)\b/i.test(prompt)
-    ? "The user wants only this part of the current widget. Keep that part and a short title, and delete every other value, row, chart, icon and small print with their mappings. It names something the widget already shows, such as the time of its event, never something new."
-    : "";
-}
+/** Goes with every edit. A short request is about the widget on screen, whatever its wording or language. */
+export const EDIT_RULE = "The request changes the widget the user is looking at, so first read it as being about something already on it: a part to keep, drop, swap, move or restyle. When it keeps only some parts, every other value, row, chart, icon and small print goes, with its mapping. When it removes or swaps a part, that part goes everywhere. A new topic starts only when nothing on the widget fits the words.";
 
 /** The request as every later step reads it, with what the user added. */
 export function withAnswers(prompt: string, answers: Answer[]): string {

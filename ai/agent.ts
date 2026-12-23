@@ -76,7 +76,7 @@ Rules:
 - List what the user asked for and what the widget needs to make sense. Do not list extras nobody asked for just to mark them missing, or a lookup step such as coordinates.
 - "My gym", "my team" or "my flight" is one particular thing. If the request does not say which one, mark it missing and say what to name. Never pick one for them.
 - An open request such as "something for my desk" or "surprise me" leaves the choice to the designer. The choice itself is never a missing fact: finish with no facts, or with phone fields that suit it.
-- A quote, joke, tip, word or fact of the day may be "written": the designer then picks several real, well-known ones that change by the day. If a feed for the asked theme, author or language does not answer in two tries, use written. Never mark these missing.
+- A quote, joke, tip, word, fact, poem, prayer or verse of the day (also from one book, author or translation) may be "written": the designer then picks several real, well-known ones that change by the day. If a feed for the asked theme, author or language does not answer in two tries, use written. Never mark these missing.
 - Live text in another language: a widget cannot translate it. Find a source that writes in that language, such as a newspaper's own feed. If there is none, keep the original text and say so in note. Never replace text the widget has with a blank.
 - Rows need names. A table, ranking or list without the team, person or thing in each row says nothing: use another source, or mark it missing.
 - A value that follows from one you have is not missing: another unit or currency, a total, an average, a difference, a share, days until. Give the live path it is worked out from, and look up a rate if it needs one.

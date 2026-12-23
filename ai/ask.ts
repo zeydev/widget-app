@@ -58,13 +58,20 @@ export function parseAnswers(raw: unknown): Answer[] {
 /** What the user asked for earlier in this chat, oldest first, as an app sends it. */
 export function parseEarlier(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
-  return raw.map((item) => clean(item, 300)).filter((text) => text.length > 0).slice(-10);
+  return raw.map((item) => clean(item, 800)).filter((text) => text.length > 0).slice(-10);
 }
 
 /** Lets "both", "the first one" and "like before" mean something in an edit. */
 export function earlierText(earlier: string[] | undefined): string {
   if (!earlier?.length) return "";
-  return ["Earlier in this chat the user asked, oldest first:", ...earlier.map((text, i) => `${i + 1}. ${text}`), "These are done and are only here to explain words in the new request, such as \"both\", \"the first one\", \"like before\" or \"put it back\". The new request always wins: what it drops or replaces must go, also when this list asked for it."].join("\n");
+  return ["Earlier in this chat the user asked, oldest first:", ...earlier.map((text, i) => `${i + 1}. ${text}`), "These are done and are only here to explain words in the new request, such as \"both\", \"the first one\", \"like before\" or \"put it back\". An address after \"this read\" is where that version got its values: to go back to a source, fetch that address again. The new request always wins: what it drops or replaces must go, also when this list asked for it."].join("\n");
+}
+
+/** "Just the temperature" was read as "leave it as it is", and "Only the time" as a clock. */
+export function onlyText(prompt: string): string {
+  return /^\s*(just|only)\s+((show|keep)\s+)?(me\s+)?(the|my|its|how)\b/i.test(prompt)
+    ? "The user wants only this part of the current widget. Keep that part and a short title, and delete every other value, row, chart, icon and small print with their mappings. It names something the widget already shows, such as the time of its event, never something new."
+    : "";
 }
 
 /** The request as every later step reads it, with what the user added. */

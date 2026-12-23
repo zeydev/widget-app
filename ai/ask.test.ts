@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { earlierText, parseEarlier, parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
+import { earlierText, onlyText, parseEarlier, parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
 import { gatherData } from "./agent.ts";
 import { withFallback } from "./providers/muse.ts";
 import { prepareLiveData } from "./live-data.ts";
@@ -73,4 +73,9 @@ test("an edit knows what was asked before, and still sees the live values it alr
   assert.deepEqual(live.values(current), { price: 1502 });
   // Someone else's source is never read.
   assert.doesNotMatch((await run("other")).context, /1502/);
+});
+
+test("only X is about a part of the widget, and other uses of just are left alone", () => {
+  for (const prompt of ["Just the temperature", "Only the time", "only show my steps", "Only show how many there are, big"]) assert.notEqual(onlyText(prompt), "", prompt);
+  for (const prompt of ["Just make it blue", "Only from Psalms, and show the reference", "Make the title red"]) assert.equal(onlyText(prompt), "", prompt);
 });

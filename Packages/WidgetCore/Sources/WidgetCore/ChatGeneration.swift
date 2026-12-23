@@ -32,6 +32,8 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public let prompt: String
     public var reply: String?
+    /// The address the finished widget reads, so "the first source" can be found again.
+    public var source: String?
 
     public init(prompt: String) {
         id = UUID()
@@ -200,7 +202,9 @@ public struct WidgetChatState {
         guard let question, let asked else {
             return ChatRequest(
                 prompt: turn.prompt, answers: [],
-                earlier: turns.filter { $0.id != turn.id && $0.reply != nil }.suffix(10).map(\.prompt)
+                earlier: turns.filter { $0.id != turn.id && $0.reply != nil }.suffix(10).map { turn in
+                    turn.source.map { "\(turn.prompt) (this read \($0))" } ?? turn.prompt
+                }
             )
         }
         return ChatRequest(
@@ -273,6 +277,7 @@ public struct WidgetChatState {
         question = nil
         asked = nil
         turns[turns.count - 1].reply = result.reply
+        turns[turns.count - 1].source = result.design.bindings?.web?.url
         isGenerating = false
         inFlightTurnID = nil
         errorMessage = nil

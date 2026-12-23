@@ -133,12 +133,16 @@ struct PhoneValues: Equatable {
         flightsClimbed: 8, walkingSpeed: 4.8, stepLength: 70, bodyMassIndex: 23.7, latestWorkoutMinutesAgo: 180,
         deepSleepMinutes: 70, remSleepMinutes: 95, coreSleepMinutes: 272, awakeMinutes: 12,
         waterLiters: 1.4, mindfulMinutes: 5, moveGoal: 500, exerciseGoal: 30, standGoal: 12,
+        latestWorkoutMinutes: 32, latestWorkoutEnergy: 245, latestWorkoutName: "Run",
         daily: [
             "steps": [5120, 7340, 6890, 9210, 4380, 8120, 10240, 6480, 7920, 8350, 5760, 9630, 7110, 6240],
             "distance": [3600, 5200, 4900, 6500, 3100, 5800, 7300, 4600, 5600, 5900, 4100, 6800, 5000, 4300],
             "activeEnergy": [310, 420, 390, 510, 280, 460, 560, 370, 440, 470, 330, 530, 410, 380],
             "exerciseMinutes": [12, 28, 22, 41, 8, 30, 52, 19, 27, 33, 14, 45, 25, 24],
             "sleepMinutes": [402, 455, 390, 431, 476, 384, 437],
+            "workouts": [0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1],
+            "restingHeartRate": [60, 59, 61, 58, 57, 59, 58],
+            "hrv": [44, 47, 42, 51, 53, 46, 48],
         ]
     )
 

@@ -568,6 +568,9 @@ extension WidgetHealthSnapshot {
             moveGoal: values.moveGoal,
             exerciseGoal: values.exerciseGoal,
             standGoal: values.standGoal,
+            latestWorkoutMinutes: values.latestWorkoutMinutes,
+            latestWorkoutEnergy: values.latestWorkoutEnergy,
+            latestWorkoutName: values.latestWorkoutName,
             daily: values.daily
         )
     }

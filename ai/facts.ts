@@ -25,7 +25,7 @@ export const FINISH_TOOL: ToolSpec = {
             from: { type: "string", enum: [...ORIGINS] },
             ref: {
               type: "string",
-              description: "phone: the field, such as health.steps. live: the result and path, such as s1.hourly.precipitation_probability. user: the words from the request. tap: a short key for a value the user changes with buttons on the widget. written: a quote, joke or tip the user asked you to choose, never a number or a fact about the world. missing: why no source has it.",
+              description: "phone: the field, such as health.steps. live: the result and path, such as s1.hourly.precipitation_probability. user: the words from the request. tap: a short key for a value the user changes with buttons on the widget. written: a quote, joke, tip or word the user asked you to choose, never a number or a fact about the world. missing: why no source has it.",
             },
           },
           required: ["need", "from", "ref"],
@@ -103,8 +103,8 @@ const TELL: Record<Fact["from"], (ref: string) => string> = {
   phone: (ref) => `read ${ref}`,
   live: (ref) => `live data at ${ref}`,
   user: (ref) => `the user said: ${ref}`,
-  tap: (ref) => `state "${ref}", changed by a button on the widget and starting at zero or empty`,
-  written: (ref) => `you may write this: ${ref}`,
+  tap: (ref) => `state "${ref}", changed by a button on the widget and starting at zero or empty (at 1 when something is divided by it, such as people sharing a bill, so the first look already works)`,
+  written: (ref) => `write at least 7 real, well-known ones in full in a data list and show data.list[date.dayOfYear % len(data.list)], so it changes by the day: ${ref}`,
   missing: (ref) => `NO SOURCE (${ref}). Show "--" or leave it out`,
 };
 

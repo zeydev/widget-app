@@ -496,6 +496,12 @@ test("a line chart reads time and price pairs, and a repeated list in a row goes
   assert.ok(html.includes("height:95.65%"), html);
 });
 
+test("padding inside a chart does not undo the height of its frame", () => {
+  const design = minimal({ type: "vstack", children: [{ type: "bars", style: "line", values: "data.history", color: "accent", padding: 4, frame: { height: 60, maxWidth: "infinity" } }] });
+  (design as { data?: unknown }).data = { history: [1, 2] };
+  assert.match(render(design, "small"), /height:60px;[^"]*"><div style="width:100%;height:100%;padding:4px/);
+});
+
 test("a missing album cover leaves the stand-in visible, a missing photo keeps its placeholder", () => {
   const design = (ref: string) => ({
     version: 1, name: "Song", bindings: { music: { mode: "recent" } },

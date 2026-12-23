@@ -459,13 +459,16 @@ Health is the user's own HealthKit data, read by the app and handed to the rende
 | `health.stepLength` | number | Latest average step length, in meters. |
 | `health.bodyMassIndex` | number | Latest body mass index, in kg/m². |
 | `health.latestWorkoutMinutesAgo` | number | Minutes since the most recent workout ended, in minutes. |
+| `health.latestWorkoutMinutes` | number | Length of that workout, in minutes. |
+| `health.latestWorkoutEnergy` | number | Active energy of that workout, in kilocalories. |
+| `health.latestWorkoutName` | string | Its kind, such as "Run". "Workout" when unnamed. |
 | `health.waterLiters` | number | Water logged today, in liters. |
 | `health.mindfulMinutes` | number | Mindful session minutes today (sum of session durations), in minutes. |
 | `health.moveGoal` | number | Today's Move ring goal, in kilocalories. |
 | `health.exerciseGoal` | number | Today's Exercise ring goal, in minutes. |
 | `health.standGoal` | number | Today's Stand ring goal, in hours. |
-| `health.week` | object of lists | Seven daily totals each for `steps`, `distance`, `activeEnergy`, `exerciseMinutes` and `sleepMinutes`, oldest first, today last. A day without data is 0. |
-| `health.lastWeek` | object of lists | The seven days before `health.week`, without `sleepMinutes`. |
+| `health.week` | object of lists | Seven daily totals each for `steps`, `distance`, `activeEnergy`, `exerciseMinutes` and `sleepMinutes`, oldest first, today last. A day without data is 0. Also `workouts` (how many per day), and `restingHeartRate` and `hrv` (daily averages; days without a reading are left out). |
+| `health.lastWeek` | object of lists | The seven days before `health.week`, without `sleepMinutes`, `restingHeartRate` and `hrv`. |
 
 `health.*` requires a health binding. The binding is the per widget config, and the strict decoder and the TypeScript checker accept exactly this shape:
 
@@ -473,7 +476,7 @@ Health is the user's own HealthKit data, read by the app and handed to the rende
 |---|---|---|
 | `bindings.health.metrics` | array | Required, non-empty, no duplicates. Each item is one of `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, `workouts`, `water`, `mindful`, `rings`. |
 
-Only the fields whose metric the binding asks for reach the context: a `steps`-only widget never sees sleep or heart values. The sleep stage fields (`health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes`) ride the `sleep` metric. `latestWorkoutMinutesAgo` rides the `workouts` metric. `waterLiters` rides `water`, `mindfulMinutes` rides `mindful`, and the ring goals (`moveGoal`, `exerciseGoal`, `standGoal`, from today's Activity summary) ride `rings`. The ring values themselves are `activeEnergy`, `exerciseMinutes`, and `standHours`, so a rings widget asks for those metrics as well. Today metrics (including water, mindful minutes, and the ring goals) are dropped at day rollover until the next refresh.
+Only the fields whose metric the binding asks for reach the context: a `steps`-only widget never sees sleep or heart values. The sleep stage fields (`health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes`) ride the `sleep` metric. The `latestWorkout` fields ride the `workouts` metric. `waterLiters` rides `water`, `mindfulMinutes` rides `mindful`, and the ring goals (`moveGoal`, `exerciseGoal`, `standGoal`, from today's Activity summary) ride `rings`. The ring values themselves are `activeEnergy`, `exerciseMinutes`, and `standHours`, so a rings widget asks for those metrics as well. Today metrics (including water, mindful minutes, and the ring goals) are dropped at day rollover until the next refresh.
 
 Without `bindings.health.metrics` the fields above are `null` and the checker errors with `health-missing-binding`. With no health data (permission denied, or no sample for a metric) the `health` namespace is omitted entirely, never filled with a sample or zeros, so expressions read as `null` and render as empty text. When permission is denied the widget shows its empty state.
 

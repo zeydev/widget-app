@@ -785,7 +785,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         return finish(parsed, checked);
       }
 
-      if (checkerRepairs < 2 && attempt < 4) {
+      if (checkerRepairs < 3 && attempt < 4) {
         checkerRepairs++;
         // Fit problems go along, or they would cost a repair of their own.
         const errors = [...checked.errors, ...fitIssues];

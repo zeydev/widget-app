@@ -367,4 +367,11 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: 'state.note + "!"', ctx: { state: { note: "hi" } }, expected: "hi!" },
   { expr: 'dateFormat(state.glassesChangedAt, "HH:mm")', ctx: { state: { glasses: 2, glassesChangedAt: new Date("2026-12-10T09:30:00Z") } }, expected: "09:30" },
   { expr: 'state.glassesChangedAt == null ? "none" : "tapped"', ctx: { state: { glassesChangedAt: new Date("2026-12-10T09:30:00Z") } }, expected: "tapped" },
+  { expr: "max(web.prices)", ctx: { web: { prices: [3, 9.5, 4] } }, expected: 9.5 },
+  { expr: "min(web.prices)", ctx: { web: { prices: [3, 9.5, 4] } }, expected: 3 },
+  { expr: "max(web.prices)", ctx: { web: { prices: [3, "x"] } }, expected: null },
+  { expr: "min(web.prices)", ctx: { web: { prices: [] } }, expected: null },
+  { expr: 'dateFormat(web.at, "MMM d, HH:mm")', ctx: { web: { at: 1765359000 } }, expected: "Dec 10, 09:30" },
+  { expr: 'dateFormat(web.at, "MMM d, HH:mm")', ctx: { web: { at: 1765359000000 } }, expected: "Dec 10, 09:30" },
+  { expr: 'dateFormat(web.at, "MMM d")', ctx: { web: { at: 42 } }, expected: null },
 ];

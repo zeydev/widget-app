@@ -94,6 +94,9 @@ struct HealthKitHealthClient: HealthClient {
         var stepLength: Double?
         var bodyMassIndex: Double?
         var latestWorkoutMinutesAgo: Double?
+        var latestWorkoutMinutes: Double?
+        var latestWorkoutEnergy: Double?
+        var latestWorkoutName: String?
         var waterLiters: Double?
         var mindfulMinutes: Double?
         var moveGoal: Double?
@@ -216,11 +219,24 @@ struct HealthKitHealthClient: HealthClient {
             }
         }
 
-        // Latest workout: minutes since the most recent workout ended.
+        // Latest workout, and how many there were on each of 14 days.
         if metrics.contains(.workouts) {
             authorizedMetrics.insert(.workouts)
-            if let lastEnd = try? await latestWorkoutEnd(store: healthStore, now: now) {
-                latestWorkoutMinutesAgo = max(0, now.timeIntervalSince(lastEnd) / 60)
+            if let last = try? await workouts(since: nil, limit: 1, store: healthStore).first {
+                latestWorkoutMinutesAgo = max(0, now.timeIntervalSince(last.endDate) / 60)
+                latestWorkoutMinutes = last.duration / 60
+                latestWorkoutEnergy = last.statistics(for: HKQuantityType(.activeEnergyBurned))?
+                    .sumQuantity()?.doubleValue(for: .kilocalorie())
+                latestWorkoutName = Self.workoutName(last.workoutActivityType)
+            }
+            let midnight = calendar.startOfDay(for: now)
+            if latestWorkoutMinutesAgo != nil,
+               let start = calendar.date(byAdding: .day, value: -13, to: midnight),
+               let recent = try? await workouts(since: start, limit: HKObjectQueryNoLimit, store: healthStore) {
+                daily["workouts"] = (0..<14).map { offset in
+                    guard let day = calendar.date(byAdding: .day, value: offset, to: start) else { return 0 }
+                    return Double(recent.filter { calendar.isDate($0.startDate, inSameDayAs: day) }.count)
+                }
             }
         }
 
@@ -239,6 +255,23 @@ struct HealthKitHealthClient: HealthClient {
                       type: type, unit: unit, days: 14,
                       store: healthStore, now: now, calendar: calendar
                   ), days.contains(where: { $0 > 0 })
+            else { continue }
+            daily[field] = days
+        }
+
+        // Readings are averaged per day, and a day without one is left out:
+        // a zero would draw a heart that stopped.
+        for (field, metric, identifier, unit) in [
+            ("restingHeartRate", HealthQueryMetric.restingHeartRate,
+             HKQuantityTypeIdentifier.restingHeartRate, HKUnit.count().unitDivided(by: .minute())),
+            ("hrv", HealthQueryMetric.hrv,
+             HKQuantityTypeIdentifier.heartRateVariabilitySDNN, HKUnit.secondUnit(with: .milli)),
+        ] where metrics.contains(metric) {
+            guard let type = HKQuantityType.quantityType(forIdentifier: identifier),
+                  let days = try? await dailyTotals(
+                      type: type, unit: unit, days: 7, average: true,
+                      store: healthStore, now: now, calendar: calendar
+                  ).filter({ $0 > 0 }), days.count > 1
             else { continue }
             daily[field] = days
         }
@@ -276,6 +309,9 @@ struct HealthKitHealthClient: HealthClient {
             moveGoal: moveGoal,
             exerciseGoal: exerciseGoal,
             standGoal: standGoal,
+            latestWorkoutMinutes: latestWorkoutMinutes,
+            latestWorkoutEnergy: latestWorkoutEnergy,
+            latestWorkoutName: latestWorkoutName,
             daily: daily.isEmpty ? nil : daily
         )
         guard values.hasAnyMetric else { throw HealthFetchError.noData }
@@ -353,30 +389,52 @@ struct HealthKitHealthClient: HealthClient {
         }
     }
 
-    /// The end date of the most recent workout, or throws when none exists.
-    // VERIFY: HKWorkoutQuery / HKSampleQuery over HKWorkoutType on iOS 17.
-    private func latestWorkoutEnd(store: HKHealthStore, now: Date) async throws -> Date {
+    /// Workouts that started after `since`, newest first.
+    // VERIFY: HKSampleQuery over HKWorkoutType, and workout statistics(for:), on iOS 17.
+    private func workouts(since: Date?, limit: Int, store: HKHealthStore) async throws -> [HKWorkout] {
         let sort = [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]
+        let predicate = since.map { HKQuery.predicateForSamples(withStart: $0, end: nil, options: .strictStartDate) }
         return try await withCheckedThrowingContinuation {
-            (continuation: CheckedContinuation<Date, Error>) in
+            (continuation: CheckedContinuation<[HKWorkout], Error>) in
             let query = HKSampleQuery(
                 sampleType: HKWorkoutType.workoutType(),
-                predicate: nil,
-                limit: 1,
+                predicate: predicate,
+                limit: limit,
                 sortDescriptors: sort
             ) { (_: HKSampleQuery, samples: [HKSample]?, error: Error?) in
                 if let error {
                     continuation.resume(throwing: error)
                     return
                 }
-                guard let end = samples?.first?.endDate else {
-                    continuation.resume(throwing: HealthFetchError.noData)
-                    return
-                }
-                _ = now
-                continuation.resume(returning: end)
+                continuation.resume(returning: (samples ?? []).compactMap { $0 as? HKWorkout })
             }
             store.execute(query)
+        }
+    }
+
+    /// The common kinds by name. Anything else is a "Workout".
+    private static func workoutName(_ type: HKWorkoutActivityType) -> String {
+        switch type {
+        case .running: return "Run"
+        case .walking: return "Walk"
+        case .cycling: return "Ride"
+        case .hiking: return "Hike"
+        case .swimming: return "Swim"
+        case .yoga: return "Yoga"
+        case .pilates: return "Pilates"
+        case .rowing: return "Rowing"
+        case .basketball: return "Basketball"
+        case .soccer: return "Football"
+        case .tennis: return "Tennis"
+        case .badminton: return "Badminton"
+        case .volleyball: return "Volleyball"
+        case .boxing: return "Boxing"
+        case .traditionalStrengthTraining, .functionalStrengthTraining: return "Strength"
+        case .coreTraining: return "Core"
+        case .highIntensityIntervalTraining: return "HIIT"
+        case .elliptical: return "Elliptical"
+        case .stairClimbing: return "Stairs"
+        default: return "Workout"
         }
     }
 
@@ -511,6 +569,7 @@ struct HealthKitHealthClient: HealthClient {
         type: HKQuantityType,
         unit: HKUnit,
         days: Int,
+        average: Bool = false,
         store: HKHealthStore,
         now: Date,
         calendar: Calendar
@@ -525,7 +584,7 @@ struct HealthKitHealthClient: HealthClient {
             let query = HKStatisticsCollectionQuery(
                 quantityType: type,
                 quantitySamplePredicate: predicate,
-                options: .cumulativeSum,
+                options: average ? .discreteAverage : .cumulativeSum,
                 anchorDate: today,
                 intervalComponents: DateComponents(day: 1)
             )
@@ -536,7 +595,8 @@ struct HealthKitHealthClient: HealthClient {
                 }
                 continuation.resume(returning: (0..<days).map { offset in
                     guard let day = calendar.date(byAdding: .day, value: offset, to: start) else { return 0 }
-                    return results?.statistics(for: day)?.sumQuantity()?.doubleValue(for: unit) ?? 0
+                    let found = results?.statistics(for: day)
+                    return (average ? found?.averageQuantity() : found?.sumQuantity())?.doubleValue(for: unit) ?? 0
                 })
             }
             store.execute(query)
@@ -711,6 +771,9 @@ extension WidgetHealthSnapshot {
             moveGoal: values.moveGoal,
             exerciseGoal: values.exerciseGoal,
             standGoal: values.standGoal,
+            latestWorkoutMinutes: values.latestWorkoutMinutes,
+            latestWorkoutEnergy: values.latestWorkoutEnergy,
+            latestWorkoutName: values.latestWorkoutName,
             daily: values.daily
         )
     }

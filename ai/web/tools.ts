@@ -45,14 +45,21 @@ export function expandDates(url: string, now: Date): string {
   });
 }
 
+const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+const NAMED_DAY = new RegExp(`\\b(?:${MONTH} \\d{1,2}|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}|\\d{4}-\\d\\d-\\d\\d|\\d{1,2}/\\d{1,2}|christmas|xmas|boxing day|nye\\b|new year|halloween|valentine|thanksgiving|easter)`, "i");
+
+const MOVING_DAY = /\b(?:today|tonight|tomorrow|yesterday|daily|every day|each day|current|latest|live)\b/i;
+
 /**
  * The reverse, for a URL the model spelled out with yesterday's, today's or
  * tomorrow's date. Saved like that, the widget would show that day forever.
  * "Today" is the user's day, so every placeholder also gets their zone.
+ * A day the request names, such as Christmas or Dec 25, is meant to stay.
  */
-export function relativeDates(url: string, now: Date, zone = "UTC"): string {
+export function relativeDates(url: string, now: Date, zone = "UTC", prompt = ""): string {
   const at = zone === "UTC" ? "" : `@${zone}`;
   const zoned = url.replace(/\{(today|yyyy|mm|dd)([+-]\d{1,3})?\}/g, (_, name: string, days = "") => `{${name}${days}${at}}`);
+  if (NAMED_DAY.test(prompt) && !MOVING_DAY.test(prompt)) return zoned;
   return ["", "+1", "-1"].reduce((out, days) => out.replaceAll(dayIn(zone, now, Number(days)), `{today${days}${at}}`), zoned);
 }
 

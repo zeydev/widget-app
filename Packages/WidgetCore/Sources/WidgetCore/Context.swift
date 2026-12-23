@@ -70,6 +70,12 @@ public struct WeatherData: Sendable, Equatable {
         self.hourly = hourly
     }
 
+    /// Not loaded yet. Numbers and text draw as nothing, so a placed widget
+    /// never passes the sample below off as real weather.
+    public static let missing = WeatherData(
+        place: "", temp: .nan, high: .nan, low: .nan, condition: "", symbol: "cloud", hourly: []
+    )
+
     /// Fixed sample used by dev renderers until real weather ships.
     /// The hourly list starts at the next whole hour in the context time
     /// zone and carries the temps from the spec: 21, 22, 23, 22, 20, 18.
@@ -105,9 +111,9 @@ public struct WeatherData: Sendable, Equatable {
 
     public var evalValue: EvalValue {
         .object([
-            "temp": .number(temp),
-            "high": .number(high),
-            "low": .number(low),
+            "temp": temp.isNaN ? .null : .number(temp),
+            "high": high.isNaN ? .null : .number(high),
+            "low": low.isNaN ? .null : .number(low),
             "condition": .string(condition),
             "symbol": .string(symbol),
             "place": .string(place),

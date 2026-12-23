@@ -49,7 +49,7 @@ struct PhotosLibraryClient: PhotoClient {
         switch mode {
         case "favourite":
             options.predicate = NSPredicate(format: "isFavorite == true")
-            assets = PHAsset.fetchAssets(with: options)
+            assets = PHAsset.fetchAssets(with: .image, options: options)
         case "onThisDay":
             // Month/day window around today, any year. The predicate is
             // expressed on creationDate via a calendar range is not
@@ -138,6 +138,8 @@ struct PhotosLibraryClient: PhotoClient {
         guard status == .authorized || status == .limited else { throw PhotoFetchError.denied }
         guard let localID = pickAssetID(mode: mode, excludeIDs: []) else { throw PhotoFetchError.noPhoto }
         guard let jpeg = await jpegData(forLocalIdentifier: localID) else { throw PhotoFetchError.encodeFailed }
+        // A cancelled load must not replace a newer photo.
+        try Task.checkCancellation()
         try assetStore.writeAsset(id: assetID, jpeg: jpeg)
         let (takenAt, _) = creationDateAndPlace(forLocalIdentifier: localID)
         var place: String?

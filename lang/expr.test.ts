@@ -483,3 +483,10 @@ test("context builder computes sun times for a bound place", () => {
   assert.equal(evaluate("sun.progress", night), 1);
   assert.ok((evaluate("sun.sunsetInMinutes", night) as number) < 0);
 });
+
+test("dateFormat shows nothing for a day or time that does not exist", () => {
+  const ctx = buildContext({ version: 1, name: "t", layouts: {} } as never, { now: new Date("2026-12-10T09:30:00Z"), timeZone: "Asia/Manila" });
+  assert.equal(evaluate('dateFormat("2026-02-30", "MMM d")', ctx), null);
+  assert.equal(evaluate('dateFormat("2026-12-24 24:00", "HH:mm")', ctx), null);
+  assert.equal(evaluate('dateFormat("2026-12-24 20:00", "EEE HH:mm", "Asia/Tokyo")', ctx), "Thu 21:00");
+});

@@ -136,7 +136,7 @@ final class WidgetLibrary {
         ))
         // Binding-change clearing lives here, after a successful save and
         // before publish, so every edit path (chat save, settings save,
-        // revert) clears a stale calendar/health snapshot the same way,
+        // revert) clears a stale snapshot the same way,
         // and a failed update never loses the last-good data.
         func bindings(of json: String) -> Bindings? {
             (try? JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8)))?.bindings
@@ -149,6 +149,13 @@ final class WidgetLibrary {
         }
         if oldBindings?.health != newBindings?.health {
             HealthSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        }
+        if oldBindings?.weather != newBindings?.weather {
+            WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        }
+        // A new refresh interval alone still reads the same values.
+        if oldBindings?.web?.url != newBindings?.web?.url || oldBindings?.web?.mappings != newBindings?.web?.mappings {
+            WebSnapshotStore(appGroup: appGroup)?.remove(id: id)
         }
         live?.seed(id: id, appGroup: appGroup)
         publish()
@@ -233,7 +240,7 @@ final class WidgetLibrary {
                 sizes: sizes,
                 updatedAt: widget.updatedAt
             ))
-            let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData
+            let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData ?? WeatherData.missing
             let healthData = HealthSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.healthData(at: .now, calendar: .current)
             let webData = WebSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.widgetCoreFields
             let state = WidgetStateStore(appGroup: appGroup)?.read(id: widget.id)
@@ -263,6 +270,8 @@ final class WidgetLibrary {
         // PhotoFetcher writes `photo-<component(widgetID)>` per photos-bound
         // widget. Keep exactly those ids alive across the asset sweep, so a
         // publish right after a rotation can never delete the live photo.
+        // An open draft and the sheet after saving still draw the draft's copy.
+        referencedAssetIDs.insert(PhoneValues.draftPhotoID)
         let photoStore = PhotoSnapshotStore(appGroup: appGroup)
         for widget in widgets {
             if let snapshot = photoStore?.read(id: widget.id),

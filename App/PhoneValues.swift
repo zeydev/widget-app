@@ -197,11 +197,13 @@ struct PhoneValues: Equatable {
         ).contextData
     }
 
-    /// One shared copy for drafts. Saving a widget gives it its own, and the
-    /// next publish removes this one.
+    /// One shared copy for drafts, replaced by the next one. Saving a widget
+    /// gives it its own.
+    static let draftPhotoID = "photo-draft"
+
     private static func loadPhoto(_ binding: PhotosBinding?) async -> PhotoContextData? {
         guard let binding, await allowed(.photos), let assets = AssetStore(appGroup: Bundle.main.appGroupID),
-              let values = try? await PhotosLibraryClient.copy(mode: binding.mode, to: "photo-draft", in: assets)
+              let values = try? await PhotosLibraryClient.copy(mode: binding.mode, to: draftPhotoID, in: assets)
         else { return nil }
         return PhotoContextData(
             assetID: values.assetID, mode: values.mode, takenAt: values.takenAt, place: values.place

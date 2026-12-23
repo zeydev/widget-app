@@ -379,6 +379,7 @@ struct SillChatScreen: View {
                         SillAccessCard(bindings: design.bindings) { session.reloadLive() }
                         if session.missing != nil, let last = session.lastSentence {
                             SillConnectCard(prompt: last, account: account) {
+                                guard session.prompt.isEmpty else { return }
                                 session.prompt = last
                                 session.send()
                             }

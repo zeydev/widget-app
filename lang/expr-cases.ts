@@ -235,6 +235,8 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: 'dateFormat(date.now, "EEE HH:mm")', expected: "Thu 09:30" },
   { expr: 'dateFormat(date.now, "YYYY")', expected: null },
   { expr: 'dateFormat(date.now, "EEE HH:mm", "Asia/Tokyo")', expected: "Thu 18:30" },
+  { expr: 'dateFormat("2026-12-24 20:00", "EEE HH:mm")', expected: "Thu 20:00" },
+  { expr: 'dateFormat("2026-12-24 20:00", "EEE HH:mm", "Asia/Tokyo")', expected: "Fri 05:00" },
   { expr: 'dateFormat(date.now, "h:mm a", "America/New_York")', expected: "4:30 AM" },
   { expr: 'dateFormat("2026-07-01T12:00:00Z", "HH:mm", "Europe/London")', expected: "13:00" },
   { expr: 'dateFormat(date.now, "HH:mm", "EST")', expected: null },

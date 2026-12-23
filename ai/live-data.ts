@@ -144,7 +144,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     ...(input.web?.tools ?? []).map((tool) => ({ ...tool, connectionId: WEB_CONNECTION, web: true })),
   ];
   const dated = (args: Record<string, unknown>): Record<string, unknown> =>
-    typeof args["url"] === "string" ? { ...args, url: relativeDates(args["url"], new Date(now()), input.timeZone) } : args;
+    typeof args["url"] === "string" ? { ...args, url: relativeDates(args["url"], new Date(now()), input.timeZone, input.prompt) } : args;
   const { calls: made, missing, facts = [], ask } = await gatherData({
     model: input.model,
     tools,

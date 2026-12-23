@@ -256,4 +256,9 @@ test("a spelled-out date near today becomes a placeholder, any other date stays"
   const now = new Date("2026-12-23T18:00:00Z");
   assert.equal(relativeDates("/day?d=2026-12-23&next=2026-12-24&prev=2026-12-22", now), "/day?d={today}&next={today+1}&prev={today-1}");
   assert.equal(relativeDates("/day?d=2027-02-14", now), "/day?d=2027-02-14");
+  for (const prompt of ["NBA games on Christmas Day", "games on Dec 24", "the 24th of December games"]) {
+    assert.equal(relativeDates("/day?d=2026-12-24&w={today}", now, "Asia/Manila", prompt), "/day?d=2026-12-24&w={today@Asia/Manila}");
+  }
+  assert.equal(relativeDates("/day?d=2026-12-24", now, "UTC", "tomorrow's games, maybe 3"), "/day?d={today+1}");
+  assert.equal(relativeDates("/day?d=2026-12-23", now, "UTC", "NBA scores today and a countdown to Christmas"), "/day?d={today}");
 });

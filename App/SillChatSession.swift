@@ -32,6 +32,8 @@ final class SillChatSession {
     private var state: WidgetChatState
     /// Real values for the design on screen. See `DraftLiveValues`.
     private(set) var live = DraftLiveValues()
+    /// The values that belonged to the design before the running build.
+    @ObservationIgnored private var settledLive = DraftLiveValues()
     private(set) var isLoadingLive = false
     private(set) var buildStarted: Date?
     private(set) var buildSeconds: Int?
@@ -157,7 +159,7 @@ final class SillChatSession {
         if state.undo(prompt) {
             prompt = ""
             buildSeconds = nil
-            reloadLive()
+            restoreLive(DraftLiveValues())
             return
         }
         guard let turn = state.send(prompt) else { return }
@@ -183,9 +185,28 @@ final class SillChatSession {
         generation?.cancel()
         generation = nil
         if let sentence = state.stop() { prompt = sentence }
+        restoreLive(settledLive)
+    }
+
+    private func fail(_ message: String) {
+        state.fail(message)
+        restoreLive(settledLive)
+    }
+
+    /// Stop, failure, a question and undo bring an earlier design back. The
+    /// values on hand belong to the one that went away, so they may not stay
+    /// or be saved. `values` are the earlier design's own, if still known.
+    private func restoreLive(_ values: DraftLiveValues) {
+        liveTask?.cancel()
+        draftWeb = nil
+        liveBindings = design?.bindings
+        live = values
+        isLoadingLive = false
+        reloadLive()
     }
 
     private func generate(_ turn: WidgetChatTurn) {
+        settledLive = live
         state.begin(turn)
         buildStarted = .now
         buildSeconds = nil
@@ -212,7 +233,7 @@ final class SillChatSession {
         guard state.inFlightTurnID == turn.id else { return }
         if shouldFailOnce {
             shouldFailOnce = false
-            state.fail(ChatCompletion.interruptedMessage)
+            fail(ChatCompletion.interruptedMessage)
             generation = nil
             return
         }
@@ -240,7 +261,7 @@ final class SillChatSession {
                         self.draftWeb = web
                         self.live.web = web
                     case .error(let message):
-                        self.state.fail(message)
+                        self.fail(message)
                     default:
                         break
                     }
@@ -256,12 +277,13 @@ final class SillChatSession {
             generation = nil
         } catch let question as ChatQuestion {
             state.ask(turn.id, question)
+            restoreLive(settledLive)
             generation = nil
         } catch is CancellationError {
             return
         } catch {
             guard state.inFlightTurnID == turn.id else { return }
-            state.fail(error.localizedDescription)
+            fail(error.localizedDescription)
             generation = nil
         }
     }
@@ -308,7 +330,7 @@ final class SillChatSession {
         guard state.inFlightTurnID == turn.id else { return }
         if shouldFailOnce {
             shouldFailOnce = false
-            state.fail(ChatCompletion.interruptedMessage)
+            fail(ChatCompletion.interruptedMessage)
             generation = nil
             return
         }
@@ -317,7 +339,7 @@ final class SillChatSession {
             prompt: turn.prompt, sizes: sizes, existing: state.design,
             now: .now, calendar: .current
         ) else {
-            state.fail(ChatCompletion.missingSampleMessage)
+            fail(ChatCompletion.missingSampleMessage)
             generation = nil
             return
         }

@@ -144,7 +144,7 @@ public func parseISODate(_ text: String, timeZone: TimeZone) -> Date? {
     plain.locale = Locale(identifier: "en_US_POSIX")
     plain.timeZone = timeZone
     plain.isLenient = false
-    for pattern in ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd"] {
+    for pattern in ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd"] {
         plain.dateFormat = pattern
         if let date = plain.date(from: trimmed) {
             return date

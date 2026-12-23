@@ -406,7 +406,8 @@ struct SillWidgetView: View {
                     size: size,
                     now: entry.date,
                     timeZone: .current,
-                    weather: entry.weather?.weatherData,
+                    // Never the built-in example, which would look real.
+                    weather: entry.weather?.weatherData ?? WeatherData.missing,
                     health: entry.health?.healthData(at: entry.date, calendar: Calendar.current),
                     web: entry.web?.values?.widgetCoreFields,
                     calendarData: entry.calendar?.contextData,
@@ -435,11 +436,13 @@ struct SillWidgetView: View {
         }
     }
 
-    // Assets are already bounded (downsampled at attach time), so a lazy
-    // file decode is safe here; never decode a full original.
+    // WidgetKit drops a widget whose images hold too many pixels, and the
+    // stored photos go up to 1600 px, so the Home Screen gets a smaller copy.
+    // ponytail: made on every render; store a widget-size file if it is slow.
     private func resolvedImage(id: String) -> Image? {
         guard let store = AssetStore(appGroup: Bundle.main.appGroupID),
-              let image = UIImage(contentsOfFile: store.assetURL(id: id).path)
+              let data = PhotoEncoding.downsampledJPEG(fromURL: store.assetURL(id: id), maxSide: 800),
+              let image = UIImage(data: data)
         else { return nil }
         return Image(uiImage: image)
     }

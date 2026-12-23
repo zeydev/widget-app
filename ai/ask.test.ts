@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { earlierText, parseEarlier, parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
 import { gatherData, staleNote } from "./agent.ts";
 import { withFallback } from "./providers/muse.ts";
-import { prepareLiveData } from "./live-data.ts";
+import { chartIssues, prepareLiveData } from "./live-data.ts";
+import { extractRows } from "./web/page.ts";
 
 const asking = { text: "", calls: [{ callId: "c", name: "ask_user", arguments: JSON.stringify({ question: "Which team?", options: ["Ginebra", "Lakers"] }) }] };
 const tool = { name: "fetch_source", description: "Test: x", parameters: {}, connectionId: "web", tool: "fetch_source", web: true };
@@ -114,4 +115,17 @@ test("new data in an edit does not push out what the widget already showed", asy
   await live.finalize(design("was1.km"));
   await live.finalize(design("s1.metres"));
   assert.deepEqual(saved, [["s1", "was1"], ["s1"]]);
+});
+
+test("a chart that would draw nothing is sent back", () => {
+  const design = (values: string) => ({ bindings: { web: { url: "https://x.test", refreshMinutes: 30, mappings: { a: "a" } } }, layouts: { small: { type: "vstack", children: [{ type: "bars", values }] } } });
+  assert.equal(chartIssues(design("web.a"), { a: { d1: 6, d2: 7 } })[0].code, "chart-empty");
+  assert.equal(chartIssues(design("web.a"), { a: ["\u20b911,560 (+20)", "\u20b911,540 (-1)"] })[0].code, "chart-empty");
+  assert.deepEqual(chartIssues(design("web.a"), { a: [1, 2, 3] }), []);
+  assert.deepEqual(chartIssues(design("health.week.steps"), { a: 1 }), []);
+});
+
+test("a price with its change in a table keeps the text and gives the number", () => {
+  const table = [["Date", "22K", "Silver"], ["Dec 23", "\u20b911,560 (+20)", "\u20b9160"]];
+  assert.deepEqual(extractRows([table], ["Date", "22K", "Silver"], 5), [{ Date: "Dec 23", _22K: "\u20b911,560 (+20)", _22K_number: 11560, Silver: 160 }]);
 });

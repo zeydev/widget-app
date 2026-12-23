@@ -10,6 +10,8 @@
 import type { Issue } from "../lang/checker.ts";
 import { EDIT_RULE, earlierText, type Question } from "./ask.ts";
 import { factsText, factUseIssues } from "./facts.ts";
+import { buildContext } from "../lang/context.ts";
+import { evaluate } from "../lang/expr.ts";
 import { inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
 import { randomToken } from "./connectors/oauth.ts";
@@ -146,6 +148,24 @@ export function weatherFollowIssues(prompt: string, design: unknown, current?: u
   return [];
 }
 
+/** A chart of live data that gets no numbers draws nothing, under a heading that promises it. */
+export function chartIssues(design: unknown, web: Record<string, unknown> | undefined): Issue[] {
+  const issues: Issue[] = [];
+  const walk = (node: unknown, path: string): void => {
+    if (Array.isArray(node)) return node.forEach((item, i) => walk(item, `${path}[${i}]`));
+    if (node === null || typeof node !== "object") return;
+    const { type, values } = node as { type?: unknown; values?: unknown };
+    if (type === "bars" && typeof values === "string" && /\bweb\./.test(values) && web !== undefined) {
+      const got = evaluate(values, buildContext(design, { now: new Date(), web: web as Parameters<typeof buildContext>[1]["web"] }));
+      const numbers = Array.isArray(got) ? got.filter((item) => typeof item === "number") : [];
+      if (numbers.length < 2) issues.push({ path: `${path}.values`, code: "chart-empty", message: `This chart draws nothing: ${values} is ${JSON.stringify(got)?.slice(0, 120)}, not a list of numbers. Map a plain list from the answer, such as rows[].price. If the answer has none, remove the chart with its heading and axis labels, and say in small text that there is no history.` });
+    }
+    for (const [key, value] of Object.entries(node)) walk(value, `${path}.${key}`);
+  };
+  walk((design as { layouts?: unknown } | null)?.layouts, "layouts");
+  return issues;
+}
+
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const gathered = await gatherLiveData(input);
@@ -154,7 +174,7 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   return {
     ...live,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current)];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design))];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");

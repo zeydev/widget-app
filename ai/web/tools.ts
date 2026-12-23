@@ -282,7 +282,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
         type: "object",
         properties: {
           url,
-          path: text("JSON only, optional: the part to keep, for example data.items. Use it when the answer is large. For a chart, rows[].price gives a plain list of that number."),
+          path: text("JSON only, optional: the part to keep, for example data.items. Use it when the answer is large. For a chart, rows[].price gives a plain list of that number. A chart draws only such a list, never separate fields named by date."),
           fields: {
             type: "array",
             description: "Pages only: single values, found by the exact page text around them.",

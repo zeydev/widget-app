@@ -188,10 +188,13 @@ export function extractRows(tables: string[][][], columns: string[], limit: numb
       return table.slice(h + 1)
         .filter((row) => at.every((i) => (row[i] ?? "").length > 0))
         .slice(0, limit)
-        .map((row) => Object.fromEntries(columns.map((column, i) => {
+        .map((row) => Object.fromEntries(columns.flatMap((column, i) => {
           const cell = row[at[i]];
-          const number = /^[-+\u2212$\u20ac\u00a3\u00a5\d][\d.,\s]*%?$/.test(cell) ? parseNumber(cell) : undefined;
-          return [keyName(column), number ?? cell.slice(0, 200)];
+          // "₹11,560 (+20)" stays as text to show, and its number comes along for a chart.
+          const [, plain, extra] = /^([-+\u2212\p{Sc}\d][-+\u2212\p{Sc}\d.,\s]*%?)(\s*\([^()]*\))?$/u.exec(cell) ?? [];
+          const number = plain === undefined ? undefined : parseNumber(plain.replace(/\p{Sc}/gu, ""));
+          if (number !== undefined && extra !== undefined) return [[keyName(column), cell.slice(0, 200)], [`${keyName(column)}_number`, number]];
+          return [[keyName(column), number ?? cell.slice(0, 200)]];
         })));
     }
   }

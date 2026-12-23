@@ -20,7 +20,7 @@ export const PHONE_SOURCES: Record<string, Source> = {
   countdown: { fields: COUNTDOWN_FIELDS, about: "time to one date", notHere: "the date of an event the user did not give. Look that up, except a holiday on the same date every year, such as Christmas" },
   health: {
     fields: HEALTH_FIELDS, items: { week: HEALTH_WEEK_FIELDS, lastWeek: HEALTH_WEEK_FIELDS },
-    about: "today's totals, last night's sleep and the latest readings from Apple Health. week is a total per day for the last 7 days, oldest first and today last, for a chart. lastWeek is the 7 days before (no sleep)",
+    about: "today's totals, last night's sleep and the latest readings from Apple Health. week is a total per day for the last 7 days, oldest first and today last, for a chart: workouts is how many each day, so sum(health.week.workouts) is this week's count; restingHeartRate and hrv hold only days with a reading, so draw them as a line without day letters. lastWeek is the 7 days before (no sleep, resting rate or hrv). latestWorkoutName, latestWorkoutMinutes, latestWorkoutEnergy and latestWorkoutMinutesAgo describe the last workout",
     notHere: "days more than two weeks ago, daily history of anything else, and sets, reps or weight lifted",
   },
   calendar: {

@@ -66,6 +66,17 @@ func finiteNumber(_ value: Double) -> EvalValue {
     value.isFinite ? .number(value == 0 ? 0 : value) : .null
 }
 
+/// The numbers of a list, or nil when it is empty or holds anything else.
+func listNumbers(_ value: EvalValue) -> [Double]? {
+    guard case let .array(items) = value, !items.isEmpty else { return nil }
+    var numbers: [Double] = []
+    for item in items {
+        guard case let .number(n) = item else { return nil }
+        numbers.append(n)
+    }
+    return numbers
+}
+
 func roundedHalfAwayFromZero(_ value: Double) -> Double {
     let result = value.rounded(.toNearestOrAwayFromZero)
     return result == 0 ? 0 : result
@@ -823,11 +834,13 @@ struct Evaluator {
             guard args.count == 1, let n = numberArg(0) else { return .null }
             return finiteNumber(n.rounded(.up))
         case "min":
+            if args.count == 1 { return listNumbers(args[0])?.min().map(finiteNumber) ?? .null }
             guard args.count == 2, let a = numberArg(0), let b = numberArg(1) else {
                 return .null
             }
             return finiteNumber(min(a, b))
         case "max":
+            if args.count == 1 { return listNumbers(args[0])?.max().map(finiteNumber) ?? .null }
             guard args.count == 2, let a = numberArg(0), let b = numberArg(1) else {
                 return .null
             }
@@ -858,13 +871,8 @@ struct Evaluator {
             default: return .null
             }
         case "sum":
-            guard args.count == 1, case let .array(items) = args[0], !items.isEmpty else { return .null }
-            var total = 0.0
-            for item in items {
-                guard case let .number(n) = item else { return .null }
-                total += n
-            }
-            return finiteNumber(total)
+            guard args.count == 1, let numbers = listNumbers(args[0]) else { return .null }
+            return finiteNumber(numbers.reduce(0, +))
         case "count":
             guard args.count == 2, case let .array(items) = args[0],
                   let field = stringArg(1) else { return .null }

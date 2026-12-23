@@ -79,6 +79,10 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
     public var stepLength: Double?
     public var bodyMassIndex: Double?
     public var latestWorkoutMinutesAgo: Double?
+    /// Length, active kilocalories and kind of that same workout.
+    public var latestWorkoutMinutes: Double?
+    public var latestWorkoutEnergy: Double?
+    public var latestWorkoutName: String?
     public var deepSleepMinutes: Double?
     public var remSleepMinutes: Double?
     public var coreSleepMinutes: Double?
@@ -124,6 +128,9 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
         moveGoal: Double? = nil,
         exerciseGoal: Double? = nil,
         standGoal: Double? = nil,
+        latestWorkoutMinutes: Double? = nil,
+        latestWorkoutEnergy: Double? = nil,
+        latestWorkoutName: String? = nil,
         daily: [String: [Double]]? = nil
     ) {
         self.steps = steps
@@ -148,6 +155,9 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
         self.stepLength = stepLength
         self.bodyMassIndex = bodyMassIndex
         self.latestWorkoutMinutesAgo = latestWorkoutMinutesAgo
+        self.latestWorkoutMinutes = latestWorkoutMinutes
+        self.latestWorkoutEnergy = latestWorkoutEnergy
+        self.latestWorkoutName = latestWorkoutName
         self.deepSleepMinutes = deepSleepMinutes
         self.remSleepMinutes = remSleepMinutes
         self.coreSleepMinutes = coreSleepMinutes

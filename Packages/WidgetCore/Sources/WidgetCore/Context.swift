@@ -207,6 +207,9 @@ public struct HealthData: Sendable, Equatable {
     public var stepLength: Double?
     public var bodyMassIndex: Double?
     public var latestWorkoutMinutesAgo: Double?
+    public var latestWorkoutMinutes: Double?
+    public var latestWorkoutEnergy: Double?
+    public var latestWorkoutName: String?
     public var deepSleepMinutes: Double?
     public var remSleepMinutes: Double?
     public var coreSleepMinutes: Double?
@@ -251,6 +254,9 @@ public struct HealthData: Sendable, Equatable {
         moveGoal: Double? = nil,
         exerciseGoal: Double? = nil,
         standGoal: Double? = nil,
+        latestWorkoutMinutes: Double? = nil,
+        latestWorkoutEnergy: Double? = nil,
+        latestWorkoutName: String? = nil,
         daily: [String: [Double]]? = nil
     ) {
         self.steps = steps
@@ -275,6 +281,9 @@ public struct HealthData: Sendable, Equatable {
         self.stepLength = stepLength
         self.bodyMassIndex = bodyMassIndex
         self.latestWorkoutMinutesAgo = latestWorkoutMinutesAgo
+        self.latestWorkoutMinutes = latestWorkoutMinutes
+        self.latestWorkoutEnergy = latestWorkoutEnergy
+        self.latestWorkoutName = latestWorkoutName
         self.deepSleepMinutes = deepSleepMinutes
         self.remSleepMinutes = remSleepMinutes
         self.coreSleepMinutes = coreSleepMinutes
@@ -356,6 +365,15 @@ public struct HealthData: Sendable, Equatable {
         }
         if let latestWorkoutMinutesAgo {
             fields["latestWorkoutMinutesAgo"] = .number(latestWorkoutMinutesAgo)
+        }
+        if let latestWorkoutMinutes {
+            fields["latestWorkoutMinutes"] = .number(latestWorkoutMinutes)
+        }
+        if let latestWorkoutEnergy {
+            fields["latestWorkoutEnergy"] = .number(latestWorkoutEnergy)
+        }
+        if let latestWorkoutName {
+            fields["latestWorkoutName"] = .string(latestWorkoutName)
         }
         if let deepSleepMinutes {
             fields["deepSleepMinutes"] = .number(deepSleepMinutes)
@@ -864,6 +882,7 @@ public struct WidgetContext: Sendable {
             let metricOfField: [String: HealthMetric] = [
                 "steps": .steps, "distance": .distance, "sleepMinutes": .sleep,
                 "activeEnergy": .activeEnergy, "exerciseMinutes": .exerciseMinutes,
+                "workouts": .workouts, "restingHeartRate": .restingHeartRate, "hrv": .hrv,
             ]
             filtered.daily = health.daily?.filter { field, _ in
                 metricOfField[field].map(binding.metrics.contains) ?? false
@@ -933,6 +952,9 @@ public struct WidgetContext: Sendable {
             }
             if !binding.metrics.contains(.workouts) {
                 filtered.latestWorkoutMinutesAgo = nil
+                filtered.latestWorkoutMinutes = nil
+                filtered.latestWorkoutEnergy = nil
+                filtered.latestWorkoutName = nil
             }
             if !binding.metrics.contains(.water) {
                 filtered.waterLiters = nil

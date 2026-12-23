@@ -601,11 +601,17 @@ function upcomingValue(items: Value, field: string | null, skip: string | null, 
   return best;
 }
 
-/** Functions with an optional last argument. */
-const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1, upcoming: 1 };
+/** Functions with an optional last argument. `min` and `max` take two numbers or one list. */
+const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1, upcoming: 1, min: 1, max: 1 };
+
+/** The numbers of a list, or null when it is empty or holds anything else. */
+function listNumbers(list: Value): number[] | null {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  return list.every((item) => typeof item === "number" && Number.isFinite(item)) ? list as number[] : null;
+}
 
 export const FUNCTION_ARITY: { [name: string]: number } = {
-  format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 2, max: 2, abs: 1,
+  format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 1, max: 1, abs: 1,
   num: 1, upper: 1, lower: 1, len: 1, sum: 1, count: 2, dateFormat: 2, daysUntil: 1, plural: 3,
   upcoming: 2,
 };
@@ -628,10 +634,12 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
     case "floor": { const n = num(args[0]); return n === null ? null : Math.floor(n); }
     case "ceil": { const n = num(args[0]); return n === null ? null : Math.ceil(n); }
     case "min": {
+      if (args.length === 1) return listNumbers(args[0])?.reduce((a, b) => Math.min(a, b)) ?? null;
       const a = num(args[0]); const b = num(args[1]);
       return a === null || b === null ? null : Math.min(a, b);
     }
     case "max": {
+      if (args.length === 1) return listNumbers(args[0])?.reduce((a, b) => Math.max(a, b)) ?? null;
       const a = num(args[0]); const b = num(args[1]);
       return a === null || b === null ? null : Math.max(a, b);
     }
@@ -649,10 +657,7 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       return null;
     }
     case "sum": {
-      const list = args[0];
-      if (!Array.isArray(list) || list.length === 0) return null;
-      const numbers = list.map((item) => num(item));
-      return numbers.some((n) => n === null) ? null : numbers.reduce<number>((total, n) => total + n!, 0);
+      return listNumbers(args[0])?.reduce((total, n) => total + n, 0) ?? null;
     }
     case "count": {
       const arr = args[0]; const field = str(args[1]);
@@ -885,12 +890,12 @@ export const HEALTH_FIELDS = [
   "heartRate", "restingHeartRate", "hrv", "spo2", "respiratoryRate",
   "vo2Max", "activeEnergy", "basalEnergy", "exerciseMinutes", "standHours",
   "weight", "height", "flightsClimbed", "walkingSpeed", "stepLength",
-  "bodyMassIndex", "latestWorkoutMinutesAgo", "deepSleepMinutes",
+  "bodyMassIndex", "latestWorkoutMinutesAgo", "latestWorkoutMinutes", "latestWorkoutEnergy", "latestWorkoutName", "deepSleepMinutes",
   "remSleepMinutes", "coreSleepMinutes", "awakeMinutes", "waterLiters",
   "mindfulMinutes", "moveGoal", "exerciseGoal", "standGoal", "week", "lastWeek",
 ];
 /** What `health.week` and `health.lastWeek` hold: seven daily totals each, oldest first. */
-export const HEALTH_WEEK_FIELDS = ["steps", "distance", "activeEnergy", "exerciseMinutes", "sleepMinutes"];
+export const HEALTH_WEEK_FIELDS = ["steps", "distance", "activeEnergy", "exerciseMinutes", "sleepMinutes", "workouts", "restingHeartRate", "hrv"];
 export const CALENDAR_FIELDS = ["events", "upcoming", "next", "todayCount", "status", "hasAccess"];
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
 export const SUN_FIELDS = ["sunrise", "sunset", "sunriseLabel", "sunsetLabel", "isDay", "progress", "sunsetInMinutes", "sunriseInMinutes", "dayLengthMinutes"];

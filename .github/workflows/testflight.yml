@@ -51,6 +51,8 @@ jobs:
 
       - name: Restore SwiftPM and DerivedData cache
         id: tf-cache
+        # The cache comes from an Apple silicon Mac and stalls an Intel one.
+        if: runner.arch == 'ARM64'
         uses: actions/cache/restore@v6
         with:
           path: |

@@ -1163,7 +1163,10 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
 
   const padding = paddingOf(node);
   if (padding.t > 0 || padding.r > 0 || padding.b > 0 || padding.l > 0) {
+    const { width, height } = out.style;
     out = wrap(out, {
+      // A chart or shape fills its frame; the padding must not undo that.
+      ...(width === "100%" ? { width } : {}), ...(height === "100%" ? { height } : {}),
       padding: `${padding.t}px ${padding.r}px ${padding.b}px ${padding.l}px`,
     });
   }

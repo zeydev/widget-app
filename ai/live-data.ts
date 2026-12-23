@@ -8,7 +8,7 @@
 //             server with the same calls (connected apps, pages, feeds)
 
 import type { Issue } from "../lang/checker.ts";
-import { earlierText, type Question } from "./ask.ts";
+import { earlierText, onlyText, type Question } from "./ask.ts";
 import { factsText, factUseIssues } from "./facts.ts";
 import { inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
@@ -149,7 +149,7 @@ export function weatherFollowIssues(prompt: string, design: unknown, current?: u
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const gathered = await gatherLiveData(input);
-  const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), gathered.context].filter(Boolean).join("\n") };
+  const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), input.current === undefined ? "" : onlyText(input.prompt), gathered.context].filter(Boolean).join("\n") };
   let accepted: string | undefined;
   return {
     ...live,
@@ -198,6 +198,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
       `${input.prompt}`,
       `This changes an existing widget named ${JSON.stringify((input.current as { name?: unknown }).name ?? "")}${bound ? `, which already reads ${JSON.stringify(bound).slice(0, 1500)}` : ""}.`,
       ...(input.earlier?.length ? [earlierText(input.earlier)] : []),
+      ...(onlyText(input.prompt) ? [onlyText(input.prompt)] : []),
       "If the change needs no new data, call finish_data with only the facts the change adds, or an empty list, and look nothing up. If it needs new live data, fetch everything the widget will show, including what it already shows.",
     ].join("\n"),
     now: new Date(now()),

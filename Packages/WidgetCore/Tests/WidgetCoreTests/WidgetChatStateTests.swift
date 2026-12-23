@@ -134,6 +134,17 @@ final class WidgetChatStateTests: XCTestCase {
         ))
     }
 
+    func testAnEditKnowsWhatEarlierVersionsRead() throws {
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("Weather in Tokyo"))
+        state.begin(first)
+        var design = try fixture("note")
+        design.bindings = Bindings(web: WebBinding(url: "https://a.test/x", mappings: ["t": "t"], refreshMinutes: 30))
+        state.complete(first.id, result: .init(design: design, reply: "Done."))
+        state.begin(try XCTUnwrap(state.send("Another source")))
+        XCTAssertEqual(state.lastRequest?.earlier, ["Weather in Tokyo (this read https://a.test/x)"])
+    }
+
     func testStoppingAnAnswerKeepsTheQuestion() throws {
         var state = WidgetChatState()
         let first = try XCTUnwrap(state.send("My flight"))

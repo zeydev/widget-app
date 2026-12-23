@@ -51,6 +51,9 @@ export type HealthSample = {
   stepLength?: number;
   bodyMassIndex?: number;
   latestWorkoutMinutesAgo?: number;
+  latestWorkoutMinutes?: number;
+  latestWorkoutEnergy?: number;
+  latestWorkoutName?: string;
   deepSleepMinutes?: number;
   remSleepMinutes?: number;
   coreSleepMinutes?: number;
@@ -423,6 +426,7 @@ export function buildContext(
         if (typeof v === "number" && Number.isFinite(v)) healthObj[key] = v;
       }
     }
+    if (bound("workouts") && sample.latestWorkoutName) healthObj["latestWorkoutName"] = sample.latestWorkoutName;
     for (const key of ["week", "lastWeek"] as const) {
       const days = Object.entries(sample[key] ?? {}).filter(([field]) => bound(field === "sleepMinutes" ? "sleep" : field));
       if (days.length > 0) healthObj[key] = Object.fromEntries(days);
@@ -446,6 +450,8 @@ export function buildContext(
       ["stepLength", "stepLength"],
       ["bodyMassIndex", "bodyMassIndex"],
       ["workouts", "latestWorkoutMinutesAgo"],
+      ["workouts", "latestWorkoutMinutes"],
+      ["workouts", "latestWorkoutEnergy"],
       ["water", "waterLiters"],
       ["mindful", "mindfulMinutes"],
       ["rings", "moveGoal"],

@@ -210,6 +210,22 @@ final class SillUITests: XCTestCase {
         XCTAssertEqual(prompt.value as? String, "a quiet evening countdown")
     }
 
+    /// Leaving the chat during a build must not lose it.
+    func testClosingChatMidBuildKeepsItInTheLibrary() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-slow-generation"])
+
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitFor(app, SillID.generationLoading, timeout: 10)
+        sillWaitForButton(app, "Close").tap()
+
+        let draft = sillElement(app, SillID.resumeDraft)
+        XCTAssertTrue(draft.waitForExistence(timeout: 10), "The chat should stay in the library")
+        draft.tap()
+        sillOpenPreview(app)
+        XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
+    }
+
     /// With `-sill-ui-slow-generation` the loading status is visible
     /// right after sending, a screenshot of it is kept, and generation
     /// still finishes at the preview.

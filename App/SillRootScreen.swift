@@ -42,6 +42,10 @@ struct SillRootScreen: View {
     @State private var showingSettings = false
     @State private var starter: String?
     @State private var session: SillChatSession?
+    /// Chats left before saving, newest first. They keep building.
+    // ponytail: in memory only, so quitting Sill drops them. Store turns and
+    // design on disk if people lose drafts that way.
+    @State private var drafts: [SillChatSession] = []
     @State private var install: Install?
     @State private var returnToLibrary = false
     @State private var failure: String?
@@ -62,6 +66,7 @@ struct SillRootScreen: View {
         NavigationStack(path: $path) {
             SillLibraryScreen(
                 widgets: widgets,
+                drafts: drafts,
                 problem: problem,
                 valuesVersion: valuesVersion,
                 isFirstRun: !hasEverHadWidget,
@@ -71,6 +76,8 @@ struct SillRootScreen: View {
                     showingSizes = true
                 },
                 onOpen: { path.append(.detail($0)) },
+                onResume: { resume($0) },
+                onDiscard: { discard($0) },
                 onImport: { importWidget(data: $0) },
                 onSettings: { showingSettings = true }
             )
@@ -101,9 +108,14 @@ struct SillRootScreen: View {
             reload()
         }
         .onChange(of: path) { _, newPath in
-            if !newPath.contains(.chat) {
-                session?.stop()
-                session = nil
+            guard !newPath.contains(.chat), let left = session else { return }
+            session = nil
+            if left.isUnfinished {
+                drafts.removeAll { $0 === left }
+                drafts.insert(left, at: 0)
+                library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
+            } else {
+                discard(left)
             }
         }
         .sheet(isPresented: $showingSizes) {
@@ -274,7 +286,22 @@ struct SillRootScreen: View {
         WidgetStateStore(appGroup: library.appGroup)?.read(id: id)
     }
 
+    private func resume(_ draft: SillChatSession) {
+        session = draft
+        path.append(.chat)
+    }
+
+    private func discard(_ draft: SillChatSession) {
+        draft.stop()
+        drafts.removeAll { $0 === draft }
+        library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
+    }
+
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
+        if let draft = drafts.first(where: { $0.widgetID == widget.id }) {
+            resume(draft)
+            return
+        }
         guard let design = decoded(widget) else {
             failure = "This design couldn't be opened for editing."
             return
@@ -310,6 +337,7 @@ struct SillRootScreen: View {
             } else {
                 try library.save(design: json, name: design.name, chat: session.completedTurns, live: session.live)
             }
+            session.isSaved = true
             reload()
             returnToLibrary = true
             install = Install(
@@ -562,6 +590,7 @@ struct SillRootScreen: View {
     private func delete(_ widget: SavedWidget) {
         do {
             try library.deletePermanently(id: widget.id)
+            drafts.filter { $0.widgetID == widget.id }.forEach(discard)
             path.removeAll()
             reload()
         } catch {

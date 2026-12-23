@@ -146,6 +146,24 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertEqual(state.lastRequest?.sentence, "My flight, PR 101")
     }
 
+    func testLeavingMidBuildIsUnfinished() throws {
+        var state = WidgetChatState()
+        XCTAssertFalse(state.isUnfinished)
+        let turn = try XCTUnwrap(state.send("Bitcoin price"))
+        state.begin(turn)
+        XCTAssertTrue(state.isUnfinished)
+        state.fail("Lost the connection")
+        XCTAssertTrue(state.isUnfinished)
+        _ = state.retry()
+        state.ask(turn.id, ChatQuestion(text: "Which currency?", options: []))
+        XCTAssertTrue(state.isUnfinished)
+
+        var stopped = WidgetChatState()
+        stopped.begin(try XCTUnwrap(stopped.send("Bitcoin price")))
+        _ = stopped.stop()
+        XCTAssertFalse(stopped.isUnfinished)
+    }
+
     func testEditStateStartsUnchanged() throws {
         let fixture = try fixture("note")
         var state = WidgetChatState(original: fixture)

@@ -125,6 +125,10 @@ public struct WidgetChatState {
 
     public var hasChanges: Bool { design != nil && design != original }
     public var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
+    /// Leaving the chat now would lose something, so it has to stay reachable.
+    public var isUnfinished: Bool {
+        isGenerating || hasChanges || errorMessage != nil || question != nil
+    }
     public var completedTurns: [WidgetChatTurn] {
         turns.filter { $0.reply != nil && $0.id != inFlightTurnID }
     }

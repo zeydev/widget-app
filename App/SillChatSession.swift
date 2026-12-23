@@ -11,6 +11,7 @@ import WidgetCore
 @MainActor
 @Observable
 final class SillChatSession {
+    let draftID = UUID()
     let widgetID: String?
     let size: WidgetSize
     private let sizes: [WidgetSize]
@@ -59,6 +60,14 @@ final class SillChatSession {
     var hasChanges: Bool { state.hasChanges }
     var canSave: Bool { state.canSave }
     var completedTurns: [WidgetChatTurn] { state.completedTurns }
+    /// Set once the design is in the library.
+    @ObservationIgnored var isSaved = false
+    /// True while leaving would lose work. The library then keeps this chat.
+    var isUnfinished: Bool { !isSaved && state.isUnfinished }
+    /// Photos only this chat uses. The asset sweep must leave them alone.
+    var assetIDs: Set<String> {
+        (design?.referencedAssetIDs ?? []).union(featuredAssetID.map { [$0] } ?? [])
+    }
 
     init(
         choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions,

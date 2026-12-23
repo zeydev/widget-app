@@ -48,6 +48,9 @@ final class WidgetLibrary {
     /// this to reconcile widget notifications with the newly published designs.
     var onPublishNotifications: (() -> Void)?
 
+    /// Photos of chats that are not saved yet. No stored design names them.
+    var draftAssetIDs: Set<String> = []
+
     private var suppressPublishHook = false
 
     private var designStore: DesignStore? {
@@ -272,6 +275,7 @@ final class WidgetLibrary {
         // publish right after a rotation can never delete the live photo.
         // An open draft and the sheet after saving still draw the draft's copy.
         referencedAssetIDs.insert(PhoneValues.draftPhotoID)
+        referencedAssetIDs.formUnion(draftAssetIDs)
         let photoStore = PhotoSnapshotStore(appGroup: appGroup)
         for widget in widgets {
             if let snapshot = photoStore?.read(id: widget.id),

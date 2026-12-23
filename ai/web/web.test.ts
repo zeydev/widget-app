@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { assertPublicUrl, createPublicFetch, MAX_BODY_BYTES, robotsAllows } from "./fetch.ts";
 import { extractFields, extractRows, parseFeed, parseNumber, parsePage } from "./page.ts";
-import { createWebTools, expandDates, pathSafe, readPath, relativeDates } from "./tools.ts";
+import { datedRows, createWebTools, expandDates, pathSafe, readPath, relativeDates } from "./tools.ts";
 import { mappedValues, prepareLiveData } from "../live-data.ts";
 import { dropBlanks, parseOutcome, truncate, type DataTool } from "../agent.ts";
 import type { ToolModel, ToolTurn } from "../providers/muse.ts";
@@ -151,6 +151,12 @@ async function run(turns: ToolTurn[], extra: Partial<Parameters<typeof prepareLi
   });
   return { live, saved, model };
 }
+
+test("values keyed by date become a list", () => {
+  assert.deepEqual(datedRows({ base: "PHP", rates: { "2026-12-22": { JPY: 2.7 }, "2026-12-21": { JPY: 2.6 } } }), { base: "PHP", rates: [{ date: "2026-12-21", JPY: 2.6 }, { date: "2026-12-22", JPY: 2.7 }] });
+  assert.deepEqual(datedRows({ series: { "2026-12-21": 1, "2026-12-22": 2 } }), { series: [{ date: "2026-12-21", value: 1 }, { date: "2026-12-22", value: 2 }] });
+  assert.deepEqual(datedRows({ "2026-12-21": 1, name: "x" }), { "2026-12-21": 1, name: "x" });
+});
 
 test("one plain JSON source is bound directly and every path is checked", async () => {
   const { live, saved } = await run([ask("fetch_source", { url: "https://api.com/p" }), { text: "use: s1", calls: [] }]);

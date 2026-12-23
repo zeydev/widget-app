@@ -101,13 +101,7 @@ struct TemplateApp: App {
                 library?.onPublish = { [weak lib] in
                     Task {
                         var refreshed = false
-                        if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
-                            refreshed = true
-                        }
                         if let report = await healthFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
-                            refreshed = true
-                        }
-                        if let report = await webFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
                         if let report = await calFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
@@ -134,6 +128,14 @@ struct TemplateApp: App {
                         // HomeKit reads only in the foreground, so home rides
                         // publish and foreground, never the BG task.
                         if await homeFetcher.refreshAll() == true {
+                            refreshed = true
+                        }
+                        // Last: a slow network must not hold up what the
+                        // phone knows. A new widget starts with draft values.
+                        if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if let report = await webFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
                         if refreshed {

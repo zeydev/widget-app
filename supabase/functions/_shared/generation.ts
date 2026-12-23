@@ -193,6 +193,7 @@ function streamGeneration(input: StreamInput): Response {
   let sawDelta = false;
   let usageMarked = false;
   let refunded = false;
+  let sentValues = "";
 
   const markUsage = async (ok: boolean): Promise<void> => {
     if (usageMarked || input.usageId === null) return;
@@ -303,6 +304,14 @@ function streamGeneration(input: StreamInput): Response {
           onEvent: (event) => {
             if (event.type === "delta" && event.text.length > 0) sawDelta = true;
             send(event);
+            // The draft shows real values as soon as it maps them.
+            if (event.type === "partial") {
+              const web = JSON.stringify(live?.values(event.design));
+              if (web !== undefined && web !== "{}" && web !== sentValues) {
+                sentValues = web;
+                send({ type: "values", web: JSON.parse(web) } as unknown as GenerateEvent);
+              }
+            }
           },
         });
 

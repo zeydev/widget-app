@@ -236,7 +236,7 @@ final class SillChatSession {
                             self.state.setPartialDesign(design)
                             self.refreshLive(for: design)
                         }
-                    case .renderRequest(_, _, _, let web?):
+                    case .renderRequest(_, _, _, let web?), .values(let web):
                         self.draftWeb = web
                         self.live.web = web
                     case .error(let message):

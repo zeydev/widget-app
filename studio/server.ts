@@ -495,6 +495,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     let lastCheck: CheckResult | undefined;
     const log: string[] = [];
     let settled = false;
+    let sentValues = "";
     let asked: Question | undefined;
 
     res.on("close", () => {
@@ -569,6 +570,14 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
             log.push(`${((Date.now() - startedMs) / 1000).toFixed(1)}s ${event.type}${why}`);
           }
           sendEvent(res, event);
+          // The draft shows real values as soon as it maps them.
+          if (event.type === "partial") {
+            const web = JSON.stringify(data?.values(event.design));
+            if (web !== undefined && web !== "{}" && web !== sentValues) {
+              sentValues = web;
+              sendRawEvent(res, { type: "values", web: JSON.parse(web) });
+            }
+          }
         },
       });
       if (result.ok && !asked && data !== undefined) await data.finalize(result.design).catch(() => {});

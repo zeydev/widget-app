@@ -14,6 +14,8 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
     case judge(pick: Int, count: Int)
     /// `web` holds the live values the server already has for this design.
     case renderRequest(id: String, design: Data, sizes: [WidgetSize], web: [String: JSONValue]?)
+    /// Live values for the design as it streams in.
+    case values([String: JSONValue])
     case step(id: String, label: String, status: BuildStep.Status)
     case tool(id: String, name: String, detail: String?, status: BuildStep.Status)
     /// Sill is not sure what the user means. The stream ends after this.
@@ -59,10 +61,9 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
             else { return nil }
             let sizes = rawSizes.compactMap(WidgetSize.init(rawValue:))
             guard !sizes.isEmpty else { return nil }
-            let web = (dictionary["web"] as? [String: Any])
-                .flatMap { try? JSONSerialization.data(withJSONObject: $0) }
-                .flatMap { try? JSONDecoder().decode([String: JSONValue].self, from: $0) }
-            return .renderRequest(id: id, design: data, sizes: sizes, web: web)
+            return .renderRequest(id: id, design: data, sizes: sizes, web: webValues(dictionary))
+        case "values":
+            return webValues(dictionary).map { .values($0) }
         case "step":
             guard let id = dictionary["id"] as? String, let label = dictionary["label"] as? String,
                   let status = (dictionary["state"] as? String).flatMap(BuildStep.Status.init(rawValue:))
@@ -87,6 +88,12 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
             return .other(type: type)
         }
     }
+}
+
+private func webValues(_ event: [String: Any]) -> [String: JSONValue]? {
+    (event["web"] as? [String: Any])
+        .flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+        .flatMap { try? JSONDecoder().decode([String: JSONValue].self, from: $0) }
 }
 
 // MARK: - SSE line splitting

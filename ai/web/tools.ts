@@ -80,6 +80,17 @@ export function pathSafe(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).map(([key, inner]) => [/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? key : keyName(key), pathSafe(inner)]));
 }
 
+/** `{"2026-12-22": {"JPY": 2.7}}` as `[{"date": "2026-12-22", "JPY": 2.7}]`, oldest first. The keys move every day, so no path could follow them. */
+export function datedRows(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(datedRows);
+  if (value === null || typeof value !== "object") return value;
+  const entries = Object.entries(value);
+  if (entries.length > 1 && entries.every(([key]) => /^\d{4}-\d\d-\d\d(?:T[\d:.]+Z?)?$/.test(key))) {
+    return entries.sort(([a], [b]) => a < b ? -1 : 1).map(([date, inner]) => inner !== null && typeof inner === "object" && !Array.isArray(inner) ? { date, ...inner } : { date, value: inner });
+  }
+  return Object.fromEntries(entries.map(([key, inner]) => [key, datedRows(inner)]));
+}
+
 function parseJson(body: string): unknown {
   const start = body.trimStart();
   if (!/^[[{]/.test(start)) return undefined;
@@ -155,7 +166,8 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
 
     let value: unknown;
     const body = markUtc(url, fetched.text);
-    const json = parseJson(body);
+    const parsedJson = parseJson(body);
+    const json = datedRows(parsedJson);
     if (json !== undefined) {
       const path = typeof args["path"] === "string" ? args["path"].trim() : "";
       value = path.length > 0 ? readPath(json, path) : json;
@@ -182,7 +194,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     if (new TextEncoder().encode(JSON.stringify(value)).length > MAX_VALUE_BYTES) {
       throw new Error("The answer is too large for a widget. Ask for less, or set path to the part you need.");
     }
-    if (value === json && body === fetched.text && json !== null && !Array.isArray(json) && url === args["url"] && url.length <= MAX_PHONE_URL && JSON.stringify(pathSafe(json)) === JSON.stringify(json)) {
+    if (value === json && JSON.stringify(json) === JSON.stringify(parsedJson) && body === fetched.text && json !== null && !Array.isArray(json) && url === args["url"] && url.length <= MAX_PHONE_URL && JSON.stringify(pathSafe(json)) === JSON.stringify(json)) {
       readable.add(url);
     }
     return value;

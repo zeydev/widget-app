@@ -14,6 +14,8 @@ import WidgetCore
 struct SillLibraryScreen: View {
     let widgets: [SavedWidget]
     let problem: String?
+    /// Changes when new live values are stored. The tiles read them from disk.
+    var valuesVersion = 0
     /// True only before the first widget is ever saved. After the last
     /// widget is deleted the empty library shows its own copy instead.
     var isFirstRun: Bool = true

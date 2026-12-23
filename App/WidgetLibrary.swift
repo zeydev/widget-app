@@ -93,7 +93,7 @@ final class WidgetLibrary {
     // MARK: Writes
 
     @discardableResult
-    func save(design: String, name: String, chat: [WidgetChatTurn]? = nil) throws -> SavedWidget {
+    func save(design: String, name: String, chat: [WidgetChatTurn]? = nil, live: DraftLiveValues? = nil) throws -> SavedWidget {
         let now = Date.now
         let widget = SavedWidget(
             id: UUID().uuidString.lowercased(),
@@ -109,6 +109,7 @@ final class WidgetLibrary {
             createdAt: now,
             note: "Saved"
         ))
+        live?.seed(id: widget.id, appGroup: appGroup)
         publish()
         return widget
     }
@@ -116,7 +117,8 @@ final class WidgetLibrary {
     /// The edit path. The previous design stays in the version list, so undo does
     /// not need a copy of the widget.
     func update(
-        id: String, design: String, note: String, name: String? = nil, chat: [WidgetChatTurn]? = nil
+        id: String, design: String, note: String, name: String? = nil, chat: [WidgetChatTurn]? = nil,
+        live: DraftLiveValues? = nil
     ) throws {
         guard var widget = try self.widget(id: id) else { throw LibraryError.widgetMissing }
         let oldDesignJSON = widget.designJSON
@@ -148,6 +150,7 @@ final class WidgetLibrary {
         if oldBindings?.health != newBindings?.health {
             HealthSnapshotStore(appGroup: appGroup)?.remove(id: id)
         }
+        live?.seed(id: id, appGroup: appGroup)
         publish()
     }
 

@@ -13,6 +13,38 @@ struct DraftLiveValues: Equatable {
     /// Nil until the first load ends.
     var phone: PhoneValues?
 
+    /// Gives a saved widget the values its draft showed, so it is never blank
+    /// while the first refresh runs, or when that refresh fails.
+    func seed(id: String, appGroup: String?) {
+        if let weather {
+            _ = try? WeatherSnapshotStore(appGroup: appGroup)?.recordSuccess(
+                id: id,
+                values: WeatherSnapshotValues(
+                    place: weather.place, temp: weather.temp, high: weather.high, low: weather.low,
+                    condition: weather.condition, symbol: weather.symbol,
+                    hourly: weather.hourly.map { WeatherHourlyValue(hour: $0.hour, temp: $0.temp, symbol: $0.symbol) }
+                ),
+                at: .now, source: "open-meteo"
+            )
+        }
+        if let web, let data = try? JSONEncoder().encode(web),
+           let fields = try? JSONDecoder().decode([String: WebJSONValue].self, from: data) {
+            _ = try? WebSnapshotStore(appGroup: appGroup)?.recordSuccess(
+                id: id, values: WebSnapshotValues(fields: fields), at: .now, source: "web"
+            )
+        }
+        if let photo = phone?.photos, let assets = AssetStore(appGroup: appGroup),
+           let jpeg = assets.readAsset(id: photo.assetID) {
+            let assetID = "photo-\(DesignStore.component(id))"
+            guard (try? assets.writeAsset(id: assetID, jpeg: jpeg)) != nil else { return }
+            _ = try? PhotoSnapshotStore(appGroup: appGroup)?.recordSuccess(
+                id: id,
+                values: PhotoSnapshotValues(assetID: assetID, mode: photo.mode, takenAt: photo.takenAt, place: photo.place),
+                at: .now, source: "photos"
+            )
+        }
+    }
+
     @MainActor
     static func load(_ bindings: Bindings?) async -> DraftLiveValues {
         async let weather = loadWeather(bindings?.weather)

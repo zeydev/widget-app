@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SharedStore
 import SwiftUI
@@ -45,12 +46,23 @@ struct SillRootScreen: View {
     @State private var returnToLibrary = false
     @State private var failure: String?
     @State private var didLoadLibrary = false
+    /// Goes up when new live values are stored, so previews are drawn again.
+    @State private var valuesVersion = 0
+
+    private static let valuesDidChange = Publishers.MergeMany(
+        [
+            Notification.Name.sillWeatherDidRefresh, .sillWebDidRefresh, .sillCalendarDidRefresh,
+            .sillHealthDidRefresh, .sillLocationDidRefresh, .sillContactsDidRefresh, .sillPhotoDidRefresh,
+            .sillMotionDidRefresh, .sillFocusDidRefresh, .sillMusicDidRefresh, .sillHomeDidRefresh,
+        ].map { NotificationCenter.default.publisher(for: $0) }
+    ).receive(on: DispatchQueue.main)
 
     var body: some View {
         NavigationStack(path: $path) {
             SillLibraryScreen(
                 widgets: widgets,
                 problem: problem,
+                valuesVersion: valuesVersion,
                 isFirstRun: !hasEverHadWidget,
                 onReload: reload,
                 onCreate: {
@@ -83,10 +95,10 @@ struct SillRootScreen: View {
         .onChange(of: widgets) { _, _ in
             openPendingWidget()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reload() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillWebDidRefresh)) { _ in reload() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillCalendarDidRefresh)) { _ in reload() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillHealthDidRefresh)) { _ in reload() }
+        .onReceive(Self.valuesDidChange) { _ in
+            valuesVersion += 1
+            reload()
+        }
         .onChange(of: path) { _, newPath in
             if !newPath.contains(.chat) {
                 session?.stop()
@@ -292,10 +304,10 @@ struct SillRootScreen: View {
             if let id = session.widgetID {
                 try library.update(
                     id: id, design: json, note: "Edited in chat",
-                    name: design.name, chat: session.completedTurns
+                    name: design.name, chat: session.completedTurns, live: session.live
                 )
             } else {
-                try library.save(design: json, name: design.name, chat: session.completedTurns)
+                try library.save(design: json, name: design.name, chat: session.completedTurns, live: session.live)
             }
             reload()
             returnToLibrary = true

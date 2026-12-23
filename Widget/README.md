@@ -21,7 +21,7 @@ The app publishes into the App Group, then calls `WidgetBridge.reload()`:
 - `designs/removed.json` keeps tombstones of deleted designs.
 - `previews/<id>-<size>.png` is the app's `ImageRenderer` snapshot at scale 2.
 
-The provider reads the index, loads the chosen design, builds one `WidgetContext` per entry with `WidgetContext.make`, and draws `WidgetView`. A widget cannot fetch on its own, so the app is responsible for every update.
+The provider reads the index, loads the chosen design, builds one `WidgetContext` per entry with `WidgetContext.make`, and draws `WidgetView`. Weather and web values load in the widget itself when they are due (`LiveRefresh.swift`). Everything else, such as health, calendar and music, is read by the app and saved for the widget.
 
 ## Configuration
 

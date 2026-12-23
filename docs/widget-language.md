@@ -362,7 +362,7 @@ Bindings are filled each time the widget refreshes. The expression context is bu
 
 ### Weather
 
-Live weather is a snapshot the app fetches from Open-Meteo (no API key) and writes to the App Group. The widget extension never fetches. Weather is place based: the user picks a place in the app. Live GPS is not used.
+Live weather is a snapshot the app fetches from Open-Meteo (no API key) and writes to the App Group. The widget extension also fetches weather and web values when they are due, so a widget stays live while the app is closed. Weather is place based: the phone's own location is never sent to the weather service. With `bindings.location`, `sun.*` follows the phone, because it is worked out on the device.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -631,7 +631,7 @@ There is no `battery-missing-binding` error: the namespace is always available w
 
 ### Web
 
-A web binding points a widget at one JSON endpoint. The app fetches the endpoint, extracts the mapped fields, and hands them to the renderer as the `web` namespace, so any JSON API can feed a widget with no per-provider code and no custom code of any kind. The widget extension never fetches.
+A web binding points a widget at one JSON endpoint. The app or the widget fetches the endpoint, extracts the mapped fields, and hands them to the renderer as the `web` namespace, so any JSON API can feed a widget with no per-provider code and no custom code of any kind. The widget fetches when the refresh interval has passed, even with the app closed.
 
 `web.*` requires a web binding. The binding is the per widget config, edited in widget detail (URL, mappings, refresh interval, with a test-fetch before saving), and the strict decoder and the TypeScript checker accept exactly this shape:
 

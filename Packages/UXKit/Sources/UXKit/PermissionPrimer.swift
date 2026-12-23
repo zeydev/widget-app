@@ -55,7 +55,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .health:
             return "Show today's steps, distance, and sleep on your widgets. Your health data stays on this device."
         case .location:
-            return "Place weather and sun widgets where you are, and show your current place name. Your location stays on this device."
+            return "Show sunrise and sunset times and the name of the place where you are. Apple looks up the place name."
         case .contacts:
             return "Show birthdays countdowns from your contacts. Your contacts stay on this device."
         case .focus:
@@ -183,13 +183,13 @@ public enum PermissionCenter {
             // and never prompts itself.
             _ = await requestHealth(metrics: Set(HealthPermissionMetric.allCases))
         case .location:
-            // One-shot prompt: request when-in-use, then read the answer
-            // back through status(for:) below. The manager must stay
-            // alive for the prompt, so it is held for the whole call.
+            // The request returns at once, so wait for the person's answer,
+            // up to a minute. status(for:) below reads it back.
             let manager = CLLocationManager()
             manager.requestWhenInUseAuthorization()
-            _ = manager
-            try? await Task.sleep(nanoseconds: 300_000_000)
+            for _ in 0 ..< 300 where manager.authorizationStatus == .notDetermined {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
         case .contacts:
             _ = try? await CNContactStore().requestAccess(for: .contacts)
         case .focus:

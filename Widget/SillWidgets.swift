@@ -112,6 +112,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             return Timeline(entries: [entry(for: configuration, at: now)], policy: .after(retry))
         }
 
+        var nextLive: Date?
+        if let id = configuration.designID { nextLive = await LiveRefresh.run(design, id: id, now: now) }
+
         let dates = DesignTimeline.entries(designJSON: designJSON, now: now)
         let weather = weatherValues(designID: configuration.designID)
         let health = healthSnapshot(designID: configuration.designID)
@@ -148,7 +151,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             )
         }
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
-        return Timeline(entries: entries, policy: .after(reload))
+        return Timeline(entries: entries, policy: .after(min(reload, nextLive ?? reload)))
     }
 
     /// Nil when there is no choice or the chosen design is gone.

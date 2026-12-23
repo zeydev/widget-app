@@ -232,7 +232,7 @@ test("generateWidget reports a model that never returns JSON", async () => {
   });
 
   assert.equal(result.ok, false);
-  assert.equal(result.attempts, 4);
+  assert.equal(result.attempts, 5);
   assert.ok(events.some((event) => event.type === "repair"));
   const last = events.at(-1);
   assert.equal(last?.type, "error");
@@ -336,9 +336,9 @@ test("generateWidget gives a fresh restart after truncation its one checker repa
   assert.equal(result.attempts, 3);
 });
 
-test("generateWidget stops after three repairs when the design still fails", async () => {
+test("generateWidget stops after four repairs when the design still fails", async () => {
   const invalid = { ...smallDesign(), version: 2 };
-  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid)]);
+  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid)]);
   const { events, onEvent } = collect();
 
   const result = await generateWidget({
@@ -351,15 +351,15 @@ test("generateWidget stops after three repairs when the design still fails", asy
   });
 
   assert.equal(result.ok, false);
-  assert.equal(result.attempts, 4);
-  assert.equal(provider.calls, 4);
+  assert.equal(result.attempts, 5);
+  assert.equal(provider.calls, 5);
   const checked = events.filter((event) => event.type === "checked");
-  assert.equal(checked.length, 4);
+  assert.equal(checked.length, 5);
 });
 
 test("a detail that stays missing does not cost the user the whole widget, an invented one does", async () => {
   const run = (code: string) => generateWidget({
-    provider: fakeProvider(Array(4).fill(JSON.stringify(smallDesign()))), mode: "create", prompt: "a countdown", sizes: ["small"],
+    provider: fakeProvider(Array(5).fill(JSON.stringify(smallDesign()))), mode: "create", prompt: "a countdown", sizes: ["small"],
     now: new Date("2026-12-10T09:30:00Z"), extraCheck: () => [{ path: "$", code, message: "x" }],
   });
   assert.equal((await run("dropped-fact")).ok, true);
@@ -529,11 +529,25 @@ test("labels lose their dashes, data and quotes keep theirs", () => {
   assert.deepEqual(out, { name: "Desk \u00B7 today", data: { q: "a \u2014 b" }, layouts: { small: { type: "vstack", children: [text("NEWS \u00B7 TOP"), text("\u2014 Seneca")] } } });
 });
 
-test("a finished reply with wrong closing brackets is read, a cut off one is not", () => {
-  const good = { version: 1, layouts: { medium: { children: [{ type: "text", value: "a ] } b" }, { children: [1, 2] }] } } };
-  const text = JSON.stringify(good);
-  assert.deepEqual(extractJsonObject(text.replace("[1,2]}]}}}", "[1,2]}}}}")), good);
-  assert.deepEqual(extractJsonObject(text.slice(0, -2)), good);
-  assert.deepEqual(extractJsonObject(`${text.replace("[1,2]", "[1,2,]")}`), good);
-  assert.equal(extractJsonObject(text.slice(0, 60)), undefined);
+test("a finished reply with miscounted brackets is read wherever they are, a cut off one is not", () => {
+  const text = (value: string) => ({ type: "text", value });
+  const good = { version: 1, layouts: { medium: { type: "vstack", children: [
+    { type: "hstack", children: [{ type: "foreach", items: "a", child: { type: "zstack", children: [text("x ] } , { y")] } }, text("b")] }, text("c"), text("d"),
+  ] } } };
+  const json = JSON.stringify(good);
+  // Take out or double each closing bracket in turn. Every one must still give a widget with every text on it.
+  let exact = 0, total = 0;
+  for (let i = 0, quoted = false; i < json.length; i++) {
+    if (json[i] === '"') quoted = !quoted;
+    if (quoted || !/[}\]]/.test(json[i])) continue;
+    for (const broken of [json.slice(0, i) + json.slice(i + 1), json.slice(0, i) + json[i] + json.slice(i)]) {
+      total++;
+      const got = extractJsonObject(broken) as typeof good | undefined;
+      assert.ok(got, broken);
+      for (const value of ["x ] } , { y", "b", "c", "d"]) assert.ok(JSON.stringify(got).includes(JSON.stringify(value)), broken);
+      if (JSON.stringify(got) === json) exact++;
+    }
+  }
+  assert.ok(exact / total > 0.5, `${exact} of ${total}`);
+  assert.equal(extractJsonObject(json.slice(0, 60)), undefined);
 });

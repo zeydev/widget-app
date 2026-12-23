@@ -70,7 +70,8 @@ export async function inventedFacts(input: {
   ].join("\n\n");
   try {
     const turn = await input.model.respond({ instructions: INSTRUCTIONS, input: [{ role: "user", content: [{ type: "input_text", text }] }], tools: [], signal: input.signal });
-    return parseVerdict(turn.text);
+    // Nothing can be left over from a widget that did not exist.
+    return parseVerdict(turn.text).filter((issue) => input.current !== undefined || issue.code !== "leftover");
   } catch (error) {
     if (input.signal?.aborted) throw error;
     // ponytail: the provider already retried. An unreachable checker lets the design through.

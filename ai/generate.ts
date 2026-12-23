@@ -632,7 +632,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
 
       design = parsed;
       checked = withSizeIssues(check(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
-      const extra = checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [];
+      const lastTry = fallback === undefined && attempt >= 4;
+      // A forgotten detail is worth repairs, but not worth failing the whole widget.
+      const extra = (checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [])
+        .filter((issue) => !(lastTry && issue.code === "dropped-fact"));
       // Harmless in a saved design, but a new one would show a dead value.
       const faults = checked.warnings.filter((issue) => REPAIR_CODES.includes(issue.code));
       // Worth a repair, but once the repairs are spent a valid widget beats an error.
@@ -704,7 +707,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         return { design: parsed, attempts, ok: true, check: checked };
       }
 
-      if (checkerRepairs < 2 && attempt < 4) {
+      if (checkerRepairs < 3 && attempt < 4) {
         checkerRepairs++;
         emit({ type: "repair", errors: checked.errors });
         emit({ type: "step", id: "repair", label: repairLabel(checked.errors), state: "running" });

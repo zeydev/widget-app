@@ -336,9 +336,9 @@ test("generateWidget gives a fresh restart after truncation its one checker repa
   assert.equal(result.attempts, 3);
 });
 
-test("generateWidget stops after two repairs when the design still fails", async () => {
+test("generateWidget stops after three repairs when the design still fails", async () => {
   const invalid = { ...smallDesign(), version: 2 };
-  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid)]);
+  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid)]);
   const { events, onEvent } = collect();
 
   const result = await generateWidget({
@@ -351,10 +351,19 @@ test("generateWidget stops after two repairs when the design still fails", async
   });
 
   assert.equal(result.ok, false);
-  assert.equal(result.attempts, 3);
-  assert.equal(provider.calls, 3);
+  assert.equal(result.attempts, 4);
+  assert.equal(provider.calls, 4);
   const checked = events.filter((event) => event.type === "checked");
-  assert.equal(checked.length, 3);
+  assert.equal(checked.length, 4);
+});
+
+test("a detail that stays missing does not cost the user the whole widget, an invented one does", async () => {
+  const run = (code: string) => generateWidget({
+    provider: fakeProvider(Array(4).fill(JSON.stringify(smallDesign()))), mode: "create", prompt: "a countdown", sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"), extraCheck: () => [{ path: "$", code, message: "x" }],
+  });
+  assert.equal((await run("dropped-fact")).ok, true);
+  assert.equal((await run("invented-fact")).ok, false);
 });
 
 test("vision revision sends renders and accepts a clean revision", async () => {

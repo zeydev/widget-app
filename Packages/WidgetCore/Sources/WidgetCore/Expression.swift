@@ -66,6 +66,12 @@ func finiteNumber(_ value: Double) -> EvalValue {
     value.isFinite ? .number(value == 0 ? 0 : value) : .null
 }
 
+/// Many sources send Unix time, in seconds (2001 to 2286) or milliseconds.
+func unixDate(_ value: Double) -> Date? {
+    if value >= 1e9, value < 1e10 { return Date(timeIntervalSince1970: value.rounded(.towardZero)) }
+    return value >= 1e12 && value < 1e13 ? Date(timeIntervalSince1970: value.rounded(.towardZero) / 1000) : nil
+}
+
 /// The numbers of a list, or nil when it is empty or holds anything else.
 func listNumbers(_ value: EvalValue) -> [Double]? {
     guard case let .array(items) = value, !items.isEmpty else { return nil }
@@ -885,7 +891,8 @@ struct Evaluator {
             return .number(Double(total))
         case "dateFormat":
             guard args.count == 2 || args.count == 3,
-                  let pattern = stringArg(1), let date = dateArg(0) else {
+                  let pattern = stringArg(1),
+                  let date = numberArg(0).flatMap(unixDate) ?? dateArg(0) else {
                 return .null
             }
             var zone = timeZone

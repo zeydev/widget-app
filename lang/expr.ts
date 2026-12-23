@@ -496,8 +496,15 @@ function ctxTimeZone(ctx: Ctx): string {
   return typeof tz === "string" && tz.length > 0 ? tz : "UTC";
 }
 
+/** Many sources send Unix time, in seconds (2001 to 2286) or milliseconds. */
+function unixDate(v: Value): Date | null {
+  if (typeof v !== "number") return null;
+  if (v >= 1e9 && v < 1e10) return new Date(Math.trunc(v) * 1000);
+  return v >= 1e12 && v < 1e13 ? new Date(Math.trunc(v)) : null;
+}
+
 function dateFormatValue(v: Value, pattern: string, tz: string): Value {
-  const date = parseDateValue(v);
+  const date = unixDate(v) ?? parseDateValue(v);
   if (!date || !isValidDateFormatPattern(pattern)) return null;
   const p = datePartsInTz(date, tz);
   if (!p) return null;

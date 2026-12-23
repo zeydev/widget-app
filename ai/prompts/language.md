@@ -188,7 +188,7 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `upper(s)`, `lower(s)` | Case conversion. |
 | `len(v)` | Length of a string or array. |
 | `count(array, field)` | Counts items whose `field` is truthy. |
-| `dateFormat(date, pattern, zone)` | Formats a date, in local time unless `zone` is given, such as `"Asia/Tokyo"`. |
+| `dateFormat(date, pattern, zone)` | Formats a date or Unix time, in local time unless `zone` is given, such as `"Asia/Tokyo"`. |
 | `daysUntil(isoDate)` | Calendar days to an ISO date, for "N days to go". |
 | `upcoming(array, field, skip?)` | The soonest item whose date `field` is not over, else null, for "next race" or "next holiday": `upcoming(web.s1, "date").name`. `skip` lists words of unwanted items in a mixed list: `"practice, qualifying, sprint"`. |
 | `plural(n, singular, plural)` | Picks the word for the number. |

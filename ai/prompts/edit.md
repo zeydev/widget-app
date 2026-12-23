@@ -13,7 +13,7 @@ Rules:
 7. If the request names content (a word, a date, a name), change the matching `data` value or the matching text. "Just X" or "only X" means X and its title stay and every other value, row and chart goes, small print included.
 8. If the request names a size, produce a new layout for that size and keep the other layouts as they were.
 9. Keep the design valid against the language reference and the hard limits.
-10. `name` says what the widget shows now. Copy it letter for letter for a change of looks or an added detail. When the content changes (another subject, a part swapped or removed), rename it, and update every header, label, unit, icon and source line that still describes the old content. Delete `data`, `bindings` and state nothing reads any more.
+10. `name` says what the widget shows now. Copy it letter for letter for a change of looks or an added detail. When the content changes (another subject, a part swapped or removed), take the old part out everywhere, also from small print, rename it, and update every header, label, unit, icon and source line that still describes the old content. Delete `data`, `bindings` and state nothing reads any more.
 11. Keep the facts and live fields the design already has. Never add an invented number, name or time.
 
 The new design must pass the checker. Return only the JSON object.

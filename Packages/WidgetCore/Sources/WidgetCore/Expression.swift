@@ -963,6 +963,32 @@ struct Evaluator {
             let end = calendar.startOfDay(for: target)
             let days = calendar.dateComponents([.day], from: start, to: end).day ?? 0
             return .number(Double(days))
+        case "minutesUntil":
+            // A date, a Unix time, or a clock time today such as "18:03" or "6:03 PM". Same rule as lang/expr.ts.
+            guard args.count == 1 else { return .null }
+            var target = numberArg(0).flatMap(unixDate)
+            if target == nil, let text = stringArg(0)?.trimmingCharacters(in: .whitespaces) {
+                if text.range(of: #"^[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?\s*([aApP][mM])?$"#, options: .regularExpression) != nil {
+                    let half = text.lowercased().hasSuffix("m") ? String(text.lowercased().suffix(2)) : nil
+                    let digits = text.split(separator: ":").map { $0.prefix { $0.isNumber } }.compactMap { Int($0) }
+                    var hour = digits[0]
+                    if let half {
+                        guard (1...12).contains(hour) else { return .null }
+                        hour = hour % 12 + (half == "pm" ? 12 : 0)
+                    }
+                    guard hour < 24, digits[1] < 60 else { return .null }
+                    var calendar = Calendar(identifier: .gregorian)
+                    calendar.timeZone = timeZone
+                    target = calendar.date(bySettingHour: hour, minute: digits[1], second: 0, of: now)
+                } else {
+                    target = parseISODate(text, timeZone: timeZone)
+                }
+            } else if target == nil {
+                target = dateArg(0)
+            }
+            guard let target else { return .null }
+            let minutes = (target.timeIntervalSince(now) / 60).rounded(.up)
+            return finiteNumber(minutes == 0 ? 0 : minutes)
         case "upcoming":
             // The soonest item that is not over: a clock time counts until it
             // passes, a bare date all day. An item with a word from the third

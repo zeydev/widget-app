@@ -503,6 +503,30 @@ function unixDate(v: Value): Date | null {
   return v >= 1e12 && v < 1e13 ? new Date(Math.trunc(v)) : null;
 }
 
+/** Minutes from now to a date, a Unix time or a clock time today such as "18:03" or "6:03 PM". Negative once it is over. */
+function minutesUntilValue(v: Value, ctx: Ctx): Value {
+  const dateObj = ctx["date"];
+  const now = dateObj && typeof dateObj === "object" && !Array.isArray(dateObj) && !(dateObj instanceof Date) ? parseDateValue((dateObj as { [k: string]: Value })["now"] ?? null) : null;
+  if (!now) return null;
+  const tz = ctxTimeZone(ctx);
+  let at = unixDate(v) ?? parseDateValue(v instanceof Date ? v : null);
+  if (at === null && typeof v === "string") {
+    const text = v.trim();
+    const clock = /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?$/i.exec(text);
+    const plain = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?$/.exec(text);
+    let local = plain ? `${plain[1]}T${plain[2] ?? "00:00"}Z` : null;
+    if (clock) {
+      const p = datePartsInTz(now, tz);
+      const hour = clock[3] ? Number(clock[1]) % 12 + (clock[3].toLowerCase() === "pm" ? 12 : 0) : Number(clock[1]);
+      if (!p || (clock[3] && (Number(clock[1]) < 1 || Number(clock[1]) > 12))) return null;
+      local = `${String(p.year).padStart(4, "0")}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:${clock[2]}Z`;
+    }
+    if (local) at = isRealClock(local) ? instantOf(local, tz) : null;
+    else if (/^\d{4}-\d{2}-\d{2}T/.test(text)) at = parseDateValue(text);
+  }
+  return at === null ? null : Math.ceil((at.getTime() - now.getTime()) / 60_000) + 0;
+}
+
 function dateFormatValue(v: Value, pattern: string, tz: string): Value {
   const date = unixDate(v) ?? parseDateValue(v);
   if (!date || !isValidDateFormatPattern(pattern)) return null;
@@ -638,7 +662,7 @@ function countWhere(list: Value[], sign: string, value: Value): number | null {
 
 export const FUNCTION_ARITY: { [name: string]: number } = {
   format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 1, max: 1, abs: 1,
-  num: 1, upper: 1, lower: 1, len: 1, sum: 1, count: 2, dateFormat: 2, daysUntil: 1, plural: 3,
+  num: 1, upper: 1, lower: 1, len: 1, sum: 1, count: 2, dateFormat: 2, daysUntil: 1, minutesUntil: 1, plural: 3,
   upcoming: 2,
 };
 
@@ -719,6 +743,7 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       return zone === null || !isZoneName(zone) ? null : dateFormatValue(clock ? instantOf(clock, ctxTimeZone(ctx)) : args[0], p, zone);
     }
     case "daysUntil": return daysUntilValue(args[0], ctx);
+    case "minutesUntil": return minutesUntilValue(args[0], ctx);
     case "upcoming": return upcomingValue(args[0], str(args[1]), args.length > 2 ? str(args[2]) : "", ctx);
     case "plural": {
       const n = num(args[0]); const s = str(args[1]); const p = str(args[2]);

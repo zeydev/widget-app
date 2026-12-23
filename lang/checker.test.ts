@@ -1901,6 +1901,14 @@ test("arc node with a sun.progress marker passes", () => {
   assert.ok(result.ok, JSON.stringify(result.errors));
 });
 
+test("weather that follows the user needs the location binding", () => {
+  const codes = (bindings: object) => check({ ...validDesign(), bindings: { ...(validDesign() as any).bindings, ...bindings } }).errors.map((e) => e.code);
+  const weather = { place: "Manila", latitude: 14.6, longitude: 121, units: "metric", followsLocation: true };
+  assert.deepEqual(codes({ weather, location: {} }), []);
+  assert.deepEqual(codes({ weather }), ["location-missing-binding"]);
+  assert.deepEqual(codes({ weather: { ...weather, followsLocation: "yes" } }), ["schema-wrong-type"]);
+});
+
 test("a sun path has both ends on the horizon", () => {
   const lopsided = (start: number, end: number) => check(arcDesign({ start, end })).warnings.some((w) => w.code === "arc-lopsided");
   assert.ok(lopsided(248, 338));

@@ -90,6 +90,18 @@ final class DesignTests: XCTestCase {
         return Data(json.utf8)
     }
 
+    func testWeatherFollowsTheUserOnlyWhenTheDesignSaysSo() throws {
+        func follows(_ extra: String) throws -> Bool? {
+            let data = designDataWithWeather(
+                #"{"place":"Oslo","latitude":59.91,"longitude":10.75,"units":"metric"\#(extra)}"#
+            )
+            return try JSONDecoder().decode(WidgetDesign.self, from: data).bindings?.weather?.followsLocation
+        }
+        XCTAssertNil(try follows(""))
+        XCTAssertEqual(try follows(#","followsLocation":true"#), true)
+        XCTAssertThrowsError(try follows(#","followsLocation":"yes""#))
+    }
+
     func testWeatherBindingDecodes() throws {
         let data = designDataWithWeather(
             #"{"place":"Oslo","latitude":59.91,"longitude":10.75,"units":"metric"}"#

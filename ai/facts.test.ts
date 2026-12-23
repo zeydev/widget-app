@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
-import { bindingIssues, fixedPlaceIssues, homeText } from "./live-data.ts";
+import { bindingIssues, fixedPlaceIssues, homeText, weatherFollowIssues } from "./live-data.ts";
 import { gatherData, plainNeed, todayText, unitsText, type DataTool } from "./agent.ts";
 import { factProblems, factUseIssues, parseFacts, readRef, type Fact } from "./facts.ts";
 import { LANGUAGE_MD } from "./prompts.gen.ts";
@@ -111,12 +111,24 @@ test("missing facts read as plain words, and units fit the place", () => {
   assert.match(unitsText("America/Toronto"), /Celsius/);
 });
 
+test("weather follows the user only when they ask", () => {
+  const fixed = { bindings: { weather: {} } };
+  const following = { bindings: { weather: { followsLocation: true }, location: {} } };
+  const codes = (prompt: string, design: unknown, current?: unknown) => weatherFollowIssues(prompt, design, current).map((issue) => issue.code);
+  assert.deepEqual(codes("Weather today", fixed), []);
+  assert.deepEqual(codes("Weather where I am", following), ["follow-not-asked"]);
+  assert.deepEqual(codes("Yeah make it follow me", fixed, fixed), ["follow-missing"]);
+  assert.deepEqual(codes("Weather at my current location", following), []);
+  assert.deepEqual(codes("Make the text bigger", following, following), []);
+  assert.deepEqual(codes("Stop following me, use Paris", fixed, following), []);
+  assert.deepEqual(codes("Bitcoin price, follow the market", { bindings: {} }), []);
+});
+
 test("where I am follows the phone, not a guessed city", () => {
   const sun = { bindings: { sun: { lat: 14.6, lon: 121 } } };
   const codes = (prompt: string, design: unknown) => fixedPlaceIssues(prompt, design).map((issue) => issue.code);
   assert.deepEqual(codes("Sunrise and sunset times where I am", sun), ["fixed-place"]);
   assert.deepEqual(codes("Sunset where I\u2019m", sun), ["fixed-place"]);
-  // The phone's location never goes to the weather service.
   assert.deepEqual(codes("Weather where I am", { bindings: { weather: {} } }), []);
   assert.deepEqual(codes("Sunrise where I am", { bindings: { ...sun.bindings, location: {} } }), []);
   assert.deepEqual(codes("Sunrise in Paris", sun), []);

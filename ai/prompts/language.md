@@ -217,11 +217,11 @@ Requires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 
 
 ### sun
 
-Requires `bindings.sun` `{lat, lon}` in degrees (lat -66 to 66, lon -180 to 180). Fields: `sun.sunrise`, `sun.sunset` (dates for the entry date and place), `sun.sunriseLabel`, `sun.sunsetLabel` (such as `7:58 PM`), `sun.isDay`, `sun.progress` (0 to 1 between sunrise and sunset), `sun.sunsetInMinutes`, `sun.sunriseInMinutes` (whole minutes, negative once past), `sun.dayLengthMinutes`. For a sunset headline write the remaining time from the numbers, for example `in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m`. Computed sun values need no Sample tag.
+Requires `bindings.sun` `{lat, lon}` in degrees (lat -66 to 66, lon -180 to 180). Fields: `sun.sunrise`, `sun.sunset` (dates for the entry date and place), `sun.sunriseLabel`, `sun.sunsetLabel` (such as `7:58 PM`), `sun.isDay`, `sun.progress` (0 to 1 between sunrise and sunset), `sun.sunsetInMinutes`, `sun.sunriseInMinutes` (whole minutes, negative once past), `sun.dayLengthMinutes`. For a sunset headline compute the time left: `in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m`. Computed sun values need no Sample tag.
 
 ### weather
 
-Requires `bindings.weather` `{place, latitude, longitude, units}`, units `metric` or `imperial`. Fields: `weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (the next 6 hours; items have only `hour`, `temp`, `symbol`). No rain chance, wind, humidity, UV or later day here: show those only from `web.*`, and never type them into `data`.
+Requires `bindings.weather` `{place, latitude, longitude, units}`, units `metric` or `imperial`. `followsLocation: true` plus `bindings.location` only if asked to follow the user. Fields: `weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (the next 6 hours; items have only `hour`, `temp`, `symbol`). No rain chance, wind, humidity, UV or later day: show those only from `web.*`, never typed into `data`.
 
 ### health
 
@@ -237,7 +237,7 @@ Requires `bindings.reminders` (`{}`). Fields: `reminders.openCount`, `reminders.
 
 ### location
 
-Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). With it, `sun.*` follows the user (its coordinates: fallback); `weather.*` never does. Not for named cities. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
+Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). With it, `sun.*` follows the user (its coordinates: fallback). Not for named cities. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
 
 ### contacts
 

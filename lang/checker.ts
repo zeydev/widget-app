@@ -407,9 +407,14 @@ class Checker {
         this.error("bindings.weather", "schema-wrong-type", "bindings.weather must be an object.");
       } else {
         for (const key of Object.keys(w)) {
-          if (key !== "place" && key !== "latitude" && key !== "longitude" && key !== "units") {
+          if (key !== "place" && key !== "latitude" && key !== "longitude" && key !== "units" && key !== "followsLocation") {
             this.error(`bindings.weather.${key}`, "schema-unknown-field", `Unknown weather binding field "${key}".`);
           }
+        }
+        if (w["followsLocation"] !== undefined && typeof w["followsLocation"] !== "boolean") {
+          this.error("bindings.weather.followsLocation", "schema-wrong-type", "weather followsLocation must be true or false.");
+        } else if (w["followsLocation"] === true && v["location"] === undefined) {
+          this.error("bindings.weather.followsLocation", "location-missing-binding", "Weather that follows the user needs bindings.location {}.");
         }
         if (!("place" in w)) {
           this.error("bindings.weather.place", "schema-missing-field", "bindings.weather.place is required.");

@@ -35,7 +35,7 @@ The App is being tested and is not publicly available yet. This section describe
 
 **Place names.** To show the name of a place for your location or for a photo, the App asks Apple's geocoding service, so Apple receives those coordinates.
 
-**Weather.** If a widget shows weather, the App sends the place you typed, and that place's coordinates, to Open-Meteo, a weather service. Open-Meteo also receives your IP address. The App does not send Open-Meteo your iPhone's location.
+**Weather.** If a widget shows weather, the App sends the place you typed, and that place's coordinates, to Open-Meteo, a weather service. Open-Meteo also receives your IP address. The App does not send Open-Meteo your iPhone's location unless you ask for weather that follows you. For such a widget, it sends your location rounded to about one kilometer. You can stop this by choosing a place for the widget, removing location from it, or turning off location access in iPhone Settings.
 
 **Web data.** A widget can load information from a web address in its design. Your iPhone contacts that address directly, so the site that runs it receives your IP address and standard request information.
 
@@ -83,7 +83,7 @@ We do not sell or rent personal information, and we do not use it for advertisin
 | **Vercel** | Website hosting | IP address and request information; your waitlist email as it passes through to Supabase |
 | **Google (Gmail)** | Our email inbox | Messages you send us, our replies, and your email address when we send a waitlist message |
 | **Apple** | iOS services, TestFlight and place names | Coordinates for place names, your email address if we invite you to TestFlight by email, and information Apple handles under its own privacy policy |
-| **Open-Meteo** | Weather and place search | The place you typed, its coordinates, IP address |
+| **Open-Meteo** | Weather and place search | The place you typed, its coordinates, your approximate location if you ask for weather that follows you, IP address |
 | **AI model providers** | Making and changing widgets in test builds | The information described under "AI generation" |
 | **Services you connect** | Reading the information you chose | Requests made with the access you granted |
 

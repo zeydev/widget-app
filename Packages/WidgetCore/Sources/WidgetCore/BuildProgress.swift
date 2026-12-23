@@ -113,7 +113,9 @@ public enum BuildReply {
         var parts = [isEdit ? "\(name) is updated." : "\(name) is ready."]
         let bindings = design.bindings
         if let weather = bindings?.weather {
-            parts.append("The weather for \(weather.place) is live from Open-Meteo.")
+            parts.append(weather.followsLocation == true
+                ? "The weather follows you, so your approximate location goes to Open-Meteo, the weather service."
+                : "The weather for \(weather.place) is live from Open-Meteo.")
         }
         if let web = bindings?.web {
             let every = interval(web.refreshMinutes)

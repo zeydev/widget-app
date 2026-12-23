@@ -112,7 +112,7 @@ type PrepareInput = {
 export function homeText(timeZone: string | undefined): string {
   if (timeZone === undefined || !/^(?!Etc\/)\w+\//.test(timeZone)) return "";
   const city = timeZone.split("/").at(-1)!.replaceAll("_", " ");
-  return `The user's time zone is ${timeZone}. If the request names no place, weather, sunrise and other local facts are for ${city}, and the widget names it. If it says where the user is (here, where I am, my location), add bindings.location {} to a sun widget: it then follows the phone, and its heading is {{ location.place != null ? location.place : "${city}" }}. Weather cannot follow the phone, so it names ${city}. Never pick another city. Do not mention ${city} for anything else: it is not where a photo was taken or where an event is. ${unitsText(timeZone)}`;
+  return `The user's time zone is ${timeZone}. If the request names no place, weather, sunrise and other local facts are for ${city}, and the widget names it. If it says where the user is (here, where I am, my location), add bindings.location {} to a sun widget: it then follows the phone, and its heading is {{ location.place != null ? location.place : "${city}" }}. Weather stays on ${city}, unless the request asks it to follow the user or use their current location: then set bindings.weather.followsLocation true with bindings.location {}, and show weather.place. Only weather.* can follow, not web.*. Never pick another city. Do not mention ${city} for anything else: it is not where a photo was taken or where an event is. ${unitsText(timeZone)}`;
 }
 
 const HERE = /\b(where I am|where I'm|wherever I|my (current )?(location|area|place|city)|current location|near me|around me|right here)\b/i;
@@ -124,6 +124,24 @@ export function fixedPlaceIssues(prompt: string, design: unknown): Issue[] {
   return [{ path: "bindings.sun", code: "fixed-place", message: "The user asked about where they are, and this stays on one city. Add bindings.location {} so sun follows the phone, and write the place name as location.place and the city only when location.place is null." }];
 }
 
+const FOLLOW = /\b(follow\w*|wherever I|moves? with me|gps|current location|(use|to|from|for|at|in) my location|when I travel)\b/i;
+
+/** Following the user sends their rough position to the weather service, so it is on only when they ask. */
+export function weatherFollowIssues(prompt: string, design: unknown, current?: unknown): Issue[] {
+  const weather = (value: unknown) => (value as { bindings?: { weather?: { followsLocation?: boolean } } } | null | undefined)?.bindings?.weather;
+  const now = weather(design);
+  if (now === undefined) return [];
+  const follows = now.followsLocation === true;
+  if (follows && weather(current)?.followsLocation !== true && !FOLLOW.test(prompt)) {
+    return [{ path: "bindings.weather.followsLocation", code: "follow-not-asked", message: "The user did not ask for weather that follows them. Remove followsLocation and name the city." }];
+  }
+  // Asking to stop also says "follow", so an existing widget may turn it off.
+  if (!follows && weather(current)?.followsLocation !== true && FOLLOW.test(prompt) && !/\b(don'?t|not|stop|never)\b/i.test(prompt.replaceAll("\u2019", "'"))) {
+    return [{ path: "bindings.weather", code: "follow-missing", message: "The user asked for weather that follows them. Set followsLocation true, add bindings.location {}, and show weather.place instead of a typed city." }];
+  }
+  return [];
+}
+
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const gathered = await gatherLiveData(input);
@@ -132,7 +150,7 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   return {
     ...live,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design)];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current)];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");

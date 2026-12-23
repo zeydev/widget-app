@@ -490,6 +490,7 @@ struct SillRootScreen: View {
         }
         var bindings = design.bindings ?? Bindings()
         bindings.location = enabled ? LocationBinding() : nil
+        if !enabled { bindings.weather?.followsLocation = nil }
         design.bindings = bindings
         do {
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
@@ -739,6 +740,8 @@ struct SillRootScreen: View {
         do {
             let name = try library.freeName(design.name.isEmpty ? "Imported widget" : design.name)
             design.name = name
+            // Only the person here can ask for weather that shares their location.
+            design.bindings?.weather?.followsLocation = nil
             let saved = try library.save(design: try encode(design), name: name)
             reload()
             path = [.detail(saved.id)]

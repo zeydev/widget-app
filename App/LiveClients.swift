@@ -337,3 +337,22 @@ struct OpenMeteoWeatherClient: WeatherClient {
         return data
     }
 }
+
+/// Where to read the weather: the design's own place, or the phone's when the
+/// person asked for that. The own place stays the fallback until there is a fix.
+struct WeatherSpot {
+    var place: String
+    var latitude: Double
+    var longitude: Double
+
+    init(_ binding: WeatherBinding, here: LocationSnapshotValues?) {
+        guard binding.followsLocation == true, let here else {
+            (place, latitude, longitude) = (binding.place, binding.latitude, binding.longitude)
+            return
+        }
+        // The weather service gets the position to about a kilometer, no closer.
+        place = here.place ?? "Current location"
+        latitude = (here.latitude * 100).rounded() / 100
+        longitude = (here.longitude * 100).rounded() / 100
+    }
+}

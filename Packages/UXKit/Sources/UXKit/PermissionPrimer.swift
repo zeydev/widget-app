@@ -55,7 +55,7 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .health:
             return "Show today's steps, distance, and sleep on your widgets. Your health data stays on this device."
         case .location:
-            return "Show sunrise and sunset times and the name of the place where you are. Apple looks up the place name."
+            return "Show sunrise and sunset times and the name of the place where you are. Apple looks up the place name. Weather that follows you sends your approximate location to Open-Meteo."
         case .contacts:
             return "Show birthdays countdowns from your contacts. Your contacts stay on this device."
         case .focus:

@@ -214,6 +214,7 @@ struct TemplateApp: App {
                     .onChange(of: scenePhase) { _, phase in
                         if phase == .active {
                             Task {
+                                // Location first: weather may follow it.
                                 await locationFetcher?.refreshAll()
                                 await weatherFetcher?.refreshAll()
                                 await healthFetcher?.refreshAll()
@@ -234,6 +235,7 @@ struct TemplateApp: App {
                             await healthFetcher?.refreshAll()
                             await calendarFetcher?.refreshAll()
                             await locationFetcher?.refreshAll()
+                            await weatherFetcher?.refreshAll()
                             await contactsFetcher?.refreshAll()
                             await photoFetcher?.refreshAll()
                             await focusFetcher?.refreshAll()

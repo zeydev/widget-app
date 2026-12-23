@@ -379,6 +379,7 @@ export type WeatherBinding = {
   latitude: number;
   longitude: number;
   units: WeatherUnits;
+  followsLocation?: boolean;
 };
 
 export type CalendarBinding = {

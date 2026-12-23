@@ -618,28 +618,35 @@ public struct WeatherBinding: Codable, Sendable, Equatable {
     public var latitude: Double
     public var longitude: Double
     public var units: WeatherUnits
+    /// Set only when the person asked for weather that follows them. The
+    /// phone's rounded position then goes to the weather service.
+    public var followsLocation: Bool?
 
-    public init(place: String, latitude: Double, longitude: Double, units: WeatherUnits) {
+    public init(
+        place: String, latitude: Double, longitude: Double, units: WeatherUnits, followsLocation: Bool? = nil
+    ) {
         self.place = place
         self.latitude = latitude
         self.longitude = longitude
         self.units = units
+        self.followsLocation = followsLocation
     }
 
-    enum CodingKeys: String, CodingKey { case place, latitude, longitude, units }
+    enum CodingKeys: String, CodingKey { case place, latitude, longitude, units, followsLocation }
 }
 
 extension WeatherBinding {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["place", "latitude", "longitude", "units"],
+            allowed: ["place", "latitude", "longitude", "units", "followsLocation"],
             context: "weather binding"
         )
         place = try container.decode(String.self, forKey: .place)
         latitude = try container.decode(Double.self, forKey: .latitude)
         longitude = try container.decode(Double.self, forKey: .longitude)
         units = try container.decode(WeatherUnits.self, forKey: .units)
+        followsLocation = try container.decodeIfPresent(Bool.self, forKey: .followsLocation)
         guard !place.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw corruptedError(container, "Weather place must not be empty.")
         }

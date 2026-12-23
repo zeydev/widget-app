@@ -81,7 +81,7 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 #### symbol
 
-`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, or one live name: `{{ weather.symbol }}`. The system prompt ends with the known symbols. `fontSize` follows the text size limits. Unknown names warn but do not fail.
+`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, or one live name: `{{ weather.symbol }}`. The system prompt ends with the known symbols. `fontSize` follows the text size limits. Unknown names only warn.
 
 #### shape
 

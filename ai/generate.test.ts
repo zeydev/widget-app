@@ -528,3 +528,12 @@ test("labels lose their dashes, data and quotes keep theirs", () => {
   const out = plainDashes({ name: "Desk \u2014 today", data: { q: "a \u2014 b" }, layouts: { small: { type: "vstack", children: [text("NEWS \u2014 TOP"), text("\u2014 Seneca")] } } });
   assert.deepEqual(out, { name: "Desk \u00B7 today", data: { q: "a \u2014 b" }, layouts: { small: { type: "vstack", children: [text("NEWS \u00B7 TOP"), text("\u2014 Seneca")] } } });
 });
+
+test("a finished reply with wrong closing brackets is read, a cut off one is not", () => {
+  const good = { version: 1, layouts: { medium: { children: [{ type: "text", value: "a ] } b" }, { children: [1, 2] }] } } };
+  const text = JSON.stringify(good);
+  assert.deepEqual(extractJsonObject(text.replace("[1,2]}]}}}", "[1,2]}}}}")), good);
+  assert.deepEqual(extractJsonObject(text.slice(0, -2)), good);
+  assert.deepEqual(extractJsonObject(`${text.replace("[1,2]", "[1,2,]")}`), good);
+  assert.equal(extractJsonObject(text.slice(0, 60)), undefined);
+});

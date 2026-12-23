@@ -127,6 +127,38 @@ export function leagueTables(value: unknown): unknown {
   };
 }
 
+type Game = Record<string, string | number>;
+
+/** An ESPN team schedule is over a megabyte for a whole season. Gives that team's next and last games. */
+export function teamGames(value: unknown, now: Date): unknown {
+  const source = value as { team?: { id?: unknown; displayName?: unknown }; events?: any[]; requestedSeason?: unknown } | null;
+  if (source?.requestedSeason === undefined || source.team?.id === undefined || !Array.isArray(source.events)) return value;
+  const id = String(source.team.id);
+  const score = (raw: any): number | undefined => typeof raw?.value === "number" ? raw.value : undefined;
+  const games = source.events.flatMap((event: any): { state: string; game: Game }[] => {
+    const played = event?.competitions?.[0];
+    const us = played?.competitors?.find((c: any) => String(c?.team?.id) === id);
+    const them = played?.competitors?.find((c: any) => String(c?.team?.id) !== id);
+    const at = new Date(event?.date);
+    if (!us || !them || Number.isNaN(at.getTime())) return [];
+    const kind = played.status?.type ?? {};
+    const ours = score(us.score), theirs = score(them.score);
+    return [{
+      state: String(kind.state),
+      game: {
+        date: at.toISOString().replace(".000Z", "Z"), opponent: String(them.team.displayName), opponentShort: String(them.team.shortDisplayName ?? them.team.displayName),
+        place: us.homeAway === "home" ? "Home" : "Away", ...(played.venue?.fullName ? { venue: String(played.venue.fullName) } : {}), status: String(kind.shortDetail ?? kind.description ?? ""),
+        ...(ours !== undefined && theirs !== undefined ? { score: ours, opponentScore: theirs, ...(kind.completed === true ? { result: us.winner === true ? "Win" : them.winner === true ? "Loss" : "Draw" } : {}) } : {}),
+      },
+    }];
+  }).sort((a, b) => a.game["date"] < b.game["date"] ? -1 : 1);
+  const live = games.find((g) => g.state === "in")?.game;
+  // A postponed game can stay "pre" long after its day.
+  const upcoming = games.filter((g) => g.state === "pre" && Date.parse(String(g.game["date"])) > now.getTime() - 3 * 3_600_000).map((g) => g.game).slice(0, 5);
+  const results = games.filter((g) => g.state === "post" && g.game["result"] !== undefined).map((g) => g.game).reverse().slice(0, 5);
+  return { team: String(source.team.displayName), ...(live ? { live } : {}), ...(upcoming.length > 0 ? { next: upcoming[0], upcoming } : {}), ...(results.length > 0 ? { last: results[0], results } : {}) };
+}
+
 function parseJson(body: string): unknown {
   const start = body.trimStart();
   if (!/^[[{]/.test(start)) return undefined;
@@ -203,7 +235,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     let value: unknown;
     const body = markUtc(url, fetched.text);
     const parsedJson = parseJson(body);
-    const json = datedRows(leagueTables(parsedJson));
+    const json = datedRows(teamGames(leagueTables(parsedJson), new Date(now())));
     if (json !== undefined) {
       const path = typeof args["path"] === "string" ? args["path"].trim() : "";
       value = path.length > 0 ? readPath(json, path) : json;

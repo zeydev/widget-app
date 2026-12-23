@@ -412,12 +412,55 @@ export function extractJsonObject(text: string): unknown | undefined {
         try {
           return JSON.parse(text.slice(start, i + 1));
         } catch {
-          return undefined;
+          return parseBalanced(text.slice(start));
         }
       }
     }
   }
-  return undefined;
+  return parseBalanced(text.slice(start));
+}
+
+/**
+ * Reads a finished reply whose closing brackets are wrong, such as `}}}` for
+ * `}]}`. The model does this near the end of deep designs, and starting over
+ * costs up to a minute. A reply that was cut off stays undefined: it does not
+ * end in a bracket. The checker still sees whatever comes out.
+ */
+function parseBalanced(source: string): unknown | undefined {
+  const text = source.replace(/\s*(```\s*)?$/, "");
+  if (!/[}\]]$/.test(text)) return undefined;
+  const open: string[] = [];
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (const ch of text) {
+    if (inString) {
+      out += ch;
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === "}" || ch === "]") {
+      const opener = ch === "}" ? "{" : "[";
+      if (!open.includes(opener)) continue;
+      out = out.replace(/,\s*$/, "");
+      while (open.at(-1) !== opener) out += open.pop() === "{" ? "}" : "]";
+      open.pop();
+      out += ch;
+      if (open.length === 0) break;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") open.push(ch);
+    out += ch;
+  }
+  while (open.length > 0) out += open.pop() === "{" ? "}" : "]";
+  try {
+    return JSON.parse(out);
+  } catch {
+    return undefined;
+  }
 }
 
 export function sizeIssues(design: unknown, sizes: Size[]): Issue[] {

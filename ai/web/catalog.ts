@@ -56,16 +56,22 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     example: "https://api.jolpi.ca/ergast/f1/current/driverstandings.json?limit=10",
   },
   {
-    topic: "Sports team id by name (any league), needed for its games", path: "teams[0].idTeam",
+    topic: "A team's next game, live score and last results: NBA, WNBA, NFL, MLB, NHL and big football leagues", path: "last.opponent",
+    url: "https://site.web.api.espn.com/apis/site/v2/sports/<sport/league as in standings>/teams/<abbreviation such as gs, lal, ny, bos, kc>/schedule",
+    example: "https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/teams/gs/schedule",
+    note: "Answers { team, live, next, upcoming, last, results }. A game has date, opponent, opponentShort, place (Home or Away), venue, status, and once played score (this team's), opponentScore and result (Win, Loss or Draw). live is only there during a game, next only when one is planned. Football (soccer) needs the team's number instead of a code, such as 359 Arsenal, 360 Manchester United, 364 Liverpool, 363 Chelsea, 382 Manchester City, 83 Barcelona, 86 Real Madrid, and has its results here but its next games at the same address with ?fixture=true. Show dates with dateFormat.",
+  },
+  {
+    topic: "Sports team id by name (any other league), needed for its games", path: "teams[0].idTeam",
     url: "https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=<team name>",
     example: "https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=Arsenal",
     note: "Only to find the id. Leave this result out of use.",
   },
   {
-    topic: "A team's next games", path: "events[0].strEvent",
+    topic: "A team's next game in any other league", path: "events[0].strEvent",
     url: "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=<team id>",
     example: "https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id=134867",
-    note: "Show the start with dateFormat(x.strTimestamp, \"MMM d, h:mm a\"), never strTime, which is UTC. It lists one game. During a game that is the current one, with scores, and afterwards it moves to the next. That still counts as the answer: label it by its date, not as upcoming.",
+    note: "Show the start with dateFormat(x.strTimestamp, \"MMM d, h:mm a\"), never strTime, which is UTC. It lists one game. During a game that is the current one, with scores, and afterwards it moves to the next. That still counts as the answer: label it by its date, not as upcoming. It can be days behind, so prefer the ESPN schedule for the leagues it has.",
   },
   {
     topic: "Scores and games in one league on one day", path: "events",

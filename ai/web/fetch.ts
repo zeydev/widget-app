@@ -11,7 +11,7 @@
 import { isPrivateLiteralHostname } from "../../lang/checker.ts";
 
 export const FETCH_TIMEOUT_MS = 15_000;
-export const MAX_BODY_BYTES = 2_000_000;
+export const MAX_BODY_BYTES = 4_000_000;
 const MAX_HOPS = 4;
 const CACHE_MS = 60_000;
 const USER_AGENT = "Mozilla/5.0 (compatible; WidgetDataFetcher/1.0)";

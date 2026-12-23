@@ -666,8 +666,8 @@ struct SillChatScreen: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Preview \(designName(design))")
             .accessibilityIdentifier("open-preview")
-            // Between the name and Preview, clear of the widget above.
-            .overlay(alignment: .bottom) { appearanceToggle.offset(y: 4) }
+            // In front of the name, clear of the widget above.
+            .overlay(alignment: .bottomLeading) { appearanceToggle.offset(y: 4) }
         }
     }
 
@@ -681,6 +681,8 @@ struct SillChatScreen: View {
                     .font(theme.body(size: 13))
                     .foregroundStyle(theme.textMuted)
                     .lineLimit(1)
+                    // Room for the light and dark button.
+                    .padding(.leading, 28)
                 Spacer(minLength: 8)
                 Text(session.isGenerating ? "Updating" : "Preview")
                     .font(theme.body(size: 13).weight(.medium))

@@ -6,11 +6,13 @@ on:
       runner:
         description: Mac image. Use the other one when this one has no free machines.
         type: choice
-        options: [macos-26, macos-15]
+        options: [macos-26, macos-15, macos-26-intel, macos-15-intel]
         default: macos-26
 
+# One group per kind of Mac, so a build can wait for several at once. Whoever
+# starts them cancels the rest when the first one gets a machine.
 concurrency:
-  group: testflight-upload
+  group: testflight-upload-${{ inputs.runner }}
   cancel-in-progress: false
 
 permissions:

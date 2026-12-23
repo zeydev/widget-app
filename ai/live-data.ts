@@ -222,7 +222,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     return {
       ...base,
       context: [
-        `The widget reads ${url}, which answers this now. Keep that URL. To show another value it already has, add a mapping with a JSON path that exists here:`,
+        `The widget reads ${url}, which answers this now. Keep that URL for what still comes from it, and add a mapping with a JSON path that exists here to show another of its values. When the request drops or replaces something, delete its text, its mapping, and bindings.web once nothing reads it:`,
         "```json",
         truncate(kept, 6_000),
         "```",

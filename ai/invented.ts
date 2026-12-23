@@ -13,7 +13,7 @@ These are fine: anything in {{ }} that reads a live field (weather, web, health,
 These are not: a city the request does not name and the designer was not given, typed weather, prices, scores, schedules, progress, history or personal numbers, even with a label such as "Sample".
 
 Also look for two other faults:
-- dropped: a fact the request asks for that the widget neither shows nor was told has no source.
+- dropped: a fact the newest request asks for that the widget neither shows nor was told has no source. What the user asked to remove is never dropped, and a quote or verse the designer wrote itself counts as shown.
 - stuck: a value the user is meant to change or that changes with time (a daily bar, a total, a streak), drawn from a fixed number, so it can never move.
 
 You see only text and data. Shapes, pictures, icons, colors and layout are drawn but not listed, so never report one as dropped: "a red sun", "a cat" and "winter colors" are drawings, not facts.
@@ -43,7 +43,7 @@ export function shownText(design: unknown): string[] {
 
 const FIXES = {
   invented: (what: string) => ({ code: "invented-fact", message: `Nobody supplied this: ${what}. Read it from a live field you were given, or show "--". For something the user tracks, start at zero with a button.` }),
-  dropped: (what: string) => ({ code: "dropped-fact", message: `The user asked for this and the widget does not show it: ${what}. Show it from the data you were given, or show "--" with a short note.` }),
+  dropped: (what: string) => ({ code: "dropped-fact", message: `The user asked for this and the widget does not show it: ${what}. Show it from the data you were given, or show "--" with a short note. A quote, verse, joke or tip is the exception: write several real, well-known ones that fit and change them by the day.` }),
   stuck: (what: string) => ({ code: "stuck-value", message: `This can never change: ${what}. Read it from a live field or from state that a button on the widget writes. If neither can work, leave it out.` }),
 };
 

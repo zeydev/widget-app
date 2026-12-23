@@ -104,6 +104,32 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     example: "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8",
   },
   {
+    topic: "TV, series and anime: the id of a show", path: "[0].show.id",
+    url: "https://api.tvmaze.com/search/shows?q=<name>", example: "https://api.tvmaze.com/search/shows?q=one%20piece",
+    note: "Only to find the id. Leave this result out of use. Anime and live action can share a name: check type and language.",
+  },
+  {
+    topic: "TV, series and anime: the next and the last episode", path: "_embedded",
+    url: "https://api.tvmaze.com/shows/<id>?embed[]=nextepisode&embed[]=previousepisode",
+    example: "https://api.tvmaze.com/shows/1505?embed[]=nextepisode&embed[]=previousepisode",
+    note: "Read _embedded.nextepisode: name, season, number, airstamp. It is absent when no date is set yet, then say so and show previousepisode as the last one.",
+  },
+  {
+    topic: "YouTube channel id by name", path: "items[0].id",
+    url: "https://api.socialcounts.org/youtube-live-subscriber-count/search/<name>", example: "https://api.socialcounts.org/youtube-live-subscriber-count/search/MrBeast",
+    note: "Only to find the id. Leave this result out of use.",
+  },
+  {
+    topic: "YouTube subscribers, views and videos of a channel", path: "counters.api.subscriberCount",
+    url: "https://api.socialcounts.org/youtube-live-subscriber-count/<channel id>", example: "https://api.socialcounts.org/youtube-live-subscriber-count/UCX6OQ3DkcsbYNE6H8uQQuVA",
+    note: "Use counters.api, the public rounded count. Private counts such as Instagram or TikTok are not here.",
+  },
+  {
+    topic: "A Bible verse by reference, public domain translation", path: "text",
+    url: "https://bible-api.com/<psalms 23:1>", example: "https://bible-api.com/psalms%2023:1",
+    note: "For a verse of the day write several references and texts yourself as written, or use https://bible-api.com/data/web/random/<book code, such as PSA>, which gives random_verse and changes at every refresh.",
+  },
+  {
     topic: "News in Filipino (Tagalog)", path: "items[0].title",
     url: "https://www.bomboradyo.com/feed/", example: "https://www.bomboradyo.com/feed/",
   },

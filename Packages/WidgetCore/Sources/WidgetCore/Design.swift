@@ -192,10 +192,14 @@ public enum DimensionLimit: Codable, Sendable, Equatable {
     }
 }
 
-/// Bars highlightIndex: a literal number or an expression string.
+/// Bars highlightIndex, and a node's rotation: a literal number or an
+/// expression string.
 public enum HighlightIndex: Codable, Sendable, Equatable {
     case number(Double)
     case expression(String)
+
+    var literal: Double? { if case let .number(value) = self { return value } else { return nil } }
+    var source: String? { if case let .expression(value) = self { return value } else { return nil } }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
@@ -1079,6 +1083,8 @@ public struct Modifiers: Sendable, Equatable {
     public var frame: FrameValue?
     public var offset: OffsetValue?
     public var rotation: Double?
+    /// `rotation` as an expression, such as a clock hand: `date.minute * 6`.
+    public var rotationExpr: String?
     public var opacity: Double?
     public var blur: Double?
     public var cornerRadius: Double?
@@ -1099,7 +1105,8 @@ public struct Modifiers: Sendable, Equatable {
         clip: Bool? = nil,
         background: Fill? = nil,
         overlay: Node? = nil,
-        ifExpr: String? = nil
+        ifExpr: String? = nil,
+        rotationExpr: String? = nil
     ) {
         self.padding = padding
         self.frame = frame
@@ -1112,6 +1119,7 @@ public struct Modifiers: Sendable, Equatable {
         self.background = background
         self.overlay = overlay
         self.ifExpr = ifExpr
+        self.rotationExpr = rotationExpr
     }
 
     enum CodingKeys: String, CodingKey {
@@ -1127,18 +1135,20 @@ public struct Modifiers: Sendable, Equatable {
 
     /// Decode the modifier subset out of a node container keyed by NodeKeys.
     static func decode(from container: KeyedDecodingContainer<NodeKeys>) throws -> Modifiers {
-        Modifiers(
+        let turn = try container.decodeIfPresent(HighlightIndex.self, forKey: .rotation)
+        return Modifiers(
             padding: try container.decodeIfPresent(PaddingValue.self, forKey: .padding),
             frame: try container.decodeIfPresent(FrameValue.self, forKey: .frame),
             offset: try container.decodeIfPresent(OffsetValue.self, forKey: .offset),
-            rotation: try container.decodeIfPresent(Double.self, forKey: .rotation),
+            rotation: turn?.literal,
             opacity: try container.decodeIfPresent(Double.self, forKey: .opacity),
             blur: try container.decodeIfPresent(Double.self, forKey: .blur),
             cornerRadius: try container.decodeIfPresent(Double.self, forKey: .cornerRadius),
             clip: try container.decodeIfPresent(Bool.self, forKey: .clip),
             background: try container.decodeIfPresent(Fill.self, forKey: .background),
             overlay: try container.decodeIfPresent(Node.self, forKey: .overlay),
-            ifExpr: try container.decodeIfPresent(String.self, forKey: .ifExpr)
+            ifExpr: try container.decodeIfPresent(String.self, forKey: .ifExpr),
+            rotationExpr: turn?.source
         )
     }
 
@@ -1147,7 +1157,11 @@ public struct Modifiers: Sendable, Equatable {
         try container.encodeIfPresent(padding, forKey: .padding)
         try container.encodeIfPresent(frame, forKey: .frame)
         try container.encodeIfPresent(offset, forKey: .offset)
-        try container.encodeIfPresent(rotation, forKey: .rotation)
+        if let rotationExpr {
+            try container.encode(rotationExpr, forKey: .rotation)
+        } else {
+            try container.encodeIfPresent(rotation, forKey: .rotation)
+        }
         try container.encodeIfPresent(opacity, forKey: .opacity)
         try container.encodeIfPresent(blur, forKey: .blur)
         try container.encodeIfPresent(cornerRadius, forKey: .cornerRadius)
@@ -1165,7 +1179,9 @@ extension Modifiers: Codable {
         padding = try container.decodeIfPresent(PaddingValue.self, forKey: .padding)
         frame = try container.decodeIfPresent(FrameValue.self, forKey: .frame)
         offset = try container.decodeIfPresent(OffsetValue.self, forKey: .offset)
-        rotation = try container.decodeIfPresent(Double.self, forKey: .rotation)
+        let turn = try container.decodeIfPresent(HighlightIndex.self, forKey: .rotation)
+        rotation = turn?.literal
+        rotationExpr = turn?.source
         opacity = try container.decodeIfPresent(Double.self, forKey: .opacity)
         blur = try container.decodeIfPresent(Double.self, forKey: .blur)
         cornerRadius = try container.decodeIfPresent(Double.self, forKey: .cornerRadius)
@@ -1180,7 +1196,11 @@ extension Modifiers: Codable {
         try container.encodeIfPresent(padding, forKey: .padding)
         try container.encodeIfPresent(frame, forKey: .frame)
         try container.encodeIfPresent(offset, forKey: .offset)
-        try container.encodeIfPresent(rotation, forKey: .rotation)
+        if let rotationExpr {
+            try container.encode(rotationExpr, forKey: .rotation)
+        } else {
+            try container.encodeIfPresent(rotation, forKey: .rotation)
+        }
         try container.encodeIfPresent(opacity, forKey: .opacity)
         try container.encodeIfPresent(blur, forKey: .blur)
         try container.encodeIfPresent(cornerRadius, forKey: .cornerRadius)

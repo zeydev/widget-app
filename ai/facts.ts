@@ -31,7 +31,7 @@ export const FINISH_TOOL: ToolSpec = {
           required: ["need", "from", "ref"],
         },
       },
-      note: { type: "string", description: "Only when the widget differs from what the user asked for: one plain sentence to them, at most 25 words, saying what you did instead and why. Example: Kraken could not be reached, so this price comes from CoinGecko." },
+      note: { type: "string", description: "Only when the widget differs from what the user asked for: one plain sentence to them, at most 25 words, saying what you did instead and why. Example: Kraken could not be reached, so this price comes from CoinGecko. Also for what a widget cannot do, such as translating live headlines, playing sound or typing." },
     },
     required: ["facts"],
   },

@@ -1097,7 +1097,7 @@ class Checker {
     if (node["padding"] !== undefined) this.checkPadding(node["padding"], `${path}.padding`);
     if (node["frame"] !== undefined) this.checkFrame(node["frame"], `${path}.frame`);
     if (node["offset"] !== undefined) this.checkOffset(node["offset"], `${path}.offset`);
-    this.numField(node, "rotation", path);
+    if (typeof node["rotation"] !== "string") this.numField(node, "rotation", path);
     this.numField(node, "opacity", path, 0, 1);
     this.numField(node, "blur", path, 0, MAX_BLUR);
     this.numField(node, "cornerRadius", path, 0, MAX_CORNER_RADIUS);
@@ -1667,6 +1667,7 @@ class Checker {
     if (type === "arc" && isObj(node["marker"]) && typeof node["marker"]["at"] === "string") {
       this.checkExpr(node["marker"]["at"], `${path}.marker.at`, scope);
     }
+    if (typeof node["rotation"] === "string") this.checkExpr(node["rotation"], `${path}.rotation`, scope);
     if (type === "bars") {
       if (typeof node["values"] === "string") this.checkExpr(node["values"], `${path}.values`, scope);
       if (typeof node["highlightIndex"] === "string") this.checkExpr(node["highlightIndex"], `${path}.highlightIndex`, scope);

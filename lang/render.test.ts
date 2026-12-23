@@ -514,3 +514,11 @@ test("a chart draws dated rows that hold one number, and not rows that hold two"
   assert.match(draw([{ date: "2026-12-21", USD: 1 }, { date: "2026-12-22", USD: 2 }]), /polyline/);
   assert.doesNotMatch(draw([{ USD: 1, EUR: 2 }, { USD: 2, EUR: 3 }]), /polyline/);
 });
+
+test("a clock hand turns with the time", () => {
+  const html = renderWidget({
+    version: 1, name: "Clock", palette: { ink: "#112233" },
+    layouts: { small: { type: "shape", shape: "capsule", fill: "ink", rotation: 'date.minute * 6 + num("1,0")', frame: { width: 4, height: 40 } } },
+  }, "small", { ctx: { date: { minute: 15 } } as never });
+  assert.match(html, /rotate\(100deg\)/);
+});

@@ -229,7 +229,7 @@ Requires `bindings.health.metrics`: a non-empty list without duplicates, each it
 
 ### calendar
 
-Requires `bindings.calendar` (`calendarID`: `all` unless bound, `lookaheadDays`: 1 to 30). Fields: `calendar.events` (today's; items have `title`, `start`, `end`, `location`, `isAllDay`), `calendar.upcoming` (next `lookaheadDays` days counting today: 7 for a week), `calendar.next` (next event, or null fields), `calendar.todayCount`, `calendar.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `calendar.hasAccess`. Branch on `hasAccess` or `status`: without access events are empty and counts are 0; with a binding but no snapshot the status is `unavailable` and there is no sample. `calendar.*` without the binding errors.
+Requires `bindings.calendar` (`calendarID`: `all` unless bound, `lookaheadDays`: 1 to 30). Fields: `calendar.events` (today's; items have `title`, `start`, `end`, `location`, `isAllDay`), `calendar.upcoming` (next `lookaheadDays` days counting today: 7 for a week), `calendar.next` (next event, or null fields; hide a "date · time" line with `if` when they are null, so no lone dot is left), `calendar.todayCount`, `calendar.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `calendar.hasAccess`. Branch on `hasAccess` or `status`: without access events are empty and counts are 0; with a binding but no snapshot the status is `unavailable` and there is no sample. `calendar.*` without the binding errors.
 
 ### reminders
 

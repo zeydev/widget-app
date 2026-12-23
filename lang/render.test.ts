@@ -504,3 +504,13 @@ test("a missing album cover leaves the stand-in visible, a missing photo keeps i
   assert.ok(!render(design("music-recent"), "small").includes("#E7E7EA"));
   assert.ok(render(design("photo-1"), "small").includes("#E7E7EA"));
 });
+
+test("a chart draws dated rows that hold one number, and not rows that hold two", () => {
+  const draw = (rows: unknown[]) => renderWidget({
+    schemaVersion: 1, name: "Rate", appearance: "auto", sizes: ["medium"], palette: { accent: { light: "#112233", dark: "#ddeeff" } },
+    bindings: { web: { url: "https://x.test/a", refreshMinutes: 30, mappings: { rates: "rates" } } },
+    layouts: { medium: { type: "bars", style: "line", values: "web.rates", color: "accent", frame: { width: 200, height: 40 } } },
+  }, "medium", { ctx: { web: { rates: rows } } as never });
+  assert.match(draw([{ date: "2026-12-21", USD: 1 }, { date: "2026-12-22", USD: 2 }]), /polyline/);
+  assert.doesNotMatch(draw([{ USD: 1, EUR: 2 }, { USD: 2, EUR: 3 }]), /polyline/);
+});

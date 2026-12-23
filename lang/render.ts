@@ -983,7 +983,12 @@ function baseRing(node: Node, ctx: Ctx, state: RenderState): Box {
 
 /** A number, a numeric string, or the value of a [time, value] pair. */
 function chartValue(item: unknown): number | null {
-  const v = Array.isArray(item) ? item[item.length - 1] : item;
+  let v = Array.isArray(item) ? item[item.length - 1] : item;
+  // A row such as { date, USD } has one number, so there is only one thing to draw.
+  if (isObj(v)) {
+    const numbers = Object.values(v).filter(isNum);
+    v = numbers.length === 1 ? numbers[0] : null;
+  }
   if (isNum(v)) return v;
   return typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
 }

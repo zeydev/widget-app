@@ -905,6 +905,11 @@ struct NodeView: View {
         return items.map { item in
             var item = item
             if case let .array(pair) = item, let last = pair.last { item = last }
+            // A row such as { date, USD } has one number, so there is only one thing to draw.
+            if case let .object(row) = item {
+                let numbers = row.values.filter { if case .number = $0 { return true } else { return false } }
+                if numbers.count == 1, let only = numbers.first { item = only }
+            }
             switch item {
             case let .number(value): return value
             case let .string(text): return Double(text).flatMap { $0.isFinite ? $0 : nil }

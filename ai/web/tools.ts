@@ -80,6 +80,15 @@ export function readPath(value: unknown, path: string): unknown {
   return current;
 }
 
+/** A source path may take one column out of a list: `rates[].USD` is a plain list of numbers for a chart. */
+export function readSource(value: unknown, path: string): unknown {
+  const at = path.indexOf("[]");
+  if (at < 0) return readPath(value, path);
+  const rows = readPath(value, path.slice(0, at));
+  const rest = path.slice(at + 2);
+  return Array.isArray(rows) ? rows.map((row) => readSource(row, rest)).filter((item) => item !== undefined && item !== null) : undefined;
+}
+
 /** Renames keys a widget's JSON path cannot spell, such as "24h_change". */
 export function pathSafe(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(pathSafe);
@@ -177,7 +186,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     const json = datedRows(parsedJson);
     if (json !== undefined) {
       const path = typeof args["path"] === "string" ? args["path"].trim() : "";
-      value = path.length > 0 ? readPath(json, path) : json;
+      value = path.length > 0 ? readSource(json, path) : json;
       if (value === undefined || value === null) throw new Error(`Nothing at path "${path}". Top level keys: ${Object.keys(json as object).slice(0, 20).join(", ")}.`);
       if (typeof value === "object" && Object.keys(value).length === 0) throw new Error("The source answered with no data.");
       if (match.length > 0) {
@@ -221,7 +230,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
         type: "object",
         properties: {
           url,
-          path: text("JSON only, optional: the part to keep, for example data.items. Use it when the answer is large."),
+          path: text("JSON only, optional: the part to keep, for example data.items. Use it when the answer is large. For a chart, rows[].price gives a plain list of that number."),
           fields: {
             type: "array",
             description: "Pages only: single values, found by the exact page text around them.",

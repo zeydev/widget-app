@@ -1413,6 +1413,12 @@ class Checker {
     if (sweep <= 0 || sweep > 360) {
       this.error(path, "arc-sweep", `Arc sweep from start ${start} to end ${end} must be positive and at most 360 degrees.`);
     }
+    // Sunrise and sunset are both the horizon, so the two ends sit level: symmetric around the top (270).
+    const at = isObj(node["marker"]) ? node["marker"]["at"] : undefined;
+    if (typeof at === "string" && at.includes("sun.progress") && Math.abs(start + end - 540) > 6) {
+      const half = Math.round(Math.min(90, sweep / 2));
+      this.warn(path, "arc-lopsided", `The sun path starts and ends at different heights, so sunrise and sunset are not both on the horizon. Make it even around the top, such as start ${270 - half} and end ${270 + half}, and put the sunrise and sunset labels under its ends.`);
+    }
     if (node["stroke"] !== undefined) this.checkFill(node["stroke"], `${path}.stroke`);
     this.numField(node, "strokeWidth", path, 0);
     if (node["stroke"] !== undefined) {

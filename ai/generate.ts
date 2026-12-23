@@ -141,6 +141,26 @@ export function plainDashes(design: unknown): unknown {
   return { ...design, ...(typeof design["name"] === "string" ? { name: fix(design["name"]) } : {}), ...(design["layouts"] === undefined ? {} : { layouts: walk(design["layouts"]) }) };
 }
 
+/**
+ * A frame centers what it holds unless told otherwise, so a text with a width
+ * drifts to the middle of a stack that lines up on the left. Give the frame
+ * the stack's own side.
+ */
+export function alignFrames(design: unknown): unknown {
+  if (!isObject(design) || design["layouts"] === undefined) return design;
+  const walk = (node: unknown, side?: string): unknown => {
+    if (Array.isArray(node)) return node.map((item) => walk(item, side));
+    if (!isObject(node)) return node;
+    const inner = node["type"] === "vstack" && (node["alignment"] === "leading" || node["alignment"] === "trailing") ? node["alignment"] : undefined;
+    const out = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" || key === "child" ? walk(value, node["type"] === "foreach" ? side : inner) : value]));
+    const frame = node["frame"];
+    if (side === undefined || !isObject(frame) || frame["alignment"] !== undefined || (frame["width"] === undefined && frame["maxWidth"] === undefined)) return out;
+    if (!["text", "hstack", "vstack"].includes(String(node["type"])) || node["align"] === "center") return out;
+    return { ...out, frame: { ...frame, alignment: side } };
+  };
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"] as object).map(([size, root]) => [size, walk(root)])) };
+}
+
 export type GenerateResult = {
   design: unknown;
   attempts: number;
@@ -663,7 +683,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         options.signal,
       );
 
-      const parsed = plainDashes(extractJsonObject(lastText));
+      const parsed = alignFrames(plainDashes(extractJsonObject(lastText)));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
         emit({ type: "done", design: fallback.design, attempts, ok: true });

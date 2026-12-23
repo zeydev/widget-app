@@ -191,7 +191,9 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   const now = input.now ?? Date.now;
   const bound = webBinding(input.current);
   // Without these an edit repeats a lookup with other settings, and a value the user did not touch changes.
-  const lookups = (await savedSource(input, bound?.url))?.calls.map((call) => `- ${call.tool} ${JSON.stringify(call.args).slice(0, 500)}`) ?? [];
+  const before: Pick<GatheredCall, "connectionId" | "tool" | "args">[] = (await savedSource(input, bound?.url))?.calls
+    ?? (typeof bound?.url === "string" && input.web ? [{ connectionId: WEB_CONNECTION, tool: "fetch_source", args: { url: bound.url } }] : []);
+  const lookups = before.map((call) => `- ${call.tool} ${JSON.stringify(call.args).slice(0, 500)}`);
   const allowed = `${input.prompt}\n${typeof bound?.url === "string" ? bound.url : ""}`;
   const tools: DataTool[] = [
     ...input.connectorTools,
@@ -221,6 +223,19 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   if (ask) return { context: "", check: () => [], finalize: async () => {}, calls: [], values: () => undefined, ask };
 
   const calls = made.map((call) => call.connectionId === WEB_CONNECTION ? { ...call, args: dated(call.args) } : call);
+  // New data must not push out what the widget already shows, so its own lookups come along.
+  if (calls.length > 0) {
+    const known = new Set(calls.map((call) => `${call.tool} ${JSON.stringify(call.args)}`));
+    const kept = await Promise.all(before.filter((call) => !known.has(`${call.tool} ${JSON.stringify(call.args)}`)).slice(0, 4).map(async (call, index) => {
+      try {
+        const value = call.connectionId === WEB_CONNECTION ? await input.web?.call(call.tool, call.args, input.signal) : await input.callConnector(call.connectionId, call.tool, call.args, input.signal);
+        return value === undefined ? [] : [{ ...call, alias: `was${index + 1}`, toolName: call.tool, value }];
+      } catch {
+        return [];
+      }
+    }));
+    calls.push(...kept.flat());
+  }
 
   if (note) input.onEvent?.({ type: "step", id: "data-note", label: note, state: "done" });
   if (missing) input.onEvent?.({ type: "step", id: "data-missing", label: `No live source: ${missing}`, state: "failed" });
@@ -276,6 +291,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     context: [
       "Real data is available for this widget.",
       `Bind it with bindings.web: url "${url}" exactly, refreshMinutes 30 (15 for fast-changing values, 360 for daily ones), and mappings whose JSON paths exist in this answer:`,
+      ...(calls.some((call) => call.alias.startsWith("was")) ? ["Lookups named was1, was2 and so on are what the widget showed before this change. Keep using them for everything the user did not ask to change."] : []),
       ...(direct ? [] : calls.map((call) => `- ${call.alias}: ${call.toolName} ${JSON.stringify(call.args).slice(0, 400)}`)),
       "Current answer (design for these exact fields; arrays can be mapped whole and rendered with foreach; long lists are shortened here):",
       "```json",
@@ -293,7 +309,9 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     finalize: async (design) => {
       const minutes = boundRefreshMinutes(design, url);
       if (direct !== undefined || minutes === undefined) return;
-      await input.saveSource(newSource({ token, userId: input.userId, calls, refreshMinutes: minutes, now: at }));
+      const paths = Object.values((webBinding(design)?.mappings ?? {}) as Record<string, unknown>).map(String);
+      const used = calls.filter((call) => !call.alias.startsWith("was") || paths.some((path) => path.startsWith(`${call.alias}.`) || path.startsWith(`${call.alias}[`) || path === call.alias));
+      await input.saveSource(newSource({ token, userId: input.userId, calls: used, refreshMinutes: minutes, now: at }));
     },
   };
 }

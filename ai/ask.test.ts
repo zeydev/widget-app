@@ -93,3 +93,25 @@ test("a result whose newest date is over says so, whatever the source", () => {
   assert.match(staleNote([{ date: "Wed, 21 Oct 2026 05:00:00 GMT" }], now), /64 days ago/);
   for (const fine of [{ at: "2026-12-23T03:30:00Z", next: "2026-12-26" }, { rates: { date: "2026-12-22" } }, { price: 5, name: "2026 season" }]) assert.equal(staleNote(fine, now), "");
 });
+
+test("new data in an edit does not push out what the widget already showed", async () => {
+  const url = "https://sill.test/source/abc";
+  const current = { name: "Asteroid", bindings: { web: { url, refreshMinutes: 30, mappings: { km: "s1.km" } } } };
+  const turns = [
+    { text: "", calls: [{ callId: "a", name: tool.name, arguments: "{}" }] },
+    { text: "", calls: [{ callId: "b", name: "finish_data", arguments: JSON.stringify({ facts: [{ need: "bus length", from: "live", ref: "s1" }] }) }] },
+  ];
+  const saved: string[][] = [];
+  const live = await prepareLiveData({
+    model: { respond: async () => turns.shift()! }, prompt: "Compare it with a bus", current,
+    connectorTools: [{ ...tool, connectionId: "c", web: false }], callConnector: async (_id, name) => name === "neo" ? { km: 543210 } : { metres: 12 },
+    sourceBase: "https://sill.test/source", userId: "u", saveSource: async (source) => { saved.push(source.calls.map((call) => call.alias)); },
+    readSource: async (token) => ({ token, userId: "u", calls: [{ alias: "s1", connectionId: "c", tool: "neo", args: {} }], refreshMinutes: 30, snapshot: { s1: { km: 1 } }, updatedAt: 0, createdAt: 0 }),
+  });
+  assert.match(live.context, /543210/);
+  const next = /url "([^"]+)"/.exec(live.context)![1];
+  const design = (path: string) => ({ bindings: { web: { url: next, refreshMinutes: 30, mappings: { v: path } } } });
+  await live.finalize(design("was1.km"));
+  await live.finalize(design("s1.metres"));
+  assert.deepEqual(saved, [["s1", "was1"], ["s1"]]);
+});

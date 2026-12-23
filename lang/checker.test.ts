@@ -1241,6 +1241,18 @@ test("all-day events and counts without access do not make false claims", () => 
   assert.deepEqual(codes("Nothing due today", "reminders.hasAccess && len(reminders.dueToday) == 0"), []);
 });
 
+test("allowed but empty is planned for", () => {
+  const codes = (value: string, guard?: string) => check({ version: 1, name: "Next", bindings: { contacts: { contactIDs: [], limit: 5 }, music: { mode: "recent" } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+    { type: "text", value, ...(guard ? { if: guard } : {}), font: { size: 13 }, color: "#111111" },
+  ] } } }).warnings.map((w) => w.code).filter((c) => /empty|access/.test(c));
+  assert.deepEqual(codes("in {{ contacts.next.daysUntil }} days", "contacts.hasAccess"), ["empty-not-handled"]);
+  assert.deepEqual(codes("in {{ contacts.next.daysUntil }} days", "contacts.next != null"), ["empty-not-handled"], "next is never null, only its fields are");
+  assert.deepEqual(codes("in {{ contacts.next.daysUntil }} days", "contacts.next.name != null"), []);
+  assert.deepEqual(codes("in {{ contacts.next.daysUntil }} days", "len(contacts.birthdays) > 0"), []);
+  assert.deepEqual(codes('{{ contacts.next.name == null ? "No birthdays saved" : contacts.next.name }}'), []);
+  assert.deepEqual(codes('{{ music.status == "ok" ? music.latest.title : "Nothing played yet" }}', "len(music.items) > 0"), ["count-without-access"]);
+});
+
 test("a named weekday read from a fixed forecast position is caught", () => {
   const codes = (mappings: Record<string, string>, value: string) => check({ version: 1, name: "Forecast", bindings: { web: { url: "https://api.open-meteo.com/v1/forecast", refreshMinutes: 60, mappings } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
     { type: "text", value, font: { size: 13 }, color: "#111111" },

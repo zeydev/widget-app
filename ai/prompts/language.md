@@ -81,7 +81,7 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 #### symbol
 
-`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `tomato.fill`, or one live name: `{{ weather.symbol }}`. The system prompt ends with the known symbols. `fontSize` follows the text size limits. Unknown names warn but do not fail.
+`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, or one live name: `{{ weather.symbol }}`. The system prompt ends with the known symbols. `fontSize` follows the text size limits. Unknown names warn but do not fail.
 
 #### shape
 
@@ -241,7 +241,7 @@ Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.long
 
 ### contacts
 
-Requires `bindings.contacts` (`contactIDs` plus `limit`, 1 to 50). Fields: `contacts.birthdays` (upcoming birthdays soonest first; items have `name`, `nextDate`, `turningAge` (null for year-less birthdays), `daysUntil`), `contacts.next` (the soonest birthday, or null fields), `contacts.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `contacts.hasAccess`. An empty `contactIDs` means every upcoming birthday; otherwise only the picked contacts. Branch on `hasAccess` or `status`: without access the list is empty and `next` fields are null; there is no sample fallback. `contacts.*` without the binding errors.
+Requires `bindings.contacts` (`contactIDs` plus `limit`, 1 to 50). Fields: `contacts.birthdays` (upcoming birthdays soonest first; items have `name`, `nextDate`, `turningAge` (null for year-less birthdays), `daysUntil`), `contacts.next` (the soonest birthday, or null fields), `contacts.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `contacts.hasAccess`. An empty `contactIDs` means every upcoming birthday; otherwise only the picked contacts. Branch on `hasAccess` or `status`: without access the list is empty and `next` fields are null. Even with access, test `contacts.next.name != null`. `contacts.*` without the binding errors.
 
 ### photos
 

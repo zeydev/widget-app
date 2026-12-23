@@ -32,19 +32,21 @@ const MOTIF_NAMES = [
   "cat.fill",
   "dog.fill",
   "wrench.and.screwdriver.fill",
-  "lighthouse",
-  "anchor",
-  "wheat",
-  "drum",
-  "flower",
-  "waves",
-  "cottage",
-  "lantern",
+  "camera.macro",
+  "water.waves",
+  "house.lodge",
 ];
 
 test("motif symbols are known to the checker and prompt", () => {
   for (const name of MOTIF_NAMES) {
     assert.ok(KNOWN_SYMBOL_NAMES.includes(name), `missing motif symbol ${name}`);
+  }
+});
+
+test("names the iPhone cannot draw stay out", () => {
+  // These looked fine in the web preview and were blank in the app.
+  for (const name of ["anchor", "cottage", "drum", "flower", "lantern", "lighthouse", "musicalnote.fill", "tomato.fill", "waves", "wheat"]) {
+    assert.ok(!KNOWN_SYMBOL_NAMES.includes(name), name);
   }
 });
 

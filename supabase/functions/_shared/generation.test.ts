@@ -292,6 +292,31 @@ Deno.test("refunds the credit when generation fails before any output", async ()
   assert.deepEqual(store.usageMarks, [{ usageId: 1, ok: false }]);
 });
 
+Deno.test("a question ends the stream, costs nothing, and its answer builds the widget", async () => {
+  const store = new FakeStore();
+  const inputs: string[] = [];
+  const provider = {
+    ...recordingProvider(JSON.stringify(fakeDesign(["small"]))),
+    respond: async (request: { input: unknown; tools: { name: string }[] }) => {
+      inputs.push(JSON.stringify(request.input));
+      const canAsk = request.tools.some((tool) => tool.name === "ask_user");
+      return canAsk && !inputs.at(-1)!.includes("Lakers")
+        ? { text: "", calls: [{ callId: "c", name: "ask_user", arguments: JSON.stringify({ question: "Which team?", options: ["Lakers", "Ginebra"] }) }] }
+        : { text: "none", calls: [] };
+    },
+  } as unknown as Provider;
+  const handler = createGenerationHandler("generate", { store, provider, connectors: null });
+  const body = { prompt: "my team", sizes: ["small"], canAsk: true };
+
+  const asked = parseSse(await (await handler(makeRequest(body))).text());
+  assert.deepEqual(asked.at(-1)?.data, { type: "ask", question: "Which team?", options: ["Lakers", "Ginebra"] });
+  assert.deepEqual(store.refunds, [USER_ID]);
+
+  const built = parseSse(await (await handler(makeRequest({ ...body, answers: [{ question: "Which team?", answer: "Lakers" }] }))).text());
+  assert.equal(built.at(-1)?.event, "done");
+  assert.equal(store.refunds.length, 1);
+});
+
 Deno.test("edit mode sends the current design to the provider", async () => {
   const current = fakeDesign(["small"]);
   const provider = recordingProvider(JSON.stringify(current));

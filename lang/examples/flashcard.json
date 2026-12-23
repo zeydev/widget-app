@@ -50,7 +50,7 @@
           "children": [
             {
               "type": "symbol",
-              "name": "anchor",
+              "name": "book.fill",
               "color": "accent",
               "fontSize": 14
             },
@@ -114,7 +114,7 @@
               "children": [
                 {
                   "type": "symbol",
-                  "name": "anchor",
+                  "name": "book.fill",
                   "color": "accent",
                   "fontSize": 14
                 },
@@ -207,7 +207,7 @@
           "children": [
             {
               "type": "symbol",
-              "name": "anchor",
+              "name": "book.fill",
               "color": "accent",
               "fontSize": 15
             },

@@ -1213,7 +1213,7 @@ class Checker {
           else if (name.includes("{{")) break;
           else if (!SYMBOL_RE.test(name)) this.error(`${path}.name`, "schema-bad-value", `Symbol name "${name}" must match lowercase letters, digits, and dots.`);
           else if (!KNOWN_SYMBOLS.includes(name)) {
-            this.warn(`${path}.name`, "symbol-unknown", `Symbol "${name}" is not in the known fallback map. The Swift renderer may still find it.`);
+            this.warn(`${path}.name`, "symbol-unknown", `Symbol "${name}" is not a known SF Symbol, so the iPhone may draw nothing. Use one from the known list.`);
           }
         }
         if (node["color"] !== undefined) this.checkColorValue(node["color"], `${path}.color`);
@@ -1330,7 +1330,7 @@ class Checker {
           } else if (!SYMBOL_RE.test(symbol)) {
             this.error(`${path}.symbol`, "schema-bad-value", `Symbol name "${symbol}" must match lowercase letters, digits, and dots.`);
           } else if (!KNOWN_SYMBOLS.includes(symbol)) {
-            this.warn(`${path}.symbol`, "symbol-unknown", `Symbol "${symbol}" is not in the known fallback map. The Swift renderer may still find it.`);
+            this.warn(`${path}.symbol`, "symbol-unknown", `Symbol "${symbol}" is not a known SF Symbol, so the iPhone may draw nothing. Use one from the known list.`);
           }
         }
         if (!hasLabel && !hasSymbol) {
@@ -1938,6 +1938,15 @@ class Checker {
       const counts = /\breminders\.(?:openCount|dueTodayCount|overdueCount)\b|\bcalendar\.todayCount\b|\{\{\s*len\(\s*(?:reminders|calendar)\.\w+\s*\)\s*\}\}/.test(value);
       // "Nothing due today" under len(reminders.dueToday) == 0 is the same claim in words.
       const empty = /(?:len\(\s*(?:reminders|calendar)\.\w+\s*\)|\b(?:reminders|calendar)\.\w+Count)\s*(?:==\s*0|<\s*1)|!\s*len\(\s*(?:reminders|calendar)\./.test(seen);
+      // Allowed but empty is common: no birthdays saved, a free week, no music yet.
+      const single = /\b(calendar\.next|contacts\.next|music\.latest)\.\w+/.exec(value)?.[1];
+      if (single && !/\bnext\.\w+\s*[!=]=\s*null|\blatest(?:\.\w+)?\s*[!=]=\s*null|len\(|Count\s*[<>=!]/.test(seen)) {
+        const field = single.startsWith("contacts") ? "name" : "title";
+        this.warn(path, "empty-not-handled", `The fields of ${single} are null when access is allowed but there is nothing to show, so this leaves a blank or half a sentence. Show it only when ${single}.${field} != null, and in the other case say it plainly, such as "No birthdays saved".${single.endsWith("next") ? ` Test the field: ${single} itself is never null.` : ""}`);
+      }
+      if (/music\.status\s*==\s*"ok"\s*\?[^:]*:\s*"[^"]*\b(?:nothing|no)\b/i.test(value) || (/music\.status\s*!=\s*"ok"/.test(own) && /\b(?:nothing|no)\b/i.test(value))) {
+        this.warn(path, "count-without-access", 'music.status is not "ok" when access is missing, so nobody knows what was played. Say "Allow Music in Sill" there. Say that nothing was played only when the status is "ok" and len(music.items) is 0.');
+      }
       if ((counts || empty) && !/\.(?:hasAccess|status)\b|(?:Count|\))\s*>\s*\d/.test(seen)) {
         this.warn(path, "count-without-access", "Without access the lists are empty and the counts are 0, so this reads as a real answer. Show it only when hasAccess is true, with an if or a ?: in the text, and say what to allow when it is false.");
       }

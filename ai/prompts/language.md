@@ -190,7 +190,7 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `count(array, field)` | Counts items whose `field` is truthy. |
 | `dateFormat(date, pattern, zone)` | Formats a date, in local time unless `zone` is given, such as `"Asia/Tokyo"`. |
 | `daysUntil(isoDate)` | Calendar days to an ISO date, for "N days to go". |
-| `upcoming(array, field)` | The soonest item whose date `field` is not over, else null. Use it for "next race" or "next holiday": `upcoming(web.s1, "date").name`. |
+| `upcoming(array, field, skip?)` | The soonest item whose date `field` is not over, else null, for "next race" or "next holiday": `upcoming(web.s1, "date").name`. `skip` lists words of unwanted items in a mixed list: `"practice, qualifying, sprint"`. |
 | `plural(n, singular, plural)` | Picks the word for the number. |
 
 Allowed `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`).
@@ -253,7 +253,7 @@ Requires `bindings.motion` (`{}`). Fields: `motion.steps` (today), `motion.floor
 
 ### focus
 
-Requires `bindings.focus` (`{}`). Fields: `focus.isOn` (a Focus is on; only when `status` is `ok`), `focus.status` (`ok`, `denied`, `unavailable`). Without the binding `focus.*` errors.
+Requires `bindings.focus` (`{}`). Fields: `focus.isOn` (only when `ok`), `focus.status` (`ok`, `denied`, `unavailable`). Without the binding `focus.*` errors.
 
 ### music
 
@@ -281,7 +281,7 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 ### state
 
-`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget. A key ending in `Today` empties at local midnight. `state.<key>ChangedAt` dates the last write. An untapped key is `null` and renders empty; guard it: `{{ state.glasses == null ? 0 : state.glasses }}` (arithmetic on `null` stays `null`). `changedAt` has whole-second precision.
+`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget. A key ending in `Today` empties at local midnight. `state.<key>ChangedAt` dates the last write. An untapped key is `null` and renders empty; guard it: `{{ state.glasses == null ? 0 : state.glasses }}` (arithmetic on `null` stays `null`).
 
 ## Hard limits
 

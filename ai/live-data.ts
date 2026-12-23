@@ -112,7 +112,7 @@ type PrepareInput = {
 export function homeText(timeZone: string | undefined): string {
   if (timeZone === undefined || !/^(?!Etc\/)\w+\//.test(timeZone)) return "";
   const city = timeZone.split("/").at(-1)!.replaceAll("_", " ");
-  return `The user's time zone is ${timeZone}. If the request names no place, weather, sunrise and other local facts are for ${city}, and the widget names it. Never pick another city. ${unitsText(timeZone)}`;
+  return `The user's time zone is ${timeZone}. If the request names no place, weather, sunrise and other local facts are for ${city}, and the widget names it. Never pick another city. Do not mention ${city} for anything else: it is not where a photo was taken or where an event is. ${unitsText(timeZone)}`;
 }
 
 /** Live data plus the last check: no design may show a fact nobody supplied. */

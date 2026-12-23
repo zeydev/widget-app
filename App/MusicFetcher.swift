@@ -52,8 +52,13 @@ struct MusicKitClient: MusicClient {
         default:
             var request = MusicRecentlyPlayedRequest<Song>()
             request.limit = MusicSnapshotValues.maxItems
-            let response = try await request.response()
-            songs = Array(response.items)
+            // The Apple Music API needs a subscription and the app service.
+            // The library on this iPhone also knows when a song last played.
+            if let response = try? await request.response(), !response.items.isEmpty {
+                songs = Array(response.items)
+            } else {
+                songs = try await Self.lastPlayedInLibrary()
+            }
         }
 
         let items = songs.prefix(MusicSnapshotValues.maxItems).map { song in
@@ -64,6 +69,13 @@ struct MusicKitClient: MusicClient {
             )
         }
         return MusicSnapshotValues(mode: mode, items: Array(items), status: MusicStatusValue.ok)
+    }
+
+    private static func lastPlayedInLibrary() async throws -> [Song] {
+        var request = MusicLibraryRequest<Song>()
+        request.limit = MusicSnapshotValues.maxItems
+        request.sort(by: \.lastPlayedDate, ascending: false)
+        return try await request.response().items.filter { $0.lastPlayedDate != nil }
     }
 }
 

@@ -1,3 +1,4 @@
+import CoreMotion
 import Foundation
 import SharedStore
 import SwiftUI
@@ -57,18 +58,18 @@ struct PhoneValues: Equatable {
 
     /// Reads the sources a draft uses. Only what was already allowed is read,
     /// so this never shows a system prompt.
-    // ponytail: photos and motion stay blank in a draft and fill in once it
-    // is saved. A photo needs its own copy in the App Group per widget.
     static func load(_ bindings: Bindings?) async -> PhoneValues {
         async let calendar = loadCalendar(bindings)
         async let location = loadLocation(bindings)
         async let contacts = loadContacts(bindings?.contacts)
         async let focus = loadFocus(bindings)
         async let music = loadMusic(bindings?.music)
+        async let photos = loadPhoto(bindings?.photos)
+        async let motion = loadMotion(bindings)
         async let home = loadHome(bindings)
         return await PhoneValues(
             calendar: calendar, location: location, contacts: contacts,
-            focus: focus, music: music, home: home, battery: storedBattery
+            photos: photos, motion: motion, focus: focus, music: music, home: home, battery: storedBattery
         )
     }
 
@@ -192,6 +193,25 @@ struct PhoneValues: Equatable {
         guard let binding, await allowed(.music),
               let values = try? await MusicKitClient().fetchMusic(mode: binding.mode, now: .now) else { return nil }
         return WidgetMusicSnapshot(
+            values: values, fetchedAt: .now, lastAttemptAt: .now, lastAttemptSucceeded: true, source: "draft"
+        ).contextData
+    }
+
+    /// One shared copy for drafts. Saving a widget gives it its own, and the
+    /// next publish removes this one.
+    private static func loadPhoto(_ binding: PhotosBinding?) async -> PhotoContextData? {
+        guard let binding, await allowed(.photos), let assets = AssetStore(appGroup: Bundle.main.appGroupID),
+              let values = try? await PhotosLibraryClient.copy(mode: binding.mode, to: "photo-draft", in: assets)
+        else { return nil }
+        return PhotoContextData(
+            assetID: values.assetID, mode: values.mode, takenAt: values.takenAt, place: values.place
+        )
+    }
+
+    private static func loadMotion(_ bindings: Bindings?) async -> MotionContextData? {
+        guard bindings?.motion != nil, CMPedometer.authorizationStatus() == .authorized,
+              let values = try? await CoreMotionClient().fetchMotion(now: .now) else { return nil }
+        return WidgetMotionSnapshot(
             values: values, fetchedAt: .now, lastAttemptAt: .now, lastAttemptSucceeded: true, source: "draft"
         ).contextData
     }

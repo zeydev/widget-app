@@ -105,6 +105,28 @@ export function datedRows(value: unknown): unknown {
   return Object.fromEntries(entries.map(([key, inner]) => [key, datedRows(inner)]));
 }
 
+/** ESPN standings keep each number in a list of 25 stats, best team first or last. Gives `{ tables: [{ name, rows: [{ rank, team, short, W, L }] }] }`. */
+export function leagueTables(value: unknown): unknown {
+  const groups = (value as { children?: any[] } | null)?.children;
+  if (!Array.isArray(groups) || groups.length === 0 || !groups.every((group) => Array.isArray(group?.standings?.entries))) return value;
+  const text = (raw: unknown): string => String(raw ?? "");
+  return {
+    tables: groups.map((group) => {
+      const rows = group.standings.entries.map((entry: any) => {
+        const row: Record<string, string | number> = { team: text(entry?.team?.displayName), short: text(entry?.team?.shortDisplayName), code: text(entry?.team?.abbreviation) };
+        for (const stat of Array.isArray(entry?.stats) ? entry.stats : []) {
+          const key = text(stat?.abbreviation), shown = text(stat?.displayValue);
+          if (/^[A-Z][A-Z0-9]{0,5}$/.test(key) && row[key] === undefined && shown.length < 12) row[key] = /^-?\d+(\.\d+)?$/.test(shown) ? Number(shown) : shown;
+        }
+        return row;
+      });
+      const order = rows.every((row: any) => typeof row["R"] === "number") ? "R" : "SEED";
+      rows.sort((a: any, b: any) => Number(a[order] ?? 0) - Number(b[order] ?? 0));
+      return { name: text(group.name), rows: rows.map((row: object, i: number) => ({ rank: i + 1, ...row })) };
+    }),
+  };
+}
+
 function parseJson(body: string): unknown {
   const start = body.trimStart();
   if (!/^[[{]/.test(start)) return undefined;
@@ -181,7 +203,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     let value: unknown;
     const body = markUtc(url, fetched.text);
     const parsedJson = parseJson(body);
-    const json = datedRows(parsedJson);
+    const json = datedRows(leagueTables(parsedJson));
     if (json !== undefined) {
       const path = typeof args["path"] === "string" ? args["path"].trim() : "";
       value = path.length > 0 ? readPath(json, path) : json;

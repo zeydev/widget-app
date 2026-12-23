@@ -74,10 +74,16 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     note: "Gives up to 3 games. Show the start with dateFormat(x.strTimestamp, \"h:mm a\"), never strTime, which is UTC. Has intHomeScore and intAwayScore once a game starts. US evening games fall on the next UTC day. events is null on a day with no games, so show a no games line then.",
   },
   {
-    topic: "Football league table", path: "table[0].strTeam",
-    url: "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=<league id, 4328 is the Premier League>&s=<2026-2027>",
-    example: "https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4328",
-    note: "Gives the top 5 only.",
+    topic: "Standings and league tables, every team, any big league", path: "tables[0].rows[0].team",
+    url: "https://site.web.api.espn.com/apis/v2/sports/<basketball/nba, basketball/wnba, football/nfl, baseball/mlb, hockey/nhl, soccer/eng.1, soccer/esp.1, soccer/ita.1, soccer/ger.1, soccer/uefa.champions>/standings?level=2",
+    example: "https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings?level=2",
+    note: "Answers { tables: [{ name, rows: [{ rank, team, short, code, W, L, PCT, GB }] }] }, best team first. NBA, NFL, NHL and MLB have one table per conference or league. Football has GP, W, D, L, GD and P for points. NHL has OTL and PTS. Set path, for example tables[0].rows. Always show team or short.",
+  },
+  {
+    topic: "Share price on the Philippine Stock Exchange", path: "stocks[0].price.amount",
+    url: "https://phisix-api3.appspot.com/stocks/<symbol, such as JFC, SM, BDO, ALI>.json",
+    example: "https://phisix-api3.appspot.com/stocks/JFC.json",
+    note: "In pesos. percentChange is today's change. It has no day high, low or previous close.",
   },
   {
     topic: "Chess ratings on Lichess", path: "perfs",

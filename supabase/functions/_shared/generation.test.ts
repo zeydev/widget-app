@@ -421,6 +421,8 @@ Deno.test("stream contract: non-JSON output ends in error after repair attempts"
     "delta",
     "repair",
     "delta",
+    "repair",
+    "delta",
     "error",
   ]);
   assert.equal(events.at(-1)?.data.type, "error");

@@ -57,6 +57,13 @@ final class DesignStoreTests: XCTestCase {
         XCTAssertEqual(store.readIndex()?.summary(id: "def")?.sizes, ["large"])
     }
 
+    func testARepeatedNameGetsTheNextNumber() {
+        XCTAssertEqual(PublishedDesignSummary.freeName("Bitcoin price", taken: ["My note"]), "Bitcoin price")
+        XCTAssertEqual(
+            PublishedDesignSummary.freeName("Bitcoin price", taken: ["bitcoin price", "Bitcoin price 2"]),
+            "Bitcoin price 3")
+    }
+
     func testMissingIndexReadsAsNil() {
         XCTAssertNil(store.readIndex())
     }

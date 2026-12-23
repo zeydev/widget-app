@@ -307,8 +307,9 @@ struct SillRootScreen: View {
     /// any other: a tap opens them, ready for the Home Screen.
     private func keepFinishedDrafts() {
         for draft in drafts where draft !== session && draft.isReadyToKeep {
-            guard let design = draft.design else { continue }
+            guard var design = draft.design else { continue }
             do {
+                design.name = try library.freeName(design.name)
                 try library.save(
                     design: try encode(design), name: design.name,
                     chat: draft.completedTurns, live: draft.live
@@ -357,8 +358,9 @@ struct SillRootScreen: View {
     }
 
     private func save(_ session: SillChatSession, size: WidgetSize) {
-        guard install == nil, session.canSave, let design = session.design else { return }
+        guard install == nil, session.canSave, var design = session.design else { return }
         do {
+            if session.widgetID == nil { design.name = try library.freeName(design.name) }
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
             if let id = session.widgetID {
                 try library.update(
@@ -641,7 +643,7 @@ struct SillRootScreen: View {
             return
         }
         do {
-            let name = "\(widget.name) copy"
+            let name = try library.freeName("\(widget.name) copy")
             design.name = name
             let saved = try library.save(
                 design: try encode(design), name: name, chat: widget.chat
@@ -725,12 +727,13 @@ struct SillRootScreen: View {
     }
 
     private func importWidget(data: Data) {
-        guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
+        guard var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
             failure = "That file isn't a Sill widget design."
             return
         }
         do {
-            let name = design.name.isEmpty ? "Imported widget" : design.name
+            let name = try library.freeName(design.name.isEmpty ? "Imported widget" : design.name)
+            design.name = name
             let saved = try library.save(design: try encode(design), name: name)
             reload()
             path = [.detail(saved.id)]

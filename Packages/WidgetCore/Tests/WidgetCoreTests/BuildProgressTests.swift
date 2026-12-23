@@ -62,6 +62,8 @@ final class BuildProgressTests: XCTestCase {
         design.bindings = try JSONDecoder().decode(Bindings.self, from: Data(#"""
         {"web":{"url":"https://api.example.com/v1","refreshMinutes":30,"mappings":{"a":"b"}},"health":{"metrics":["steps"]}}
         """#.utf8))
+        XCTAssertTrue(BuildReply.text(design: design, isEdit: true, note: "Kraken didn't answer, so this uses Binance.")
+            .contains("Kraken didn't answer, so this uses Binance."))
         let reply = BuildReply.text(design: design, isEdit: true, missing: "flight gates.")
         XCTAssertTrue(reply.hasPrefix("Pulse is updated."))
         XCTAssertTrue(reply.contains("api.example.com and refresh about every 30 minutes"))

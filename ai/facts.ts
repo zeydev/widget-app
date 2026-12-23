@@ -31,10 +31,20 @@ export const FINISH_TOOL: ToolSpec = {
           required: ["need", "from", "ref"],
         },
       },
+      note: { type: "string", description: "Only when the widget differs from what the user asked for: one plain sentence to them, at most 25 words, saying what you did instead and why. Example: Kraken could not be reached, so this price comes from CoinGecko." },
     },
     required: ["facts"],
   },
 };
+
+/** The note is shown to the user as written, so it stays one short plain sentence. */
+export function parseNote(args: Record<string, unknown> | undefined): string | undefined {
+  const raw = args?.["note"];
+  if (typeof raw !== "string") return undefined;
+  const text = raw.replace(/\s+/g, " ").replace(/\s*[\u2013\u2014]\s*/g, ", ").trim();
+  if (text.length < 8 || text.length > 200 || /https?:|[{}<>`]|\bs\d+\b/.test(text)) return undefined;
+  return /[.!?]$/.test(text) ? text : `${text}.`;
+}
 
 /** Like readPath, but `rows.Team`, `rows[].Team` and `rows[*].Team` read the first row. */
 export function readRef(value: unknown, path: string): unknown {

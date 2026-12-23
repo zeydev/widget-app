@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
 import { bindingIssues, fixedPlaceIssues, homeText, weatherFollowIssues } from "./live-data.ts";
 import { gatherData, plainNeed, todayText, unitsText, type DataTool } from "./agent.ts";
-import { factProblems, factUseIssues, parseFacts, readRef, type Fact } from "./facts.ts";
+import { factProblems, factUseIssues, parseFacts, parseNote, readRef, type Fact } from "./facts.ts";
 import { LANGUAGE_MD } from "./prompts.gen.ts";
 import type { ToolTurn } from "./providers/muse.ts";
 
@@ -101,6 +101,11 @@ test("a listed fact must be used by the design", () => {
 test("today is the user's day", () => {
   const now = new Date("2026-12-22T23:40:00Z");
   assert.equal(todayText(now, "Asia/Manila"), "Today is 2026-12-23 (Wednesday), 07:40 in Asia/Manila.");
+});
+
+test("a note to the user is one plain sentence", () => {
+  assert.equal(parseNote({ note: "Kraken did not answer,  so this uses CoinGecko" }), "Kraken did not answer, so this uses CoinGecko.");
+  for (const bad of ["", "see https://x.y", "uses s1.price instead", 4, "x".repeat(201)]) assert.equal(parseNote({ note: bad }), undefined, String(bad));
 });
 
 test("missing facts read as plain words, and units fit the place", () => {

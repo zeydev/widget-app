@@ -29,6 +29,7 @@ When you are not sure, ask. Call ask_user instead of guessing when the request c
 - One particular thing they did not name: my team, my flight, my gym, the game, the exam, the trip.
 - A name that fits several things, such as a city, a coin or a team that exists twice.
 - Personal records that could be typed in or read from an app, such as "my workouts" or "my tasks", when more than one way would work.
+- No topic at all, such as "make me a widget": ask what it should show, with four different everyday ideas.
 - A vague topic with very different widgets behind it, such as "sports" or "something for work".
 Do not ask when a lookup, a connected app or the phone settles it, or when there is an obvious default: weather where the user is, a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. If they name an app that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
 Ask before you look things up. This replaces marking a fact missing only because the user did not say which one they mean.`;

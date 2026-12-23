@@ -12,7 +12,7 @@
 
 import { ASK_RULES, ASK_TOOL, parseQuestion, type Question } from "./ask.ts";
 import { phoneCatalogText } from "../lang/capabilities.ts";
-import { factProblems, FINISH_TOOL, parseFacts, type Fact } from "./facts.ts";
+import { factProblems, FINISH_TOOL, parseFacts, parseNote, type Fact } from "./facts.ts";
 import { catalogText } from "./web/catalog.ts";
 import type { InputItem, ToolModel, ToolSpec } from "./providers/muse.ts";
 
@@ -45,6 +45,8 @@ export type Gathered = {
   missing?: string;
   /** Every fact with its checked source. Absent when the model never gave a list. */
   facts?: Fact[];
+  /** One sentence for the user about what was done instead. */
+  note?: string;
   /** Set when the model is not sure what the user means. Nothing is designed. */
   ask?: Question;
 };
@@ -96,7 +98,7 @@ Public data (prices, scores, rates, standings, news, tides, air quality, flights
 - For a web page, call open_page, then fetch_source with fields or columns.
 - Check that the result is what was asked for: right team, place, currency, season and date. A result that is old or about something else does not count: a league table with every match played is last season's. In a URL that names a season or year, use the current one.
 - Text values must read well on a small widget. If a page only has the answer inside a long sentence, look for a source with a cleaner value.
-- If the user names a website or URL, use that one.
+- If the user names a website, company or URL as the source, use that one. If it does not answer, never leave the fact blank while another good source has it: use that and say so in note.
 - Never use a source that needs a key, a login or payment.
 
 Known sources:
@@ -197,6 +199,7 @@ export async function gatherData(input: {
   let closing: string | undefined;
   let failure: string | undefined;
   let facts: Fact[] | undefined;
+  let note: string | undefined;
   let rejections = 0;
   const emit = input.onEvent ?? (() => {});
   const byName = new Map(input.tools.map((tool) => [tool.name, tool]));
@@ -273,6 +276,7 @@ export async function gatherData(input: {
           const listed = parseFacts(args);
           const problems = listed ? factProblems(listed, gathered, input.prompt) : [];
           if (listed && (problems.length === 0 || last || rejections >= MAX_REJECTIONS)) {
+            note = parseNote(args);
             const bad = new Map(problems.map((p) => [p.fact, p.problem]));
             facts = listed.map((fact) => bad.has(fact) ? { need: fact.need, from: "missing", ref: "no source found" } : fact);
             break;
@@ -312,7 +316,7 @@ export async function gatherData(input: {
   if (facts !== undefined) {
     const used = new Set(facts.filter((f) => f.from === "live").flatMap((f) => f.ref.match(/\bs\d+/g) ?? []));
     const missing = facts.filter((f) => f.from === "missing").map((f) => plainNeed(f.need)).filter(Boolean).join(", ");
-    return { calls: gathered.filter((call) => used.has(call.alias)), facts, ...(missing ? { missing } : {}) };
+    return { calls: gathered.filter((call) => used.has(call.alias)), facts, ...(missing ? { missing } : {}), ...(note ? { note } : {}) };
   }
   closing ??= "";
   const outcome = parseOutcome(closing, gathered);

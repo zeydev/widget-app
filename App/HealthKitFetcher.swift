@@ -34,11 +34,25 @@ enum HealthFetchError: Error {
 // HealthFetchError.noData. The coordinator records either as a failed
 // attempt and keeps the prior snapshot. See docs/LESSONS.md.
 struct HealthKitHealthClient: HealthClient {
-    func fetchHealth(metrics: [HealthQueryMetric]) async throws -> HealthSnapshotValues {
+    func fetchHealth(metrics asked: [HealthQueryMetric]) async throws -> HealthSnapshotValues {
         guard HKHealthStore.isHealthDataAvailable() else {
             throw HealthFetchError.unavailable
         }
-        guard !metrics.isEmpty else { throw HealthFetchError.noData }
+        guard !asked.isEmpty else { throw HealthFetchError.noData }
+        let healthStore = HKHealthStore()
+        // One value the person was never asked about must not blank the ones
+        // they already allowed, so each metric is checked by itself.
+        // VERIFY: async statusForAuthorizationRequest(toShare:read:) (iOS 15+).
+        // It never prompts.
+        var metrics: [HealthQueryMetric] = []
+        for metric in asked {
+            guard let type = Self.readType(for: metric),
+                  let status = try? await healthStore.statusForAuthorizationRequest(toShare: [], read: [type]),
+                  HealthReadGate.mayQuery(status == .unnecessary ? .answered : .notAsked)
+            else { continue }
+            metrics.append(metric)
+        }
+        guard !metrics.isEmpty else { throw HealthFetchError.notAuthorized }
 
         // Resolve only the types this request asked for. Unrequested metrics
         // are never authorized and never queried.
@@ -51,25 +65,6 @@ struct HealthKitHealthClient: HealthClient {
         if metrics.contains(.steps), stepType == nil { throw HealthFetchError.invalidResponse }
         if metrics.contains(.distance), distanceType == nil { throw HealthFetchError.invalidResponse }
         if metrics.contains(.sleep), sleepType == nil { throw HealthFetchError.invalidResponse }
-
-        let healthStore = HKHealthStore()
-        let requestedTypes = Set(metrics.compactMap(Self.readType(for:)))
-        guard !requestedTypes.isEmpty else { throw HealthFetchError.invalidResponse }
-        // VERIFY: async statusForAuthorizationRequest(toShare:read:) (iOS 15+,
-        // the async form of getRequestStatusForAuthorization) and the
-        // HKAuthorizationRequestStatus cases .unnecessary/.shouldRequest/.unknown.
-        // It never prompts.
-        let requestStatus = try await healthStore.statusForAuthorizationRequest(
-            toShare: [], read: requestedTypes
-        )
-        let requestState: HealthReadRequestState
-        switch requestStatus {
-        case .unnecessary: requestState = .answered
-        case .shouldRequest: requestState = .notAsked
-        case .unknown: requestState = .unknown
-        @unknown default: requestState = .unknown
-        }
-        guard HealthReadGate.mayQuery(requestState) else { throw HealthFetchError.notAuthorized }
 
         let now = Date()
         let calendar = Calendar.current

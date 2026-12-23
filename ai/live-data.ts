@@ -172,7 +172,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   ];
   const dated = (args: Record<string, unknown>): Record<string, unknown> =>
     typeof args["url"] === "string" ? { ...args, url: relativeDates(args["url"], new Date(now()), input.timeZone, input.prompt) } : args;
-  const { calls: made, missing, facts = [], ask } = await gatherData({
+  const { calls: made, missing, facts = [], ask, note } = await gatherData({
     model: input.model,
     tools,
     prompt: input.current === undefined ? input.prompt : [
@@ -192,6 +192,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
 
   const calls = made.map((call) => call.connectionId === WEB_CONNECTION ? { ...call, args: dated(call.args) } : call);
 
+  if (note) input.onEvent?.({ type: "step", id: "data-note", label: note, state: "done" });
   if (missing) input.onEvent?.({ type: "step", id: "data-missing", label: `No live source: ${missing}`, state: "failed" });
   const missingText = missing ? `No live source was found for this: ${missing}. ${MISSING_RULE}` : "";
   const base = { calls, missing, finalize: async () => {}, values: () => undefined };

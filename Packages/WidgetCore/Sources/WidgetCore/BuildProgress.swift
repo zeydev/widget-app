@@ -24,7 +24,11 @@ public struct BuildProgress: Equatable, Sendable {
     /// What no live source could supply, in the model's words.
     public private(set) var missing: String?
 
+    /// One sentence about a choice made for the person, such as another source.
+    public private(set) var note: String?
+
     private static let lookupID = "data"
+    private static let noteID = "data-note"
     private static let missingID = "data-missing"
     private static let missingPrefix = "No live source: "
 
@@ -35,6 +39,11 @@ public struct BuildProgress: Equatable, Sendable {
     public mutating func apply(_ event: RemoteGenerationEvent) {
         switch event {
         case let .step(id, label, status):
+            if id == Self.noteID {
+                // It belongs in the reply, not in the list of steps.
+                note = label
+                return
+            }
             if id == Self.missingID {
                 missing = label.hasPrefix(Self.missingPrefix)
                     ? String(label.dropFirst(Self.missingPrefix.count)) : label
@@ -108,9 +117,10 @@ public struct BuildProgress: Equatable, Sendable {
 /// The chat message for a finished build. It says where live values come
 /// from, what still needs permission, and what could not be found.
 public enum BuildReply {
-    public static func text(design: WidgetDesign, isEdit: Bool, missing: String? = nil) -> String {
+    public static func text(design: WidgetDesign, isEdit: Bool, missing: String? = nil, note: String? = nil) -> String {
         let name = design.name.isEmpty ? "Your widget" : design.name
         var parts = [isEdit ? "\(name) is updated." : "\(name) is ready."]
+        if let note, !note.isEmpty { parts.append(note) }
         let bindings = design.bindings
         if let weather = bindings?.weather {
             parts.append(weather.followsLocation == true

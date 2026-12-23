@@ -401,7 +401,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         }
         return SampleWidgetGeneration.Result(
             design: design,
-            reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing)
+            reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing, note: progress.note)
         )
     }
 

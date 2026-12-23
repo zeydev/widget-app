@@ -13,6 +13,7 @@ import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
 import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
+import { MAX_QUESTIONS, parseAnswers, withAnswers } from "../../../ai/ask.ts";
 import type { MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
 
@@ -48,7 +49,7 @@ export type HandlerOptions = {
   now?: () => Date;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; timeZone?: string };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; timeZone?: string; canAsk: boolean };
 
 type Validation =
   | { ok: true; body: ParsedBody }
@@ -86,8 +87,8 @@ function invalid(status: number, error: string, message?: string): Validation {
 function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
   if (!isRecord(raw)) return invalid(400, "invalid_body", "The body must be a JSON object.");
 
-  const prompt = raw["prompt"];
-  if (typeof prompt !== "string" || prompt.trim().length === 0 || prompt.length > MAX_PROMPT) {
+  const rawPrompt = raw["prompt"];
+  if (typeof rawPrompt !== "string" || rawPrompt.trim().length === 0 || rawPrompt.length > MAX_PROMPT) {
     return invalid(400, "invalid_prompt", `prompt must be a non-empty string of at most ${MAX_PROMPT} characters.`);
   }
 
@@ -95,16 +96,19 @@ function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
   if (!sizes) return invalid(400, "invalid_sizes", "sizes must be 1 to 3 unique values from small, medium, large.");
 
   const timeZone = knownTimeZone(raw["timeZone"]);
+  const answers = parseAnswers(raw["answers"]);
+  const prompt = withAnswers(rawPrompt, answers);
+  const canAsk = raw["canAsk"] === true && answers.length < MAX_QUESTIONS;
 
   if (kind === "edit") {
     const current = raw["current"];
     if (!isRecord(current)) return invalid(400, "invalid_design", "current must be a design object.");
     const result = check(current, { now });
     if (!result.ok) return { ok: false, response: json(400, { error: "invalid_design", issues: result.errors }) };
-    return { ok: true, body: { prompt, sizes, current, timeZone } };
+    return { ok: true, body: { prompt, sizes, current, timeZone, canAsk } };
   }
 
-  return { ok: true, body: { prompt, sizes, timeZone } };
+  return { ok: true, body: { prompt, sizes, timeZone, canAsk } };
 }
 
 function createStoreFromEnv(env: (name: string) => string | undefined): GenerationStore | null {
@@ -173,6 +177,7 @@ type StreamInput = {
   sizes: Size[];
   current?: unknown;
   timeZone?: string;
+  canAsk: boolean;
   provider: Provider;
   now: Date;
   store: GenerationStore;
@@ -257,6 +262,7 @@ function streamGeneration(input: StreamInput): Response {
               prompt: input.prompt,
               current: input.current,
               timeZone: input.timeZone,
+              canAsk: input.canAsk,
               connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
               callConnector: (connectionId, tool, args, signal) => connectors
                 ? connectors.service.call(input.userId, connectionId, tool, args, signal)
@@ -272,6 +278,14 @@ function streamGeneration(input: StreamInput): Response {
             if (abort.signal.aborted) throw new Error("aborted");
             console.error(`[generation] live data step failed for ${input.kind}`);
           }
+        }
+
+        // A question costs nothing. The answer comes back as a new request.
+        if (live?.ask) {
+          send({ type: "ask", ...live.ask });
+          await refund();
+          await markUsage(true);
+          return;
         }
 
         const result = await generateWidget({
@@ -392,6 +406,7 @@ export function createGenerationHandler(
       sizes: validation.body.sizes,
       current: validation.body.current,
       timeZone: validation.body.timeZone,
+      canAsk: validation.body.canAsk,
       provider,
       now,
       store,

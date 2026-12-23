@@ -16,6 +16,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
+import { MAX_QUESTIONS, parseAnswers, withAnswers, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
@@ -136,6 +137,7 @@ type ParsedRequest = {
   current?: unknown;
   model: string;
   timeZone?: string;
+  canAsk?: boolean;
 };
 
 function messageOf(error: unknown): string {
@@ -217,8 +219,10 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   if (typeof rawPrompt !== "string" || rawPrompt.trim().length === 0) {
     throw new Error("The prompt is empty.");
   }
-  const prompt = rawPrompt.trim();
-  if (prompt.length > MAX_PROMPT) throw new Error(`The prompt is longer than ${MAX_PROMPT} characters.`);
+  if (rawPrompt.trim().length > MAX_PROMPT) throw new Error(`The prompt is longer than ${MAX_PROMPT} characters.`);
+  const answers = parseAnswers(body["answers"]);
+  const prompt = withAnswers(rawPrompt.trim(), answers);
+  const canAsk = body["canAsk"] === true && answers.length < MAX_QUESTIONS;
 
   const rawSizes = body["sizes"];
   if (!Array.isArray(rawSizes) || rawSizes.length === 0) {
@@ -246,9 +250,9 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   if (mode === "edit") {
     const current = body["current"];
     if (!isObject(current)) throw new Error("An edit request needs the current design.");
-    return { mode, prompt, sizes, current, model, timeZone: knownTimeZone(body["timeZone"]) };
+    return { mode, prompt, sizes, current, model, timeZone: knownTimeZone(body["timeZone"]), canAsk };
   }
-  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]) };
+  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]), canAsk };
 }
 
 function timestampName(date: Date): string {
@@ -269,6 +273,8 @@ type SessionRecord = {
   timings: { firstDeltaMs: number | null; totalMs: number };
   /** What happened when, so a slow build can be explained. */
   log?: string[];
+  /** The question Sill ended with, when it was not sure. */
+  asked?: Question;
   variantRequested?: string | null;
   variantObserved?: string | null;
   providerIDObserved?: string | null;
@@ -489,6 +495,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     let lastCheck: CheckResult | undefined;
     const log: string[] = [];
     let settled = false;
+    let asked: Question | undefined;
 
     res.on("close", () => {
       if (!settled) {
@@ -526,12 +533,15 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           prompt: parsed.prompt,
           current: parsed.current,
           timeZone: parsed.timeZone,
+          canAsk: parsed.canAsk,
           signal: controller.signal,
           onEvent: (event) => sendRawEvent(res, event),
         })
         : undefined;
       const vision = bridge !== undefined && bridge.vision !== false;
-      result = await generateWidget({
+      asked = data?.ask;
+      if (asked) sendEvent(res, { type: "ask", ...asked });
+      result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWidget({
         provider,
         mode: parsed.mode,
         prompt: parsed.prompt,
@@ -561,7 +571,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           sendEvent(res, event);
         },
       });
-      if (result.ok && data !== undefined) await data.finalize(result.design).catch(() => {});
+      if (result.ok && !asked && data !== undefined) await data.finalize(result.design).catch(() => {});
       const infoFn = (provider as { lastRunInfo?: unknown }).lastRunInfo;
       if (typeof infoFn === "function") {
         capturedRunInfo = (infoFn as () => typeof capturedRunInfo).call(provider);
@@ -599,6 +609,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       error: result.error,
       timings: { firstDeltaMs, totalMs: Date.now() - startedMs },
       log,
+      asked,
     };
     try {
       const path = await saveSession(record);

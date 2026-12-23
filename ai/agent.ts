@@ -10,6 +10,7 @@
 // Short and bounded on purpose: at most MAX_STEPS model turns, MAX_CALLS tool
 // calls and SLOW_MS before the last turn. A plain widget costs one short turn.
 
+import { ASK_RULES, ASK_TOOL, parseQuestion, type Question } from "./ask.ts";
 import { phoneCatalogText } from "../lang/capabilities.ts";
 import { factProblems, FINISH_TOOL, parseFacts, type Fact } from "./facts.ts";
 import { catalogText } from "./web/catalog.ts";
@@ -44,6 +45,8 @@ export type Gathered = {
   missing?: string;
   /** Every fact with its checked source. Absent when the model never gave a list. */
   facts?: Fact[];
+  /** Set when the model is not sure what the user means. Nothing is designed. */
+  ask?: Question;
 };
 
 export const MAX_STEPS = 9;
@@ -179,6 +182,8 @@ export async function gatherData(input: {
   now?: Date;
   /** The user's time zone, so "today" is their day. */
   timeZone?: string;
+  /** The app can show a question, and the user was not asked too often. */
+  canAsk?: boolean;
   call: (tool: DataTool, args: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
   signal?: AbortSignal;
   onEvent?: (event: DataStepEvent) => void;
@@ -186,7 +191,7 @@ export async function gatherData(input: {
   const gathered: GatheredCall[] = [];
   if (input.tools.length === 0) return { calls: gathered };
   const web = input.tools.filter((tool) => tool.web);
-  const instructions = web.length > 0 ? INSTRUCTIONS + webInstructions(web.some((tool) => tool.tool === "web_search")) : INSTRUCTIONS;
+  const instructions = INSTRUCTIONS + (input.canAsk ? ASK_RULES : "") + (web.length > 0 ? webInstructions(web.some((tool) => tool.tool === "web_search")) : "");
   const label = web.length > 0 ? "Finding live data" : "Checking your connected apps";
   let readPrivate = false;
   let closing: string | undefined;
@@ -195,7 +200,7 @@ export async function gatherData(input: {
   let rejections = 0;
   const emit = input.onEvent ?? (() => {});
   const byName = new Map(input.tools.map((tool) => [tool.name, tool]));
-  const specs: ToolSpec[] = [...input.tools.map(({ name, description, parameters }) => ({ name, description, parameters })), FINISH_TOOL];
+  const specs: ToolSpec[] = [...input.tools.map(({ name, description, parameters }) => ({ name, description, parameters })), ...(input.canAsk ? [ASK_TOOL] : []), FINISH_TOOL];
   const say = (text: string): InputItem => ({ role: "user", content: [{ type: "input_text", text }] });
   const items: InputItem[] = [say(`${todayText(input.now ?? new Date(), input.timeZone ?? "UTC")} ${unitsText(input.timeZone ?? "UTC")}\nWidget request: ${input.prompt}`)];
   const answered = new Map<string, string>();
@@ -238,6 +243,9 @@ export async function gatherData(input: {
         items.push({ role: "assistant", content: [{ type: "output_text", text: turn.text || "Done." }] }, say("Call finish_data with every fact and its source."));
         continue;
       }
+      const asked = input.canAsk ? turn.calls.find((call) => call.name === ASK_TOOL.name) : undefined;
+      const ask = asked && parseQuestion(parseArgs(asked.arguments));
+      if (ask) return { calls: [], ask };
       const webClosed = readPrivate;
 
       const jobs = turn.calls.map((call) => {

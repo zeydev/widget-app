@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
+import { gatherData } from "./agent.ts";
+import { prepareLiveData } from "./live-data.ts";
+
+const asking = { text: "", calls: [{ callId: "c", name: "ask_user", arguments: JSON.stringify({ question: "Which team?", options: ["Ginebra", "Lakers"] }) }] };
+const tool = { name: "fetch_source", description: "Test: x", parameters: {}, connectionId: "web", tool: "fetch_source", web: true };
+
+test("questions from the model are tidied, never trusted", () => {
+  assert.deepEqual(parseQuestion({ question: " Which\n team \u2014 yours? ", options: ["A", "A", "Other", 3, "", "B", "C", "D", "E"] }), { question: "Which team, yours?", options: ["A", "B", "C", "D"] });
+  assert.deepEqual(parseQuestion({ question: "Which flight?", options: ["PR 100"] }), { question: "Which flight?", options: [] });
+  assert.equal(parseQuestion({ options: ["A", "B"] }), undefined);
+  assert.equal(parseQuestion(undefined), undefined);
+});
+
+test("answers join the request, and malformed ones are dropped", () => {
+  const good = parseAnswers([{ question: "Which team?", answer: "Ginebra" }, { question: "x" }]);
+  assert.deepEqual(good, [{ question: "Which team?", answer: "Ginebra" }]);
+  assert.match(withAnswers("my team's next game", good), /^my team's next game\n\nSill asked: Which team\?\nThe user answered: Ginebra\n/);
+  assert.equal(withAnswers("x", parseAnswers("no")), "x");
+});
+
+test("a question ends the data step, only when the app can show it", async () => {
+  const run = async (canAsk: boolean) => {
+    const seen: string[][] = [];
+    const turns = [asking];
+    const result = await gatherData({
+      tools: [tool], prompt: "my team", canAsk, call: async () => 1,
+      model: { respond: async (request) => { seen.push(request.tools.map((t) => t.name)); return turns.shift() ?? { text: "none", calls: [] }; } },
+    });
+    return { result, seen };
+  };
+  const yes = await run(true);
+  assert.deepEqual(yes.result, { calls: [], ask: { question: "Which team?", options: ["Ginebra", "Lakers"] } });
+  assert.deepEqual(yes.seen, [["fetch_source", "ask_user", "finish_data"]]);
+  const no = await run(false);
+  assert.equal(no.result.ask, undefined);
+  assert.deepEqual(no.seen[0], ["fetch_source", "finish_data"]);
+});
+
+test("the question reaches the caller", async () => {
+  const live = await prepareLiveData({
+    model: { respond: async () => asking }, prompt: "my team", connectorTools: [{ ...tool, web: false }], callConnector: async () => 1,
+    userId: "u", saveSource: async () => {}, canAsk: true,
+  });
+  assert.equal(live.ask?.question, "Which team?");
+});

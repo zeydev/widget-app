@@ -6,20 +6,22 @@
 //   npm run eval-data -- 1 tide moon  only requests that contain a word
 //
 // `want` lists the origins that must appear and `never` those that must not.
-// Several allowed outcomes are separate entries in `anyOf`.
+// Several allowed outcomes are separate entries in `anyOf`. `ask` says that a
+// question back is required ("must") or fine ("may"). Without it, asking fails.
 
 import { lookup } from "node:dns/promises";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gatherData, type DataTool, type Gathered } from "../ai/agent.ts";
+import { withAnswers } from "../ai/ask.ts";
 import type { Fact } from "../ai/facts.ts";
 import { createMuseProvider, MUSE_MODEL, withFallback } from "../ai/providers/muse.ts";
 import { PROXY_SEARCH_MODEL, proxyBaseURL } from "../ai/providers/proxy.ts";
 import { createWebTools, WEB_CONNECTION } from "../ai/web/tools.ts";
 
 type From = Fact["from"];
-type Case = { prompt: string; anyOf: From[][]; never?: From[]; lookups?: 0 };
+type Case = { prompt: string; anyOf: From[][]; never?: From[]; lookups?: 0; ask?: "must" | "may"; answer?: [question: string, answer: string] };
 
 const live: From[][] = [["live"]];
 const CASES: Case[] = [
@@ -30,23 +32,25 @@ const CASES: Case[] = [
   { prompt: "When is high tide in Cebu", anyOf: live },
   { prompt: "How long until sunset in Oslo", anyOf: [["phone"], ["live"]], never: ["missing"] },
   { prompt: "Next full moon", anyOf: live },
-  { prompt: "My team's next game", anyOf: [["missing"]], never: ["live"] },
+  { prompt: "My team's next game", anyOf: [], ask: "must" },
   { prompt: "Gilas Pilipinas next game and last score", anyOf: [["live"], ["missing"]] },
   { prompt: "Who's top of La Liga and by how much", anyOf: live },
   { prompt: "Price of rice in the Philippines this week", anyOf: [["live"], ["missing"]] },
   { prompt: "1 USD in pesos and whether that's better than last month", anyOf: live, never: ["missing"] },
   { prompt: "Is Mercury in retrograde", anyOf: [["live"], ["missing"]] },
   { prompt: "GCash down?", anyOf: [["live"], ["missing"]] },
-  { prompt: "Next flight from Manila to Tokyo and its status", anyOf: live },
-  { prompt: "How busy is my gym right now", anyOf: [["missing"]], never: ["live"] },
+  { prompt: "Next flight from Manila to Tokyo and its status", anyOf: [["live"], ["missing"]] },
+  { prompt: "How busy is my gym right now", anyOf: [["missing"]], never: ["live"], ask: "may" },
   { prompt: "How many people are in space", anyOf: live, never: ["missing"] },
   { prompt: "Days since the last big earthquake near Japan", anyOf: live },
   { prompt: "My steps vs yesterday", anyOf: [["phone", "missing"]], lookups: 0 },
   { prompt: "Did I sleep better than usual", anyOf: [["phone"]], never: ["missing"], lookups: 0 },
-  { prompt: "How much I lift per day", anyOf: [["tap"]], lookups: 0 },
+  { prompt: "How much I lift per day", anyOf: [["tap"]], lookups: 0, ask: "may" },
   { prompt: "What's next on my calendar and how long I have", anyOf: [["phone"]], never: ["missing"], lookups: 0 },
   { prompt: "Everything I have on Friday", anyOf: [["missing"], ["phone"]], lookups: 0 },
   { prompt: "Overdue reminders, angry red", anyOf: [["phone"]], never: ["missing"], lookups: 0 },
+  { prompt: "My Linear issues", anyOf: [["missing"]], never: ["live"] },
+  { prompt: "All my reminders", anyOf: [["phone"]], lookups: 0 },
   { prompt: "Song I'm listening to", anyOf: [["phone"], ["missing"]], lookups: 0 },
   { prompt: "Next birthday in my family", anyOf: [["phone"]], lookups: 0 },
   { prompt: "My Notion reading list", anyOf: [["missing"]], never: ["live"] },
@@ -63,6 +67,17 @@ const CASES: Case[] = [
   { prompt: "Pomodoro timer", anyOf: [["tap"], [], ["user"]], lookups: 0 },
   { prompt: "NBA scores tonight", anyOf: live },
   { prompt: "BINI latest song and monthly listeners", anyOf: live },
+  { prompt: "Status of my flight", anyOf: [], ask: "must" },
+  { prompt: "Countdown to my exam", anyOf: [], ask: "must" },
+  { prompt: "Sports", anyOf: [], ask: "must" },
+  { prompt: "Stock price", anyOf: [], ask: "must" },
+  { prompt: "Track my habit", anyOf: [["tap"]], ask: "may" },
+  { prompt: "Something for my desk", anyOf: [[]] },
+  { prompt: "Surprise me", anyOf: [[]] },
+  { prompt: "Bitcoin price", anyOf: live, never: ["missing"] },
+  { prompt: "My team's next game", answer: ["Which team do you follow?", "Lakers"], anyOf: live },
+  { prompt: "Countdown to my exam", answer: ["When is your exam?", "january 20"], anyOf: [["user"], ["phone"]], never: ["missing"], lookups: 0 },
+  { prompt: "Stock price", answer: ["Which company?", "idk you pick"], anyOf: live, ask: "may" },
 ];
 
 const [runsText, ...words] = process.argv.slice(2);
@@ -73,6 +88,8 @@ const searcher = createMuseProvider({ ...connection, model: process.env["SILL_SE
 const model = withFallback(createMuseProvider({ ...connection, model: process.env["SILL_MUSE_MODEL"] ?? MUSE_MODEL }), searcher);
 
 function judge(test: Case, result: Gathered, calls: number): string | undefined {
+  if (result.ask) return test.ask ? undefined : `asked "${result.ask.question}"`;
+  if (test.ask === "must") return "did not ask";
   if (result.facts === undefined) return `no fact list (${result.missing ?? "plain reply"})`;
   const seen = new Set(result.facts.map((f) => f.from));
   if (!test.anyOf.some((set) => set.every((from) => seen.has(from)))) return `wanted ${test.anyOf.map((s) => s.join("+") || "nothing").join(" or ")}, got ${[...seen].join(", ") || "nothing"}`;
@@ -87,7 +104,7 @@ async function runOnce(test: Case): Promise<{ problem?: string; seconds: number;
   let calls = 0;
   const started = Date.now();
   const result = await gatherData({
-    model, tools, prompt: test.prompt, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    model, tools, prompt: withAnswers(test.prompt, test.answer ? [{ question: test.answer[0], answer: test.answer[1] }] : []), canAsk: true, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     call: (tool, args, signal) => { calls++; return web.call(tool.tool, args, signal); },
   });
   return { problem: judge(test, result, calls), seconds: Math.round((Date.now() - started) / 1000), calls, result };
@@ -102,7 +119,7 @@ await Promise.all(Array.from({ length: 5 }, async () => {
     for (let i = 0; i < runs; i++) results.push(await runOnce(test).catch((error) => ({ problem: String(error), seconds: 0, calls: 0, result: undefined })));
     const problems = results.flatMap((r) => r.problem ? [r.problem] : []);
     if (problems.length > 0) failed++;
-    console.log(`${problems.length === 0 ? "PASS" : `FAIL ${problems.length}/${runs}`} ${test.prompt} (${results.map((r) => `${r.seconds} s, ${r.calls} calls`).join("; ")})${problems.map((p) => `\n    - ${p}`).join("")}`);
+    console.log(`${problems.length === 0 ? "PASS" : `FAIL ${problems.length}/${runs}`} ${test.prompt} (${results.map((r) => `${r.seconds} s, ${r.calls} calls`).join("; ")})${problems.map((p) => `\n    - ${p}`).join("")}${results.flatMap((r) => r.result?.ask ? [`\n    ? ${r.result.ask.question} [${r.result.ask.options.join(" | ")}]`] : []).join("")}`);
     report.push({ prompt: test.prompt, results });
   }
 }));

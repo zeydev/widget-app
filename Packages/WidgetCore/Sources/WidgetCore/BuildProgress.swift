@@ -76,7 +76,7 @@ public struct BuildProgress: Equatable, Sendable {
             finishRunning(as: .done)
         case .error:
             finishRunning(as: .failed)
-        case .partial, .other:
+        case .partial, .ask, .other:
             break
         }
     }

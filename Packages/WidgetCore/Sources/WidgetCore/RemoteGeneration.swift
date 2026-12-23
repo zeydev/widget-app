@@ -16,6 +16,8 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
     case renderRequest(id: String, design: Data, sizes: [WidgetSize], web: [String: JSONValue]?)
     case step(id: String, label: String, status: BuildStep.Status)
     case tool(id: String, name: String, detail: String?, status: BuildStep.Status)
+    /// Sill is not sure what the user means. The stream ends after this.
+    case ask(question: String, options: [String])
     case done(design: Data, ok: Bool)
     case error(String)
     case other(type: String)
@@ -71,6 +73,9 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
                   let status = (dictionary["state"] as? String).flatMap(BuildStep.Status.init(rawValue:))
             else { return nil }
             return .tool(id: id, name: name, detail: dictionary["detail"] as? String, status: status)
+        case "ask":
+            guard let question = dictionary["question"] as? String, !question.isEmpty else { return nil }
+            return .ask(question: question, options: dictionary["options"] as? [String] ?? [])
         case "done":
             guard let design = dictionary["design"] as? [String: Any],
                   let data = try? JSONSerialization.data(withJSONObject: design)

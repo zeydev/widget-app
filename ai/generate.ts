@@ -51,6 +51,7 @@ export type BuiltRequest = {
 };
 
 export type GenerateEvent =
+  | { type: "ask"; question: string; options: string[] }
   | { type: "delta"; text: string }
   | { type: "partial"; design: unknown }
   | { type: "checked"; result: CheckResult }

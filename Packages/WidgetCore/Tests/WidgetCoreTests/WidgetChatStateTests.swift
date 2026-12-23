@@ -105,6 +105,47 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertFalse(state.canUndo)
     }
 
+    func testAnswerGoesOutWithTheFirstSentence() throws {
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("My team's next game"))
+        state.begin(first)
+        state.ask(first.id, ChatQuestion(text: "Which team?", options: ["Lakers", "Ginebra"]))
+        XCTAssertFalse(state.isGenerating)
+        XCTAssertEqual(state.turns.last?.reply, "Which team?")
+        XCTAssertTrue(state.progress.steps.isEmpty)
+
+        let second = try XCTUnwrap(state.send("Lakers"))
+        state.begin(second)
+        let expected = [ChatAnswer(question: "Which team?", answer: "Lakers")]
+        XCTAssertEqual(state.lastRequest?.prompt, "My team's next game")
+        XCTAssertEqual(state.lastRequest?.answers, expected)
+        XCTAssertEqual(state.lastRequest?.sentence, "My team's next game, Lakers")
+
+        state.fail("boom")
+        _ = state.retry()
+        XCTAssertEqual(state.lastRequest?.answers, expected, "A retry must not lose the answer.")
+
+        state.complete(second.id, result: .init(design: try fixture("note"), reply: "Done."))
+        XCTAssertNil(state.question)
+        let third = try XCTUnwrap(state.send("Make it red"))
+        state.begin(third)
+        XCTAssertEqual(state.lastRequest, ChatRequest(prompt: "Make it red", answers: []))
+    }
+
+    func testStoppingAnAnswerKeepsTheQuestion() throws {
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("My flight"))
+        state.begin(first)
+        state.ask(first.id, ChatQuestion(text: "Which flight?", options: []))
+        let second = try XCTUnwrap(state.send("PR 100"))
+        state.begin(second)
+        XCTAssertEqual(state.stop(), "PR 100")
+        XCTAssertEqual(state.question?.text, "Which flight?")
+        let again = try XCTUnwrap(state.send("PR 101"))
+        state.begin(again)
+        XCTAssertEqual(state.lastRequest?.sentence, "My flight, PR 101")
+    }
+
     func testEditStateStartsUnchanged() throws {
         let fixture = try fixture("note")
         var state = WidgetChatState(original: fixture)

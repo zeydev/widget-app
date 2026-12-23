@@ -123,6 +123,7 @@ struct SillChatScreen: View {
     }
 
     private var placeholderText: String {
+        if session.question != nil { return "Type your answer" }
         if session.isEditing || session.design != nil {
             return "Describe a change"
         }
@@ -137,7 +138,7 @@ struct SillChatScreen: View {
     }
 
     private var suggestions: [String] {
-        if session.isEditing || session.isGenerating || session.errorMessage != nil {
+        if session.isEditing || session.isGenerating || session.errorMessage != nil || session.question != nil {
             return []
         }
         if session.design != nil {
@@ -374,11 +375,11 @@ struct SillChatScreen: View {
             if !session.isEditing {
                 if let design = session.design {
                     // Above the widget, so a tall one cannot push it off screen.
-                    if !session.isGenerating {
+                    if !session.isGenerating, session.question == nil {
                         SillAccessCard(bindings: design.bindings) { session.reloadLive() }
-                        if session.missing != nil, let last = session.turns.last {
-                            SillConnectCard(prompt: last.prompt, account: account) {
-                                session.prompt = last.prompt
+                        if session.missing != nil, let last = session.lastSentence {
+                            SillConnectCard(prompt: last, account: account) {
+                                session.prompt = last
                                 session.send()
                             }
                         }
@@ -462,9 +463,40 @@ struct SillChatScreen: View {
                     .foregroundStyle(theme.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            if turn.id == session.turns.last?.id, let question = session.question, !question.options.isEmpty {
+                answerOptions(question)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .id(turn.id)
+    }
+
+    /// Likely answers to a question from Sill. One tap sends it. Typing
+    /// another answer always works.
+    private func answerOptions(_ question: ChatQuestion) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(question.options, id: \.self) { option in
+                Button {
+                    composerFocused = false
+                    session.prompt = option
+                    session.send()
+                } label: {
+                    Text(option)
+                        .font(theme.body(size: 17).weight(.medium))
+                        .foregroundStyle(theme.text)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .background(fillColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(PressButtonStyle())
+                .accessibilityHint("Sends this answer.")
+            }
+        }
+        .padding(.top, 2)
     }
 
     // MARK: Build cards

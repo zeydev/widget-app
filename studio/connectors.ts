@@ -146,6 +146,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     prompt: string;
     current?: unknown;
     timeZone?: string;
+    canAsk?: boolean;
     signal?: AbortSignal;
     onEvent?: (event: DataStepEvent) => void;
   }): Promise<LiveData> {

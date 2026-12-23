@@ -29,6 +29,12 @@ final class RemoteGenerationTests: XCTestCase {
         XCTAssertNotNil(object["layouts"])
     }
 
+    func testAskCarriesOptions() {
+        XCTAssertEqual(parse(#"{"type":"ask","question":"Which team?","options":["Lakers","Ginebra"]}"#), .ask(question: "Which team?", options: ["Lakers", "Ginebra"]))
+        XCTAssertEqual(parse(#"{"type":"ask","question":"Which flight?"}"#), .ask(question: "Which flight?", options: []))
+        XCTAssertNil(parse(#"{"type":"ask"}"#))
+    }
+
     func testDoneAndError() {
         guard case .done = parse(#"{"type":"done","design":{"layouts":{}},"ok":true}"#) ?? .other(type: "") else {
             return XCTFail("expected done")

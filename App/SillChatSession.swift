@@ -39,6 +39,12 @@ final class SillChatSession {
     var steps: [BuildStep] { state.progress.steps }
     /// What the last build found no live source for.
     var missing: String? { state.progress.missing }
+    /// The question Sill waits on, once it can be answered.
+    var question: ChatQuestion? {
+        state.isGenerating || state.errorMessage != nil ? nil : state.question
+    }
+    /// The newest request in full, including answers to questions.
+    var lastSentence: String? { state.lastRequest?.sentence }
     var prompt: String
     var turns: [WidgetChatTurn] { state.turns }
     var design: WidgetDesign? { state.design }
@@ -211,12 +217,12 @@ final class SillChatSession {
             return
         }
 
-        let prompt = turn.prompt
+        guard let request = state.lastRequest else { return }
         let existing = state.design
         let requestedSizes = sizes
         do {
             let result = try await service.generate(
-                prompt: prompt, sizes: requestedSizes, existing: existing
+                request: request, sizes: requestedSizes, existing: existing
             ) { [weak self] event in
                 // The bridge calls this from its URLSession task; state is
                 // main-actor isolated, so hop before touching it.
@@ -247,6 +253,9 @@ final class SillChatSession {
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
             state.complete(turn.id, result: .init(design: design, reply: result.reply))
             refreshLive(for: design, force: true)
+            generation = nil
+        } catch let question as ChatQuestion {
+            state.ask(turn.id, question)
             generation = nil
         } catch is CancellationError {
             return

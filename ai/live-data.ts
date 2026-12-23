@@ -8,6 +8,7 @@
 //             server with the same calls (connected apps, pages, feeds)
 
 import type { Issue } from "../lang/checker.ts";
+import type { Question } from "./ask.ts";
 import { factsText, factUseIssues } from "./facts.ts";
 import { inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
@@ -25,6 +26,8 @@ export type LiveData = {
   finalize: (design: unknown) => Promise<void>;
   calls: GatheredCall[];
   missing?: string;
+  /** The question to put to the user. The caller sends it and designs nothing. */
+  ask?: Question;
   /** The live values a design would show, so a review render is not blank. */
   values: (design: unknown) => Record<string, unknown> | undefined;
 };
@@ -102,6 +105,7 @@ type PrepareInput = {
   onEvent?: (event: DataStepEvent) => void;
   now?: () => number;
   timeZone?: string;
+  canAsk?: boolean;
 };
 
 /** Where the user is, as far as the phone's time zone tells. Without it the designer picked a city itself. */
@@ -141,7 +145,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   ];
   const dated = (args: Record<string, unknown>): Record<string, unknown> =>
     typeof args["url"] === "string" ? { ...args, url: relativeDates(args["url"], new Date(now()), input.timeZone) } : args;
-  const { calls: made, missing, facts = [] } = await gatherData({
+  const { calls: made, missing, facts = [], ask } = await gatherData({
     model: input.model,
     tools,
     prompt: input.current === undefined ? input.prompt : [
@@ -151,10 +155,13 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     ].join("\n"),
     now: new Date(now()),
     timeZone: input.timeZone,
+    canAsk: input.canAsk,
     signal: input.signal,
     onEvent: input.onEvent,
     call: (tool, args, signal) => tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
   });
+
+  if (ask) return { context: "", check: () => [], finalize: async () => {}, calls: [], values: () => undefined, ask };
 
   const calls = made.map((call) => call.connectionId === WEB_CONNECTION ? { ...call, args: dated(call.args) } : call);
 

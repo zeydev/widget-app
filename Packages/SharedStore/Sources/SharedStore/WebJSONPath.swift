@@ -6,11 +6,13 @@ import Foundation
 /// `WebBindingRules` in WidgetCore exactly (SharedStore cannot import
 /// WidgetCore, so the parser is duplicated here); keep the two in step:
 /// at most 8 segments, at most 200 characters, indexes are non-negative
-/// digits only, no empty segments, no whitespace.
+/// digits only, no empty segments, no whitespace. An empty bracket takes
+/// every row: `rates[].USD` is a plain list of that column, for a chart.
 public enum WebJSONPath {
     public enum Segment: Equatable, Sendable {
         case field(String)
         case index(Int)
+        case each
     }
 
     private static let maxPathLength = 200
@@ -37,8 +39,12 @@ public enum WebJSONPath {
                 while index < characters.count, isDigit(characters[index]) {
                     index += 1
                 }
-                guard index > digitStart, index < characters.count,
-                      characters[index] == "]" else { return nil }
+                guard index < characters.count, characters[index] == "]" else { return nil }
+                if index == digitStart {
+                    segments.append(.each)
+                    index += 1
+                    continue
+                }
                 let digits = String(characters[digitStart..<index])
                 // An index too long for Int is still grammar-valid; it is
                 // simply out of range for every array, so saturate.
@@ -66,9 +72,20 @@ public enum WebJSONPath {
     /// itself extracts as `.null`.
     public static func extract(_ value: WebJSONValue, path: String) -> WebJSONValue? {
         guard let segments = parse(path) else { return nil }
+        return extract(value, segments: segments[...])
+    }
+
+    private static func extract(_ value: WebJSONValue, segments: ArraySlice<Segment>) -> WebJSONValue? {
         var current = value
-        for segment in segments {
+        for (offset, segment) in segments.enumerated() {
             switch segment {
+            case .each:
+                guard case let .array(rows) = current else { return nil }
+                let rest = segments.dropFirst(offset + 1)
+                // A row without the value is left out, as in the web tools.
+                return .array(rows.compactMap { row in
+                    extract(row, segments: rest).flatMap { $0 == .null ? nil : $0 }
+                })
             case let .field(name):
                 guard case let .object(fields) = current, let next = fields[name] else {
                     return nil

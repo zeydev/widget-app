@@ -16,7 +16,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
-import { MAX_QUESTIONS, parseAnswers, withAnswers, type Question } from "../ai/ask.ts";
+import { MAX_QUESTIONS, parseAnswers, parseEarlier, withAnswers, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
@@ -135,6 +135,7 @@ type ParsedRequest = {
   prompt: string;
   sizes: Size[];
   current?: unknown;
+  earlier?: string[];
   model: string;
   timeZone?: string;
   canAsk?: boolean;
@@ -250,7 +251,7 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   if (mode === "edit") {
     const current = body["current"];
     if (!isObject(current)) throw new Error("An edit request needs the current design.");
-    return { mode, prompt, sizes, current, model, timeZone: knownTimeZone(body["timeZone"]), canAsk };
+    return { mode, prompt, sizes, current, earlier: parseEarlier(body["earlier"]), model, timeZone: knownTimeZone(body["timeZone"]), canAsk };
   }
   return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]), canAsk };
 }
@@ -533,6 +534,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: parsed.current,
+          earlier: parsed.earlier,
           timeZone: parsed.timeZone,
           canAsk: parsed.canAsk,
           signal: controller.signal,

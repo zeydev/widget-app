@@ -31,7 +31,7 @@ When you are not sure, ask. Call ask_user instead of guessing when the request c
 - Personal records that could be typed in or read from an app, such as "my workouts" or "my tasks", when more than one way would work.
 - No topic at all, such as "make me a widget": ask what it should show, with four different everyday ideas.
 - A vague topic with very different widgets behind it, such as "sports" or "something for work".
-Do not ask when a lookup, a connected app or the phone settles it, or when there is an obvious default: weather where the user is, a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. If they name an app that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
+Do not ask when a lookup, a connected app or the phone settles it, or when there is an obvious default: weather, rain or air quality without a place (use the city of their time zone), a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. If they name an app that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
 Ask before you look things up. This replaces marking a fact missing only because the user did not say which one they mean.`;
 
 const clean = (value: unknown, max: number): string => typeof value === "string" ? value.replace(/\s+/g, " ").replace(/\s*[\u2013\u2014]\s+/g, ", ").trim().slice(0, max) : "";
@@ -53,6 +53,18 @@ export function parseAnswers(raw: unknown): Answer[] {
     const question = clean(item?.question, 200), answer = clean(item?.answer, 500);
     return question && answer ? [{ question, answer }] : [];
   });
+}
+
+/** What the user asked for earlier in this chat, oldest first, as an app sends it. */
+export function parseEarlier(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => clean(item, 300)).filter((text) => text.length > 0).slice(-10);
+}
+
+/** Lets "both", "the first one" and "like before" mean something in an edit. */
+export function earlierText(earlier: string[] | undefined): string {
+  if (!earlier?.length) return "";
+  return ["Earlier in this chat the user asked, oldest first:", ...earlier.map((text, i) => `${i + 1}. ${text}`), "The widget as it is now already follows these. Use them only to understand the new request: \"both\", \"the first one\", \"like before\" and \"put it back\" point to them. Do not redo them."].join("\n");
 }
 
 /** The request as every later step reads it, with what the user added. */

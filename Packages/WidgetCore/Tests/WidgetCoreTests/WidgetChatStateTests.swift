@@ -129,7 +129,9 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertNil(state.question)
         let third = try XCTUnwrap(state.send("Make it red"))
         state.begin(third)
-        XCTAssertEqual(state.lastRequest, ChatRequest(prompt: "Make it red", answers: []))
+        XCTAssertEqual(state.lastRequest, ChatRequest(
+            prompt: "Make it red", answers: [], earlier: ["My team's next game", "Lakers"]
+        ))
     }
 
     func testStoppingAnAnswerKeepsTheQuestion() throws {

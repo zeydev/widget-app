@@ -142,7 +142,7 @@ public enum WebBindingRules {
 
     /// JSON-path grammar: dot-separated segments, at most 8, each an
     /// identifier ([A-Za-z_][A-Za-z0-9_]*) followed by zero or more bracket
-    /// indexes ([digits], non-negative). No leading bracket, dot, or digit,
+    /// indexes ([digits], non-negative, or [] for every row). No leading bracket, dot, or digit,
     /// no empty segments, no whitespace, at most 200 characters.
     public static func isValidJSONPath(_ path: String) -> Bool {
         guard !path.isEmpty, path.count <= maxPathLength else { return false }
@@ -161,12 +161,11 @@ public enum WebBindingRules {
             }
             while index < characters.count, characters[index] == "[" {
                 index += 1
-                var digits = 0
+                // No digits takes every row: `rates[].USD` is a list.
                 while index < characters.count, isWebASCIIDigit(characters[index]) {
-                    digits += 1
                     index += 1
                 }
-                guard digits > 0, index < characters.count, characters[index] == "]" else {
+                guard index < characters.count, characters[index] == "]" else {
                     return false
                 }
                 index += 1

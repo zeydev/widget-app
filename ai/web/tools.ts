@@ -71,6 +71,13 @@ function markUtc(url: string, body: string): string {
 
 /** Reads `a.b[0].c`. A leading index such as `[0].c` is allowed here. */
 export function readPath(value: unknown, path: string): unknown {
+  // `rates[].USD` takes that value from every row, as a plain list for a chart.
+  const each = path.indexOf("[]");
+  if (each >= 0) {
+    const rows = each === 0 ? value : readPath(value, path.slice(0, each));
+    const rest = path.slice(each + 2);
+    return Array.isArray(rows) ? rows.map((row) => rest === "" ? row : readPath(row, rest)).filter((item) => item !== undefined && item !== null) : undefined;
+  }
   let current = value;
   for (const part of path.split(/[.[\]]+/).filter((p) => p.length > 0)) {
     if (current === null || typeof current !== "object") return undefined;
@@ -78,15 +85,6 @@ export function readPath(value: unknown, path: string): unknown {
     current = (current as Record<string, unknown>)[part];
   }
   return current;
-}
-
-/** A source path may take one column out of a list: `rates[].USD` is a plain list of numbers for a chart. */
-export function readSource(value: unknown, path: string): unknown {
-  const at = path.indexOf("[]");
-  if (at < 0) return readPath(value, path);
-  const rows = readPath(value, path.slice(0, at));
-  const rest = path.slice(at + 2);
-  return Array.isArray(rows) ? rows.map((row) => readSource(row, rest)).filter((item) => item !== undefined && item !== null) : undefined;
 }
 
 /** Renames keys a widget's JSON path cannot spell, such as "24h_change". */
@@ -186,7 +184,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     const json = datedRows(parsedJson);
     if (json !== undefined) {
       const path = typeof args["path"] === "string" ? args["path"].trim() : "";
-      value = path.length > 0 ? readSource(json, path) : json;
+      value = path.length > 0 ? readPath(json, path) : json;
       if (value === undefined || value === null) throw new Error(`Nothing at path "${path}". Top level keys: ${Object.keys(json as object).slice(0, 20).join(", ")}.`);
       if (typeof value === "object" && Object.keys(value).length === 0) throw new Error("The source answered with no data.");
       if (match.length > 0) {

@@ -1998,3 +1998,16 @@ test("an album cover needs the music binding and its own mode", () => {
   assert.deepEqual(cover("music-recent", { music: { mode: "heavyRotation" } }), ["music-cover"]);
   assert.deepEqual(cover("music-recent"), ["music-cover"]);
 });
+
+test("a crescent beside the moon phase is reported, a phase drawing or plain night icon is not", () => {
+  const warned = (name: string, text: string) => check({
+    version: 1, name: "Night", palette: { ground: "#0B1020", ink: "#FFFFFF" },
+    layouts: { small: { type: "vstack", background: "ground", children: [
+      { type: "symbol", name, color: "ink", fontSize: 40 },
+      { type: "text", value: text, font: { size: 16, weight: "bold" }, color: "ink" },
+    ] } },
+  }).warnings.some((w) => w.code === "moon-fixed");
+  assert.equal(warned("moon.fill", "Moon phase"), true);
+  assert.equal(warned("moonphase.full.moon", "Moon phase"), false);
+  assert.equal(warned("moon.fill", "Sleep"), false);
+});

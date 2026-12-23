@@ -2121,6 +2121,14 @@ class Checker {
     }
   }
 
+  /** moon.fill is always a crescent, so beside "Full Moon" it is wrong most nights. */
+  checkMoonPhase(layout: unknown, path: string): void {
+    const text = JSON.stringify(layout);
+    if (!/"name":"moon\.(?:stars\.)?fill"/.test(text) || text.includes("moonphase.")) return;
+    if (!/moon ?phase|illuminat|fracillum|curphase|(?:wax|wan)ing/i.test(`${JSON.stringify(this.design["bindings"] ?? "")} ${String(this.design["name"])} ${text}`)) return;
+    this.warn(path, "moon-fixed", `moon.fill is a crescent on every night. Pick the drawing from the phase, as one live symbol name: {{ web.phase == "Full Moon" ? "moonphase.full.moon" : web.phase == "New Moon" ? "moonphase.new.moon" : web.phase == "Waxing Crescent" ? "moonphase.waxing.crescent" : web.phase == "First Quarter" ? "moonphase.first.quarter" : web.phase == "Waxing Gibbous" ? "moonphase.waxing.gibbous" : web.phase == "Waning Gibbous" ? "moonphase.waning.gibbous" : web.phase == "Last Quarter" ? "moonphase.last.quarter" : "moonphase.waning.crescent" }}, with the path and phase names this widget has.`);
+  }
+
   /** dateFormat gives the user's local time, so a zone written after it is wrong. */
   checkZoneLabel(node: unknown, path: string): void {
     if (typeof node === "string") {
@@ -2452,6 +2460,7 @@ class Checker {
       this.checkWidth(node, `layouts.${size}`, size);
       this.checkCountdownDays(node, `layouts.${size}`);
       this.checkFixedNext(node, `layouts.${size}`);
+      this.checkMoonPhase(node, `layouts.${size}`);
       this.checkPhoneClaims(node, `layouts.${size}`);
       this.checkSceneStripes(node, `layouts.${size}`);
     }

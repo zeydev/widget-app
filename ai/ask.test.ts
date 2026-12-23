@@ -65,10 +65,12 @@ test("an edit knows what was asked before, and still sees the live values it alr
     model: { respond: async (request) => { seen.push(JSON.stringify(request.input)); return { text: "", calls: [] }; } },
     prompt: "Show both", current, earlier: ["Bitcoin price", "Ethereum instead"], connectorTools: [{ ...tool, web: false }], callConnector: async () => 1,
     sourceBase: "https://sill.test/source", userId: "u", saveSource: async () => {},
-    readSource: async (token) => ({ token, userId, calls: [], refreshMinutes: 30, snapshot: { s1: { price: 1502 } }, updatedAt: 0, createdAt: 0 }),
+    readSource: async (token) => ({ token, userId, calls: [{ alias: "s1", connectionId: "web", tool: "fetch_source", args: { url: "https://x.test/?m=72" } }], refreshMinutes: 30, snapshot: { s1: { price: 1502 } }, updatedAt: 0, createdAt: 0 }),
   });
   const live = await run("u");
   assert.match(seen[0], /1\. Bitcoin price/);
+  // The settings of the first lookup survive the edit.
+  assert.match(seen[0], /m=72/);
   assert.match(live.context, /Bitcoin price[\s\S]*1502/);
   assert.deepEqual(live.values(current), { price: 1502 });
   // Someone else's source is never read.
@@ -77,13 +79,12 @@ test("an edit knows what was asked before, and still sees the live values it alr
 
 test("a widget with nothing to show becomes a question, except for an app Sill can connect", async () => {
   const none = { text: "", calls: [{ callId: "f", name: "finish_data", arguments: JSON.stringify({ facts: [{ need: "unread messages", from: "missing", ref: "no app may read them" }] }) }] };
-  const run = (prompt: string, fresh: boolean) => {
+  const run = (prompt: string) => {
     const turns = [none, asking];
-    return gatherData({ tools: [tool], prompt, canAsk: true, fresh, call: async () => 1, model: { respond: async () => turns.shift()! } });
+    return gatherData({ tools: [tool], prompt, canAsk: true, call: async () => 1, model: { respond: async () => turns.shift()! } });
   };
-  assert.equal((await run("my unread Telegram messages", true)).ask?.question, "Which team?");
-  assert.equal((await run("my Slack mentions", true)).ask, undefined);
-  assert.equal((await run("add my unread messages", false)).ask, undefined);
+  assert.equal((await run("my unread Telegram messages")).ask?.question, "Which team?");
+  assert.equal((await run("my Slack mentions")).ask, undefined);
 });
 
 test("a result whose newest date is over says so, whatever the source", () => {

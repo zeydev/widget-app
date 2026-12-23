@@ -608,8 +608,8 @@ function upcomingValue(items: Value, field: string | null, skip: string | null, 
   return best;
 }
 
-/** Functions with an optional last argument. `min` and `max` take two numbers or one list. */
-const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1, upcoming: 1, min: 1, max: 1, count: 1 };
+/** Functions with an optional last argument. `min` and `max` take two numbers or one list, `sum` one list or up to 12 values. */
+const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1, upcoming: 1, min: 1, max: 1, count: 1, sum: 11 };
 
 /** The numbers of a list, or null when it is empty or holds anything else. */
 function listNumbers(list: Value): number[] | null {
@@ -683,6 +683,11 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       return null;
     }
     case "sum": {
+      // A counter nobody has tapped yet is null and adds nothing.
+      if (args.length > 1) {
+        const numbers = args.map((value) => value === null ? 0 : numberIn(value));
+        return numbers.every((n) => n !== null) ? (numbers as number[]).reduce((total, n) => total + n, 0) : null;
+      }
       return listNumbers(args[0])?.reduce((total, n) => total + n, 0) ?? null;
     }
     case "count": {

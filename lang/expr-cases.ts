@@ -378,4 +378,6 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: "count(web.finishes, \"<=\", 3)", ctx: { web: { finishes: ["1", "3", "12", "R", 2, null] } }, expected: 3 },
   { expr: "count(web.finishes, \"==\", \"R\")", ctx: { web: { finishes: ["1", "R", "R"] } }, expected: 2 },
   { expr: "count(web.finishes, \"~\", 3)", ctx: { web: { finishes: [1] } }, expected: null },
+  { expr: "sum(state.r1, state.r2, state.r3, 2)", ctx: { state: { r1: 4, r3: "1" } }, expected: 7 },
+  { expr: "sum(state.r1, state.note)", ctx: { state: { r1: 4, note: "hi" } }, expected: null },
 ];

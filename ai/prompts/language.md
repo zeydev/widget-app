@@ -185,6 +185,7 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `pad(n, width)` | Left pads the integer with zeros. `pad(7, 2)` is `07`. |
 | `round(n)`, `floor(n)`, `ceil(n)` | Round to an integer. |
 | `min(a, b)`, `max(a, b)`, `abs(n)`, `num(text)`, `sum(list)`, `min(list)`, `max(list)` | Helpers. Lists hold plain numbers, also as text: map `prices[][1]` for one column. |
+| `sum(a, b, c)` | Adds up to 12 values. One that is still null counts as 0, so a total of counters is one short expression: `sum(state.r1, state.r2, state.r3)`. |
 | `upper(s)`, `lower(s)` | Case conversion. |
 | `len(v)` | Length of a string or array. |
 | `count(array, field)` | Counts items whose `field` is truthy. |

@@ -253,6 +253,7 @@ Only these pure functions exist. Each one is bounded and has no side effect.
 | `abs(n)` | number | Absolute value. |
 | `num(s)` | number | A number that arrives as text, such as `"1,234.50"`. Other text is null. |
 | `sum(list)` | number | Adds a list of numbers, also ones that arrive as text. Null when the list is empty or holds anything else. |
+| `sum(a, b, c)` | up to 12 numbers | Adds them. A null counts as 0. Null when one is other text. |
 | `upper(s)` | string | Uppercases. |
 | `lower(s)` | string | Lowercases. |
 | `len(v)` | string or array | Length. |

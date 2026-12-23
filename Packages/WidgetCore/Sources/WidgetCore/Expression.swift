@@ -912,6 +912,16 @@ struct Evaluator {
             default: return .null
             }
         case "sum":
+            if args.count > 1, args.count <= 12 {
+                // A counter nobody has tapped yet is null and adds nothing.
+                var total = 0.0
+                for value in args {
+                    if case .null = value { continue }
+                    guard let n = numberIn(value) else { return .null }
+                    total += n
+                }
+                return finiteNumber(total)
+            }
             guard args.count == 1, let numbers = listNumbers(args[0]) else { return .null }
             return finiteNumber(numbers.reduce(0, +))
         case "count":

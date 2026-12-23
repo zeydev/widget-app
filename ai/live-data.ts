@@ -55,7 +55,7 @@ function siteName(url: string): string {
   return labels.slice((labels.at(-2) ?? "").length <= 3 && (labels.at(-1) ?? "").length === 2 ? -3 : -2).join(".");
 }
 
-const MISSING_RULE = "Never show an invented number, name, score or price as if it were real. Show \"--\" where the value would go, with a short line such as \"No live source\". That line is only for the missing thing. When a real source answered and simply has nothing yet, say that instead, such as \"Next date not announced\", and leave out the \"--\". Phone data without access says what to allow, such as \"Allow Music in Sill\". Title the widget for what it can really show: \"Recently played\", not \"Now playing\".";
+const MISSING_RULE = "Never show an invented number, name, score or price as if it were real. Show \"--\" where the value would go, with a short line such as \"No live source\". That line is only for the missing thing. When a real source answered and simply has nothing yet, say that instead, such as \"Next date not announced\", and leave out the \"--\". When it lives in an app Sill can connect that is not connected, the line is \"Connect Linear in Sill\" with that app's name. Phone data without access says what to allow, such as \"Allow Music in Sill\". Title the widget for what it can really show: \"Recently played\", not \"Now playing\".";
 
 export function bindingIssues(design: unknown, input: { url?: string; value?: unknown; allowed: string }): Issue[] {
   const web = webBinding(design);
@@ -166,13 +166,19 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   };
 }
 
+/** The saved lookups behind an edited widget, when they are this user's. */
+async function savedSource(input: PrepareInput, url: unknown): Promise<SourceRecord | undefined> {
+  if (typeof url !== "string" || !input.sourceBase || !url.startsWith(sourceUrl(input.sourceBase, ""))) return undefined;
+  const source = await input.readSource?.(url.slice(sourceUrl(input.sourceBase, "").length)).catch(() => undefined);
+  return source?.userId === input.userId ? source : undefined;
+}
+
 /** What the edited widget's own source answers now. Undefined when it cannot be read. */
 async function boundValue(input: PrepareInput, url: unknown): Promise<Record<string, unknown> | undefined> {
   if (typeof url !== "string") return undefined;
   try {
     if (input.sourceBase && url.startsWith(sourceUrl(input.sourceBase, ""))) {
-      const source = await input.readSource?.(url.slice(sourceUrl(input.sourceBase, "").length));
-      return source?.userId === input.userId ? source.snapshot : undefined;
+      return (await savedSource(input, url))?.snapshot;
     }
     const value = await input.web?.call("fetch_source", { url }, input.signal);
     return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
@@ -184,6 +190,8 @@ async function boundValue(input: PrepareInput, url: unknown): Promise<Record<str
 async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   const now = input.now ?? Date.now;
   const bound = webBinding(input.current);
+  // Without these an edit repeats a lookup with other settings, and a value the user did not touch changes.
+  const lookups = (await savedSource(input, bound?.url))?.calls.map((call) => `- ${call.tool} ${JSON.stringify(call.args).slice(0, 500)}`) ?? [];
   const allowed = `${input.prompt}\n${typeof bound?.url === "string" ? bound.url : ""}`;
   const tools: DataTool[] = [
     ...input.connectorTools,
@@ -197,6 +205,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     prompt: input.current === undefined ? input.prompt : [
       `${input.prompt}`,
       `This changes an existing widget named ${JSON.stringify((input.current as { name?: unknown }).name ?? "")}${bound ? `, which already reads ${JSON.stringify(bound).slice(0, 1500)}` : ""}.`,
+      ...(lookups.length > 0 ? [`Its values come from these lookups. When you need one again, repeat it with the same arguments, except for what the user changes:\n${lookups.join("\n")}`] : []),
       ...(input.earlier?.length ? [earlierText(input.earlier)] : []),
       EDIT_RULE,
       "If the change needs no new data, call finish_data with only the facts the change adds, or an empty list, and look nothing up. If it needs new live data, fetch everything the widget will show, including what it already shows.",
@@ -204,7 +213,6 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     now: new Date(now()),
     timeZone: input.timeZone,
     canAsk: input.canAsk,
-    fresh: input.current === undefined,
     signal: input.signal,
     onEvent: input.onEvent,
     call: (tool, args, signal) => tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),

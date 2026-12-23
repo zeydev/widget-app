@@ -41442,6 +41442,412 @@
     "expected": null
   },
   {
+    "expr": "sum(state.r1, state.r2, state.r3, 2)",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "upcoming": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          },
+          {
+            "title": "Holiday prep",
+            "start": "2026-12-11T00:00:00.000Z",
+            "end": "2026-12-12T00:00:00.000Z",
+            "location": null,
+            "isAllDay": true
+          },
+          {
+            "title": "Flight",
+            "start": "2026-12-11T08:00:00.000Z",
+            "end": "2026-12-11T10:00:00.000Z",
+            "location": "Airport",
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {
+        "r1": 4,
+        "r3": "1"
+      },
+      "__timeZone": "UTC"
+    },
+    "expected": 7
+  },
+  {
+    "expr": "sum(state.r1, state.note)",
+    "ctx": {
+      "date": {
+        "now": "2026-12-10T09:30:00.000Z",
+        "year": 2026,
+        "month": 12,
+        "day": 10,
+        "weekday": 5,
+        "hour": 9,
+        "minute": 30,
+        "monthName": "December",
+        "weekdayName": "Thursday",
+        "dayOfYear": 344,
+        "isWeekend": false
+      },
+      "countdown": {
+        "days": 15,
+        "hours": 5,
+        "minutes": 0,
+        "totalHours": 365,
+        "isPast": false,
+        "targetLabel": "Dec 25, 2026"
+      },
+      "weather": {
+        "temp": 21,
+        "high": 24,
+        "low": 15,
+        "condition": "Clear",
+        "symbol": "sun.max.fill",
+        "place": "Lisbon",
+        "hourly": [
+          {
+            "hour": "10:00",
+            "temp": 21,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "11:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "12:00",
+            "temp": 23,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "13:00",
+            "temp": 22,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "14:00",
+            "temp": 20,
+            "symbol": "sun.max.fill"
+          },
+          {
+            "hour": "15:00",
+            "temp": 18,
+            "symbol": "sun.max.fill"
+          }
+        ]
+      },
+      "calendar": {
+        "events": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Standup",
+            "start": "2026-12-10T09:00:00.000Z",
+            "end": "2026-12-10T09:30:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          }
+        ],
+        "upcoming": [
+          {
+            "title": "All hands",
+            "start": "2026-12-10T00:00:00.000Z",
+            "end": "2026-12-11T00:00:00.000Z",
+            "location": "Hall",
+            "isAllDay": true
+          },
+          {
+            "title": "Review",
+            "start": "2026-12-10T11:00:00.000Z",
+            "end": "2026-12-10T12:00:00.000Z",
+            "location": "Office",
+            "isAllDay": false
+          },
+          {
+            "title": "Dentist",
+            "start": "2026-12-10T14:00:00.000Z",
+            "end": "2026-12-10T15:00:00.000Z",
+            "location": null,
+            "isAllDay": false
+          },
+          {
+            "title": "Holiday prep",
+            "start": "2026-12-11T00:00:00.000Z",
+            "end": "2026-12-12T00:00:00.000Z",
+            "location": null,
+            "isAllDay": true
+          },
+          {
+            "title": "Flight",
+            "start": "2026-12-11T08:00:00.000Z",
+            "end": "2026-12-11T10:00:00.000Z",
+            "location": "Airport",
+            "isAllDay": false
+          }
+        ],
+        "next": {
+          "title": "Review",
+          "start": "2026-12-10T11:00:00.000Z",
+          "end": "2026-12-10T12:00:00.000Z",
+          "location": "Office",
+          "isAllDay": false
+        },
+        "todayCount": 4,
+        "status": "ok",
+        "hasAccess": true
+      },
+      "reminders": {
+        "openCount": 5,
+        "dueTodayCount": 2,
+        "overdueCount": 1,
+        "dueToday": [
+          {
+            "title": "Buy gifts",
+            "dueDate": "2026-12-10T17:00:00.000Z"
+          },
+          {
+            "title": "Submit report",
+            "dueDate": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "overdue": [
+          {
+            "title": "Pay rent",
+            "dueDate": "2026-12-09T23:00:00.000Z"
+          }
+        ],
+        "status": "ok",
+        "hasAccess": true
+      },
+      "data": {
+        "trip": "Kyoto",
+        "habits": [
+          {
+            "name": "Read",
+            "done": true
+          },
+          {
+            "name": "Walk",
+            "done": true
+          },
+          {
+            "name": "Stretch",
+            "done": false
+          }
+        ],
+        "temps": [
+          18,
+          19,
+          21,
+          20,
+          22
+        ],
+        "note": "Light jacket",
+        "owner": {
+          "name": "Zey"
+        },
+        "empty": []
+      },
+      "state": {
+        "r1": 4,
+        "note": "hi"
+      },
+      "__timeZone": "UTC"
+    },
+    "expected": null
+  },
+  {
     "expr": "-142 + 4 - 4",
     "ctx": {
       "date": {

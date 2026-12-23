@@ -275,6 +275,7 @@ final class WidgetLibrary {
         // publish right after a rotation can never delete the live photo.
         // An open draft and the sheet after saving still draw the draft's copy.
         referencedAssetIDs.insert(PhoneValues.draftPhotoID)
+        referencedAssetIDs.formUnion(MusicCover.assetIDs)
         referencedAssetIDs.formUnion(draftAssetIDs)
         let photoStore = PhotoSnapshotStore(appGroup: appGroup)
         for widget in widgets {

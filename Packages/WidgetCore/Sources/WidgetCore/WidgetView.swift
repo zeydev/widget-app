@@ -576,6 +576,8 @@ struct NodeView: View {
             base = image
         }
         guard let base else {
+            // No album cover: leave the design's own stand-in under it visible.
+            if fields.ref?.hasPrefix("music-") == true { return AnyView(Color.clear) }
             if let rootBackground {
                 switch rootBackground {
                 case let .color(spec):

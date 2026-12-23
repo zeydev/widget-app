@@ -1968,3 +1968,16 @@ test("a button with no fill of its own warns when its label is hard to read", ()
   assert.equal(warned(), true);
   assert.equal(warned("#EAF2F8"), false);
 });
+
+test("an album cover needs the music binding and its own mode", () => {
+  const cover = (ref: string, bindings?: unknown) => {
+    const d = validDesign();
+    if (bindings) d.bindings = bindings;
+    d.layouts.small.children[0] = { type: "image", ref };
+    return check(d).errors.map((e) => e.code);
+  };
+  assert.deepEqual(cover("music-recent", { music: { mode: "recent" } }), []);
+  assert.deepEqual(cover("music-heavyRotation", { music: { mode: "heavyRotation" } }), []);
+  assert.deepEqual(cover("music-recent", { music: { mode: "heavyRotation" } }), ["music-cover"]);
+  assert.deepEqual(cover("music-recent"), ["music-cover"]);
+});

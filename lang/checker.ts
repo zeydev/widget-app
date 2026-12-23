@@ -1197,6 +1197,10 @@ class Checker {
           if (typeof v !== "string") this.error(`${path}.${key}`, "schema-wrong-type", `image ${key} must be a string.`);
           else if (key === "ref" && !REF_RE.test(v)) {
             this.error(`${path}.ref`, "schema-bad-value", `image ref "${v}" is not a valid per-user photo asset id.`);
+          } else if (key === "ref" && v.startsWith("music-") && v !== `music-${this.musicMode()}`) {
+            this.error(`${path}.ref`, "music-cover", this.hasMusic()
+              ? `The album cover for this music mode is the ref "music-${this.musicMode()}", not "${v}".`
+              : `"${v}" is the album cover of music.latest and needs bindings.music.`);
           } else if (!ASSET_RE.test(v)) this.error(`${path}.${key}`, "schema-bad-value", `image ${key} "${v}" has invalid characters.`);
           else if (key === "asset" && !KNOWN_ASSETS.includes(v)) {
             this.error(`${path}.asset`, "unknown-asset", `Unknown asset "${v}". The bundled asset list is not loaded yet (KNOWN_ASSETS is empty).`);
@@ -1543,6 +1547,11 @@ class Checker {
   hasFocus(): boolean {
     const b = this.design["bindings"];
     return isObj(b) && isObj(b["focus"]);
+  }
+
+  musicMode(): unknown {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["music"]) ? b["music"]["mode"] : undefined;
   }
 
   hasMusic(): boolean {

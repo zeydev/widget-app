@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
 import { bindingIssues, fixedPlaceIssues, homeText, weatherFollowIssues } from "./live-data.ts";
-import { gatherData, plainNeed, todayText, unitsText, type DataTool } from "./agent.ts";
+import { repairLabel } from "./generate.ts";
+import { gatherData, plainNeed, takeSay, todayText, unitsText, type DataTool } from "./agent.ts";
 import { factProblems, factUseIssues, parseFacts, parseNote, readRef, type Fact } from "./facts.ts";
 import { LANGUAGE_MD } from "./prompts.gen.ts";
 import type { ToolTurn } from "./providers/muse.ts";
@@ -101,6 +102,21 @@ test("a listed fact must be used by the design", () => {
 test("today is the user's day", () => {
   const now = new Date("2026-12-22T23:40:00Z");
   assert.equal(todayText(now, "Asia/Manila"), "Today is 2026-12-23 (Wednesday), 07:40 in Asia/Manila.");
+});
+
+test("the step line is the model's own and never reaches a lookup", () => {
+  const args: Record<string, unknown> = { say: "The phone has no rain chance, so I check a forecast.", url: "u" };
+  assert.equal(takeSay(args), "The phone has no rain chance, so I check a forecast");
+  assert.deepEqual(args, { url: "u" });
+  for (const bad of ["", "calling fetch_source", "see https://x.y", "x".repeat(150)]) assert.equal(takeSay({ say: bad }), undefined, bad);
+});
+
+test("a repair step names the real problem", () => {
+  const label = (...codes: string[]) => repairLabel(codes.map((code) => ({ path: "", code, message: "" })));
+  assert.equal(label("contrast-low"), "Making faint text easier to read");
+  assert.equal(label("contrast-low", "invented-fact"), "Replacing facts that have no real source");
+  assert.equal(label("fixed-place"), "Fixing which place it uses");
+  assert.equal(label("limit-nodes"), "Fixing a mistake in the design");
 });
 
 test("a note to the user is one plain sentence", () => {

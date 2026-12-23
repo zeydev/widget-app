@@ -11,10 +11,10 @@ final class BuildProgressTests: XCTestCase {
 
     func testStepsFollowTheStreamAndNeverShowJSON() {
         let result = progress([
-            #"{"type":"step","id":"data","label":"Finding live data","state":"running"}"#,
+            #"{"type":"step","id":"data","label":"Working out what this needs","state":"running"}"#,
             #"{"type":"tool","id":"tool-1","name":"Search the web","detail":"UAAP standings","state":"running"}"#,
             #"{"type":"tool","id":"tool-1","name":"Search the web","detail":"UAAP standings","state":"done"}"#,
-            #"{"type":"step","id":"data","label":"Finding live data","state":"done"}"#,
+            #"{"type":"step","id":"data","label":"Working out what this needs","state":"done"}"#,
             #"{"type":"delta","text":"{\"layouts\":"}"#,
             #"{"type":"delta","text":"15}}]}]}}}"}"#,
         ])
@@ -27,11 +27,11 @@ final class BuildProgressTests: XCTestCase {
             #"{"type":"tool","id":"\#(id)","name":"Read live data","detail":"coingecko.com","state":"\#(state)"}"#
         }
         let looking = progress([
-            #"{"type":"step","id":"data","label":"Finding live data","state":"running"}"#,
+            #"{"type":"step","id":"data","label":"Working out what this needs","state":"running"}"#,
             read("tool-1", "running"), read("tool-2", "running"), read("tool-1", "done"), read("tool-2", "done"),
         ])
-        XCTAssertEqual(looking.steps.map(\.label), ["Read live data: coingecko.com", "Reading what came back"])
-        XCTAssertEqual(looking.current?.label, "Reading what came back")
+        XCTAssertEqual(looking.steps.map(\.label), ["Read live data: coingecko.com", "Thinking about what came back"])
+        XCTAssertEqual(looking.current?.label, "Thinking about what came back")
     }
 
     func testRepeatedPhaseMovesToTheEndAndDoneSettlesEverything() {

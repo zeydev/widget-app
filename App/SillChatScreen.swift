@@ -32,7 +32,10 @@ struct SillChatScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.colorScheme) private var systemAppearance
     @FocusState private var composerFocused: Bool
+    /// Light or dark for the widget only. Nil follows the phone.
+    @State private var widgetAppearance: ColorScheme?
 
     // Attach flow. The plus button toggles a glass pop-up with Camera,
     // Photos, and Files. A picked item becomes a chip above the composer;
@@ -513,7 +516,27 @@ struct SillChatScreen: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Open preview, \(designName(design))")
             .accessibilityIdentifier("open-preview")
+            // Beside the button, not in it, so a tap here never opens the preview.
+            .overlay(alignment: .topTrailing) { appearanceToggle }
         }
+    }
+
+    /// Shows the widget as it looks in the other mode. The app stays as it is.
+    private var appearanceToggle: some View {
+        let isDark = (widgetAppearance ?? systemAppearance) == .dark
+        return Button {
+            widgetAppearance = isDark ? .light : .dark
+        } label: {
+            Image(systemName: isDark ? "sun.max" : "moon")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(theme.accent)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 4)
+        .accessibilityLabel(isDark ? "Show widget in light mode" : "Show widget in dark mode")
+        .accessibilityIdentifier("widget-appearance")
     }
 
     private func buildCardContent(design: WidgetDesign, building: Bool) -> some View {
@@ -535,13 +558,15 @@ struct SillChatScreen: View {
                     Text(sizeLabelText)
                         .font(theme.body(size: 13))
                         .foregroundStyle(theme.textMuted)
+                        // Room for the light and dark button.
+                        .padding(.trailing, 36)
                 }
             }
             .padding(.horizontal, 4)
             .padding(.top, 2)
             .padding(.bottom, 10)
 
-            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth, web: sessionWeb, phone: sessionPhone, state: sessionState)
+            SillWidgetTile(design: design, size: session.size, appearance: widgetAppearance, weather: sessionWeather, health: sessionHealth, web: sessionWeb, phone: sessionPhone, state: sessionState)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
                 .opacity(building ? 0.55 : 1)
                 .saturation(building ? 0.6 : 1)
@@ -641,12 +666,14 @@ struct SillChatScreen: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Preview \(designName(design))")
             .accessibilityIdentifier("open-preview")
+            // Between the name and Preview, clear of the widget above.
+            .overlay(alignment: .bottom) { appearanceToggle.offset(y: 4) }
         }
     }
 
     private func pinnedDesignContent(_ design: WidgetDesign) -> some View {
         VStack(spacing: 0) {
-            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth, web: sessionWeb, phone: sessionPhone, state: sessionState)
+            SillWidgetTile(design: design, size: session.size, appearance: widgetAppearance, weather: sessionWeather, health: sessionHealth, web: sessionWeb, phone: sessionPhone, state: sessionState)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
 
             HStack(spacing: 6) {

@@ -65,7 +65,7 @@ public struct BuildProgress: Equatable, Sendable {
             steps.removeAll { $0.id != id && $0.label == label }
             set(BuildStep(id: id, label: label, status: status))
             if current == nil {
-                steps.append(BuildStep(id: Self.lookupID, label: "Reading what came back", status: .running))
+                steps.append(BuildStep(id: Self.lookupID, label: "Thinking about what came back", status: .running))
             }
         case .delta:
             if current == nil { set(BuildStep(id: "design", label: "Designing the widget", status: .running)) }

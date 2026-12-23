@@ -298,7 +298,8 @@ final class WidgetLibrary {
         }
 
         let index = PublishedDesignIndex(
-            designs: summaries.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            // Newest first: the first one is what a widget added to the Home Screen starts with.
+            designs: summaries.sorted { $0.updatedAt > $1.updatedAt }
         )
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)

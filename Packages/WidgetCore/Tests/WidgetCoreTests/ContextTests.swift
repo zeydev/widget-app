@@ -614,4 +614,18 @@ final class ContextTests: XCTestCase {
         let engine = ExpressionEngine()
         XCTAssertEqual(engine.evaluate("web.bid", context: context), .null)
     }
+
+    func testHealthWeeksSplitTheDailyTotals() {
+        let health = HealthData(steps: 14, daily: [
+            "steps": (1...14).map(Double.init), "sleepMinutes": [1, 2, 3, 4, 5, 6, 7],
+        ])
+        guard case let .object(fields) = health.evalValue,
+              case let .object(week)? = fields["week"],
+              case let .object(before)? = fields["lastWeek"]
+        else { return XCTFail("The weeks are missing.") }
+        XCTAssertEqual(week["steps"], .array((8...14).map { .number(Double($0)) }))
+        XCTAssertEqual(before["steps"], .array((1...7).map { .number(Double($0)) }))
+        XCTAssertEqual(week["sleepMinutes"], .array((1...7).map { .number(Double($0)) }))
+        XCTAssertNil(before["sleepMinutes"])
+    }
 }

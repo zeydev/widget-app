@@ -76,6 +76,7 @@ Rules:
 - "My gym", "my team" or "my flight" is one particular thing. If the request does not say which one, mark it missing and say what to name. Never pick one for them.
 - An open request such as "something for my desk" or "surprise me" leaves the choice to the designer. The choice itself is never a missing fact: finish with no facts, or with phone fields that suit it.
 - A quote, joke, tip, word or fact of the day may be "written": the designer then picks several real, well-known ones that change by the day. If a feed for the asked theme, author or language does not answer in two tries, use written. Never mark these missing.
+- Rows need names. A table, ranking or list without the team, person or thing in each row says nothing: use another source, or mark it missing.
 - One half of an answer misleads. A score needs both sides from the same game and its date. If a side has no source, mark the whole score missing.
 - Write each need as 2 to 5 plain words a person would say, such as "Philippines score". Never name a tool or explain why.
 - Otherwise choose sensible defaults instead of giving up: the most likely meaning, a common currency, the current season.

@@ -252,6 +252,7 @@ Only these pure functions exist. Each one is bounded and has no side effect.
 | `max(a, b)` | numbers | The larger value. |
 | `abs(n)` | number | Absolute value. |
 | `num(s)` | number | A number that arrives as text, such as `"1,234.50"`. Other text is null. |
+| `sum(list)` | number | Adds a list of numbers. Null when the list is empty or holds anything else. |
 | `upper(s)` | string | Uppercases. |
 | `lower(s)` | string | Lowercases. |
 | `len(v)` | string or array | Length. |
@@ -463,6 +464,8 @@ Health is the user's own HealthKit data, read by the app and handed to the rende
 | `health.moveGoal` | number | Today's Move ring goal, in kilocalories. |
 | `health.exerciseGoal` | number | Today's Exercise ring goal, in minutes. |
 | `health.standGoal` | number | Today's Stand ring goal, in hours. |
+| `health.week` | object of lists | Seven daily totals each for `steps`, `distance`, `activeEnergy`, `exerciseMinutes` and `sleepMinutes`, oldest first, today last. A day without data is 0. |
+| `health.lastWeek` | object of lists | The seven days before `health.week`, without `sleepMinutes`. |
 
 `health.*` requires a health binding. The binding is the per widget config, and the strict decoder and the TypeScript checker accept exactly this shape:
 

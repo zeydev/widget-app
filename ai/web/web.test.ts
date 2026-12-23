@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { assertPublicUrl, createPublicFetch, MAX_BODY_BYTES, robotsAllows } from "./fetch.ts";
 import { extractFields, extractRows, parseFeed, parseNumber, parsePage } from "./page.ts";
-import { datedRows, createWebTools, expandDates, pathSafe, readPath, relativeDates } from "./tools.ts";
+import { datedRows, leagueTables, createWebTools, expandDates, pathSafe, readPath, relativeDates } from "./tools.ts";
 import { mappedValues, prepareLiveData } from "../live-data.ts";
 import { dropBlanks, parseOutcome, truncate, type DataTool } from "../agent.ts";
 import type { ToolModel, ToolTurn } from "../providers/muse.ts";
@@ -264,4 +264,14 @@ test("a spelled-out date near today becomes a placeholder, any other date stays"
   }
   assert.equal(relativeDates("/day?d=2026-12-24", now, "UTC", "tomorrow's games, maybe 3"), "/day?d={today+1}");
   assert.equal(relativeDates("/day?d=2026-12-23", now, "UTC", "NBA scores today and a countdown to Christmas"), "/day?d={today}");
+});
+
+test("league standings become plain rows with names, best first", () => {
+  const entry = (name: string, seed: string, wins: string) => ({ team: { displayName: name, shortDisplayName: name, abbreviation: "X" }, stats: [{ abbreviation: "SEED", displayValue: seed }, { abbreviation: "W", displayValue: wins }, { abbreviation: "PCT", displayValue: ".700" }, { displayValue: "4-12" }] });
+  const got = leagueTables({ children: [{ name: "East", standings: { entries: [entry("Nets", "2", "9"), entry("Celtics", "1", "20")] } }] });
+  assert.deepEqual(got, { tables: [{ name: "East", rows: [
+    { rank: 1, team: "Celtics", short: "Celtics", code: "X", SEED: 1, W: 20, PCT: ".700" },
+    { rank: 2, team: "Nets", short: "Nets", code: "X", SEED: 2, W: 9, PCT: ".700" },
+  ] }] });
+  assert.deepEqual(leagueTables({ children: [{ a: 1 }] }), { children: [{ a: 1 }] });
 });

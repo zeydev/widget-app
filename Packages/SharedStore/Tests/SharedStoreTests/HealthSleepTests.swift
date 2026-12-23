@@ -61,6 +61,7 @@ final class HealthSleepTests: XCTestCase {
         assertMinutes(summary.minutes, 480)
         assertMinutes(summary.averageMinutes, 480)
         XCTAssertEqual(summary.label, "Mar 9 \u{2013} Mar 10")
+        XCTAssertEqual(summary.nights, [0, 0, 0, 0, 0, 0, 480])
     }
 
     func testAverageOverThreeNights() {

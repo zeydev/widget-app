@@ -857,6 +857,14 @@ struct Evaluator {
             case let .array(items): return .number(Double(items.count))
             default: return .null
             }
+        case "sum":
+            guard args.count == 1, case let .array(items) = args[0], !items.isEmpty else { return .null }
+            var total = 0.0
+            for item in items {
+                guard case let .number(n) = item else { return .null }
+                total += n
+            }
+            return finiteNumber(total)
         case "count":
             guard args.count == 2, case let .array(items) = args[0],
                   let field = stringArg(1) else { return .null }

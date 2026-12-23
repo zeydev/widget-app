@@ -31,7 +31,7 @@ export const FINISH_TOOL: ToolSpec = {
           required: ["need", "from", "ref"],
         },
       },
-      note: { type: "string", description: "Only when the widget differs from what the user asked for: one plain sentence to them, at most 25 words, saying what you did instead and why. Example: Kraken could not be reached, so this price comes from CoinGecko. Also for what a widget cannot do, such as translating live headlines, playing sound or typing." },
+      note: { type: "string", description: "Only when the widget differs from what the user asked for: one plain sentence to them, at most 25 words, saying what you did instead and why. Never how data is stored, looked up or converted, and never an instruction. Example: Kraken could not be reached, so this price comes from CoinGecko. Also for what a widget cannot do, such as translating live headlines, playing sound or typing." },
     },
     required: ["facts"],
   },
@@ -43,6 +43,8 @@ export function parseNote(args: Record<string, unknown> | undefined): string | u
   if (typeof raw !== "string") return undefined;
   const text = raw.replace(/\s+/g, " ").replace(/\s*[\u2013\u2014]\s*/g, ", ").trim();
   if (text.length < 8 || text.length > 200 || /https?:|[{}<>`]|\bs\d+\b/.test(text)) return undefined;
+  // Talk about how it works inside means nothing to the user.
+  if (/\b(urls?|json|api|endpoints?|utc|mapping|fetch\w*|bindings?|widget reads)\b/i.test(text)) return undefined;
   return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 

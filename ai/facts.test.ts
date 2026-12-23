@@ -121,7 +121,7 @@ test("a repair step names the real problem", () => {
 
 test("a note to the user is one plain sentence", () => {
   assert.equal(parseNote({ note: "Kraken did not answer,  so this uses CoinGecko" }), "Kraken did not answer, so this uses CoinGecko.");
-  for (const bad of ["", "see https://x.y", "uses s1.price instead", 4, "x".repeat(201)]) assert.equal(parseNote({ note: bad }), undefined, String(bad));
+  for (const bad of ["", "see https://x.y", "Dates are stored in UTC; show them converted", "The previous source URL is gone", "uses s1.price instead", 4, "x".repeat(201)]) assert.equal(parseNote({ note: bad }), undefined, String(bad));
 });
 
 test("missing facts read as plain words, and units fit the place", () => {

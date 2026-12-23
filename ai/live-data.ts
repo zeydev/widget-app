@@ -206,7 +206,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     tools,
     prompt: input.current === undefined ? input.prompt : [
       `${input.prompt}`,
-      `This changes an existing widget named ${JSON.stringify((input.current as { name?: unknown }).name ?? "")}${bound ? `, which already reads ${JSON.stringify(bound).slice(0, 1500)}` : ""}.`,
+      `This changes an existing widget named ${JSON.stringify((input.current as { name?: unknown }).name ?? "")}${bound ? `, which already reads ${JSON.stringify(lookups.length > 0 ? { mappings: bound.mappings } : bound).slice(0, 1500)}` : ""}.`,
       ...(lookups.length > 0 ? [`Its values come from these lookups. When you need one again, repeat it with the same arguments, except for what the user changes:\n${lookups.join("\n")}`] : []),
       ...(input.earlier?.length ? [earlierText(input.earlier)] : []),
       EDIT_RULE,

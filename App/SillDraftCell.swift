@@ -23,7 +23,7 @@ struct SillDraftCell: View {
         }
         if draft.errorMessage != nil { return "Stopped. Tap to try again" }
         if draft.question != nil { return "Sill has a question for you" }
-        return draft.isEditing ? "Changes not saved yet" : "Ready. Not saved yet"
+        return draft.isEditing ? "Changes not saved yet" : "Almost ready"
     }
 
     var body: some View {

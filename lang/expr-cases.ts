@@ -68,6 +68,15 @@ const SAMPLE_REMINDERS: RemindersSample = {
   ],
 };
 
+// Out of order. BASE_NOW is Dec 10, 09:30 UTC.
+const RACES = [
+  { name: "Last week", at: "2026-12-03T10:00:00Z", day: "2026-12-03" },
+  { name: "Earlier today", at: "2026-12-10T08:00:00Z", day: "2026-12-10" },
+  { name: "Later", at: "2026-12-20T10:00:00Z", day: "2026-12-20" },
+  { name: "Next", at: "2026-12-14T15:00:00", day: "2026-12-14" },
+  { name: "No date", at: "TBC", day: null },
+];
+
 export function baseCtx(): Ctx {
   return buildContext(BASE_DESIGN, {
     now: new Date(BASE_NOW.getTime()),
@@ -226,6 +235,12 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: 'daysUntil("2026-12-01")', expected: -9 },
   { expr: 'daysUntil("2026-12-10T23:00:00Z")', expected: 0 },
   { expr: 'daysUntil("not-a-date")', expected: null },
+  { expr: 'upcoming(data.races, "at").name', ctx: { data: { races: RACES } }, expected: "Next" },
+  { expr: 'daysUntil(upcoming(data.races, "at").at)', ctx: { data: { races: RACES } }, expected: 4 },
+  { expr: 'upcoming(data.races, "day").name', ctx: { data: { races: RACES } }, expected: "Earlier today" },
+  { expr: 'upcoming(data.races, "nope").name', ctx: { data: { races: RACES } }, expected: null },
+  { expr: 'upcoming(data.races, "at") == null ? "Season over" : "On"', ctx: { data: { races: RACES.slice(0, 2) } }, expected: "Season over" },
+  { expr: 'upcoming(data.trip, "at")', expected: null },
   { expr: 'dateFormat(date.now, "EEE")', expected: "Thu" },
   { expr: 'dateFormat(date.now, "MMM d")', expected: "Dec 10" },
   { expr: 'dateFormat(date.now, "MMMM d")', expected: "December 10" },

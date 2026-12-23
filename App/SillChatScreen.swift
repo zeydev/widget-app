@@ -578,6 +578,16 @@ struct SillChatScreen: View {
                 .padding(.horizontal, 4)
                 .padding(.top, 8)
         }
+        // Allowed, but nothing there: dashes alone look like a fault.
+        if design.bindings?.music != nil, !session.isLoadingLive, !session.isGenerating,
+           let music = sessionPhone.music, music.status == "ok", music.items.isEmpty {
+            Text("Apple Music has no recent songs on this iPhone. Sill can't see what you play in Spotify or other apps.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+                .padding(.top, 8)
+        }
     }
 
     /// First build, before any design exists. The header and outline match

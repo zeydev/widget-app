@@ -65,6 +65,11 @@ final class SillChatSession {
     @ObservationIgnored var isSaved = false
     /// True while leaving would lose work. The library then keeps this chat.
     var isUnfinished: Bool { !isSaved && state.isUnfinished }
+    /// A finished new widget whose values are in. Once its chat is closed the
+    /// library saves it without asking. Edits to a saved one still ask.
+    var isReadyToKeep: Bool {
+        !isSaved && !isEditing && canSave && state.question == nil && !isLoadingLive
+    }
     /// Photos only this chat uses. The asset sweep must leave them alone.
     var assetIDs: Set<String> {
         (design?.referencedAssetIDs ?? []).union(featuredAssetID.map { [$0] } ?? [])

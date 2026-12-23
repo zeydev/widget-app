@@ -1226,6 +1226,16 @@ test("days without hours use calendar days, and symbols can be live", () => {
   assert.deepEqual(codes(text('{{ dateFormat(date.now, "HH:mm", "EST") }}')), ["expr-bad-pattern"]);
 });
 
+test("a next-in-line countdown has to move on by itself", () => {
+  const codes = (title: string, ...values: string[]) => check({ version: 1, name: title, bindings: { web: { url: "https://example.com/races", refreshMinutes: 30, mappings: { s1: "s1" } } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: values.map((value) => ({ type: "text", value, font: { size: 13 }, color: "#111111" })) } } }, { web: { s1: [{ name: "Bahrain", date: "2099-03-14" }] } } as never);
+  const hit = (...a: [string, ...string[]]) => codes(...a).warnings.some((w) => w.code === "fixed-next");
+  assert.equal(hit("Next race", '{{ daysUntil("2099-03-14") }} days', "{{ web.s1[0].name }}"), true);
+  assert.equal(hit("My trip", '{{ daysUntil("2099-03-14") }} days', "{{ web.s1[0].name }}"), false);
+  const live = codes("Next race", '{{ daysUntil(upcoming(web.s1, "date").date) }} days', '{{ upcoming(web.s1, "date").name }}');
+  assert.deepEqual(live.errors, []);
+  assert.equal(live.warnings.some((w) => w.code === "fixed-next"), false);
+});
+
 test("all-day events and counts without access do not make false claims", () => {
   const codes = (value: string, guard?: string) => check({ version: 1, name: "Week", bindings: { calendar: { calendarID: "all", lookaheadDays: 7 }, reminders: { listID: "all" } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
     { type: "foreach", items: "calendar.upcoming", child: { type: "text", value, ...(guard ? { if: guard } : {}), font: { size: 13 }, color: "#111111" } },

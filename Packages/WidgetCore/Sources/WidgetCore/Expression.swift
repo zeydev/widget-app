@@ -883,6 +883,32 @@ struct Evaluator {
             let end = calendar.startOfDay(for: target)
             let days = calendar.dateComponents([.day], from: start, to: end).day ?? 0
             return .number(Double(days))
+        case "upcoming":
+            // The soonest item that is not over: a clock time counts until it
+            // passes, a bare date all day. Same rule as lang/expr.ts.
+            guard args.count == 2, case let .array(items) = args[0],
+                  let field = stringArg(1) else { return .null }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            let today = calendar.startOfDay(for: now)
+            var best: (at: Date, item: EvalValue)?
+            for item in items {
+                guard case let .object(fields) = item, let when = fields[field] else { continue }
+                let at: Date
+                var allDay = false
+                switch when {
+                case let .date(value): at = value
+                case let .string(text):
+                    guard let parsed = parseISODate(text, timeZone: timeZone) else { continue }
+                    at = parsed
+                    allDay = text.trimmingCharacters(in: .whitespaces).count == 10
+                default: continue
+                }
+                guard at >= (allDay ? today : now) else { continue }
+                if let best, at >= best.at { continue }
+                best = (at, item)
+            }
+            return best?.item ?? .null
         case "plural":
             guard args.count == 3, let n = numberArg(0),
                   let singular = stringArg(1), let plural = stringArg(2) else { return .null }

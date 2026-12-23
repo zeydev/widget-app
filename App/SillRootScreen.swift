@@ -114,9 +114,14 @@ struct SillRootScreen: View {
                 drafts.removeAll { $0 === left }
                 drafts.insert(left, at: 0)
                 library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
+                keepFinishedDrafts()
             } else {
                 discard(left)
             }
+        }
+        // A build that ends after its chat was closed.
+        .onChange(of: drafts.filter(\.isReadyToKeep).map(\.draftID)) { _, _ in
+            keepFinishedDrafts()
         }
         .sheet(isPresented: $showingSizes) {
             SillSizePicker { choice in
@@ -289,6 +294,25 @@ struct SillRootScreen: View {
     private func resume(_ draft: SillChatSession) {
         session = draft
         path.append(.chat)
+    }
+
+    /// Saves finished new widgets whose chat is closed. They then behave like
+    /// any other: a tap opens them, ready for the Home Screen.
+    private func keepFinishedDrafts() {
+        for draft in drafts where draft !== session && draft.isReadyToKeep {
+            guard let design = draft.design else { continue }
+            do {
+                try library.save(
+                    design: try encode(design), name: design.name,
+                    chat: draft.completedTurns, live: draft.live
+                )
+                draft.isSaved = true
+                discard(draft)
+                reload()
+            } catch {
+                failure = "Your widget couldn't be saved. Open it and tap Save to try again."
+            }
+        }
     }
 
     private func discard(_ draft: SillChatSession) {

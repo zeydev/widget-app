@@ -2111,6 +2111,16 @@ class Checker {
     else if (isObj(node)) for (const [k, v] of Object.entries(node)) this.checkZoneLabel(v, `${path}.${k}`);
   }
 
+  /** "The next race" read from a fixed place in a list, or a typed date, never moves on to the one after. */
+  checkFixedNext(layout: unknown, path: string): void {
+    const text = JSON.stringify(layout);
+    const row = /\bweb\.(\w+)\[\d+\]\.\w+/.exec(text);
+    // A trip countdown beside today's price is fine. Only "next ..." has to move on.
+    if (!/\b(?:next|upcoming)\b/i.test(`${String(this.design["name"])} ${text.replace(/\{\{.*?\}\}/g, "")}`)) return;
+    if (!row || !/(?:daysUntil\(\\"\d{4}-|\bcountdown\.\w)/.test(text)) return;
+    this.warn(path, "fixed-next", `This counts down to one typed date and reads a fixed row, so once that day is over it is stuck. Use upcoming(web.${row[1]}, "<date field>") for every value: upcoming(web.${row[1]}, "<date field>").<name field> and daysUntil(upcoming(web.${row[1]}, "<date field>").<date field>). Say something in words when upcoming(...) is null, and drop bindings.countdown.`);
+  }
+
   /** countdown.days counts 24 hour spans, so with no hours beside it the number is one less than people count. */
   checkCountdownDays(layout: unknown, path: string): void {
     const text = JSON.stringify(layout);
@@ -2421,6 +2431,7 @@ class Checker {
       this.checkHeight(node, `layouts.${size}`, size);
       this.checkWidth(node, `layouts.${size}`, size);
       this.checkCountdownDays(node, `layouts.${size}`);
+      this.checkFixedNext(node, `layouts.${size}`);
       this.checkPhoneClaims(node, `layouts.${size}`);
       this.checkSceneStripes(node, `layouts.${size}`);
     }

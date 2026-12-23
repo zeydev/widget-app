@@ -126,7 +126,7 @@ enum BridgeSettings {
     private static let builtInChoices: [ModelChoice] = [
         ModelChoice(label: "Proxy · Ember 1.1", baseValue: "proxy:muse-ember-1.1",
                     efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
-                    defaultEffort: "high"),
+                    defaultEffort: "max"),
         ModelChoice(label: "Proxy · Claude Opus 4.7", baseValue: "proxy:claude-opus-4-7",
                     efforts: ["low", "medium", "high", "xhigh", "max"], defaultEffort: "high"),
         ModelChoice(label: "Proxy · Claude Fable 5.2", baseValue: "proxy:claude-fable-5-2",
@@ -144,7 +144,7 @@ enum BridgeSettings {
                     efforts: ["low", "medium", "high", "xhigh", "max"], defaultEffort: "high"),
         ModelChoice(label: "OpenCode · Ember 1.1", baseValue: "opencode:opencode-go/muse-ember-1.1",
                     efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
-                    defaultEffort: "high"),
+                    defaultEffort: "max"),
         ModelChoice(label: "OpenCode · DeepSeek V4.1 Flash", baseValue: "opencode:opencode-go/deepseek-v4.1-flash",
                     efforts: ["low", "medium", "high", "xhigh", "max"], defaultEffort: "high"),
         ModelChoice(label: "OpenCode · Claude Haiku 5.5", baseValue: "opencode:opencode-go/claude-haiku-5-5",

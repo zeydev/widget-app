@@ -1958,3 +1958,21 @@ test("a button with no fill of its own warns when its label is hard to read", ()
   assert.equal(warned(), true);
   assert.equal(warned("#EAF2F8"), false);
 });
+
+test("a live text that reads nothing with the real data is reported", () => {
+  const design = (value: string) => ({
+    version: 1, name: "Price", palette: { ground: "#FFFFFF", ink: "#111111" },
+    bindings: { web: { url: "https://example.com/a.json", refreshMinutes: 30, mappings: { price: "price", rows: "rows" } } },
+    layouts: { small: { type: "vstack", children: [
+      { type: "text", value, font: { size: 20, weight: "bold" }, color: "ink" },
+      { type: "foreach", items: "web.rows", child: { type: "text", value: "{{ item.n }}", font: { size: 12, weight: "regular" }, color: "ink" } },
+    ] } },
+  });
+  const blank = (value: string, web?: { [alias: string]: unknown }) => check(design(value), { web }).warnings.filter((w) => w.code === "live-value-blank").map((w) => w.path);
+  const web = { price: "87432.10", rows: [{ n: 1 }] };
+  assert.deepEqual(blank('$' + '{{ format(web.price + 0, "#,##0") }}', web), ["layouts.small.children[0].value"]);
+  assert.deepEqual(blank("$" + "{{ web.price }}", web), []);
+  assert.deepEqual(blank("$" + "{{ web.price }}", { price: 5, rows: [{ m: 1 }] }), ["layouts.small.children[1].child.value"]);
+  // Before any data is fetched every live value is empty, which is fine.
+  assert.deepEqual(blank('{{ format(web.price + 0, "#,##0") }}'), []);
+});

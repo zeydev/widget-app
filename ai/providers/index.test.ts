@@ -181,7 +181,7 @@ test("known catalogs match the live providers", () => {
   // Proxy Ember exposes the measured ladder, default max.
   const ember = optionDescriptorsFor("proxy:muse-ember-1.1")[0] as { options: { id: string; isDefault?: boolean }[] };
   assert.deepEqual(ember.options.map((o) => o.id), ["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
-  assert.equal(ember.options.find((o) => o.isDefault)?.id, "high");
+  assert.equal(ember.options.find((o) => o.isDefault)?.id, "max");
 
   // Proxy unknown models fall back to the generic ladder.
   const fallback = optionDescriptorsFor("proxy:deepseek-v4.1-flash")[0];
@@ -218,7 +218,7 @@ test("proxy descriptors reuse codex and claude catalogs", () => {
   assert.equal(optionDescriptorsFor("proxy:gpt-6.3-astra")[0].options.length, 7);
   const opus = optionDescriptorsFor("proxy:claude-opus-4-7")[0];
   assert.deepEqual(opus.options.map((o) => o.id), ["low", "medium", "high", "xhigh", "max"]);
-  assert.equal(optionDescriptorsFor("proxy:muse-ember-1.1")[0].currentValue, "high");
+  assert.equal(optionDescriptorsFor("proxy:muse-ember-1.1")[0].currentValue, "max");
   assert.ok(optionDescriptorsFor("proxy:muse-ember-1.1")[0].options.some((o) => o.id === "max"));
 });
 

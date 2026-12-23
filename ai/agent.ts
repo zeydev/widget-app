@@ -122,6 +122,15 @@ export function truncate(value: unknown, max = MAX_TOOL_OUTPUT): string {
   return text.length <= max ? text : `${text.slice(0, max)}... [truncated]`;
 }
 
+/** "47137.64000000" as text cannot be rounded or charted on the widget. */
+export function hasTextNumbers(value: unknown): boolean {
+  if (typeof value === "string") return /^-?\d+\.\d{3,}$/.test(value);
+  if (value === null || typeof value !== "object") return false;
+  return Object.values(value).some(hasTextNumbers);
+}
+
+const TEXT_NUMBERS = "\nNote: some numbers here are text, so the widget cannot round or chart them. If the widget needs those, use another source that returns real numbers.";
+
 /** Reads the closing line. An unclear line keeps every result. */
 export function parseOutcome(text: string, calls: GatheredCall[]): Gathered {
   const missing = /missing:\s*(.+)/i.exec(text)?.[1].trim().slice(0, 200);
@@ -293,7 +302,7 @@ export async function gatherData(input: {
             } else {
               const alias = `s${gathered.length + 1}`;
               gathered.push({ alias, connectionId: tool.connectionId, toolName: tool.name, tool: tool.tool, args, value });
-              output = `[${alias}] ${truncate(value)}`;
+              output = `[${alias}] ${truncate(value)}${hasTextNumbers(value) ? TEXT_NUMBERS : ""}`;
             }
           }
           if ("ran" in job) answered.set(key, output.slice(0, 300));

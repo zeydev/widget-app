@@ -24,6 +24,8 @@ export type MuseOptions = {
   apiKey?: string;
   model?: string;
   effort?: string;
+  /** Effort for tool turns, fact checks and search. Default: the same as effort. */
+  dataEffort?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
   /** Waits before each retry of a busy or unreachable server. */
@@ -137,7 +139,7 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
     }
   }
 
-  async function post(body: Record<string, unknown>, signal?: AbortSignal): Promise<{ response: Response; done: () => void }> {
+  async function post(body: Record<string, unknown>, signal?: AbortSignal, effort = options.effort): Promise<{ response: Response; done: () => void }> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const onAbort = (): void => controller.abort();
@@ -157,7 +159,7 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
           model,
           stream: true,
           store: false,
-          ...(options.effort ? { reasoning: { effort: options.effort } } : {}),
+          ...(effort ? { reasoning: { effort } } : {}),
           ...body,
         }),
         signal: controller.signal,
@@ -205,7 +207,7 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
         instructions: SEARCH_INSTRUCTIONS,
         input: [{ role: "user", content: [{ type: "input_text", text: query }] }],
         tools: [{ type: "web_search" }],
-      }, signal);
+      }, signal, options.dataEffort);
       let text = "";
       let searched = false;
       try {
@@ -232,7 +234,7 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
         instructions: request.instructions,
         input: request.input,
         ...(tools.length > 0 ? { tools } : {}),
-      }, request.signal);
+      }, request.signal, options.dataEffort);
       let text = "";
       const calls: ToolCall[] = [];
       try {

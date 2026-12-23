@@ -103,7 +103,9 @@ function genericDescriptor(defaultLevel: string): OptionDescriptor {
 // forwards the same level names to the upstream /v1 endpoint.
 const EMBER_LEVELS: LevelSpec = {
   levels: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
-  default: "high",
+  // What the API does when no effort is sent. Also the best one here: on
+  // 2026-12-23 max beat xhigh and high in blind picks and was no slower.
+  default: "max",
 };
 
 // Claude effort map per T3 Code's manifest (opus 4-7 caps xhigh at max;

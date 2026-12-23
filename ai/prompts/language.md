@@ -74,7 +74,7 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leading`, `center`, `trailing`, `uppercase` boolean, `minimumScaleFactor` 0 to 1, `monospacedDigits` boolean.
 
 ```json
-{ "type": "text", "value": "{{ countdown.days }}",
+{ "type": "text", "value": "{{ daysUntil(\"2027-01-04\") }}",
   "font": { "size": 64, "weight": "regular" }, "color": "ink",
   "monospacedDigits": true, "lineLimit": 1 }
 ```
@@ -197,7 +197,7 @@ Allowed `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `
 Examples:
 
 ```text
-{{ countdown.days }} {{ plural(countdown.days, "day", "days") }}
+{{ daysUntil("2027-01-04") }} {{ plural(daysUntil("2027-01-04"), "day", "days") }}
 {{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}
 {{ count(data.habits, "done") }} of {{ len(data.habits) }}
 {{ weather.high > weather.temp ? "Warm" : "Cool" }}
@@ -213,7 +213,7 @@ Failure rule: unknown identifiers, member access on null, out-of-range indexes, 
 
 ### countdown
 
-Requires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 23), `countdown.minutes` (0 to 59), `countdown.totalHours`, `countdown.isPast`, `countdown.targetLabel` (for example `Jun 6, 2027`).
+Requires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 23), `countdown.minutes` (0 to 59), `countdown.totalHours`, `countdown.isPast`, `countdown.targetLabel` (`Jun 6, 2027`). Days alone need `daysUntil("<date>")`, words at 0 or less.
 
 ### sun
 
@@ -229,7 +229,7 @@ Requires `bindings.health.metrics`: a non-empty list without duplicates, each it
 
 ### calendar
 
-Requires `bindings.calendar` (`calendarID`: `all` unless bound, `lookaheadDays`: 1 to 30). Fields: `calendar.events` (today's; items have `title`, `start`, `end`, `location`, `isAllDay`), `calendar.upcoming` (next `lookaheadDays` days counting today: 7 for a week), `calendar.next` (next event, or null fields), `calendar.todayCount`, `calendar.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `calendar.hasAccess`. Branch on `hasAccess` or `status`: without access events are empty and counts are 0; with a binding but no snapshot the status is `unavailable` and there is no sample. `calendar.*` without the binding errors.
+Requires `bindings.calendar` (`calendarID`: `all` unless bound, `lookaheadDays`: 1 to 30). Fields: `calendar.events` (today's; items have `title`, `start`, `end`, `location`, `isAllDay`), `calendar.upcoming` (next `lookaheadDays` days counting today: 7 for a week), `calendar.next` (next event, or null fields), `calendar.todayCount`, `calendar.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `calendar.hasAccess`. Branch on `hasAccess` or `status`: without access events are empty, counts 0; no snapshot reads `unavailable`. `calendar.*` without the binding errors. Starts read `item.isAllDay ? "All day" : dateFormat(item.start,"h:mm a")`.
 
 ### reminders
 

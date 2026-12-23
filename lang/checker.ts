@@ -2101,6 +2101,23 @@ class Checker {
     }
   }
 
+  /** With the real values at hand, a text that still reads nothing is broken, such as "$" with no price. */
+  checkBlankLive(node: unknown, path: string, ctx: Ctx): void {
+    if (!isObj(node)) return;
+    if (typeof node["if"] === "string" && !isTruthy(evaluate(node["if"], ctx))) return;
+    if (node["type"] === "foreach") {
+      const items = evaluate(String(node["items"]), ctx);
+      if (Array.isArray(items) && items.length > 0) this.checkBlankLive(node["child"], `${path}.child`, { ...ctx, item: items[0], index: 0 });
+      return;
+    }
+    if (node["type"] === "text" && typeof node["value"] === "string") {
+      const blank = extractInterpolations(node["value"]).find((part) => !part.unclosed && /\b(?:web\.|item\b)/.test(part.expr) && evaluate(part.expr.trim(), ctx) === null);
+      if (blank) this.warn(`${path}.value`, "live-value-blank", `With the real data this shows nothing: {{ ${blank.expr.trim().slice(0, 120)} }}. The path is wrong, or the value is text and not a number, so format and maths do not work on it. Show such a value as it is.`);
+    }
+    if (Array.isArray(node["children"])) node["children"].forEach((child, i) => this.checkBlankLive(child, `${path}.children[${i}]`, ctx));
+    for (const key of ["child", "overlay"]) this.checkBlankLive(node[key], `${path}.${key}`, ctx);
+  }
+
   /** dateFormat gives the user's local time, so a zone written after it is wrong. */
   checkZoneLabel(node: unknown, path: string): void {
     if (typeof node === "string") {
@@ -2421,6 +2438,7 @@ class Checker {
       this.checkHeight(node, `layouts.${size}`, size);
       this.checkWidth(node, `layouts.${size}`, size);
       this.checkCountdownDays(node, `layouts.${size}`);
+      if (this.liveCtx !== this.sampleCtx) this.checkBlankLive(node, `layouts.${size}`, this.liveCtx);
       this.checkPhoneClaims(node, `layouts.${size}`);
       this.checkSceneStripes(node, `layouts.${size}`);
     }

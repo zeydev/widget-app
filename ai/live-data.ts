@@ -69,7 +69,7 @@ export function bindingIssues(design: unknown, input: { url?: string; value?: un
     if (input.url === undefined && input.allowed.includes(web.url)) return [];
     return [{ path: "bindings.web.url", code: "live-data-unverified", message: input.url === undefined ? "This URL was never tested. Remove bindings.web and every web.* value." : `Only the tested URL works: "${input.url}".` }];
   }
-  return Object.entries((web.mappings ?? {}) as Record<string, unknown>).flatMap(([alias, path]) => {
+  return [...chartOrderIssues(design, input.value), ...Object.entries((web.mappings ?? {}) as Record<string, unknown>).flatMap(([alias, path]) => {
     if (typeof path !== "string") return [];
     const at = `bindings.web.mappings.${alias}`;
     const found = readPath(input.value, path);
@@ -79,7 +79,7 @@ export function bindingIssues(design: unknown, input: { url?: string; value?: un
       return [{ path: at, code: "live-data-stale", message: `"${found}" is only true at the moment of the lookup. Remove it, or map the timestamp and show it with dateFormat.` }];
     }
     return [];
-  });
+  })];
 }
 
 export function mappedValues(design: unknown, value: unknown): Record<string, unknown> | undefined {
@@ -146,6 +146,35 @@ export function weatherFollowIssues(prompt: string, design: unknown, current?: u
     return [{ path: "bindings.weather", code: "follow-missing", message: "The user asked for weather that follows them. Set followsLocation true, add bindings.location {}, and show weather.place instead of a typed city." }];
   }
   return [];
+}
+
+/** The dates of the rows a mapping such as `s1.rows[].price` reads, when they run from new to old. */
+function newestFirst(value: unknown, path: string): boolean {
+  const rows = path.includes("[]") ? readPath(value, path.slice(0, path.indexOf("[]")) || "[]") : undefined;
+  if (!Array.isArray(rows) || rows.length < 3) return false;
+  const time = (item: unknown): number => typeof item === "number" ? (item > 1e9 ? item : NaN) : typeof item === "string" && /\d{4}/.test(item) ? Date.parse(item) : NaN;
+  return Object.keys(rows[0] ?? {}).some((key) => {
+    const times = rows.map((row) => time((row as Record<string, unknown> | null)?.[key]));
+    return times.every((at, i) => !Number.isNaN(at) && (i === 0 || at <= times[i - 1])) && times[0] > times.at(-1)!;
+  });
+}
+
+export function chartOrderIssues(design: unknown, value: unknown): Issue[] {
+  const mappings = (webBinding(design)?.mappings ?? {}) as Record<string, unknown>;
+  const issues: Issue[] = [];
+  const walk = (node: unknown, path: string): void => {
+    if (Array.isArray(node)) return node.forEach((item, i) => walk(item, `${path}[${i}]`));
+    if (node === null || typeof node !== "object") return;
+    const { type, values } = node as { type?: unknown; values?: unknown };
+    const alias = type === "bars" && typeof values === "string" ? /^\s*web\.(\w+)\s*$/.exec(values)?.[1] : undefined;
+    const from = alias === undefined ? undefined : mappings[alias];
+    if (typeof from === "string" && newestFirst(value, from)) {
+      issues.push({ path: `${path}.values`, code: "chart-backwards", message: `This source lists the newest first, so the chart runs backwards. Use reverse(web.${alias}), and point highlightIndex at the last item if the newest is marked.` });
+    }
+    for (const [key, inner] of Object.entries(node)) walk(inner, `${path}.${key}`);
+  };
+  walk((design as { layouts?: unknown } | null)?.layouts, "layouts");
+  return issues;
 }
 
 /** A chart of live data that gets no numbers draws nothing, under a heading that promises it. */

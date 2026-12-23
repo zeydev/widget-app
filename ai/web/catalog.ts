@@ -81,7 +81,7 @@ export const PUBLIC_SOURCES: PublicSource[] = [
   },
   {
     topic: "Standings and league tables, every team, any big league", path: "tables[0].rows[0].team",
-    url: "https://site.web.api.espn.com/apis/v2/sports/<basketball/nba, basketball/wnba, football/nfl, baseball/mlb, hockey/nhl, soccer/eng.1, soccer/esp.1, soccer/ita.1, soccer/ger.1, soccer/uefa.champions>/standings?level=2",
+    url: "https://site.web.api.espn.com/apis/v2/sports/<basketball/nba, basketball/wnba, football/nfl, baseball/mlb, hockey/nhl, soccer/eng.1, soccer/esp.1, soccer/ita.1, soccer/ger.1, soccer/fra.1, soccer/uefa.champions, rugby-league/3 for the NRL, rugby/180659 for the Six Nations, australian-football/afl>/standings?level=2",
     example: "https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings?level=2",
     note: "Answers { tables: [{ name, rows: [{ rank, team, short, code, W, L, PCT, GB }] }] }, best team first. NBA, NFL, NHL and MLB have one table per conference or league. Football has GP, W, D, L, GD and P for points. NHL has OTL and PTS. Set path, for example tables[0].rows. Always show team or short.",
   },

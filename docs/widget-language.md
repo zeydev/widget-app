@@ -257,6 +257,7 @@ Only these pure functions exist. Each one is bounded and has no side effect.
 | `upper(s)` | string | Uppercases. |
 | `lower(s)` | string | Lowercases. |
 | `len(v)` | string or array | Length. |
+| `reverse(list)` | array | The list in the opposite order, for a chart of a source that lists the newest first. |
 | `count(array, field)` | array, string | Counts items where `field` is truthy. For habits done counts. |
 | `count(list, sign, value)` | array, string, any | Counts the values of a plain list that compare true. `sign` is `"=="`, `"!="`, `"<"`, `"<="`, `">"` or `">="`. Numbers that arrive as text compare as numbers. |
 | `dateFormat(date, pattern, zone)` | date value, string, optional string | Formats a date. Patterns below. `zone` is a city time zone name such as `"Asia/Tokyo"`, or `"UTC"`. Without it the time is the user's local time. |

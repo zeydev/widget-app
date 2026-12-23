@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { earlierText, parseEarlier, parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
 import { gatherData, staleNote } from "./agent.ts";
 import { withFallback } from "./providers/muse.ts";
-import { chartIssues, prepareLiveData } from "./live-data.ts";
+import { chartIssues, chartOrderIssues, prepareLiveData } from "./live-data.ts";
 import { extractRows } from "./web/page.ts";
 
 const asking = { text: "", calls: [{ callId: "c", name: "ask_user", arguments: JSON.stringify({ question: "Which team?", options: ["Ginebra", "Lakers"] }) }] };
@@ -128,4 +128,13 @@ test("a chart that would draw nothing is sent back", () => {
 test("a price with its change in a table keeps the text and gives the number", () => {
   const table = [["Date", "22K", "Silver"], ["Dec 23", "\u20b911,560 (+20)", "\u20b9160"]];
   assert.deepEqual(extractRows([table], ["Date", "22K", "Silver"], 5), [{ Date: "Dec 23", _22K: "\u20b911,560 (+20)", _22K_number: 11560, Silver: 160 }]);
+});
+
+test("a chart of a newest-first source must be reversed", () => {
+  const design = (values: string) => ({ bindings: { web: { url: "https://x.test", refreshMinutes: 30, mappings: { gold: "s1.rows[].price" } } }, layouts: { small: { type: "bars", values } } });
+  const rows = (dates: string[]) => ({ s1: { rows: dates.map((Date, i) => ({ Date, price: i })) } });
+  const down = rows(["Dec 23, 2026", "Dec 22, 2026", "Dec 21, 2026"]);
+  assert.equal(chartOrderIssues(design("web.gold"), down)[0].code, "chart-backwards");
+  assert.deepEqual(chartOrderIssues(design("reverse(web.gold)"), down), []);
+  assert.deepEqual(chartOrderIssues(design("web.gold"), rows(["2026-12-21", "2026-12-22", "2026-12-23"])), []);
 });

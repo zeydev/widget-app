@@ -911,6 +911,9 @@ struct Evaluator {
             case let .array(items): return .number(Double(items.count))
             default: return .null
             }
+        case "reverse":
+            guard args.count == 1, case let .array(items) = args[0] else { return .null }
+            return .array(items.reversed())
         case "sum":
             if args.count > 1, args.count <= 12 {
                 // A counter nobody has tapped yet is null and adds nothing.

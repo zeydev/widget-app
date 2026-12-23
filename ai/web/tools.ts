@@ -107,7 +107,9 @@ export function datedRows(value: unknown): unknown {
 
 /** ESPN standings keep each number in a list of 25 stats, best team first or last. Gives `{ tables: [{ name, rows: [{ rank, team, short, W, L }] }] }`. */
 export function leagueTables(value: unknown): unknown {
-  const groups = (value as { children?: any[] } | null)?.children;
+  // A league without groups, such as the AFL, has its table at the top.
+  const top = value as { children?: any[]; standings?: unknown } | null;
+  const groups = top?.children?.length ? top.children : top?.standings ? [top] : undefined;
   if (!Array.isArray(groups) || groups.length === 0 || !groups.every((group) => Array.isArray(group?.standings?.entries))) return value;
   const text = (raw: unknown): string => String(raw ?? "");
   return {

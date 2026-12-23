@@ -286,7 +286,7 @@ struct SillWidgetDetail: View {
                 .padding(.top, 20)
                 actions
                     .padding(.top, 12)
-                Text("Edits reach your Home Screen after you save.")
+                Text("Placed widgets update when you save a change.")
                     .font(theme.body(size: 13))
                     .foregroundStyle(theme.textMuted)
                     .padding(.top, 10)
@@ -834,7 +834,9 @@ struct SillWidgetDetail: View {
             Text("Weather")
                 .font(theme.body(size: 16).weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("Pick a place to show its weather. The place and its coordinates are sent to Open-Meteo to fetch conditions, and saved with this widget. Your location is never used.")
+            Text(design?.bindings?.weather?.followsLocation == true
+                ? "This widget shows the weather where you are. The place below is used when your location is not available. Coordinates are sent to Open-Meteo to fetch conditions."
+                : "Pick a place to show its weather. The place and its coordinates are sent to Open-Meteo to fetch conditions, and saved with this widget. Your location is not used.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
             TextField("Place", text: $placeText)

@@ -101,7 +101,7 @@ Public data (prices, scores, rates, standings, news, tides, air quality, flights
 - fetch_source tells you if a source works. If it fails or lacks the value, try another. Prefer JSON, then a feed, then a web page.
 - For a web page, call open_page, then fetch_source with fields or columns.
 - Check that the result is what was asked for: right team, place, currency, season and date. A result that is old or about something else does not count: a league table with every match played is last season's. In a URL that names a season or year, use the current one.
-- Text values must read well on a small widget. If a page only has the answer inside a long sentence, look for a source with a cleaner value.
+- Text values must read well on a small widget. If a page only has the answer inside a long sentence, look for a source with a cleaner value. Text lifted out of a page starts and ends mid-sentence, so never plan to show it: general advice that does not change, such as how often to water a plant, is written instead.
 - If the user names a website, company or URL as the source, use that one. If it does not answer, never leave the fact blank while another good source has it: use that and say so in note.
 - Never use a source that needs a key, a login or payment.
 
@@ -226,6 +226,10 @@ export function staleNote(value: unknown, now: Date): string {
   return `\nThe newest date in this result is ${hours < 48 ? `${hours} hours` : `${Math.round(hours / 24)} days`} ago. If the widget needs what comes next or what is new, this does not have it: try another source, or name it by its date and never as next, latest or now.`;
 }
 
+/** Every value is missing. The user's own words, such as a team name, do not fill a widget. */
+const nothingToShow = (facts: Fact[]): boolean =>
+  facts.some((fact) => fact.from === "missing") && facts.every((fact) => fact.from === "missing" || fact.from === "user");
+
 export async function gatherData(input: {
   model: ToolModel;
   tools: DataTool[];
@@ -281,10 +285,10 @@ export async function gatherData(input: {
   let lastSaid: string | undefined;
   let warned = false;
   try {
-    for (let step = 1; step <= MAX_STEPS && facts === undefined; step++) {
-      const last = step === MAX_STEPS || callCount >= MAX_CALLS || Date.now() - started > SLOW_MS;
+    for (let step = 1; step <= MAX_STEPS + (nudged ? 1 : 0) && facts === undefined; step++) {
+      const last = step >= MAX_STEPS || callCount >= MAX_CALLS || Date.now() - started > SLOW_MS;
       // Tools and instructions never change, so the cached prefix still matches.
-      if (last) items.push(say(LAST_STEP));
+      if (last && !nudged) items.push(say(LAST_STEP));
       else if (!warned && callCount >= BROWSING_CALLS) {
         warned = true;
         items.push(say(`${MAX_CALLS - callCount} lookups left. Opened pages and search results do not reach the widget. Call fetch_source now on the best source you have seen, then finish_data.`));
@@ -336,7 +340,7 @@ export async function gatherData(input: {
         if (job.output === undefined) {
           const listed = parseFacts(args);
           const problems = listed ? factProblems(listed, gathered, input.prompt) : [];
-          const barren = input.canAsk && input.fresh && !last && !nudged && listed !== undefined && listed.length > 0 && listed.every((fact) => fact.from === "missing")
+          const barren = input.canAsk && input.fresh && !nudged && listed !== undefined && nothingToShow(listed)
             && !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase()));
           if (barren) {
             nudged = true;

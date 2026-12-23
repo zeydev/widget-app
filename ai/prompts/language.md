@@ -184,10 +184,11 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `format(n, pattern)` | Patterns: `0`, `0.0`, `0.00`, `#,##0`, `#,##0.0`, `#,##0.00`. |
 | `pad(n, width)` | Left pads the integer with zeros. `pad(7, 2)` is `07`. |
 | `round(n)`, `floor(n)`, `ceil(n)` | Round to an integer. |
-| `min(a, b)`, `max(a, b)`, `abs(n)`, `num(text)`, `sum(list)`, `min(list)`, `max(list)` | Helpers. Lists hold plain numbers: map `prices[][1]` for one column. |
+| `min(a, b)`, `max(a, b)`, `abs(n)`, `num(text)`, `sum(list)`, `min(list)`, `max(list)` | Helpers. Lists hold plain numbers, also as text: map `prices[][1]` for one column. |
 | `upper(s)`, `lower(s)` | Case conversion. |
 | `len(v)` | Length of a string or array. |
 | `count(array, field)` | Counts items whose `field` is truthy. |
+| `count(list, sign, value)` | Counts the values of a plain list that compare true, with `"=="`, `"!="`, `"<"`, `"<="`, `">"` or `">="`: podiums are `count(web.finishes, "<=", 3)`. Add several of these for a total. Never compare item by item. |
 | `dateFormat(date, pattern, zone)` | Formats a date or Unix time, in local time unless `zone` is given, such as `"Asia/Tokyo"`. |
 | `daysUntil(isoDate)` | Calendar days to an ISO date, for "N days to go". |
 | `upcoming(array, field, skip?)` | The soonest item whose date `field` is not over, else null, for "next race" or "next holiday": `upcoming(web.s1, "date").name`. `skip` lists words of unwanted items in a mixed list: `"practice, qualifying, sprint"`. |

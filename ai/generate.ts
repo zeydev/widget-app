@@ -648,7 +648,7 @@ async function judgeAmongVersions(
 
 const MAX_ATTEMPTS = 5;
 /** Wishes the widget misses. An invented fact is not one of them: that never ships. */
-const SOFT_CODES = ["dropped-fact", "leftover", "stuck-value"];
+const SOFT_CODES = ["dropped-fact", "leftover", "stuck-value", "unfinished-text"];
 
 export async function generateWidget(options: GenerateOptions): Promise<GenerateResult> {
   const emit = (event: GenerateEvent): void => {

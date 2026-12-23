@@ -170,6 +170,8 @@ targets:
     sources:
       - path: Widget
         excludes: ["*.md", "*.plist", "*.entitlements"]
+      # The network clients, shared with the app target.
+      - path: App/LiveClients.swift
     entitlements:
       path: Widget/WidgetExtension.entitlements
       # XcodeGen regenerates this file from these properties on every

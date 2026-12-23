@@ -274,6 +274,11 @@ struct SillRootScreen: View {
         guard didLoadLibrary, let id = pendingWidgetID else { return }
         pendingWidgetID = nil
         if widgets.contains(where: { $0.id == id }) {
+            // A sheet left open would hide the widget that was tapped.
+            returnToLibrary = false
+            install = nil
+            showingSizes = false
+            showingSettings = false
             path = [.detail(id)]
         }
     }

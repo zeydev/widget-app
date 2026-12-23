@@ -568,12 +568,43 @@ export function isZoneName(zone: string): boolean {
   try { new Intl.DateTimeFormat("en-US", { timeZone: zone }); return true; } catch { return false; }
 }
 
+/** The soonest item that is not over: a clock time counts until it passes, a bare date all day. */
+function upcomingValue(items: Value, field: string | null, ctx: Ctx): Value {
+  if (!Array.isArray(items) || field === null) return null;
+  const now = parseDateValue(((ctx["date"] as { [k: string]: Value } | null | undefined)?.["now"]) ?? null);
+  if (!now) return null;
+  let best: Value = null;
+  let bestAt = Infinity;
+  for (const item of items) {
+    if (item === null || typeof item !== "object" || Array.isArray(item) || item instanceof Date) continue;
+    const when = Object.prototype.hasOwnProperty.call(item, field) ? (item as { [k: string]: Value })[field] : null;
+    let at: Date | null = null;
+    let allDay = false;
+    if (typeof when === "string") {
+      const plain = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?$/.exec(when.trim());
+      if (plain) {
+        const clock = `${plain[1]}T${plain[2] ?? "00:00"}Z`;
+        at = isRealClock(clock) ? instantOf(clock, ctxTimeZone(ctx)) : null;
+        allDay = plain[2] === undefined;
+      } else if (/^\d{4}-\d{2}-\d{2}T/.test(when.trim())) at = parseDateValue(when.trim());
+    } else at = parseDateValue(when);
+    if (!at || at.getTime() >= bestAt) continue;
+    const days = allDay ? daysUntilValue(when, ctx) : null;
+    if (allDay ? typeof days === "number" && days >= 0 : at.getTime() >= now.getTime()) {
+      best = item;
+      bestAt = at.getTime();
+    }
+  }
+  return best;
+}
+
 /** Functions with an optional last argument. */
 const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1 };
 
 export const FUNCTION_ARITY: { [name: string]: number } = {
   format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 2, max: 2, abs: 1,
   upper: 1, lower: 1, len: 1, count: 2, dateFormat: 2, daysUntil: 1, plural: 3,
+  upcoming: 2,
 };
 
 function callFunction(name: string, args: Value[], ctx: Ctx): Value {
@@ -637,6 +668,7 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       return zone === null || !isZoneName(zone) ? null : dateFormatValue(clock ? instantOf(clock, ctxTimeZone(ctx)) : args[0], p, zone);
     }
     case "daysUntil": return daysUntilValue(args[0], ctx);
+    case "upcoming": return upcomingValue(args[0], str(args[1]), ctx);
     case "plural": {
       const n = num(args[0]); const s = str(args[1]); const p = str(args[2]);
       if (n === null || s === null || p === null) return null;

@@ -190,14 +190,14 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `count(array, field)` | Counts items whose `field` is truthy. |
 | `dateFormat(date, pattern, zone)` | Formats a date, in local time unless `zone` is given, such as `"Asia/Tokyo"`. |
 | `daysUntil(isoDate)` | Calendar days to an ISO date, for "N days to go". |
+| `upcoming(array, field)` | The soonest item whose date `field` is not over, else null. Use it for "next race" or "next holiday": `upcoming(web.s1, "date").name`. |
 | `plural(n, singular, plural)` | Picks the word for the number. |
 
-Allowed `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`). Any other pattern errors.
+Allowed `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`).
 
 Examples:
 
 ```text
-{{ daysUntil("2027-01-04") }} {{ plural(daysUntil("2027-01-04"), "day", "days") }}
 {{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}
 {{ count(data.habits, "done") }} of {{ len(data.habits) }}
 {{ weather.high > weather.temp ? "Warm" : "Cool" }}
@@ -237,7 +237,7 @@ Requires `bindings.reminders` (`{}`). Fields: `reminders.openCount`, `reminders.
 
 ### location
 
-Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). The device's current place, read on-device; use it to place weather and sun where the user is instead of a fixed city. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
+Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). Use it to place weather and sun where the user is instead of a fixed city. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
 
 ### contacts
 
@@ -273,7 +273,7 @@ Requires `bindings.feed.mappings` (alias to JSON path, same grammar as web). Fie
 
 ### battery
 
-Needs no binding and no permission. Fields: `battery.level` (fraction 0 to 1, absent when UIKit reports unknown), `battery.isCharging`, `battery.state` (`charging`, `full`, `unplugged`, `unknown`). It updates on app refresh, so it is a day-scale fact, not a live gauge. The namespace is absent until the first successful read lands.
+Needs no binding and no permission. Fields: `battery.level` (fraction 0 to 1, absent when UIKit reports unknown), `battery.isCharging`, `battery.state` (`charging`, `full`, `unplugged`, `unknown`). It updates on app refresh. The namespace is absent until the first successful read lands.
 
 ### data
 

@@ -1,6 +1,7 @@
 import AppConfigKit
 import Foundation
 import Observation
+import SharedStore
 import SwiftUI
 import WidgetCore
 
@@ -11,6 +12,7 @@ import WidgetCore
 @MainActor
 @Observable
 final class SillChatSession {
+    let draftID = UUID()
     let widgetID: String?
     let size: WidgetSize
     private let sizes: [WidgetSize]
@@ -59,6 +61,19 @@ final class SillChatSession {
     var hasChanges: Bool { state.hasChanges }
     var canSave: Bool { state.canSave }
     var completedTurns: [WidgetChatTurn] { state.completedTurns }
+    /// Set once the design is in the library.
+    @ObservationIgnored var isSaved = false
+    /// True while leaving would lose work. The library then keeps this chat.
+    var isUnfinished: Bool { !isSaved && state.isUnfinished }
+    /// A finished new widget whose values are in. Once its chat is closed the
+    /// library saves it without asking. Edits to a saved one still ask.
+    var isReadyToKeep: Bool {
+        !isSaved && !isEditing && canSave && state.question == nil && !isLoadingLive
+    }
+    /// Photos only this chat uses. The asset sweep must leave them alone.
+    var assetIDs: Set<String> {
+        (design?.referencedAssetIDs ?? []).union(featuredAssetID.map { [$0] } ?? [])
+    }
 
     init(
         choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions,
@@ -291,6 +306,26 @@ final class SillChatSession {
     /// What the phone knows for this design: read just now, or last saved.
     var phoneValues: PhoneValues {
         live.phone ?? widgetID.map { PhoneValues.saved(id: $0) } ?? PhoneValues()
+    }
+
+    /// Live values, or what the widget being edited last stored.
+    var shownWeather: WeatherData? {
+        live.weather ?? widgetID.flatMap {
+            WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.values?.weatherData
+        }
+    }
+    var shownHealth: HealthData? {
+        live.health ?? widgetID.flatMap {
+            HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.healthData(at: .now, calendar: .current)
+        }
+    }
+    var shownWeb: [String: JSONValue]? {
+        live.web ?? widgetID.flatMap {
+            WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.values?.widgetCoreFields
+        }
+    }
+    var shownState: WidgetInteractionState? {
+        widgetID.flatMap { WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: $0) }
     }
 
     /// Reads the sources again, for example after access was allowed.

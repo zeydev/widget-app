@@ -13,6 +13,8 @@ import WidgetCore
 
 struct SillLibraryScreen: View {
     let widgets: [SavedWidget]
+    /// Chats left before saving.
+    var drafts: [SillChatSession] = []
     let problem: String?
     /// Changes when new live values are stored. The tiles read them from disk.
     var valuesVersion = 0
@@ -22,6 +24,8 @@ struct SillLibraryScreen: View {
     let onReload: () -> Void
     let onCreate: (String?) -> Void
     let onOpen: (String) -> Void
+    var onResume: (SillChatSession) -> Void = { _ in }
+    var onDiscard: (SillChatSession) -> Void = { _ in }
     /// Receives the raw bytes of a picked `.json` file. The parent validates
     /// and saves; this view only reads the file.
     var onImport: (Data) -> Void = { _ in }
@@ -47,11 +51,19 @@ struct SillLibraryScreen: View {
                     problemCard(problem)
                         .padding(.top, 16)
                 }
+                if !drafts.isEmpty {
+                    VStack(alignment: .leading, spacing: 28) {
+                        ForEach(drafts, id: \.draftID) { draft in
+                            SillDraftCell(draft: draft, onResume: { onResume(draft) }, onDiscard: { onDiscard(draft) })
+                        }
+                    }
+                    .padding(.top, 20)
+                }
                 if widgets.isEmpty {
                     emptyContent
                 } else {
                     populatedContent
-                        .padding(.top, 20)
+                        .padding(.top, drafts.isEmpty ? 20 : 28)
                 }
             }
             .padding(.horizontal, 16)

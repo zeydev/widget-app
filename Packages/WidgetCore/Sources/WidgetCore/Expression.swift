@@ -885,15 +885,24 @@ struct Evaluator {
             return .number(Double(days))
         case "upcoming":
             // The soonest item that is not over: a clock time counts until it
-            // passes, a bare date all day. Same rule as lang/expr.ts.
-            guard args.count == 2, case let .array(items) = args[0],
-                  let field = stringArg(1) else { return .null }
+            // passes, a bare date all day. An item with a word from the third
+            // argument in one of its texts is left out. Same rule as lang/expr.ts.
+            guard args.count == 2 || args.count == 3, case let .array(items) = args[0],
+                  let field = stringArg(1),
+                  let skip = args.count == 3 ? stringArg(2) : "" else { return .null }
+            let skipWords = skip.lowercased().split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
             let today = calendar.startOfDay(for: now)
             var best: (at: Date, item: EvalValue)?
             for item in items {
                 guard case let .object(fields) = item, let when = fields[field] else { continue }
+                let isSkipped = fields.values.contains { value in
+                    guard case let .string(text) = value else { return false }
+                    return skipWords.contains { text.lowercased().contains($0) }
+                }
+                if isSkipped { continue }
                 let at: Date
                 var allDay = false
                 switch when {

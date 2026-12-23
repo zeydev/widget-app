@@ -77,6 +77,12 @@ const RACES = [
   { name: "No date", at: "TBC", day: null },
 ];
 
+const SESSIONS = [
+  { name: "Bahrain Grand Prix Practice 1", day: "2026-12-12" },
+  { name: "Bahrain Grand Prix Qualifying", day: "2026-12-13" },
+  { name: "Bahrain Grand Prix", day: "2026-12-14" },
+];
+
 export function baseCtx(): Ctx {
   return buildContext(BASE_DESIGN, {
     now: new Date(BASE_NOW.getTime()),
@@ -241,6 +247,9 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: 'upcoming(data.races, "nope").name', ctx: { data: { races: RACES } }, expected: null },
   { expr: 'upcoming(data.races, "at") == null ? "Season over" : "On"', ctx: { data: { races: RACES.slice(0, 2) } }, expected: "Season over" },
   { expr: 'upcoming(data.trip, "at")', expected: null },
+  { expr: 'upcoming(data.sessions, "day", "practice, Qualifying").name', ctx: { data: { sessions: SESSIONS } }, expected: "Bahrain Grand Prix" },
+  { expr: 'upcoming(data.sessions, "day", "").name', ctx: { data: { sessions: SESSIONS } }, expected: "Bahrain Grand Prix Practice 1" },
+  { expr: 'upcoming(data.sessions, "day", "bahrain")', ctx: { data: { sessions: SESSIONS } }, expected: null },
   { expr: 'dateFormat(date.now, "EEE")', expected: "Thu" },
   { expr: 'dateFormat(date.now, "MMM d")', expected: "Dec 10" },
   { expr: 'dateFormat(date.now, "MMMM d")', expected: "December 10" },

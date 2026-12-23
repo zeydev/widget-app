@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
 import { gatherData } from "./agent.ts";
+import { withFallback } from "./providers/muse.ts";
 import { prepareLiveData } from "./live-data.ts";
 
 const asking = { text: "", calls: [{ callId: "c", name: "ask_user", arguments: JSON.stringify({ question: "Which team?", options: ["Ginebra", "Lakers"] }) }] };
@@ -45,4 +46,11 @@ test("the question reaches the caller", async () => {
     userId: "u", saveSource: async () => {}, canAsk: true,
   });
   assert.equal(live.ask?.question, "Which team?");
+});
+
+test("a model turn that hangs goes to the backup", async () => {
+  const hangs = { respond: ({ signal }: { signal?: AbortSignal }) => new Promise<never>((_, reject) => signal!.addEventListener("abort", () => reject(new Error("late")))) };
+  const keepAlive = setTimeout(() => {}, 1000);
+  assert.equal((await withFallback(hangs, { respond: async () => asking }, 10).respond({ instructions: "", input: [], tools: [] })).calls.length, 1);
+  clearTimeout(keepAlive);
 });

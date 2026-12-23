@@ -262,11 +262,15 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
 }
 
 /** Uses the backup model for a turn the first one could not answer. */
-export function withFallback(first: ToolModel, backup: ToolModel): ToolModel {
+/** A data step turn takes seconds. One that hangs should not hold up the widget. */
+const TURN_MS = 45_000;
+
+export function withFallback(first: ToolModel, backup: ToolModel, turnMs = TURN_MS): ToolModel {
   return {
     async respond(request) {
       try {
-        return await first.respond(request);
+        const limit = AbortSignal.timeout(turnMs);
+        return await first.respond({ ...request, signal: request.signal ? AbortSignal.any([request.signal, limit]) : limit });
       } catch (error) {
         if (request.signal?.aborted) throw error;
         return await backup.respond(request);

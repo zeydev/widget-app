@@ -17,7 +17,7 @@ export const ASK_TOOL: ToolSpec = {
     type: "object",
     properties: {
       question: { type: "string", description: "One plain question of at most 15 words, for example: Which team do you follow?" },
-      options: { type: "array", items: { type: "string" }, description: "2 to 4 likely answers of 1 to 5 words each. Only things that exist. For a team, company or sport give well-known ones as a start. Give an empty list when only the user can know, such as a flight number. Never add Other: they can always type." },
+      options: { type: "array", items: { type: "string" }, description: "3 or 4 likely answers of 1 to 5 words each. Tapping beats typing, so always give them when popular choices exist, such as well-known stocks, teams, sports or habits, even if theirs may be another one. Only things that exist. Give an empty list only for a date, a number or a private name. Never add Other: they can always type." },
     },
     required: ["question", "options"],
   },

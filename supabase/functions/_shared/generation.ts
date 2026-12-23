@@ -14,7 +14,7 @@ import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
 import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
 import { MAX_QUESTIONS, parseAnswers, withAnswers } from "../../../ai/ask.ts";
-import type { MuseProvider } from "../../../ai/providers/muse.ts";
+import { withFallback, type MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
 
 export type GenerationKind = "generate" | "edit";
@@ -258,7 +258,8 @@ function streamGeneration(input: StreamInput): Response {
           const connectors = input.connectors;
           try {
             live = await prepareLiveData({
-              model: toolModel,
+              // The same model again: one retry when a turn hangs or fails.
+              model: withFallback(toolModel, toolModel),
               prompt: input.prompt,
               current: input.current,
               timeZone: input.timeZone,

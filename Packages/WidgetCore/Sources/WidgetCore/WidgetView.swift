@@ -315,7 +315,12 @@ struct NodeView: View {
                 x: CGFloat(offset.x ?? 0), y: CGFloat(offset.y ?? 0)
             ))
         }
-        if let rotation = mods.rotation {
+        var turn = mods.rotation
+        if let source = mods.rotationExpr,
+           case let .number(value) = engine.evaluate(source, context: context) {
+            turn = value
+        }
+        if let rotation = turn {
             view = AnyView(view.rotationEffect(.degrees(rotation)))
         }
         if let opacity = mods.opacity {

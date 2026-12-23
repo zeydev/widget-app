@@ -1189,8 +1189,9 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
     });
   }
 
-  if (isNum(node["rotation"]) && node["rotation"] !== 0) {
-    out = wrap(out, { transform: `rotate(${node["rotation"]}deg)` });
+  const turn = typeof node["rotation"] === "string" ? evaluate(node["rotation"], ctx) : node["rotation"];
+  if (isNum(turn) && turn !== 0) {
+    out = wrap(out, { transform: `rotate(${turn}deg)` });
   }
 
   if (isNum(node["opacity"]) && node["opacity"] !== 1) {

@@ -69,7 +69,8 @@ export type CommonModifiers = {
   padding?: PaddingValue;
   frame?: FrameValue;
   offset?: OffsetValue;
-  rotation?: number;
+  /** Degrees, or an expression such as `date.minute * 6` for a clock hand. */
+  rotation?: number | string;
   opacity?: number;
   blur?: number;
   cornerRadius?: number;

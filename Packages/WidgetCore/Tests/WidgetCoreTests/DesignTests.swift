@@ -941,4 +941,16 @@ final class DesignTests: XCTestCase {
         XCTAssertEqual(flexible.widthRange.max, .infinity)
         XCTAssertNil(flexible.heightRange.max)
     }
+
+    func testRotationIsANumberOrAnExpression() throws {
+        func decode(_ rotation: String) throws -> Modifiers {
+            try JSONDecoder().decode(Modifiers.self, from: Data(#"{"rotation":\#(rotation)}"#.utf8))
+        }
+        XCTAssertEqual(try decode("45").rotation, 45)
+        let hand = try decode(#""date.minute * 6""#)
+        XCTAssertNil(hand.rotation)
+        XCTAssertEqual(hand.rotationExpr, "date.minute * 6")
+        XCTAssertEqual(try JSONDecoder().decode(Modifiers.self, from: JSONEncoder().encode(hand)), hand)
+        XCTAssertThrowsError(try decode("true"))
+    }
 }

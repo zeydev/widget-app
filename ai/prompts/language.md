@@ -162,7 +162,7 @@ Modifiers are flat optional fields on every node. Renderers apply them in this o
 | `padding` | number, or `{ top, leading, bottom, trailing, horizontal, vertical }`, each 0 to 64 |
 | `frame` | `{ width, height, minWidth, maxWidth, minHeight, maxHeight, alignment }`. `maxWidth` and `maxHeight` may be `"infinity"`. |
 | `offset` | `{ x, y }` in points |
-| `rotation` | degrees, clockwise |
+| `rotation` | degrees, or an expression |
 | `opacity` | 0 to 1 |
 | `blur` | 0 to 24 points |
 | `cornerRadius` | 0 to 60 |
@@ -184,7 +184,7 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `format(n, pattern)` | Patterns: `0`, `0.0`, `0.00`, `#,##0`, `#,##0.0`, `#,##0.00`. |
 | `pad(n, width)` | Left pads the integer with zeros. `pad(7, 2)` is `07`. |
 | `round(n)`, `floor(n)`, `ceil(n)` | Round to an integer. |
-| `min(a, b)`, `max(a, b)`, `abs(n)` | Numeric helpers. |
+| `min(a, b)`, `max(a, b)`, `abs(n)`, `num(text)` | Helpers. |
 | `upper(s)`, `lower(s)` | Case conversion. |
 | `len(v)` | Length of a string or array. |
 | `count(array, field)` | Counts items whose `field` is truthy. |
@@ -193,7 +193,7 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `upcoming(array, field, skip?)` | The soonest item whose date `field` is not over, else null, for "next race" or "next holiday": `upcoming(web.s1, "date").name`. `skip` lists words of unwanted items in a mixed list: `"practice, qualifying, sprint"`. |
 | `plural(n, singular, plural)` | Picks the word for the number. |
 
-Allowed `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`).
+`dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`).
 
 Examples:
 

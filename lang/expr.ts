@@ -606,7 +606,7 @@ const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1, upcoming: 1 };
 
 export const FUNCTION_ARITY: { [name: string]: number } = {
   format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 2, max: 2, abs: 1,
-  upper: 1, lower: 1, len: 1, count: 2, dateFormat: 2, daysUntil: 1, plural: 3,
+  num: 1, upper: 1, lower: 1, len: 1, count: 2, dateFormat: 2, daysUntil: 1, plural: 3,
   upcoming: 2,
 };
 
@@ -636,6 +636,11 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       return a === null || b === null ? null : Math.max(a, b);
     }
     case "abs": { const n = num(args[0]); return n === null ? null : Math.abs(n); }
+    // A number that arrives as text, such as "1,234.50" or an hour from dateFormat.
+    case "num": {
+      const text = str(args[0])?.trim().replaceAll(",", "");
+      return text !== undefined && /^[+-]?\d{1,15}(\.\d+)?$/.test(text) ? Number(text) : num(args[0]);
+    }
     case "upper": { const s = str(args[0]); return s === null ? null : s.toUpperCase(); }
     case "lower": { const s = str(args[0]); return s === null ? null : s.toLowerCase(); }
     case "len": {

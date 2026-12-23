@@ -200,7 +200,7 @@ Modifiers are flat optional properties on every node. Renderers apply them in th
 | `padding` | number or object | Object keys are `top`, `leading`, `bottom`, `trailing`, `horizontal`, `vertical`. Each value is 0 to `MAX_PADDING`. |
 | `frame` | object | `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `alignment`. `maxWidth` and `maxHeight` accept the string `"infinity"`. |
 | `offset` | object | `x` and `y` in points. |
-| `rotation` | number | Degrees, clockwise. |
+| `rotation` | number or expression | Degrees, clockwise. An expression such as `date.minute * 6` turns a clock hand. |
 | `opacity` | number | 0 to 1. |
 | `blur` | number | Radius in points, 0 to `MAX_BLUR`. |
 | `cornerRadius` | number | 0 to `MAX_CORNER_RADIUS`. |
@@ -251,6 +251,7 @@ Only these pure functions exist. Each one is bounded and has no side effect.
 | `min(a, b)` | numbers | The smaller value. |
 | `max(a, b)` | numbers | The larger value. |
 | `abs(n)` | number | Absolute value. |
+| `num(s)` | number | A number that arrives as text, such as `"1,234.50"`. Other text is null. |
 | `upper(s)` | string | Uppercases. |
 | `lower(s)` | string | Lowercases. |
 | `len(v)` | string or array | Length. |

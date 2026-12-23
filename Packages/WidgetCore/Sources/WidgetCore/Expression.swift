@@ -835,6 +835,15 @@ struct Evaluator {
         case "abs":
             guard args.count == 1, let n = numberArg(0) else { return .null }
             return finiteNumber(abs(n))
+        case "num":
+            // A number that arrives as text, such as "1,234.50" or an hour from dateFormat.
+            guard args.count == 1 else { return .null }
+            if let n = numberArg(0) { return .number(n) }
+            guard let text = stringArg(0)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: ",", with: ""),
+                text.range(of: #"^[+-]?[0-9]{1,15}(\.[0-9]+)?$"#, options: .regularExpression) != nil,
+                let n = Double(text) else { return .null }
+            return finiteNumber(n)
         case "upper":
             guard args.count == 1, let s = stringArg(0) else { return .null }
             return .string(s.uppercased())

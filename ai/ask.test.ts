@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { earlierText, onlyText, parseEarlier, parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
-import { gatherData } from "./agent.ts";
+import { earlierText, parseEarlier, parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
+import { gatherData, staleNote } from "./agent.ts";
 import { withFallback } from "./providers/muse.ts";
 import { prepareLiveData } from "./live-data.ts";
 
@@ -75,7 +75,20 @@ test("an edit knows what was asked before, and still sees the live values it alr
   assert.doesNotMatch((await run("other")).context, /1502/);
 });
 
-test("only X is about a part of the widget, and other uses of just are left alone", () => {
-  for (const prompt of ["Just the temperature", "Only the time", "only show my steps", "Only show how many there are, big"]) assert.notEqual(onlyText(prompt), "", prompt);
-  for (const prompt of ["Just make it blue", "Only from Psalms, and show the reference", "Make the title red"]) assert.equal(onlyText(prompt), "", prompt);
+test("a widget with nothing to show becomes a question, except for an app Sill can connect", async () => {
+  const none = { text: "", calls: [{ callId: "f", name: "finish_data", arguments: JSON.stringify({ facts: [{ need: "unread messages", from: "missing", ref: "no app may read them" }] }) }] };
+  const run = (prompt: string, fresh: boolean) => {
+    const turns = [none, asking];
+    return gatherData({ tools: [tool], prompt, canAsk: true, fresh, call: async () => 1, model: { respond: async () => turns.shift()! } });
+  };
+  assert.equal((await run("my unread Telegram messages", true)).ask?.question, "Which team?");
+  assert.equal((await run("my Slack mentions", true)).ask, undefined);
+  assert.equal((await run("add my unread messages", false)).ask, undefined);
+});
+
+test("a result whose newest date is over says so, whatever the source", () => {
+  const now = new Date("2026-12-23T17:00:00Z");
+  assert.match(staleNote({ events: [{ at: "2026-12-23T03:30:00Z", name: "GS vs DAL" }] }, now), /14 hours ago/);
+  assert.match(staleNote([{ date: "Wed, 21 Oct 2026 05:00:00 GMT" }], now), /64 days ago/);
+  for (const fine of [{ at: "2026-12-23T03:30:00Z", next: "2026-12-26" }, { rates: { date: "2026-12-22" } }, { price: 5, name: "2026 season" }]) assert.equal(staleNote(fine, now), "");
 });

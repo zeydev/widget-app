@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { assertPublicUrl, createPublicFetch, MAX_BODY_BYTES, robotsAllows } from "./fetch.ts";
 import { extractFields, extractRows, parseFeed, parseNumber, parsePage } from "./page.ts";
-import { datedRows, leagueTables, createWebTools, expandDates, pathSafe, readPath, relativeDates } from "./tools.ts";
+import { datedRows, leagueTables, teamGames, createWebTools, expandDates, pathSafe, readPath, relativeDates } from "./tools.ts";
 import { mappedValues, prepareLiveData } from "../live-data.ts";
 import { dropBlanks, parseOutcome, truncate, type DataTool } from "../agent.ts";
 import type { ToolModel, ToolTurn } from "../providers/muse.ts";
@@ -274,4 +274,20 @@ test("league standings become plain rows with names, best first", () => {
     { rank: 2, team: "Nets", short: "Nets", code: "X", SEED: 2, W: 9, PCT: ".700" },
   ] }] });
   assert.deepEqual(leagueTables({ children: [{ a: 1 }] }), { children: [{ a: 1 }] });
+});
+
+test("a season schedule becomes the team's next and last games", () => {
+  const game = (date: string, state: string, us?: number, them?: number) => ({ date, competitions: [{
+    status: { type: { state, completed: state === "post", shortDetail: state === "post" ? "Final" : "7:30 PM" } }, venue: { fullName: "Chase Center" },
+    competitors: [{ homeAway: "away", winner: us !== undefined && them! > us, score: them === undefined ? undefined : { value: them }, team: { id: "6", displayName: "Dallas Mavericks", shortDisplayName: "Mavericks" } },
+      { homeAway: "home", winner: us !== undefined && us > them!, score: us === undefined ? undefined : { value: us }, team: { id: "9", displayName: "Golden State Warriors" } }],
+  }] });
+  const got = teamGames({ requestedSeason: {}, team: { id: 9, displayName: "Golden State Warriors" }, events: [
+    game("2026-12-20T03:30Z", "post", 110, 100), game("2026-12-23T03:30Z", "post", 118, 128), game("2026-11-01T03:30Z", "pre"), game("2026-12-24T03:30Z", "pre"),
+  ] }, new Date("2026-12-23T17:00:00Z")) as any;
+  assert.equal(got.next.date, "2026-12-24T03:30:00Z");
+  assert.deepEqual([got.last.score, got.last.opponentScore, got.last.result, got.last.place], [118, 128, "Loss", "Home"]);
+  assert.equal(got.upcoming.length, 1);
+  assert.equal(got.live, undefined);
+  assert.deepEqual(teamGames({ events: [] }, new Date()), { events: [] });
 });

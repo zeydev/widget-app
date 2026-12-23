@@ -7,7 +7,6 @@ import { check } from "../lang/checker.ts";
 import type { CheckResult, Issue } from "../lang/checker.ts";
 import { EDIT_MD, EXAMPLES, JUDGE_MD, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
 import type { PromptExample } from "./prompts.gen.ts";
-import { mendBrackets } from "./mend-json.ts";
 import { parsePartialJson } from "./partial-json.ts";
 
 export type Size = "small" | "medium" | "large";
@@ -116,6 +115,7 @@ const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "count
 
 const REPAIR_WORDS: [RegExp, string][] = [
   [/^output-not-json/, "Starting the design again, the last one was cut off"],
+  [/^leftover/, "Taking out what you removed"],
   [/^(invented-fact|dropped-fact|live-data-unverified)/, "Replacing facts that have no real source"],
   [/^(live-|fact-unused|data-|stuck-value|expr-|.*missing-binding|count-without-access|empty-not-handled|music-cover)/, "Fixing how live values are read"],
   [/^(fixed-place|follow-)/, "Fixing which place it uses"],
@@ -415,12 +415,78 @@ export function extractJsonObject(text: string): unknown | undefined {
         try {
           return JSON.parse(text.slice(start, i + 1));
         } catch {
-          return undefined;
+          return parseBalanced(text.slice(start));
         }
       }
     }
   }
-  return undefined;
+  return parseBalanced(text.slice(start));
+}
+
+/** Every node sits in a list of children, or is a child or a layout. A wrong guess about a bracket breaks this. */
+function wellNested(design: unknown): boolean {
+  const node = (value: unknown): boolean => isObject(value) && typeof value["type"] === "string" &&
+    Object.entries(value).every(([key, inner]) => key === "children" ? Array.isArray(inner) && inner.every(node) : key === "child" ? node(inner) : key !== "layouts" && key !== "palette");
+  return isObject(design) && isObject(design["layouts"]) && Object.values(design["layouts"]).every(node);
+}
+
+/**
+ * Reads a finished reply with miscounted closing brackets. The model does
+ * this in deep designs, in the middle as often as at the end, and starting
+ * over costs up to a minute. At each bracket that cannot be right it tries
+ * each reading, one missing or one too many, and keeps the first result
+ * that nests like a widget. A reply that was cut off stays undefined.
+ */
+function parseBalanced(source: string): unknown | undefined {
+  const text = source.replace(/\s*(```[\s\S]*)?$/, "");
+  if (!/[}\]]$/.test(text)) return undefined;
+  const tokens = text.match(/"(?:[^"\\]|\\.)*"|[{}[\],:]|[^\s{}[\],:"]+/g) ?? [];
+  const closer = (open: string): string => open === "{" ? "}" : "]";
+  let tries = 0;
+  const walk = (from: number, open: string[], out: string[]): unknown | undefined => {
+    for (let i = from; i < tokens.length; i++) {
+      const token = tokens[i];
+      if (token === "{" || token === "[") open.push(token);
+      else if (token === "," ) {
+        const next = tokens[i + 1];
+        if (next === "}" || next === "]" || next === undefined) continue;
+        // A key belongs in an object and a bare value in a list, so close up to one.
+        const wanted = tokens[i + 2] === ":" ? "{" : "[";
+        if (open.at(-1) !== wanted) {
+          // Either the last few brackets closed too much, or too few are there.
+          const undone = out.slice(), reopened = open.slice();
+          while (reopened.at(-1) !== wanted && /^[}\]]$/.test(undone.at(-1) ?? "")) reopened.push(undone.pop() === "}" ? "{" : "[");
+          if (reopened.at(-1) === wanted && ++tries < 200) {
+            const found = walk(i, reopened, undone);
+            if (found !== undefined) return found;
+          }
+          if (!open.includes(wanted)) return undefined;
+          while (open.at(-1) !== wanted) out.push(closer(open.pop()!));
+        }
+      } else if (token === "}" || token === "]") {
+        const more = tokens.slice(i + 1).some((later) => later !== "}" && later !== "]");
+        const fits = open.length > 0 && closer(open.at(-1)!) === token && !(open.length === 1 && more);
+        if (!fits) {
+          const missing = open.lastIndexOf(token === "}" ? "{" : "[");
+          if (missing > 0 && ++tries < 200) {
+            const added = open.slice(missing + 1).reverse().map(closer);
+            const found = walk(i + 1, open.slice(0, missing), [...out, ...added, token]);
+            if (found !== undefined) return found;
+          }
+          continue;
+        }
+        open.pop();
+      }
+      out.push(token);
+    }
+    try {
+      const value: unknown = JSON.parse([...out, ...open.slice().reverse().map(closer)].join(" "));
+      return wellNested(value) ? value : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  return walk(0, [], []);
 }
 
 export function sizeIssues(design: unknown, sizes: Size[]): Issue[] {
@@ -580,6 +646,10 @@ async function judgeAmongVersions(
   }
 }
 
+const MAX_ATTEMPTS = 5;
+/** Wishes the widget misses. An invented fact is not one of them: that never ships. */
+const SOFT_CODES = ["dropped-fact", "leftover", "stuck-value"];
+
 export async function generateWidget(options: GenerateOptions): Promise<GenerateResult> {
   const emit = (event: GenerateEvent): void => {
     options.onEvent?.(event);
@@ -612,9 +682,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let visionRoundsDone = 0;
   const startedMs = Date.now();
   let fallback: { design: unknown; check: CheckResult } | undefined;
-  const versions: unknown[] = [];
-  /** Valid, but the fact check thinks something asked for is not shown. Better than an error. */
+  /** The best design so far that works but misses a wish. Better than an error once the attempts are spent. */
   let spare: { design: unknown; check: CheckResult } | undefined;
+  let spareIssues = Infinity;
+  const versions: unknown[] = [];
   let ahead: Ahead | undefined;
   const pictures = new Map<unknown, ReviewImage[]>();
   /** Each version is drawn once, for its review and for the judge. */
@@ -641,7 +712,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       : undefined;
 
   try {
-    for (let attempt = 1; attempt <= 4; attempt++) {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       attempts = attempt;
       let emittedLength = 0;
       let streaming = "";
@@ -660,8 +731,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       };
       lastText = await (started ? started.open(onDelta) : streamOnce(options.provider, request, onDelta, options.signal, options.silentMs));
 
-      const reply = extractJsonObject(lastText) ??
-        mendBrackets(lastText, (value) => withSizeIssues(check(value, { now }), sizes, value).errors.length);
+      const reply = extractJsonObject(lastText);
       // The reviewer saw the pictures and found nothing to fix.
       if (fallback !== undefined && isObject(reply) && reply["keep"] === true) {
         const picked = await pickBest(versions);
@@ -680,7 +750,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         // complete JSON object. A truncated repair reply restarts fresh
         // below instead of ending the generation, even when an earlier
         // attempt parsed. The four-attempt loop bound still applies.
-        if (attempt < 4 && lastText.trim().length > 0) {
+        if (attempt < MAX_ATTEMPTS && lastText.trim().length > 0) {
           const repairErrors: Issue[] = [
             { path: "$", code: "output-not-json", message: `Return exactly one complete JSON object with no prose or fences. ${jsonProblem(lastText)}` },
           ];
@@ -738,7 +808,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         void review?.then((early) => early?.cancel());
         throw error;
       }
-      if (checked.ok && faults.length === 0 && extra.length > 0 && extra.every((issue) => issue.code === "dropped-fact")) spare = { design: parsed, check: checked };
+      if (extra.length > 0 && extra.every((issue) => SOFT_CODES.includes(issue.code)) && extra.length <= spareIssues) {
+        spare = { design: parsed, check: checked };
+        spareIssues = extra.length;
+      }
       // Worth a repair, but once the repairs are spent a valid widget beats an error.
       if (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)) extra.push(...faults);
       if (extra.length > 0) {
@@ -785,7 +858,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         return finish(parsed, checked);
       }
 
-      if (checkerRepairs < 3 && attempt < 4) {
+      if (checkerRepairs < 4 && attempt < MAX_ATTEMPTS) {
         checkerRepairs++;
         // Fit problems go along, or they would cost a repair of their own.
         const errors = [...checked.errors, ...fitIssues];

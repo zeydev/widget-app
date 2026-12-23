@@ -10,6 +10,7 @@
 // Short and bounded on purpose: at most MAX_STEPS model turns, MAX_CALLS tool
 // calls and SLOW_MS before the last turn. A plain widget costs one short turn.
 
+import { CONNECTORS } from "./connectors/catalog.ts";
 import { ASK_RULES, ASK_TOOL, parseQuestion, type Question } from "./ask.ts";
 import { phoneCatalogText } from "../lang/capabilities.ts";
 import { factProblems, FINISH_TOOL, parseFacts, parseNote, type Fact } from "./facts.ts";
@@ -206,6 +207,25 @@ export function dropBlanks(args: Record<string, unknown>, parameters: Record<str
   return Object.fromEntries(Object.entries(args).filter(([key, value]) => required.includes(key) || (value !== "" && value !== null)));
 }
 
+/** Models rarely notice that a source stopped being updated, or that its "next" game is over. */
+export function staleNote(value: unknown, now: Date): string {
+  let newest = -Infinity;
+  const walk = (item: unknown): void => {
+    if (Array.isArray(item)) item.forEach(walk);
+    else if (item !== null && typeof item === "object") Object.values(item).forEach(walk);
+    else if (typeof item === "string") {
+      const iso = /^\d{4}-\d\d-\d\d([T ][\d:.]+(Z|[+-]\d\d:?\d\d)?)?$/.test(item);
+      const at = iso || /^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2} \d{4} /.test(item) ? Date.parse(item) : NaN;
+      // A date without a time covers its whole day, in any time zone.
+      if (!Number.isNaN(at)) newest = Math.max(newest, item.length === 10 ? at + 36 * 3_600_000 : at);
+    }
+  };
+  walk(value);
+  const hours = Math.round((now.getTime() - newest) / 3_600_000);
+  if (!Number.isFinite(hours) || hours < 6) return "";
+  return `\nThe newest date in this result is ${hours < 48 ? `${hours} hours` : `${Math.round(hours / 24)} days`} ago. If the widget needs what comes next or what is new, this does not have it: try another source, or name it by its date and never as next, latest or now.`;
+}
+
 export async function gatherData(input: {
   model: ToolModel;
   tools: DataTool[];
@@ -215,6 +235,8 @@ export async function gatherData(input: {
   timeZone?: string;
   /** The app can show a question, and the user was not asked too often. */
   canAsk?: boolean;
+  /** A new widget, not a change to one that already shows something. */
+  fresh?: boolean;
   call: (tool: DataTool, args: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
   signal?: AbortSignal;
   onEvent?: (event: DataStepEvent) => void;
@@ -231,6 +253,7 @@ export async function gatherData(input: {
   let facts: Fact[] | undefined;
   let note: string | undefined;
   let rejections = 0;
+  let nudged = false;
   const emit = input.onEvent ?? (() => {});
   const byName = new Map(input.tools.map((tool) => [tool.name, tool]));
   const specs: ToolSpec[] = [...input.tools.map(({ name, description, parameters }) => withSay({ name, description, parameters })), ...(input.canAsk ? [ASK_TOOL] : []), withSay(FINISH_TOOL)];
@@ -309,18 +332,23 @@ export async function gatherData(input: {
       for (const job of jobs) {
         const { call, tool, args, key } = job;
         items.push({ type: "function_call", call_id: call.callId, name: call.name, arguments: call.arguments });
-        let output: string;
+        let output = "";
         if (job.output === undefined) {
           const listed = parseFacts(args);
           const problems = listed ? factProblems(listed, gathered, input.prompt) : [];
-          if (listed && (problems.length === 0 || last || rejections >= MAX_REJECTIONS)) {
+          const barren = input.canAsk && input.fresh && !last && !nudged && listed !== undefined && listed.length > 0 && listed.every((fact) => fact.from === "missing")
+            && !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase()));
+          if (barren) {
+            nudged = true;
+            output = "Nothing on this widget would have a value, and an empty widget helps nobody. Call ask_user: say in a few words what cannot be shown, and offer close things that do work. Only call finish_data again if an app Sill can connect would solve it.";
+          } else if (listed && (problems.length === 0 || last || rejections >= MAX_REJECTIONS)) {
             note = parseNote(args);
             const bad = new Map(problems.map((p) => [p.fact, p.problem]));
             facts = listed.map((fact) => bad.has(fact) ? { need: fact.need, from: "missing", ref: "no source found" } : fact);
             break;
           }
-          rejections++;
-          output = listed === undefined ? 'Give {"facts": [...]}.'
+          if (!barren) rejections++;
+          if (!barren) output = listed === undefined ? 'Give {"facts": [...]}.'
             : `Not accepted yet:\n${problems.map((p) => `- ${p.fact.need}: ${p.problem}`).join("\n")}\nLook it up, fix the source, or mark it missing. Then call finish_data again with the whole list.`;
         } else {
           const { value, error } = await job.output;
@@ -335,7 +363,7 @@ export async function gatherData(input: {
             } else {
               const alias = `s${gathered.length + 1}`;
               gathered.push({ alias, connectionId: tool.connectionId, toolName: tool.name, tool: tool.tool, args, value });
-              output = `[${alias}] ${truncate(value)}${hasTextNumbers(value) ? TEXT_NUMBERS : ""}`;
+              output = `[${alias}] ${truncate(value)}${hasTextNumbers(value) ? TEXT_NUMBERS : ""}${staleNote(value, input.now ?? new Date())}`;
             }
           }
           if ("ran" in job) answered.set(key, output.slice(0, 300));

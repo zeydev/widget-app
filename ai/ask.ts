@@ -2,6 +2,7 @@
 // question instead of a guess. The app shows it with tappable answers and
 // sends the same request again with what the user said.
 
+import { CONNECTORS } from "./connectors/catalog.ts";
 import type { ToolSpec } from "./providers/muse.ts";
 
 /** Questions per widget. After that the model works with what it has. */
@@ -30,8 +31,9 @@ When you are not sure, ask. Call ask_user instead of guessing when the request c
 - A name that fits several things, such as a city, a coin or a team that exists twice.
 - Personal records that could be typed in or read from an app, such as "my workouts" or "my tasks", when more than one way would work.
 - No topic at all, such as "make me a widget": ask what it should show, with four different everyday ideas.
+- Nothing they asked for can be shown: no app may read it (WhatsApp, Screen Time, bank balance, another app's notifications), or every source you tried failed. An empty widget is no answer. Say so in the question and offer close things that do work, for example: "Apps can't read WhatsApp. What should I show instead?" Not for a part of a request, and not for an app Sill can connect: ${CONNECTORS.map((c) => c.name).join(", ")}.
 - A vague topic with very different widgets behind it, such as "sports" or "something for work".
-Do not ask when a lookup, a connected app or the phone settles it, or when there is an obvious default: weather, rain or air quality without a place (use the city of their time zone), a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. If they name an app that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it. Never ask for something no source could use: drive time with live traffic has none, so mark it missing instead of asking for an address. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
+Do not ask when a lookup, a connected app or the phone settles it, or when there is an obvious default: weather, rain or air quality without a place (use the city of their time zone), a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. If they name an app from that list that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it. Never ask for a detail no source could use: drive time with live traffic has none, so do not ask for an address. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
 Ask before you look things up. This replaces marking a fact missing only because the user did not say which one they mean.`;
 
 const clean = (value: unknown, max: number): string => typeof value === "string" ? value.replace(/\s+/g, " ").replace(/\s*[\u2013\u2014]\s+/g, ", ").trim().slice(0, max) : "";
@@ -67,12 +69,8 @@ export function earlierText(earlier: string[] | undefined): string {
   return ["Earlier in this chat the user asked, oldest first:", ...earlier.map((text, i) => `${i + 1}. ${text}`), "These are done and are only here to explain words in the new request, such as \"both\", \"the first one\", \"like before\" or \"put it back\". An address after \"this read\" is where that version got its values: to go back to a source, fetch that address again. The new request always wins: what it drops or replaces must go, also when this list asked for it."].join("\n");
 }
 
-/** "Just the temperature" was read as "leave it as it is", and "Only the time" as a clock. */
-export function onlyText(prompt: string): string {
-  return /^\s*(just|only)\s+((show|keep)\s+)?(me\s+)?(the|my|its|how)\b/i.test(prompt)
-    ? "The user wants only this part of the current widget. Keep that part and a short title, and delete every other value, row, chart, icon and small print with their mappings. It names something the widget already shows, such as the time of its event, never something new."
-    : "";
-}
+/** Goes with every edit. A short request is about the widget on screen, whatever its wording or language. */
+export const EDIT_RULE = "The request changes the widget the user is looking at, so first read it as being about something already on it: a part to keep, drop, swap, move or restyle. When it keeps only some parts, every other value, row, chart, icon and small print goes, with its mapping. When it removes or swaps a part, that part goes everywhere. A new topic starts only when nothing on the widget fits the words.";
 
 /** The request as every later step reads it, with what the user added. */
 export function withAnswers(prompt: string, answers: Answer[]): string {

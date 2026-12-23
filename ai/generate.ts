@@ -107,7 +107,7 @@ export type GenerateOptions = {
 };
 
 /** Checker warnings a new design must fix: each one makes the widget say something untrue. */
-const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown"];
+const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "arc-lopsided"];
 
 /** Labels use a middle dot, not a dash between two parts. Quotes and list data keep theirs. */
 export function plainDashes(design: unknown): unknown {

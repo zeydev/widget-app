@@ -1901,6 +1901,13 @@ test("arc node with a sun.progress marker passes", () => {
   assert.ok(result.ok, JSON.stringify(result.errors));
 });
 
+test("a sun path has both ends on the horizon", () => {
+  const lopsided = (start: number, end: number) => check(arcDesign({ start, end })).warnings.some((w) => w.code === "arc-lopsided");
+  assert.ok(lopsided(248, 338));
+  assert.equal(lopsided(180, 360), false);
+  assert.equal(lopsided(228, 312), false);
+});
+
 test("arc marker expression without a sun binding errors", () => {
   const result = check(arcDesign({}, false));
   assert.ok(!result.ok);

@@ -152,7 +152,7 @@ Example of `foreach` over design data:
   "type": "arc",
   "center": { "x": 0.5, "y": 0.95 },
   "radius": 0.66,
-  "start": 240,
+  "start": 228,
   "end": 312,
   "stroke": { "kind": "linear", "stops": [{ "color": "#6FA8D8", "at": 0 }, { "color": "#F59A3C", "at": 1 }] },
   "strokeWidth": 3.5,

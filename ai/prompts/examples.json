@@ -2022,8 +2022,8 @@
                 "y": 0.82
               },
               "radius": 0.62,
-              "start": 232,
-              "end": 322,
+              "start": 225,
+              "end": 315,
               "stroke": {
                 "kind": "linear",
                 "stops": [
@@ -4090,7 +4090,7 @@
                 "y": 0.95
               },
               "radius": 0.66,
-              "start": 240,
+              "start": 228,
               "end": 312,
               "stroke": {
                 "kind": "linear",

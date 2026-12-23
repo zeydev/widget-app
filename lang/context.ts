@@ -60,6 +60,9 @@ export type HealthSample = {
   moveGoal?: number;
   exerciseGoal?: number;
   standGoal?: number;
+  /** Seven daily totals per field, oldest first, today last. */
+  week?: { [field: string]: number[] };
+  lastWeek?: { [field: string]: number[] };
 };
 
 export type LocationSample = {
@@ -419,6 +422,10 @@ export function buildContext(
         const v = sample[key];
         if (typeof v === "number" && Number.isFinite(v)) healthObj[key] = v;
       }
+    }
+    for (const key of ["week", "lastWeek"] as const) {
+      const days = Object.entries(sample[key] ?? {}).filter(([field]) => bound(field === "sleepMinutes" ? "sleep" : field));
+      if (days.length > 0) healthObj[key] = Object.fromEntries(days);
     }
     // One-metric fields: binding metric name maps to sample field name.
     const single: Array<[string, keyof HealthSample]> = [

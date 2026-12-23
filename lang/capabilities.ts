@@ -3,7 +3,7 @@
 // come from the expression language, so this list cannot drift from it.
 
 import {
-  BATTERY_FIELDS, CALENDAR_FIELDS, CONTACTS_FIELDS, COUNTDOWN_FIELDS, DATE_FIELDS, FOCUS_FIELDS, HEALTH_FIELDS, HOME_FIELDS,
+  BATTERY_FIELDS, CALENDAR_FIELDS, CONTACTS_FIELDS, COUNTDOWN_FIELDS, DATE_FIELDS, FOCUS_FIELDS, HEALTH_FIELDS, HEALTH_WEEK_FIELDS, HOME_FIELDS,
   LOCATION_FIELDS, MOTION_FIELDS, MUSIC_FIELDS, PHOTOS_FIELDS, REMINDERS_FIELDS, SUN_FIELDS, WEATHER_FIELDS,
 } from "./expr.ts";
 
@@ -19,8 +19,9 @@ export const PHONE_SOURCES: Record<string, Source> = {
   date: { fields: DATE_FIELDS, about: "the current date and time, here and in any other city or time zone. A world clock needs no lookup, only the city names" },
   countdown: { fields: COUNTDOWN_FIELDS, about: "time to one date", notHere: "the date of an event the user did not give. Look that up, except a holiday on the same date every year, such as Christmas" },
   health: {
-    fields: HEALTH_FIELDS, about: "today's totals, last night's sleep and the latest readings from Apple Health",
-    notHere: "earlier days, weekly history, and sets, reps or weight lifted",
+    fields: HEALTH_FIELDS, items: { week: HEALTH_WEEK_FIELDS, lastWeek: HEALTH_WEEK_FIELDS },
+    about: "today's totals, last night's sleep and the latest readings from Apple Health. week is a total per day for the last 7 days, oldest first and today last, for a chart. lastWeek is the 7 days before (no sleep)",
+    notHere: "days more than two weeks ago, daily history of anything else, and sets, reps or weight lifted",
   },
   calendar: {
     fields: CALENDAR_FIELDS, items: { events: ["title", "start", "end", "location", "isAllDay"], upcoming: ["title", "start", "end", "location", "isAllDay"], next: ["title", "start", "end", "location", "isAllDay"] },

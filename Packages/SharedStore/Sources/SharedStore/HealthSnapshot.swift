@@ -88,6 +88,9 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
     public var moveGoal: Double?
     public var exerciseGoal: Double?
     public var standGoal: Double?
+    /// Totals per day by field name, oldest first, today last. Up to 14 days,
+    /// 7 for sleep. Only metrics with at least one day of data are here.
+    public var daily: [String: [Double]]?
 
     public init(
         steps: Double? = nil,
@@ -120,7 +123,8 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
         mindfulMinutes: Double? = nil,
         moveGoal: Double? = nil,
         exerciseGoal: Double? = nil,
-        standGoal: Double? = nil
+        standGoal: Double? = nil,
+        daily: [String: [Double]]? = nil
     ) {
         self.steps = steps
         self.distance = distance
@@ -153,6 +157,7 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
         self.moveGoal = moveGoal
         self.exerciseGoal = exerciseGoal
         self.standGoal = standGoal
+        self.daily = daily
     }
 
     /// True when at least one display metric is present.
@@ -188,6 +193,7 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
             || moveGoal != nil
             || exerciseGoal != nil
             || standGoal != nil
+            || daily?.isEmpty == false
     }
 }
 
@@ -306,6 +312,8 @@ public struct WidgetHealthSnapshot: Codable, Equatable, Sendable {
         copy.moveGoal = nil
         copy.exerciseGoal = nil
         copy.standGoal = nil
+        // The last entry means today, so an older fetch would be off by a day.
+        copy.daily = nil
         return copy.hasAnyMetric ? copy : nil
     }
 
@@ -513,15 +521,19 @@ public enum HealthSleep {
         public var minutes: Double?
         public var averageMinutes: Double?
         public var label: String?
+        /// Minutes for each of the seven nights, oldest first. 0 has no data.
+        public var nights: [Double]
 
         public init(
             minutes: Double? = nil,
             averageMinutes: Double? = nil,
-            label: String? = nil
+            label: String? = nil,
+            nights: [Double] = []
         ) {
             self.minutes = minutes
             self.averageMinutes = averageMinutes
             self.label = label
+            self.nights = nights
         }
     }
 
@@ -760,16 +772,18 @@ public enum HealthSleep {
         guard !nights.isEmpty else {
             return Summary()
         }
+        let perNight = Array(windows.map(\.minutes).reversed())
         let averageMinutes = nights.reduce(0.0) { $0 + $1.minutes } / Double(nights.count)
         guard let lastNight = nights.first(where: { isLastNight(endingOn: $0.day, now: now, calendar: calendar) }) else {
-            return Summary(minutes: nil, averageMinutes: averageMinutes, label: nil)
+            return Summary(minutes: nil, averageMinutes: averageMinutes, label: nil, nights: perNight)
         }
 
         guard let previousDay = calendar.date(byAdding: .day, value: -1, to: lastNight.day) else {
             return Summary(
                 minutes: lastNight.minutes,
                 averageMinutes: averageMinutes,
-                label: nil
+                label: nil,
+                nights: perNight
             )
         }
         let formatter = DateFormatter()
@@ -780,7 +794,8 @@ public enum HealthSleep {
         return Summary(
             minutes: lastNight.minutes,
             averageMinutes: averageMinutes,
-            label: label
+            label: label,
+            nights: perNight
         )
     }
 }

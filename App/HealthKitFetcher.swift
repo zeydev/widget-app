@@ -99,6 +99,7 @@ struct HealthKitHealthClient: HealthClient {
         var moveGoal: Double?
         var exerciseGoal: Double?
         var standGoal: Double?
+        var daily: [String: [Double]] = [:]
         var authorizedMetrics: Set<HealthQueryMetric> = []
 
         // The prompt was answered for every requested type, so each is
@@ -128,6 +129,7 @@ struct HealthKitHealthClient: HealthClient {
             sleepMinutes = summary.minutes
             sleepAverageMinutes = summary.averageMinutes
             sleepLabel = summary.label
+            if !summary.nights.isEmpty { daily["sleepMinutes"] = summary.nights }
             let stages = HealthSleep.stages(samples: samples, now: now, calendar: calendar)
             deepSleepMinutes = stages.deepMinutes
             remSleepMinutes = stages.remMinutes
@@ -222,6 +224,25 @@ struct HealthKitHealthClient: HealthClient {
             }
         }
 
+        // Two weeks of daily totals, for "this week" and "compared with last
+        // week". Sleep reuses the seven nights read above.
+        for (field, type, unit) in [
+            ("steps", stepType, HKUnit.count()),
+            ("distance", distanceType, HKUnit.meter()),
+            ("activeEnergy", metrics.contains(.activeEnergy)
+                ? HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned) : nil, HKUnit.kilocalorie()),
+            ("exerciseMinutes", metrics.contains(.exerciseMinutes)
+                ? HKQuantityType.quantityType(forIdentifier: .appleExerciseTime) : nil, HKUnit.minute()),
+        ] {
+            guard let type,
+                  let days = try? await dailyTotals(
+                      type: type, unit: unit, days: 14,
+                      store: healthStore, now: now, calendar: calendar
+                  ), days.contains(where: { $0 > 0 })
+            else { continue }
+            daily[field] = days
+        }
+
         guard !authorizedMetrics.isEmpty else { throw HealthFetchError.notAuthorized }
         let values = HealthSnapshotValues(
             steps: steps,
@@ -254,7 +275,8 @@ struct HealthKitHealthClient: HealthClient {
             mindfulMinutes: mindfulMinutes,
             moveGoal: moveGoal,
             exerciseGoal: exerciseGoal,
-            standGoal: standGoal
+            standGoal: standGoal,
+            daily: daily.isEmpty ? nil : daily
         )
         guard values.hasAnyMetric else { throw HealthFetchError.noData }
         return values
@@ -482,6 +504,45 @@ struct HealthKitHealthClient: HealthClient {
         return recent == nil ? nil : 0
     }
 
+    /// One total per calendar day, oldest first, today last. A day without
+    /// samples counts as 0 here, because the chart needs its place.
+    // VERIFY: HKStatisticsCollectionQuery with a daily interval on iOS 17.
+    private func dailyTotals(
+        type: HKQuantityType,
+        unit: HKUnit,
+        days: Int,
+        store: HKHealthStore,
+        now: Date,
+        calendar: Calendar
+    ) async throws -> [Double] {
+        let today = calendar.startOfDay(for: now)
+        guard let start = calendar.date(byAdding: .day, value: 1 - days, to: today) else { return [] }
+        let predicate = HKQuery.predicateForSamples(
+            withStart: start, end: now, options: .strictStartDate
+        )
+        return try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<[Double], Error>) in
+            let query = HKStatisticsCollectionQuery(
+                quantityType: type,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum,
+                anchorDate: today,
+                intervalComponents: DateComponents(day: 1)
+            )
+            query.initialResultsHandler = { _, results, error in
+                if let error, (error as? HKError)?.code != .errorNoData {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                continuation.resume(returning: (0..<days).map { offset in
+                    guard let day = calendar.date(byAdding: .day, value: offset, to: start) else { return 0 }
+                    return results?.statistics(for: day)?.sumQuantity()?.doubleValue(for: unit) ?? 0
+                })
+            }
+            store.execute(query)
+        }
+    }
+
     private func sleepSamples(
         type: HKCategoryType,
         store: HKHealthStore,
@@ -649,7 +710,8 @@ extension WidgetHealthSnapshot {
             mindfulMinutes: values.mindfulMinutes,
             moveGoal: values.moveGoal,
             exerciseGoal: values.exerciseGoal,
-            standGoal: values.standGoal
+            standGoal: values.standGoal,
+            daily: values.daily
         )
     }
 }

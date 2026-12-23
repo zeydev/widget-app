@@ -606,7 +606,7 @@ const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1, upcoming: 1 };
 
 export const FUNCTION_ARITY: { [name: string]: number } = {
   format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 2, max: 2, abs: 1,
-  num: 1, upper: 1, lower: 1, len: 1, count: 2, dateFormat: 2, daysUntil: 1, plural: 3,
+  num: 1, upper: 1, lower: 1, len: 1, sum: 1, count: 2, dateFormat: 2, daysUntil: 1, plural: 3,
   upcoming: 2,
 };
 
@@ -647,6 +647,12 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       const v = args[0];
       if (typeof v === "string" || Array.isArray(v)) return v.length;
       return null;
+    }
+    case "sum": {
+      const list = args[0];
+      if (!Array.isArray(list) || list.length === 0) return null;
+      const numbers = list.map((item) => num(item));
+      return numbers.some((n) => n === null) ? null : numbers.reduce<number>((total, n) => total + n!, 0);
     }
     case "count": {
       const arr = args[0]; const field = str(args[1]);
@@ -881,8 +887,10 @@ export const HEALTH_FIELDS = [
   "weight", "height", "flightsClimbed", "walkingSpeed", "stepLength",
   "bodyMassIndex", "latestWorkoutMinutesAgo", "deepSleepMinutes",
   "remSleepMinutes", "coreSleepMinutes", "awakeMinutes", "waterLiters",
-  "mindfulMinutes", "moveGoal", "exerciseGoal", "standGoal",
+  "mindfulMinutes", "moveGoal", "exerciseGoal", "standGoal", "week", "lastWeek",
 ];
+/** What `health.week` and `health.lastWeek` hold: seven daily totals each, oldest first. */
+export const HEALTH_WEEK_FIELDS = ["steps", "distance", "activeEnergy", "exerciseMinutes", "sleepMinutes"];
 export const CALENDAR_FIELDS = ["events", "upcoming", "next", "todayCount", "status", "hasAccess"];
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
 export const SUN_FIELDS = ["sunrise", "sunset", "sunriseLabel", "sunsetLabel", "isDay", "progress", "sunsetInMinutes", "sunriseInMinutes", "dayLengthMinutes"];

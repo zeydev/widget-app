@@ -216,6 +216,8 @@ public struct HealthData: Sendable, Equatable {
     public var moveGoal: Double?
     public var exerciseGoal: Double?
     public var standGoal: Double?
+    /// Totals per day by field name, oldest first, today last, up to 14.
+    public var daily: [String: [Double]]?
 
     public init(
         steps: Double? = nil,
@@ -248,7 +250,8 @@ public struct HealthData: Sendable, Equatable {
         mindfulMinutes: Double? = nil,
         moveGoal: Double? = nil,
         exerciseGoal: Double? = nil,
-        standGoal: Double? = nil
+        standGoal: Double? = nil,
+        daily: [String: [Double]]? = nil
     ) {
         self.steps = steps
         self.distance = distance
@@ -281,6 +284,7 @@ public struct HealthData: Sendable, Equatable {
         self.moveGoal = moveGoal
         self.exerciseGoal = exerciseGoal
         self.standGoal = standGoal
+        self.daily = daily
     }
 
     /// Nil fields are omitted, never coerced to 0, so a missing metric
@@ -379,6 +383,13 @@ public struct HealthData: Sendable, Equatable {
         }
         if let standGoal {
             fields["standGoal"] = .number(standGoal)
+        }
+        if let daily {
+            let numbers = { (days: ArraySlice<Double>) in EvalValue.array(days.map { .number($0) }) }
+            fields["week"] = .object(daily.mapValues { numbers($0.suffix(7)) })
+            fields["lastWeek"] = .object(daily.filter { $0.value.count >= 14 }.mapValues {
+                numbers($0.dropLast(7).suffix(7))
+            })
         }
         return .object(fields)
     }
@@ -850,6 +861,13 @@ public struct WidgetContext: Sendable {
             // Only fields whose metric the binding asks for reach the
             // context: a steps-only widget never sees sleep values.
             var filtered = health
+            let metricOfField: [String: HealthMetric] = [
+                "steps": .steps, "distance": .distance, "sleepMinutes": .sleep,
+                "activeEnergy": .activeEnergy, "exerciseMinutes": .exerciseMinutes,
+            ]
+            filtered.daily = health.daily?.filter { field, _ in
+                metricOfField[field].map(binding.metrics.contains) ?? false
+            }
             if !binding.metrics.contains(.steps) {
                 filtered.steps = nil
             }

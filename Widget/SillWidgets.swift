@@ -567,7 +567,8 @@ extension WidgetHealthSnapshot {
             mindfulMinutes: values.mindfulMinutes,
             moveGoal: values.moveGoal,
             exerciseGoal: values.exerciseGoal,
-            standGoal: values.standGoal
+            standGoal: values.standGoal,
+            daily: values.daily
         )
     }
 }

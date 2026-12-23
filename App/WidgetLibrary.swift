@@ -87,6 +87,12 @@ final class WidgetLibrary {
         try store.fetchAll(SavedWidget.self).first { $0.id == id }
     }
 
+    /// Two widgets with one name can't be told apart in the Home Screen's
+    /// Design list, so a repeat gets a number.
+    func freeName(_ name: String) throws -> String {
+        PublishedDesignSummary.freeName(name, taken: try savedWidgets().map(\.name))
+    }
+
     /// Newest first, so the debug screen can offer the previous one directly.
     func versions(id: String) -> [WidgetVersion] {
         let all = (try? store.fetchAll(WidgetVersion.self)) ?? []
@@ -298,7 +304,8 @@ final class WidgetLibrary {
         }
 
         let index = PublishedDesignIndex(
-            designs: summaries.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            // Newest first: the first one is what a widget added to the Home Screen starts with.
+            designs: summaries.sorted { $0.updatedAt > $1.updatedAt }
         )
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)

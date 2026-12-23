@@ -20,6 +20,18 @@ public struct PublishedDesignSummary: Codable, Equatable, Sendable, Identifiable
         self.sizes = sizes
         self.updatedAt = updatedAt
     }
+
+    /// `name`, or `name 2`, `name 3` and so on when it is already taken.
+    public static func freeName(_ name: String, taken: [String]) -> String {
+        let used = Set(taken.map { $0.lowercased() })
+        var candidate = name
+        var number = 2
+        while used.contains(candidate.lowercased()) {
+            candidate = "\(name) \(number)"
+            number += 1
+        }
+        return candidate
+    }
 }
 
 /// The contents of `designs/index.json`.

@@ -29,6 +29,10 @@ enum WeatherBackgroundRefresh {
                 return
             }
             let work = Task { @MainActor in
+                // Location first: weather may follow it.
+                if let locationFetcher {
+                    await locationFetcher.refreshAll()
+                }
                 if let fetcher {
                     await fetcher.refreshAll()
                 }
@@ -40,9 +44,6 @@ enum WeatherBackgroundRefresh {
                 }
                 if let calendarFetcher {
                     await calendarFetcher.refreshAll()
-                }
-                if let locationFetcher {
-                    await locationFetcher.refreshAll()
                 }
                 if let contactsFetcher {
                     await contactsFetcher.refreshAll()

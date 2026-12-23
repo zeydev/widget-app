@@ -77,6 +77,25 @@ struct OpenMeteoWeatherClient: WeatherClient {
     }
 }
 
+/// Where to read the weather. A widget with the location binding follows the
+/// phone, and its own place is the fallback until there is a fix.
+struct WeatherSpot {
+    var place: String
+    var latitude: Double
+    var longitude: Double
+
+    init(_ binding: WeatherBinding, here: LocationSnapshotValues?) {
+        guard let here else {
+            (place, latitude, longitude) = (binding.place, binding.latitude, binding.longitude)
+            return
+        }
+        // The weather service gets the position to about a kilometer, no closer.
+        place = here.place ?? "Current location"
+        latitude = (here.latitude * 100).rounded() / 100
+        longitude = (here.longitude * 100).rounded() / 100
+    }
+}
+
 @MainActor
 final class WeatherFetcher {
     private let store: LocalStore
@@ -103,11 +122,14 @@ final class WeatherFetcher {
             ), let weather = design.bindings?.weather,
               let units = WeatherUnitSystem(rawValue: weather.units.rawValue)
             else { return nil }
+            let here = design.bindings?.location == nil ? nil
+                : LocationSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values
+            let spot = WeatherSpot(weather, here: here)
             return WeatherFetchRequest(
                 widgetID: widget.id,
-                place: weather.place,
-                latitude: weather.latitude,
-                longitude: weather.longitude,
+                place: spot.place,
+                latitude: spot.latitude,
+                longitude: spot.longitude,
                 units: units
             )
         }

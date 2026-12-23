@@ -41,6 +41,8 @@ struct SillRootScreen: View {
     @State private var showingSizes = false
     @State private var showingSettings = false
     @State private var starter: String?
+    /// Typed for a new widget but never sent. The next new chat starts with it.
+    @State private var unsent: String?
     @State private var session: SillChatSession?
     /// Chats left before saving, newest first. They keep building.
     // ponytail: in memory only, so quitting Sill drops them. Store turns and
@@ -116,6 +118,10 @@ struct SillRootScreen: View {
                 library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
                 keepFinishedDrafts()
             } else {
+                if left.widgetID == nil, !left.isSaved,
+                   !left.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    unsent = left.prompt
+                }
                 discard(left)
             }
         }
@@ -126,7 +132,8 @@ struct SillRootScreen: View {
         .sheet(isPresented: $showingSizes) {
             SillSizePicker { choice in
                 showingSizes = false
-                session = SillChatSession(choice: choice, prompt: starter, testOptions: testOptions)
+                session = SillChatSession(choice: choice, prompt: starter ?? unsent, testOptions: testOptions)
+                unsent = nil
                 path.append(.chat)
             }
         }
@@ -300,8 +307,9 @@ struct SillRootScreen: View {
     /// any other: a tap opens them, ready for the Home Screen.
     private func keepFinishedDrafts() {
         for draft in drafts where draft !== session && draft.isReadyToKeep {
-            guard let design = draft.design else { continue }
+            guard var design = draft.design else { continue }
             do {
+                design.name = try library.freeName(design.name)
                 try library.save(
                     design: try encode(design), name: design.name,
                     chat: draft.completedTurns, live: draft.live
@@ -350,8 +358,9 @@ struct SillRootScreen: View {
     }
 
     private func save(_ session: SillChatSession, size: WidgetSize) {
-        guard install == nil, session.canSave, let design = session.design else { return }
+        guard install == nil, session.canSave, var design = session.design else { return }
         do {
+            if session.widgetID == nil { design.name = try library.freeName(design.name) }
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
             if let id = session.widgetID {
                 try library.update(
@@ -634,7 +643,7 @@ struct SillRootScreen: View {
             return
         }
         do {
-            let name = "\(widget.name) copy"
+            let name = try library.freeName("\(widget.name) copy")
             design.name = name
             let saved = try library.save(
                 design: try encode(design), name: name, chat: widget.chat
@@ -718,12 +727,13 @@ struct SillRootScreen: View {
     }
 
     private func importWidget(data: Data) {
-        guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
+        guard var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
             failure = "That file isn't a Sill widget design."
             return
         }
         do {
-            let name = design.name.isEmpty ? "Imported widget" : design.name
+            let name = try library.freeName(design.name.isEmpty ? "Imported widget" : design.name)
+            design.name = name
             let saved = try library.save(design: try encode(design), name: name)
             reload()
             path = [.detail(saved.id)]

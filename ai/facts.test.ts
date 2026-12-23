@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
-import { bindingIssues, homeText } from "./live-data.ts";
+import { bindingIssues, fixedPlaceIssues, homeText } from "./live-data.ts";
 import { gatherData, plainNeed, todayText, unitsText, type DataTool, hasTextNumbers } from "./agent.ts";
 import { factProblems, factUseIssues, parseFacts, readRef, type Fact } from "./facts.ts";
 import { LANGUAGE_MD } from "./prompts.gen.ts";
@@ -109,6 +109,17 @@ test("missing facts read as plain words, and units fit the place", () => {
   assert.match(unitsText("Asia/Manila"), /Celsius/);
   assert.match(unitsText("America/Chicago"), /Fahrenheit/);
   assert.match(unitsText("America/Toronto"), /Celsius/);
+});
+
+test("where I am follows the phone, not a guessed city", () => {
+  const sun = { bindings: { sun: { lat: 14.6, lon: 121 } } };
+  const codes = (prompt: string, design: unknown) => fixedPlaceIssues(prompt, design).map((issue) => issue.code);
+  assert.deepEqual(codes("Sunrise and sunset times where I am", sun), ["fixed-place"]);
+  assert.deepEqual(codes("Weather where I\u2019m", { bindings: { weather: {} } }), ["fixed-place"]);
+  assert.deepEqual(codes("Sunrise where I am", { bindings: { ...sun.bindings, location: {} } }), []);
+  assert.deepEqual(codes("Sunrise in Paris", sun), []);
+  assert.deepEqual(codes("Coffee near me", { bindings: {} }), []);
+  assert.match(homeText("Asia/Manila"), /location\.place : "Manila"/);
 });
 
 test("the designer knows the user's city", () => {

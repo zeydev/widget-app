@@ -1102,6 +1102,8 @@ function baseImage(node: Node, state: RenderState): Box {
       html: `<img src="${escapeHtml(url)}" alt="" style="width:100%;height:100%;object-fit:${fit};display:block"/>`,
     };
   }
+  // No album cover: leave the design's own stand-in under it visible.
+  if (typeof node["ref"] === "string" && node["ref"].startsWith("music-")) return { style: { width: "100%", height: "100%" }, html: "" };
   const icon = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m6 17 4.5-5 3.2 3.4 2.7-2.7 3.6 4.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.6" cy="9" r="1.5"/></svg>`;
   return {
     style: {

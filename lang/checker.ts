@@ -1197,6 +1197,10 @@ class Checker {
           if (typeof v !== "string") this.error(`${path}.${key}`, "schema-wrong-type", `image ${key} must be a string.`);
           else if (key === "ref" && !REF_RE.test(v)) {
             this.error(`${path}.ref`, "schema-bad-value", `image ref "${v}" is not a valid per-user photo asset id.`);
+          } else if (key === "ref" && v.startsWith("music-") && v !== `music-${this.musicMode()}`) {
+            this.error(`${path}.ref`, "music-cover", this.hasMusic()
+              ? `The album cover for this music mode is the ref "music-${this.musicMode()}", not "${v}".`
+              : `"${v}" is the album cover of music.latest and needs bindings.music.`);
           } else if (!ASSET_RE.test(v)) this.error(`${path}.${key}`, "schema-bad-value", `image ${key} "${v}" has invalid characters.`);
           else if (key === "asset" && !KNOWN_ASSETS.includes(v)) {
             this.error(`${path}.asset`, "unknown-asset", `Unknown asset "${v}". The bundled asset list is not loaded yet (KNOWN_ASSETS is empty).`);
@@ -1543,6 +1547,11 @@ class Checker {
   hasFocus(): boolean {
     const b = this.design["bindings"];
     return isObj(b) && isObj(b["focus"]);
+  }
+
+  musicMode(): unknown {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["music"]) ? b["music"]["mode"] : undefined;
   }
 
   hasMusic(): boolean {
@@ -2131,11 +2140,11 @@ class Checker {
   /** "The next race" read from a fixed place in a list, or a typed date, never moves on to the one after. */
   checkFixedNext(layout: unknown, path: string): void {
     const text = JSON.stringify(layout);
-    const row = /\bweb\.(\w+)\[\d+\]\.\w+/.exec(text);
+    const row = /\bweb\.([\w.]+)\[\d+\]\.\w+/.exec(text);
     // A trip countdown beside today's price is fine. Only "next ..." has to move on.
     if (!/\b(?:next|upcoming)\b/i.test(`${String(this.design["name"])} ${text.replace(/\{\{.*?\}\}/g, "")}`)) return;
-    if (!row || !/(?:daysUntil\(\\"\d{4}-|\bcountdown\.\w)/.test(text)) return;
-    this.warn(path, "fixed-next", `This counts down to one typed date and reads a fixed row, so once that day is over it is stuck. Use upcoming(web.${row[1]}, "<date field>") for every value: upcoming(web.${row[1]}, "<date field>").<name field> and daysUntil(upcoming(web.${row[1]}, "<date field>").<date field>). Say something in words when upcoming(...) is null, and drop bindings.countdown.`);
+    if (!row || !/(?:daysUntil\((?:\\"\d{4}-|web\.[\w.]+\[\d+\])|\bcountdown\.\w)/.test(text)) return;
+    this.warn(path, "fixed-next", `This reads one fixed row, so once that day is over it is stuck. Use upcoming(web.${row[1]}, "<date field>") for every value: upcoming(web.${row[1]}, "<date field>").<name field> and daysUntil(upcoming(web.${row[1]}, "<date field>").<date field>). If the list mixes in other items, such as practice before a race, read a list that has only the wanted ones. Say something in words when upcoming(...) is null, and drop bindings.countdown.`);
   }
 
   /** countdown.days counts 24 hour spans, so with no hours beside it the number is one less than people count. */

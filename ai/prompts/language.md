@@ -60,7 +60,7 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 | `bars` | `values`, `color`, `highlightIndex`, `gap`, `radius` |
 | `divider` | `color` |
 | `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` |
-| `image` | `ref` (app-supplied photo id; never invent one), `contentMode` |
+| `image` | `ref` (app-supplied id; never invent one), `contentMode` |
 
 #### text
 
@@ -245,7 +245,7 @@ Requires `bindings.contacts` (`contactIDs` plus `limit`, 1 to 50). Fields: `cont
 
 ### photos
 
-Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`). Fields: `photos.assetID` (the renderer substitutes it for the design's first image ref), `photos.mode`, `photos.takenAt` (creation date, absent when unknown), `photos.place` (reverse-geocoded city of the photo's location, absent when the asset has none). The app copies one library photo per refresh (random rotates each refresh; recent is the newest; onThisDay is same month/day any year; favourite). Without the binding the design's image refs render as authored and `photos.*` errors. Without access there is no snapshot and the namespace is absent.
+Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`). Fields: `photos.assetID` (the renderer substitutes it for the design's first image ref), `photos.mode`, `photos.takenAt` (creation date, absent when unknown), `photos.place` (city, absent when unknown). The app copies one library photo per refresh (random rotates; onThisDay matches month and day). Without the binding `photos.*` errors. Without access there is no snapshot and the namespace is absent.
 
 ### motion
 
@@ -257,7 +257,7 @@ Requires `bindings.focus` (`{}`). Fields: `focus.isOn` (a Focus is on; only when
 
 ### music
 
-Requires `bindings.music` (`mode`: `recent` or `heavyRotation`). Fields: `music.status` (`ok`, `denied`, `unavailable`), `music.items` (up to 10 of `title`, `artist`, `album`), `music.latest` (first item); both only when `ok`. Without the binding `music.*` errors.
+Requires `bindings.music` (`mode`: `recent` or `heavyRotation`). Fields: `music.status` (`ok`, `denied`, `unavailable`), `music.items` (up to 10 of `title`, `artist`, `album`), `music.latest` (first item); both only when `ok`. A widget about one song shows its album cover: an `image` with `ref` `music-recent` (or `music-heavyRotation`), in a `zstack` over a `music.note` tile that shows when there is no cover. Without the binding `music.*` errors.
 
 ### home
 
@@ -273,7 +273,7 @@ Requires `bindings.feed.mappings` (alias to JSON path, same grammar as web). Fie
 
 ### battery
 
-Needs no binding and no permission. Fields: `battery.level` (fraction 0 to 1, absent when UIKit reports unknown), `battery.isCharging`, `battery.state` (`charging`, `full`, `unplugged`, `unknown`). It updates on app refresh. The namespace is absent until the first successful read lands.
+Needs no binding and no permission. Fields: `battery.level` (fraction 0 to 1, absent when UIKit reports unknown), `battery.isCharging`, `battery.state` (`charging`, `full`, `unplugged`, `unknown`). It updates on app refresh. Absent until the first read.
 
 ### data
 

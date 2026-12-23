@@ -495,3 +495,12 @@ test("a line chart reads time and price pairs, and a repeated list in a row goes
   assert.ok(html.includes("left:100.00%;top:50.00%"), html);
   assert.ok(html.includes("height:95.65%"), html);
 });
+
+test("a missing album cover leaves the stand-in visible, a missing photo keeps its placeholder", () => {
+  const design = (ref: string) => ({
+    version: 1, name: "Song", bindings: { music: { mode: "recent" } },
+    layouts: { small: { type: "zstack", children: [{ type: "symbol", name: "music.note" }, { type: "image", ref }] } },
+  });
+  assert.ok(!render(design("music-recent"), "small").includes("#E7E7EA"));
+  assert.ok(render(design("photo-1"), "small").includes("#E7E7EA"));
+});

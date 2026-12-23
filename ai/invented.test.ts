@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inventedFacts, parseVerdict, shownText } from "./invented.ts";
+import { finishedText, inventedFacts, parseVerdict, shownText } from "./invented.ts";
 
 const design = {
   data: { hours: [{ hour: "1 PM", rain: 70 }] },
@@ -24,4 +24,16 @@ test("a verdict becomes repair issues, and ok becomes none", () => {
 test("an unreachable checker does not block the widget", async () => {
   const model = { respond: () => Promise.reject(new Error("down")) };
   assert.deepEqual(await inventedFacts({ model, prompt: "x", context: "", design }), []);
+});
+
+test("the finished text is read with the real values in it", () => {
+  const widget = {
+    bindings: { web: { url: "https://x.test", refreshMinutes: 30, mappings: { poles: "p", next: "n" } } },
+    layouts: { small: { type: "vstack", children: [{ type: "text", value: "{{ web.poles }} poles" }, { type: "text", value: "in {{ web.next }} h" }] } },
+  };
+  const text = finishedText(widget, { web: { poles: "0+3+1" }, now: new Date("2026-12-24T00:00:00Z") });
+  assert.match(text, /0\+3\+1 poles/);
+  assert.match(text, /^in\s+h$/m);
+  assert.match(text, /built from vstack, text/);
+  assert.equal(parseVerdict('unfinished: "in h" has no number')[0].code, "unfinished-text");
 });

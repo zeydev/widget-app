@@ -25,7 +25,7 @@ export const FINISH_TOOL: ToolSpec = {
             from: { type: "string", enum: [...ORIGINS] },
             ref: {
               type: "string",
-              description: "phone: the field, such as health.steps. live: the result and path, such as s1.hourly.precipitation_probability. user: the words from the request. tap: a short key for a value the user changes with buttons on the widget. written: a quote, joke, tip or word the user asked you to choose, never a number or a fact about the world. missing: why no source has it.",
+              description: "phone: the field, such as health.steps. live: the result and path, such as s1.hourly.precipitation_probability. user: the words from the request. tap: a short key for a value the user changes with buttons on the widget. written: a quote, joke, tip or word the user asked you to choose, or general advice that does not change, in short whole sentences. Never a current number or a fact about today. missing: why no source has it.",
             },
           },
           required: ["need", "from", "ref"],

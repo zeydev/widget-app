@@ -252,11 +252,12 @@ Only these pure functions exist. Each one is bounded and has no side effect.
 | `max(a, b)` | numbers | The larger value. |
 | `abs(n)` | number | Absolute value. |
 | `num(s)` | number | A number that arrives as text, such as `"1,234.50"`. Other text is null. |
-| `sum(list)` | number | Adds a list of numbers. Null when the list is empty or holds anything else. |
+| `sum(list)` | number | Adds a list of numbers, also ones that arrive as text. Null when the list is empty or holds anything else. |
 | `upper(s)` | string | Uppercases. |
 | `lower(s)` | string | Lowercases. |
 | `len(v)` | string or array | Length. |
 | `count(array, field)` | array, string | Counts items where `field` is truthy. For habits done counts. |
+| `count(list, sign, value)` | array, string, any | Counts the values of a plain list that compare true. `sign` is `"=="`, `"!="`, `"<"`, `"<="`, `">"` or `">="`. Numbers that arrive as text compare as numbers. |
 | `dateFormat(date, pattern, zone)` | date value, string, optional string | Formats a date. Patterns below. `zone` is a city time zone name such as `"Asia/Tokyo"`, or `"UTC"`. Without it the time is the user's local time. |
 | `daysUntil(isoDate)` | string | Whole days from today to that ISO date. Negative when past. |
 | `plural(n, singular, plural)` | number, string, string | Returns `singular` when `n` is 1, else `plural`. |

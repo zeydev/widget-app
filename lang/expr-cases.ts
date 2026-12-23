@@ -212,7 +212,7 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: 'num("12 km")', expected: null },
   { expr: 'num("")', expected: null },
   { expr: "sum(data.list)", ctx: { data: { list: [1, 2.5, 3] } }, expected: 6.5 },
-  { expr: "sum(data.list)", ctx: { data: { list: [1, "2"] } }, expected: null },
+  { expr: "sum(data.list)", ctx: { data: { list: [1, "2"] } }, expected: 3 },
   { expr: "sum(data.list)", ctx: { data: { list: [] } }, expected: null },
   { expr: "min(3, 7)", expected: 3 },
   { expr: "max(3, 7)", expected: 7 },
@@ -374,4 +374,8 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: 'dateFormat(web.at, "MMM d, HH:mm")', ctx: { web: { at: 1765359000 } }, expected: "Dec 10, 09:30" },
   { expr: 'dateFormat(web.at, "MMM d, HH:mm")', ctx: { web: { at: 1765359000000 } }, expected: "Dec 10, 09:30" },
   { expr: 'dateFormat(web.at, "MMM d")', ctx: { web: { at: 42 } }, expected: null },
+  { expr: "sum(web.wins)", ctx: { web: { wins: ["1", "2", 3] } }, expected: 6 },
+  { expr: "count(web.finishes, \"<=\", 3)", ctx: { web: { finishes: ["1", "3", "12", "R", 2, null] } }, expected: 3 },
+  { expr: "count(web.finishes, \"==\", \"R\")", ctx: { web: { finishes: ["1", "R", "R"] } }, expected: 2 },
+  { expr: "count(web.finishes, \"~\", 3)", ctx: { web: { finishes: [1] } }, expected: null },
 ];

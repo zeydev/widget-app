@@ -609,12 +609,31 @@ function upcomingValue(items: Value, field: string | null, skip: string | null, 
 }
 
 /** Functions with an optional last argument. `min` and `max` take two numbers or one list. */
-const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1, upcoming: 1, min: 1, max: 1 };
+const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1, upcoming: 1, min: 1, max: 1, count: 1 };
 
 /** The numbers of a list, or null when it is empty or holds anything else. */
 function listNumbers(list: Value): number[] | null {
   if (!Array.isArray(list) || list.length === 0) return null;
-  return list.every((item) => typeof item === "number" && Number.isFinite(item)) ? list as number[] : null;
+  const numbers = list.map(numberIn);
+  return numbers.every((item) => item !== null) ? numbers as number[] : null;
+}
+
+/** A number, also one that arrives as text, such as "1,234.50". */
+function numberIn(value: Value): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const text = typeof value === "string" ? value.trim().replaceAll(",", "") : "";
+  return /^[+-]?\d{1,15}(\.\d+)?$/.test(text) ? Number(text) : null;
+}
+
+/** How many items of a plain list pass a comparison: count(web.finishes, "<=", 3). */
+function countWhere(list: Value[], sign: string, value: Value): number | null {
+  const right = numberIn(value);
+  if (!["==", "!=", "<", "<=", ">", ">="].includes(sign)) return null;
+  return list.filter((item) => {
+    const left = numberIn(item);
+    if (left === null || right === null) return (sign === "==" && item === value) || (sign === "!=" && item !== value);
+    return sign === "==" ? left === right : sign === "!=" ? left !== right : sign === "<" ? left < right : sign === "<=" ? left <= right : sign === ">" ? left > right : left >= right;
+  }).length;
 }
 
 export const FUNCTION_ARITY: { [name: string]: number } = {
@@ -669,6 +688,7 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
     case "count": {
       const arr = args[0]; const field = str(args[1]);
       if (!Array.isArray(arr) || field === null) return null;
+      if (args.length === 3) return countWhere(arr, field, args[2]);
       let total = 0;
       for (const item of arr) {
         if (item !== null && typeof item === "object" && !Array.isArray(item) && !(item instanceof Date)) {

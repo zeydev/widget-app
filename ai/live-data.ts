@@ -159,7 +159,7 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");
       if (claims === accepted) return [];
-      const invented = await inventedFacts({ model: input.model, prompt: input.prompt, current: input.current, context: live.context, design, signal: input.signal });
+      const invented = await inventedFacts({ model: input.model, prompt: input.prompt, current: input.current, context: live.context, design, web: live.values(design), now: new Date((input.now ?? Date.now)()), timeZone: input.timeZone, signal: input.signal });
       if (invented.length === 0) accepted = claims;
       return invented;
     },

@@ -77,10 +77,45 @@ func listNumbers(_ value: EvalValue) -> [Double]? {
     guard case let .array(items) = value, !items.isEmpty else { return nil }
     var numbers: [Double] = []
     for item in items {
-        guard case let .number(n) = item else { return nil }
+        guard let n = numberIn(item) else { return nil }
         numbers.append(n)
     }
     return numbers
+}
+
+/// A number, also one that arrives as text, such as "1,234.50".
+func numberIn(_ value: EvalValue) -> Double? {
+    if case let .number(n) = value { return n.isFinite ? n : nil }
+    guard case let .string(raw) = value else { return nil }
+    let text = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: "")
+    guard text.range(of: #"^[+-]?[0-9]{1,15}(\.[0-9]+)?$"#, options: .regularExpression) != nil else { return nil }
+    return Double(text)
+}
+
+/// How many items of a plain list pass a comparison, like countWhere in lang/expr.ts.
+func countWhere(_ items: [EvalValue], _ sign: String, _ value: EvalValue) -> Int? {
+    guard ["==", "!=", "<", "<=", ">", ">="].contains(sign) else { return nil }
+    let right = numberIn(value)
+    return items.filter { item in
+        guard let left = numberIn(item), let right else {
+            var same = false
+            switch (item, value) {
+            case let (.string(a), .string(b)): same = a == b
+            case let (.bool(a), .bool(b)): same = a == b
+            case (.null, .null): same = true
+            default: break
+            }
+            return (sign == "==" && same) || (sign == "!=" && !same)
+        }
+        switch sign {
+        case "==": return left == right
+        case "!=": return left != right
+        case "<": return left < right
+        case "<=": return left <= right
+        case ">": return left > right
+        default: return left >= right
+        }
+    }.count
 }
 
 func roundedHalfAwayFromZero(_ value: Double) -> Double {
@@ -880,8 +915,11 @@ struct Evaluator {
             guard args.count == 1, let numbers = listNumbers(args[0]) else { return .null }
             return finiteNumber(numbers.reduce(0, +))
         case "count":
-            guard args.count == 2, case let .array(items) = args[0],
+            guard args.count == 2 || args.count == 3, case let .array(items) = args[0],
                   let field = stringArg(1) else { return .null }
+            if args.count == 3 {
+                return countWhere(items, field, args[2]).map { .number(Double($0)) } ?? .null
+            }
             var total = 0
             for item in items {
                 if case let .object(fields) = item, fields[field]?.isTruthy == true {

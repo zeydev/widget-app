@@ -440,6 +440,7 @@ function parseBalanced(source: string): unknown | undefined {
   if (!/[}\]]$/.test(text)) return undefined;
   const tokens = text.match(/"(?:[^"\\]|\\.)*"|[{}[\],:]|[^\s{}[\],:"]+/g) ?? [];
   const closer = (open: string): string => open === "{" ? "}" : "]";
+  const lastContent = tokens.findLastIndex((token) => token !== "}" && token !== "]");
   let tries = 0;
   const walk = (from: number, open: string[], out: string[]): unknown | undefined => {
     for (let i = from; i < tokens.length; i++) {
@@ -462,8 +463,7 @@ function parseBalanced(source: string): unknown | undefined {
           while (open.at(-1) !== wanted) out.push(closer(open.pop()!));
         }
       } else if (token === "}" || token === "]") {
-        const more = tokens.slice(i + 1).some((later) => later !== "}" && later !== "]");
-        const fits = open.length > 0 && closer(open.at(-1)!) === token && !(open.length === 1 && more);
+        const fits = open.length > 0 && closer(open.at(-1)!) === token && !(open.length === 1 && lastContent > i);
         if (!fits) {
           const missing = open.lastIndexOf(token === "}" ? "{" : "[");
           if (missing > 0 && ++tries < 200) {

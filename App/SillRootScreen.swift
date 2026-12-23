@@ -41,6 +41,8 @@ struct SillRootScreen: View {
     @State private var showingSizes = false
     @State private var showingSettings = false
     @State private var starter: String?
+    /// Typed for a new widget but never sent. The next new chat starts with it.
+    @State private var unsent: String?
     @State private var session: SillChatSession?
     /// Chats left before saving, newest first. They keep building.
     // ponytail: in memory only, so quitting Sill drops them. Store turns and
@@ -116,6 +118,10 @@ struct SillRootScreen: View {
                 library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
                 keepFinishedDrafts()
             } else {
+                if left.widgetID == nil, !left.isSaved,
+                   !left.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    unsent = left.prompt
+                }
                 discard(left)
             }
         }
@@ -126,7 +132,8 @@ struct SillRootScreen: View {
         .sheet(isPresented: $showingSizes) {
             SillSizePicker { choice in
                 showingSizes = false
-                session = SillChatSession(choice: choice, prompt: starter, testOptions: testOptions)
+                session = SillChatSession(choice: choice, prompt: starter ?? unsent, testOptions: testOptions)
+                unsent = nil
                 path.append(.chat)
             }
         }

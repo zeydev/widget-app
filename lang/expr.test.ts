@@ -463,6 +463,17 @@ test("calendar splits survive the 25-hour fall-back day in New York", () => {
   assert.equal(evaluate("calendar.events[1].title", ctx), "Second 1:30");
 });
 
+test("sun follows the phone when the design binds location", () => {
+  const options = { now: new Date("2026-12-10T09:30:00Z"), timeZone: "Europe/Oslo" };
+  const design = (bindings: object, extra = {}) => evaluate("sun.sunsetLabel", buildContext({ version: 1, name: "Sun", bindings, layouts: {} }, { ...options, ...extra }));
+  const bergen = { lat: 60.39, lon: 5.32 };
+  const here = { location: { latitude: 14.6, longitude: 121, timestamp: options.now } };
+  const manila = design({ sun: { lat: 14.6, lon: 121 } });
+  assert.equal(design({ sun: bergen, location: {} }, here), manila);
+  assert.notEqual(design({ sun: bergen }, here), manila);
+  assert.equal(design({ sun: bergen, location: {} }), design({ sun: bergen }));
+});
+
 test("context builder computes sun times for a bound place", () => {
   const design = {
     version: 1,

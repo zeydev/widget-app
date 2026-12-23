@@ -52,6 +52,23 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(objectField(countdown, "targetLabel"), .string("Dec 12, 2026"))
     }
 
+    func testSunFollowsThePhoneWithTheLocationBinding() throws {
+        var design = try sampleDesign()
+        let here = LocationData(latitude: 14.6, longitude: 121, timestamp: now)
+        func sunset(_ bindings: Bindings, _ location: LocationData?) throws -> EvalValue? {
+            design.bindings = bindings
+            let context = WidgetContext.make(design: design, now: now, timeZone: utc, location: location)
+            return objectField(try XCTUnwrap(context.values["sun"]), "sunset")
+        }
+        let bergen = SunBinding(lat: 60.39, lon: 5.32)
+        let manila = try sunset(Bindings(sun: SunBinding(lat: 14.6, lon: 121)), nil)
+        XCTAssertEqual(try sunset(Bindings(sun: bergen, location: LocationBinding()), here), manila)
+        XCTAssertNotEqual(try sunset(Bindings(sun: bergen), here), manila)
+        XCTAssertEqual(
+            try sunset(Bindings(sun: bergen, location: LocationBinding()), nil),
+            try sunset(Bindings(sun: bergen), nil))
+    }
+
     func testCountdownOmittedWithoutBinding() throws {
         var design = try sampleDesign()
         design.bindings = nil

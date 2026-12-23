@@ -941,7 +941,11 @@ public struct WidgetContext: Sendable {
             values["web"] = .object(filtered)
         }
         if let sun = design.bindings?.sun {
-            values["sun"] = sunFields(lat: sun.lat, lon: sun.lon, now: now, timeZone: timeZone)
+            // With the location binding, sun follows the user. lat/lon are the fallback.
+            let here = design.bindings?.location == nil ? nil : location
+            values["sun"] = sunFields(
+                lat: here?.latitude ?? sun.lat, lon: here?.longitude ?? sun.lon, now: now, timeZone: timeZone
+            )
         }
         if design.bindings?.location != nil, let location {
             values["location"] = location.evalValue(at: now)

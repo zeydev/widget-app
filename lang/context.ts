@@ -337,6 +337,11 @@ export function buildContext(
       if (typeof lat === "number" && typeof lon === "number") {
         sunLat = lat;
         sunLon = lon;
+        // With the location binding, sun follows the user. lat/lon are the fallback.
+        if (hasLocationBinding && opts.location) {
+          sunLat = opts.location.latitude;
+          sunLon = opts.location.longitude;
+        }
       }
     }
   }

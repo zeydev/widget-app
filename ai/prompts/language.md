@@ -237,7 +237,7 @@ Requires `bindings.reminders` (`{}`). Fields: `reminders.openCount`, `reminders.
 
 ### location
 
-Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). Use it to place weather and sun where the user is instead of a fixed city. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
+Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). With it, `weather.*` and `sun.*` follow the user; their coordinates are the fallback. Never for a named city. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
 
 ### contacts
 

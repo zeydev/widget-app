@@ -104,6 +104,10 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     example: "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=8",
   },
   {
+    topic: "News in Filipino (Tagalog)", path: "items[0].title",
+    url: "https://www.bomboradyo.com/feed/", example: "https://www.bomboradyo.com/feed/",
+  },
+  {
     topic: "Next rocket launch, by any company", path: "results[0].net",
     url: "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=1&hide_recent_previous=true&mode=list&search=<SpaceX, or leave search out>",
     example: "https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=1&hide_recent_previous=true&mode=list&search=SpaceX",

@@ -82,31 +82,24 @@ struct SillChatScreen: View {
 
     /// Live snapshot weather for the widget being edited, if any.
     private var sessionWeather: WeatherData? {
-        if let weather = session.live.weather { return weather }
-        guard let id = session.widgetID else { return nil }
-        return WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values?.weatherData
+        session.shownWeather
     }
 
     /// Live snapshot health for the widget being edited, if any.
     private var sessionHealth: HealthData? {
-        if let health = session.live.health { return health }
-        guard let id = session.widgetID else { return nil }
-        return HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.healthData(at: .now, calendar: .current)
+        session.shownHealth
     }
 
     /// Live snapshot web values for the widget being edited, if any.
     private var sessionWeb: [String: JSONValue]? {
-        if let web = session.live.web { return web }
-        guard let id = session.widgetID else { return nil }
-        return WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values?.widgetCoreFields
+        session.shownWeb
     }
     /// Calendar, music and the other phone values for this design.
     private var sessionPhone: PhoneValues { session.phoneValues }
 
     /// Live button interaction state for the widget being edited, if any.
     private var sessionState: WidgetInteractionState? {
-        guard let id = session.widgetID else { return nil }
-        return WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: id)
+        session.shownState
     }
 
     /// Chat fill and placeholder greys are `SillTheme` tokens (`chatFill` /

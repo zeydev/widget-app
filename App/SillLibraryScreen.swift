@@ -52,18 +52,18 @@ struct SillLibraryScreen: View {
                         .padding(.top, 16)
                 }
                 if !drafts.isEmpty {
-                    VStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 28) {
                         ForEach(drafts, id: \.draftID) { draft in
-                            SillDraftRow(draft: draft, onResume: { onResume(draft) }, onDiscard: { onDiscard(draft) })
+                            SillDraftCell(draft: draft, onResume: { onResume(draft) }, onDiscard: { onDiscard(draft) })
                         }
                     }
-                    .padding(.top, 16)
+                    .padding(.top, 20)
                 }
                 if widgets.isEmpty {
                     emptyContent
                 } else {
                     populatedContent
-                        .padding(.top, 20)
+                        .padding(.top, drafts.isEmpty ? 20 : 28)
                 }
             }
             .padding(.horizontal, 16)

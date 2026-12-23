@@ -1,6 +1,7 @@
 import AppConfigKit
 import Foundation
 import Observation
+import SharedStore
 import SwiftUI
 import WidgetCore
 
@@ -300,6 +301,26 @@ final class SillChatSession {
     /// What the phone knows for this design: read just now, or last saved.
     var phoneValues: PhoneValues {
         live.phone ?? widgetID.map { PhoneValues.saved(id: $0) } ?? PhoneValues()
+    }
+
+    /// Live values, or what the widget being edited last stored.
+    var shownWeather: WeatherData? {
+        live.weather ?? widgetID.flatMap {
+            WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.values?.weatherData
+        }
+    }
+    var shownHealth: HealthData? {
+        live.health ?? widgetID.flatMap {
+            HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.healthData(at: .now, calendar: .current)
+        }
+    }
+    var shownWeb: [String: JSONValue]? {
+        live.web ?? widgetID.flatMap {
+            WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.values?.widgetCoreFields
+        }
+    }
+    var shownState: WidgetInteractionState? {
+        widgetID.flatMap { WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: $0) }
     }
 
     /// Reads the sources again, for example after access was allowed.

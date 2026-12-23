@@ -8,7 +8,7 @@
 //             server with the same calls (connected apps, pages, feeds)
 
 import type { Issue } from "../lang/checker.ts";
-import { EDIT_RULE, earlierText, type Question } from "./ask.ts";
+import { EDIT_RULE, ON_PICTURE, earlierText, pictureGuard, type Question } from "./ask.ts";
 import { factsText, factUseIssues } from "./facts.ts";
 import { buildContext } from "../lang/context.ts";
 import { evaluate } from "../lang/expr.ts";
@@ -198,12 +198,13 @@ export function chartIssues(design: unknown, web: Record<string, unknown> | unde
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const gathered = await gatherLiveData(input);
-  const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), input.current === undefined ? "" : EDIT_RULE, gathered.context].filter(Boolean).join("\n") };
+  const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), input.current === undefined ? "" : EDIT_RULE, JSON.stringify(input.current)?.includes('"type":"image"') ? ON_PICTURE : "", gathered.context].filter(Boolean).join("\n") };
   let accepted: string | undefined;
+  const pictureIssues = pictureGuard(input.prompt);
   return {
     ...live,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design))];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design)];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");

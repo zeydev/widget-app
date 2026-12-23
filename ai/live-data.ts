@@ -112,7 +112,7 @@ type PrepareInput = {
 export function homeText(timeZone: string | undefined): string {
   if (timeZone === undefined || !/^(?!Etc\/)\w+\//.test(timeZone)) return "";
   const city = timeZone.split("/").at(-1)!.replaceAll("_", " ");
-  return `The user's time zone is ${timeZone}. If the request names no place, weather, sunrise and other local facts are for ${city}, and the widget names it. If it says where the user is (here, where I am, my location), also add bindings.location {}: weather and sun then follow the phone, and the heading is {{ location.place != null ? location.place : "${city}" }}. Never pick another city. Do not mention ${city} for anything else: it is not where a photo was taken or where an event is. ${unitsText(timeZone)}`;
+  return `The user's time zone is ${timeZone}. If the request names no place, weather, sunrise and other local facts are for ${city}, and the widget names it. If it says where the user is (here, where I am, my location), add bindings.location {} to a sun widget: it then follows the phone, and its heading is {{ location.place != null ? location.place : "${city}" }}. Weather cannot follow the phone, so it names ${city}. Never pick another city. Do not mention ${city} for anything else: it is not where a photo was taken or where an event is. ${unitsText(timeZone)}`;
 }
 
 const HERE = /\b(where I am|where I'm|wherever I|my (current )?(location|area|place|city)|current location|near me|around me|right here)\b/i;
@@ -120,9 +120,8 @@ const HERE = /\b(where I am|where I'm|wherever I|my (current )?(location|area|pl
 /** "Where I am" must follow the phone, not the city its time zone suggests. */
 export function fixedPlaceIssues(prompt: string, design: unknown): Issue[] {
   const bindings = (design as { bindings?: Record<string, unknown> } | null)?.bindings;
-  const source = ["sun", "weather"].find((name) => bindings?.[name] !== undefined);
-  if (source === undefined || bindings?.["location"] !== undefined || !HERE.test(prompt.replaceAll("\u2019", "'"))) return [];
-  return [{ path: `bindings.${source}`, code: "fixed-place", message: `The user asked about where they are, and this stays on one city. Add bindings.location {} so ${source} follows the phone, and write the place name as location.place and the city only when location.place is null.` }];
+  if (bindings?.["sun"] === undefined || bindings?.["location"] !== undefined || !HERE.test(prompt.replaceAll("\u2019", "'"))) return [];
+  return [{ path: "bindings.sun", code: "fixed-place", message: "The user asked about where they are, and this stays on one city. Add bindings.location {} so sun follows the phone, and write the place name as location.place and the city only when location.place is null." }];
 }
 
 /** Live data plus the last check: no design may show a fact nobody supplied. */

@@ -33,14 +33,13 @@ final class WeatherFetcher {
             ), let weather = design.bindings?.weather,
               let units = WeatherUnitSystem(rawValue: weather.units.rawValue)
             else { return nil }
-            let here = design.bindings?.location == nil ? nil
-                : LocationSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values
-            let spot = WeatherSpot(weather, here: here)
+            // The privacy policy says the phone's location is never sent to
+            // the weather service, so this is always the design's own place.
             return WeatherFetchRequest(
                 widgetID: widget.id,
-                place: spot.place,
-                latitude: spot.latitude,
-                longitude: spot.longitude,
+                place: weather.place,
+                latitude: weather.latitude,
+                longitude: weather.longitude,
                 units: units
             )
         }

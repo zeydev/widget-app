@@ -1214,7 +1214,7 @@ struct SillWidgetDetail: View {
             Text("Location")
                 .font(theme.body(size: 16).weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("Your current place, read on this device. Only this widget's snapshot is written to the app group.")
+            Text("Your location is used only for this widget. Apple looks up the place name.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
             locationPermissionArea

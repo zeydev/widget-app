@@ -29,7 +29,6 @@ enum WeatherBackgroundRefresh {
                 return
             }
             let work = Task { @MainActor in
-                // Location first: weather may follow it.
                 if let locationFetcher {
                     await locationFetcher.refreshAll()
                 }

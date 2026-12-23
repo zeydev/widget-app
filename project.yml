@@ -105,7 +105,7 @@ targets:
         NSFaceIDUsageDescription: Unlock the app with Face ID.
         NSHealthShareUsageDescription: "Sill reads your steps, distance, sleep, heart rate, and other health metrics to show them on your widgets. Your health data stays on this device."
         NSHealthUpdateUsageDescription: "Sill saves steps, distance, sleep, and other health metrics to your widgets and keeps them up to date."
-        NSLocationWhenInUseUsageDescription: "Sill uses your location to place weather and sun widgets where you are and show your current place. Your location stays on this device."
+        NSLocationWhenInUseUsageDescription: "Sill uses your location to show sunrise and sunset times and the name of the place where you are. Apple looks up the place name."
         NSContactsUsageDescription: "Sill reads contact birthdays to show countdowns on your widgets. Your contacts stay on this device."
         NSFocusStatusUsageDescription: "Sill reads whether a Focus is on to show it on your widgets."
         # MusicKit needs the MusicKit App Service enabled on the App ID in

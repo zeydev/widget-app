@@ -115,7 +115,9 @@ test("where I am follows the phone, not a guessed city", () => {
   const sun = { bindings: { sun: { lat: 14.6, lon: 121 } } };
   const codes = (prompt: string, design: unknown) => fixedPlaceIssues(prompt, design).map((issue) => issue.code);
   assert.deepEqual(codes("Sunrise and sunset times where I am", sun), ["fixed-place"]);
-  assert.deepEqual(codes("Weather where I\u2019m", { bindings: { weather: {} } }), ["fixed-place"]);
+  assert.deepEqual(codes("Sunset where I\u2019m", sun), ["fixed-place"]);
+  // The phone's location never goes to the weather service.
+  assert.deepEqual(codes("Weather where I am", { bindings: { weather: {} } }), []);
   assert.deepEqual(codes("Sunrise where I am", { bindings: { ...sun.bindings, location: {} } }), []);
   assert.deepEqual(codes("Sunrise in Paris", sun), []);
   assert.deepEqual(codes("Coffee near me", { bindings: {} }), []);

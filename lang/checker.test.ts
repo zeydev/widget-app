@@ -1230,6 +1230,8 @@ test("a next-in-line countdown has to move on by itself", () => {
   const codes = (title: string, ...values: string[]) => check({ version: 1, name: title, bindings: { web: { url: "https://example.com/races", refreshMinutes: 30, mappings: { s1: "s1" } } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: values.map((value) => ({ type: "text", value, font: { size: 13 }, color: "#111111" })) } } }, { web: { s1: [{ name: "Bahrain", date: "2099-03-14" }] } } as never);
   const hit = (...a: [string, ...string[]]) => codes(...a).warnings.some((w) => w.code === "fixed-next");
   assert.equal(hit("Next race", '{{ daysUntil("2099-03-14") }} days', "{{ web.s1[0].name }}"), true);
+  assert.equal(hit("Next race", "{{ daysUntil(web.s1.events[4].dateEvent) }} days", "{{ web.s1.events[4].strEvent }}"), true);
+  assert.equal(hit("Top story", "{{ web.s1.events[0].strEvent }}"), false);
   assert.equal(hit("My trip", '{{ daysUntil("2099-03-14") }} days', "{{ web.s1[0].name }}"), false);
   const live = codes("Next race", '{{ daysUntil(upcoming(web.s1, "date").date) }} days', '{{ upcoming(web.s1, "date").name }}');
   assert.deepEqual(live.errors, []);

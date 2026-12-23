@@ -2123,11 +2123,11 @@ class Checker {
   /** "The next race" read from a fixed place in a list, or a typed date, never moves on to the one after. */
   checkFixedNext(layout: unknown, path: string): void {
     const text = JSON.stringify(layout);
-    const row = /\bweb\.(\w+)\[\d+\]\.\w+/.exec(text);
+    const row = /\bweb\.([\w.]+)\[\d+\]\.\w+/.exec(text);
     // A trip countdown beside today's price is fine. Only "next ..." has to move on.
     if (!/\b(?:next|upcoming)\b/i.test(`${String(this.design["name"])} ${text.replace(/\{\{.*?\}\}/g, "")}`)) return;
-    if (!row || !/(?:daysUntil\(\\"\d{4}-|\bcountdown\.\w)/.test(text)) return;
-    this.warn(path, "fixed-next", `This counts down to one typed date and reads a fixed row, so once that day is over it is stuck. Use upcoming(web.${row[1]}, "<date field>") for every value: upcoming(web.${row[1]}, "<date field>").<name field> and daysUntil(upcoming(web.${row[1]}, "<date field>").<date field>). Say something in words when upcoming(...) is null, and drop bindings.countdown.`);
+    if (!row || !/(?:daysUntil\((?:\\"\d{4}-|web\.[\w.]+\[\d+\])|\bcountdown\.\w)/.test(text)) return;
+    this.warn(path, "fixed-next", `This reads one fixed row, so once that day is over it is stuck. Use upcoming(web.${row[1]}, "<date field>") for every value: upcoming(web.${row[1]}, "<date field>").<name field> and daysUntil(upcoming(web.${row[1]}, "<date field>").<date field>). If the list mixes in other items, such as practice before a race, read a list that has only the wanted ones. Say something in words when upcoming(...) is null, and drop bindings.countdown.`);
   }
 
   /** countdown.days counts 24 hour spans, so with no hours beside it the number is one less than people count. */

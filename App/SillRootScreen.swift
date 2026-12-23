@@ -49,7 +49,8 @@ struct SillRootScreen: View {
     /// Goes up when new live values are stored, so previews are drawn again.
     @State private var valuesVersion = 0
 
-    private static let valuesDidChange = Publishers.MergeMany(
+    /// Any live source stored new values. Detail listens to it too.
+    static let valuesDidChange = Publishers.MergeMany(
         [
             Notification.Name.sillWeatherDidRefresh, .sillWebDidRefresh, .sillCalendarDidRefresh,
             .sillHealthDidRefresh, .sillLocationDidRefresh, .sillContactsDidRefresh, .sillPhotoDidRefresh,

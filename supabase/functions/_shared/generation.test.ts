@@ -137,7 +137,9 @@ function parseSse(text: string): SseEvent[] {
  * SSE event name mirroring each payload type, and the field names of
  * every event and nested checked/repair shape in the fixture.
  */
-function assertStreamContract(events: SseEvent[], expected: GenerateEvent[]): void {
+function assertStreamContract(all: SseEvent[], expected: GenerateEvent[]): void {
+  // Steps describe the work in words. The app shows them and never depends on them.
+  const events = all.filter((item) => (item.event as string) !== "step");
   // The reason in brackets after "no prose or fences." is the JSON parser's own wording.
   const fixed = JSON.parse(JSON.stringify(events.map((item) => item.data)).replace(/(no prose or fences\.) \((?:[^"\\]|\\.)*\)"/g, '$1"'));
   assert.deepEqual(fixed, expected);
@@ -410,7 +412,8 @@ Deno.test("stream contract: non-JSON output ends in error after repair attempts"
 
   const events = parseSse(await response.text());
   assertStreamContract(events, contract.sequences.error);
-  assert.deepEqual(events.map((item) => item.event), [
+  // Steps only describe the work in words, so they are not part of the order.
+  assert.deepEqual(events.map((item) => item.event).filter((name) => name !== "step"), [
     "delta",
     "repair",
     "delta",

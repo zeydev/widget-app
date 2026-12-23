@@ -2028,3 +2028,16 @@ test("a chart that draws nothing with the real data is reported", () => {
   assert.equal(warned([{ date: "2026-12-21", USD: 1 }, { date: "2026-12-22", USD: 2 }]), false);
   assert.equal(warned([1, 2, 3]), false);
 });
+
+test("a crescent beside the moon phase is reported, a phase drawing or plain night icon is not", () => {
+  const warned = (name: string, text: string) => check({
+    version: 1, name: "Night", palette: { ground: "#0B1020", ink: "#FFFFFF" },
+    layouts: { small: { type: "vstack", background: "ground", children: [
+      { type: "symbol", name, color: "ink", fontSize: 40 },
+      { type: "text", value: text, font: { size: 16, weight: "bold" }, color: "ink" },
+    ] } },
+  }).warnings.some((w) => w.code === "moon-fixed");
+  assert.equal(warned("moon.fill", "Moon phase"), true);
+  assert.equal(warned("moonphase.full.moon", "Moon phase"), false);
+  assert.equal(warned("moon.fill", "Sleep"), false);
+});

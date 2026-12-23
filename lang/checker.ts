@@ -2149,10 +2149,18 @@ class Checker {
     if (node["type"] === "bars" && typeof node["values"] === "string" && /\b(?:web\.|item\b)/.test(node["values"])) {
       const rows = evaluate(node["values"], ctx);
       const drawn = Array.isArray(rows) ? rows.map(chartValue).filter((v) => v !== null).length : 0;
-      if (drawn < 2) this.warn(`${path}.values`, "live-value-blank", `With the real data this chart draws nothing: ${node["values"].slice(0, 120)} is ${Array.isArray(rows) ? `a list of ${JSON.stringify(rows[0] ?? null).slice(0, 80)}` : "not a list"}. A chart needs a list of numbers, of [time, value] pairs, or of rows that hold one number.`);
+      if (drawn < 2) this.warn(`${path}.values`, "live-value-blank", `With the real data this chart draws nothing: ${node["values"].slice(0, 120)} is ${Array.isArray(rows) ? `a list of ${JSON.stringify(rows[0] ?? null).slice(0, 80)}` : "not a list"}. A chart needs a list of numbers, of [time, value] pairs, or of rows that hold one number. From rows with more, map one column: the path of the list plus [].FIELD, such as s1.rates[].USD.`);
     }
     if (Array.isArray(node["children"])) node["children"].forEach((child, i) => this.checkBlankLive(child, `${path}.children[${i}]`, ctx));
     for (const key of ["child", "overlay"]) this.checkBlankLive(node[key], `${path}.${key}`, ctx);
+  }
+
+  /** moon.fill is always a crescent, so beside "Full Moon" it is wrong most nights. */
+  checkMoonPhase(layout: unknown, path: string): void {
+    const text = JSON.stringify(layout);
+    if (!/"name":"moon\.(?:stars\.)?fill"/.test(text) || text.includes("moonphase.")) return;
+    if (!/moon ?phase|illuminat|fracillum|curphase|(?:wax|wan)ing/i.test(`${JSON.stringify(this.design["bindings"] ?? "")} ${String(this.design["name"])} ${text}`)) return;
+    this.warn(path, "moon-fixed", `moon.fill is a crescent on every night. Pick the drawing from the phase, as one live symbol name: {{ web.phase == "Full Moon" ? "moonphase.full.moon" : web.phase == "New Moon" ? "moonphase.new.moon" : web.phase == "Waxing Crescent" ? "moonphase.waxing.crescent" : web.phase == "First Quarter" ? "moonphase.first.quarter" : web.phase == "Waxing Gibbous" ? "moonphase.waxing.gibbous" : web.phase == "Waning Gibbous" ? "moonphase.waning.gibbous" : web.phase == "Last Quarter" ? "moonphase.last.quarter" : "moonphase.waning.crescent" }}, with the path and phase names this widget has.`);
   }
 
   /** dateFormat gives the user's local time, so a zone written after it is wrong. */
@@ -2487,6 +2495,7 @@ class Checker {
       this.checkCountdownDays(node, `layouts.${size}`);
       if (this.liveCtx !== this.sampleCtx) this.checkBlankLive(node, `layouts.${size}`, this.liveCtx);
       this.checkFixedNext(node, `layouts.${size}`);
+      this.checkMoonPhase(node, `layouts.${size}`);
       this.checkPhoneClaims(node, `layouts.${size}`);
       this.checkSceneStripes(node, `layouts.${size}`);
     }

@@ -57,12 +57,20 @@ export const SYMBOLS: Record<string, string> = {
     '<path d="M19.6 14.4A8.2 8.2 0 0 1 9.6 4.4a8.2 8.2 0 1 0 10 10Z" fill="currentColor"/><path d="m18.4 3.2.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3.9-1.9Z" fill="currentColor"/>',
   "moonphase.new.moon":
     '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  "moonphase.waxing.crescent":
+    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17a11 11 0 0 0 0-17Z" fill="currentColor"/>',
+  "moonphase.waxing.gibbous":
+    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17a11 11 0 0 1 0-17Z" fill="currentColor"/>',
+  "moonphase.waning.gibbous":
+    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17a11 11 0 0 0 0-17Z" fill="currentColor"/>',
+  "moonphase.waning.crescent":
+    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17a11 11 0 0 1 0-17Z" fill="currentColor"/>',
   "moonphase.first.quarter":
-    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor"/>',
+    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/>',
   "moonphase.full.moon":
     '<circle cx="12" cy="12" r="8.5" fill="currentColor"/>',
   "moonphase.last.quarter":
-    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/>',
+    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor"/>',
   sparkles:
     '<path d="m9.5 3 .9 2.6L13 6.5l-2.6.9-.9 2.6-.9-2.6L6 6.5l2.6-.9L9.5 3ZM17.5 12l1.2 3.3L22 16.5l-3.3 1.2L17.5 21l-1.2-3.3L13 16.5l3.3-1.2L17.5 12ZM7 15l.7 1.8 1.8.7-1.8.7L7 20l-.7-1.8-1.8-.7 1.8-.7L7 15Z" fill="currentColor"/>',
 

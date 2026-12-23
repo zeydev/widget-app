@@ -8,7 +8,7 @@
 //             server with the same calls (connected apps, pages, feeds)
 
 import type { Issue } from "../lang/checker.ts";
-import type { Question } from "./ask.ts";
+import { earlierText, type Question } from "./ask.ts";
 import { factsText, factUseIssues } from "./facts.ts";
 import { inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
@@ -94,6 +94,8 @@ type PrepareInput = {
   prompt: string;
   /** The design being edited, if any. */
   current?: unknown;
+  /** What the user asked for before in this chat, oldest first. */
+  earlier?: string[];
   connectorTools: DataTool[];
   callConnector: (connectionId: string, tool: string, args: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
   web?: WebTools;
@@ -101,6 +103,8 @@ type PrepareInput = {
   sourceBase?: string;
   userId: string;
   saveSource: (source: SourceRecord) => Promise<void>;
+  /** A source saved by an earlier build, so an edit still sees its values. */
+  readSource?: (token: string) => Promise<SourceRecord | undefined>;
   signal?: AbortSignal;
   onEvent?: (event: DataStepEvent) => void;
   now?: () => number;
@@ -145,7 +149,7 @@ export function weatherFollowIssues(prompt: string, design: unknown, current?: u
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const gathered = await gatherLiveData(input);
-  const live = { ...gathered, context: [homeText(input.timeZone), gathered.context].filter(Boolean).join("\n") };
+  const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), gathered.context].filter(Boolean).join("\n") };
   let accepted: string | undefined;
   return {
     ...live,
@@ -160,6 +164,21 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
       return invented;
     },
   };
+}
+
+/** What the edited widget's own source answers now. Undefined when it cannot be read. */
+async function boundValue(input: PrepareInput, url: unknown): Promise<Record<string, unknown> | undefined> {
+  if (typeof url !== "string") return undefined;
+  try {
+    if (input.sourceBase && url.startsWith(sourceUrl(input.sourceBase, ""))) {
+      const source = await input.readSource?.(url.slice(sourceUrl(input.sourceBase, "").length));
+      return source?.userId === input.userId ? source.snapshot : undefined;
+    }
+    const value = await input.web?.call("fetch_source", { url }, input.signal);
+    return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
@@ -178,6 +197,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     prompt: input.current === undefined ? input.prompt : [
       `${input.prompt}`,
       `This changes an existing widget named ${JSON.stringify((input.current as { name?: unknown }).name ?? "")}${bound ? `, which already reads ${JSON.stringify(bound).slice(0, 1500)}` : ""}.`,
+      ...(input.earlier?.length ? [earlierText(input.earlier)] : []),
       "If the change needs no new data, call finish_data with only the facts the change adds, or an empty list, and look nothing up. If it needs new live data, fetch everything the widget will show, including what it already shows.",
     ].join("\n"),
     now: new Date(now()),
@@ -196,6 +216,23 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   if (missing) input.onEvent?.({ type: "step", id: "data-missing", label: `No live source: ${missing}`, state: "failed" });
   const missingText = missing ? `No live source was found for this: ${missing}. ${MISSING_RULE}` : "";
   const base = { calls, missing, finalize: async () => {}, values: () => undefined };
+  const kept = calls.length === 0 ? await boundValue(input, bound?.url) : undefined;
+  if (kept !== undefined) {
+    const url = bound!.url as string;
+    return {
+      ...base,
+      context: [
+        `The widget reads ${url}, which answers this now. Keep that URL. To show another value it already has, add a mapping with a JSON path that exists here:`,
+        "```json",
+        truncate(kept, 6_000),
+        "```",
+        factsText(facts, false),
+        missingText,
+      ].filter(Boolean).join("\n"),
+      check: (design) => [...(webBinding(design) === undefined ? [] : bindingIssues(design, { url, value: kept, allowed })), ...factUseIssues(design, facts)],
+      values: (design) => webBinding(design) === undefined ? undefined : mappedValues(design, kept),
+    };
+  }
   if (calls.length === 0) {
     return { ...base, context: [factsText(facts, false), missingText].filter(Boolean).join("\n"), check: (design) => [...bindingIssues(design, { allowed }), ...factUseIssues(design, facts)] };
   }

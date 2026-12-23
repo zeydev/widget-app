@@ -112,7 +112,7 @@ export type GenerateOptions = {
 };
 
 /** Checker warnings a new design must fix: each one makes the widget say something untrue. */
-const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "live-value-blank", "arc-lopsided"];
+const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "live-value-blank", "arc-lopsided", "moon-fixed"];
 
 const REPAIR_WORDS: [RegExp, string][] = [
   [/^output-not-json/, "Starting the design again, the last one was cut off"],
@@ -123,7 +123,7 @@ const REPAIR_WORDS: [RegExp, string][] = [
   [/^(text-overflow|text-too-small)/, "Fixing text that does not fit"],
   [/^content-too/, "Making everything fit the widget"],
   [/^(contrast|symbol-contrast|appearance)/, "Making faint text easier to read"],
-  [/^(arc-|scene-|path-|shape-)/, "Fixing the drawing"],
+  [/^(arc-|moon-|scene-|path-|shape-)/, "Fixing the drawing"],
 ];
 
 /** Names the problems being fixed, the most serious first. */

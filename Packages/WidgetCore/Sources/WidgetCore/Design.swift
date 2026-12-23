@@ -985,7 +985,7 @@ extension FeedBinding {
             while rest.first == "[" {
                 guard let close = rest.firstIndex(of: "]") else { return false }
                 let digits = rest[rest.index(after: rest.startIndex)..<close]
-                guard !digits.isEmpty, digits.allSatisfy({ $0.isNumber }) else { return false }
+                guard digits.allSatisfy({ $0.isNumber }) else { return false }
                 rest = rest[rest.index(after: close)...]
             }
             return rest.isEmpty

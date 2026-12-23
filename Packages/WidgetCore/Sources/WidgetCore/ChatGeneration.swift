@@ -73,6 +73,15 @@ public struct ChatQuestion: Error, Equatable, Sendable {
 public struct ChatRequest: Equatable, Sendable {
     public let prompt: String
     public let answers: [ChatAnswer]
+    /// What was asked before in this chat, oldest first, so an edit
+    /// understands "both" or "like before".
+    public let earlier: [String]
+
+    public init(prompt: String, answers: [ChatAnswer], earlier: [String] = []) {
+        self.prompt = prompt
+        self.answers = answers
+        self.earlier = earlier
+    }
 
     /// The whole request as one sentence, to send it again later.
     public var sentence: String {
@@ -188,10 +197,16 @@ public struct WidgetChatState {
 
     /// What to send for a turn. An answer goes along with the first sentence.
     private func request(for turn: WidgetChatTurn) -> ChatRequest {
-        guard let question, let asked else { return ChatRequest(prompt: turn.prompt, answers: []) }
+        guard let question, let asked else {
+            return ChatRequest(
+                prompt: turn.prompt, answers: [],
+                earlier: turns.filter { $0.id != turn.id && $0.reply != nil }.suffix(10).map(\.prompt)
+            )
+        }
         return ChatRequest(
             prompt: asked.prompt,
-            answers: asked.answers + [ChatAnswer(question: question.text, answer: turn.prompt)]
+            answers: asked.answers + [ChatAnswer(question: question.text, answer: turn.prompt)],
+            earlier: asked.earlier
         )
     }
 
@@ -420,6 +435,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         if let model, !model.isEmpty { object["model"] = model }
         if let existing {
             let data = try JSONEncoder().encode(existing)
+            object["earlier"] = chat.earlier
             object["current"] = try JSONSerialization.jsonObject(with: data)
         }
         return try JSONSerialization.data(withJSONObject: object)

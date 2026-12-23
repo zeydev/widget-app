@@ -81,7 +81,7 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 #### symbol
 
-`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, or one live name: `{{ weather.symbol }}`. The system prompt ends with the known symbols. `fontSize` follows the text size limits. Unknown names warn but do not fail.
+`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, or one live name: `{{ weather.symbol }}`. The system prompt ends with the known symbols. `fontSize` follows the text size limits. Unknown names only warn.
 
 #### shape
 
@@ -265,7 +265,7 @@ Requires `bindings.home` (`{}`). Fields: `home.status` (`ok`, `denied`, `unavail
 
 ### web
 
-Requires `bindings.web`: `url` (public HTTPS JSON), `mappings` (alias to JSON path like `data.price`, `items[0].bid`, `s1.tasks`), `refreshMinutes` (at least 15). A mapped array works with `foreach`. Bind only a URL the request or its live data section gives. With neither, show `--` for live public values, never a made-up number.
+Requires `bindings.web`: `url` (public HTTPS JSON), `mappings` (alias to JSON path like `items[0].bid`, `s1.tasks`, `s1.rates[].USD` for `bars`), `refreshMinutes` (at least 15). A mapped array works with `foreach`. Bind only a URL the request or its live data section gives. With neither, show `--` for live public values, never a made-up number.
 
 ### feed
 

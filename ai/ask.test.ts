@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
+import { earlierText, parseEarlier, parseAnswers, parseQuestion, withAnswers } from "./ask.ts";
 import { gatherData } from "./agent.ts";
 import { withFallback } from "./providers/muse.ts";
 import { prepareLiveData } from "./live-data.ts";
@@ -53,4 +53,24 @@ test("a model turn that hangs goes to the backup", async () => {
   const keepAlive = setTimeout(() => {}, 1000);
   assert.equal((await withFallback(hangs, { respond: async () => asking }, 10).respond({ instructions: "", input: [], tools: [] })).calls.length, 1);
   clearTimeout(keepAlive);
+});
+
+test("an edit knows what was asked before, and still sees the live values it already had", async () => {
+  assert.deepEqual(parseEarlier(["  Bitcoin price ", 3, "", "Ethereum"]), ["Bitcoin price", "Ethereum"]);
+  assert.equal(earlierText([]), "");
+  const seen: string[] = [];
+  const url = "https://sill.test/source/abc";
+  const current = { name: "Ethereum", bindings: { web: { url, refreshMinutes: 30, mappings: { price: "s1.price" } } } };
+  const run = (userId: string) => prepareLiveData({
+    model: { respond: async (request) => { seen.push(JSON.stringify(request.input)); return { text: "", calls: [] }; } },
+    prompt: "Show both", current, earlier: ["Bitcoin price", "Ethereum instead"], connectorTools: [{ ...tool, web: false }], callConnector: async () => 1,
+    sourceBase: "https://sill.test/source", userId: "u", saveSource: async () => {},
+    readSource: async (token) => ({ token, userId, calls: [], refreshMinutes: 30, snapshot: { s1: { price: 1502 } }, updatedAt: 0, createdAt: 0 }),
+  });
+  const live = await run("u");
+  assert.match(seen[0], /1\. Bitcoin price/);
+  assert.match(live.context, /Bitcoin price[\s\S]*1502/);
+  assert.deepEqual(live.values(current), { price: 1502 });
+  // Someone else's source is never read.
+  assert.doesNotMatch((await run("other")).context, /1502/);
 });

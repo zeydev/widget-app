@@ -253,6 +253,7 @@ Only these pure functions exist. Each one is bounded and has no side effect.
 | `abs(n)` | number | Absolute value. |
 | `num(s)` | number | A number that arrives as text, such as `"1,234.50"`. Other text is null. |
 | `sum(list)` | number | Adds a list of numbers, also ones that arrive as text. Null when the list is empty or holds anything else. |
+| `sum(a, b, c)` | up to 12 numbers | Adds them. A null counts as 0. Null when one is other text. |
 | `upper(s)` | string | Uppercases. |
 | `lower(s)` | string | Lowercases. |
 | `len(v)` | string or array | Length. |
@@ -260,6 +261,7 @@ Only these pure functions exist. Each one is bounded and has no side effect.
 | `count(list, sign, value)` | array, string, any | Counts the values of a plain list that compare true. `sign` is `"=="`, `"!="`, `"<"`, `"<="`, `">"` or `">="`. Numbers that arrive as text compare as numbers. |
 | `dateFormat(date, pattern, zone)` | date value, string, optional string | Formats a date. Patterns below. `zone` is a city time zone name such as `"Asia/Tokyo"`, or `"UTC"`. Without it the time is the user's local time. |
 | `daysUntil(isoDate)` | string | Whole days from today to that ISO date. Negative when past. |
+| `minutesUntil(when)` | date value, string, number | Minutes from now to an ISO date, a Unix time, or a clock time today such as `"18:03"` or `"6:03 PM"`. Rounded up, negative once over. |
 | `plural(n, singular, plural)` | number, string, string | Returns `singular` when `n` is 1, else `plural`. |
 
 Allowed `dateFormat` patterns are a small fixed set: `"EEE"` (short weekday), `"MMM d"` (short month and day), `"MMMM d"` (long month and day), `"HH:mm"` (24 hour clock), `"h:mm a"` (12 hour clock with marker), and `"EEE, MMM d"` (short weekday, month, and day). An unknown pattern is a checker error.

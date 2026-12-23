@@ -239,6 +239,20 @@
         "text": "nope"
       },
       {
+        "type": "repair",
+        "errors": [
+          {
+            "path": "$",
+            "code": "output-not-json",
+            "message": "Return exactly one complete JSON object with no prose or fences."
+          }
+        ]
+      },
+      {
+        "type": "delta",
+        "text": "nope"
+      },
+      {
         "type": "error",
         "message": "The model did not return a complete JSON object."
       }

@@ -79,6 +79,7 @@ Rules:
 - A quote, joke, tip, word or fact of the day may be "written": the designer then picks several real, well-known ones that change by the day. If a feed for the asked theme, author or language does not answer in two tries, use written. Never mark these missing.
 - Live text in another language: a widget cannot translate it. Find a source that writes in that language, such as a newspaper's own feed. If there is none, keep the original text and say so in note. Never replace text the widget has with a blank.
 - Rows need names. A table, ranking or list without the team, person or thing in each row says nothing: use another source, or mark it missing.
+- A value that follows from one you have is not missing: another unit or currency, a total, an average, a difference, a share, days until. Give the live path it is worked out from, and look up a rate if it needs one.
 - One half of an answer misleads. A score needs both sides from the same game and its date. If a side has no source, mark the whole score missing.
 - Write each need as 2 to 5 plain words a person would say, such as "Philippines score". Never name a tool or explain why.
 - Otherwise choose sensible defaults instead of giving up: the most likely meaning, a common currency, the current season.
@@ -90,7 +91,7 @@ Rules:
 On the phone. You never see these values, only that the field exists:
 ${phoneCatalogText()}
 
-Kept by the widget: a value the user changes with buttons. It starts at zero, and can start over each day. NOT here: a history per day, or a clock that runs.`;
+Kept by the widget: a value the user changes with buttons. It starts at zero, or full when it is used up, and can start over each day. NOT here: a history per day, or a clock that runs.`;
 
 const webInstructions = (canSearch: boolean): string => `
 
@@ -226,9 +227,9 @@ export function staleNote(value: unknown, now: Date): string {
   return `\nThe newest date in this result is ${hours < 48 ? `${hours} hours` : `${Math.round(hours / 24)} days`} ago. If the widget needs what comes next or what is new, this does not have it: try another source, or name it by its date and never as next, latest or now.`;
 }
 
-/** Every value is missing. The user's own words, such as a team name, do not fill a widget. */
+/** More is missing than found. The user's own words and today's date do not fill a widget. */
 const nothingToShow = (facts: Fact[]): boolean =>
-  facts.some((fact) => fact.from === "missing") && facts.every((fact) => fact.from === "missing" || fact.from === "user");
+  facts.filter((fact) => fact.from === "missing").length > facts.filter((fact) => fact.from !== "missing" && fact.from !== "user" && !fact.ref.startsWith("date.")).length;
 
 export async function gatherData(input: {
   model: ToolModel;
@@ -239,8 +240,6 @@ export async function gatherData(input: {
   timeZone?: string;
   /** The app can show a question, and the user was not asked too often. */
   canAsk?: boolean;
-  /** A new widget, not a change to one that already shows something. */
-  fresh?: boolean;
   call: (tool: DataTool, args: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
   signal?: AbortSignal;
   onEvent?: (event: DataStepEvent) => void;
@@ -340,11 +339,11 @@ export async function gatherData(input: {
         if (job.output === undefined) {
           const listed = parseFacts(args);
           const problems = listed ? factProblems(listed, gathered, input.prompt) : [];
-          const barren = input.canAsk && input.fresh && !nudged && listed !== undefined && nothingToShow(listed)
+          const barren = input.canAsk && !nudged && listed !== undefined && nothingToShow(listed)
             && !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase()));
           if (barren) {
             nudged = true;
-            output = "Nothing on this widget would have a value, and an empty widget helps nobody. Call ask_user: say in a few words what cannot be shown, and offer close things that do work. Only call finish_data again if an app Sill can connect would solve it.";
+            output = "Most of what this widget would show has no source, and rows of \"--\" help nobody. Is there a value you already have that it follows from? Otherwise call ask_user: say in a few words what cannot be shown, and offer close things that do work. Only call finish_data again if what is left still answers the request, or if an app Sill can connect would solve it.";
           } else if (listed && (problems.length === 0 || last || rejections >= MAX_REJECTIONS)) {
             note = parseNote(args);
             const bad = new Map(problems.map((p) => [p.fact, p.problem]));

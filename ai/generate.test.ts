@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { check } from "../lang/checker.ts";
 import type { CheckResult } from "../lang/checker.ts";
-import { buildRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues } from "./generate.ts";
+import { alignFrames, buildRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues } from "./generate.ts";
 import type { GenerateEvent, Provider, StreamRequest } from "./generate.ts";
 
 const EXAMPLES = new URL("../lang/examples/", import.meta.url);
@@ -682,4 +682,11 @@ test("a finished reply with miscounted brackets is read wherever they are, a cut
   }
   assert.ok(exact / total > 0.5, `${exact} of ${total}`);
   assert.equal(extractJsonObject(json.slice(0, 60)), undefined);
+});
+
+test("a text with a width keeps to the side of its stack", () => {
+  const text = (extra: object) => ({ type: "text", value: "x", frame: { width: 100 }, ...extra });
+  const out = alignFrames({ layouts: { small: { type: "vstack", alignment: "leading", children: [text({}), text({ align: "center" }), text({ frame: { width: 9, alignment: "center" } }), { type: "foreach", items: "data.l", child: text({}) }, { type: "vstack", children: [text({})] }] } } }) as any;
+  const [plain, centered, chosen, loop, middle] = out.layouts.small.children;
+  assert.deepEqual([plain, centered, chosen, loop.child, middle.children[0]].map((node) => node.frame.alignment), ["leading", undefined, "center", "leading", undefined]);
 });

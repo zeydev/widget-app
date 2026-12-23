@@ -185,12 +185,14 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `pad(n, width)` | Left pads the integer with zeros. `pad(7, 2)` is `07`. |
 | `round(n)`, `floor(n)`, `ceil(n)` | Round to an integer. |
 | `min(a, b)`, `max(a, b)`, `abs(n)`, `num(text)`, `sum(list)`, `min(list)`, `max(list)` | Helpers. Lists hold plain numbers, also as text: map `prices[][1]` for one column. |
+| `sum(a, b, c)` | Adds up to 12 values. One that is still null counts as 0, so a total of counters is one short expression: `sum(state.r1, state.r2, state.r3)`. |
 | `upper(s)`, `lower(s)` | Case conversion. |
 | `len(v)` | Length of a string or array. |
 | `count(array, field)` | Counts items whose `field` is truthy. |
 | `count(list, sign, value)` | Counts the values of a plain list that compare true, with `"=="`, `"!="`, `"<"`, `"<="`, `">"` or `">="`: podiums are `count(web.finishes, "<=", 3)`. Add several of these for a total. Never compare item by item. |
 | `dateFormat(date, pattern, zone)` | Formats a date or Unix time, in local time unless `zone` is given, such as `"Asia/Tokyo"`. |
 | `daysUntil(isoDate)` | Calendar days to an ISO date, for "N days to go". |
+| `minutesUntil(when)` | Minutes from now to a date, a Unix time or a clock time today such as `"18:03"`, negative once over, null when unknown. For every "time left": `{{ floor(minutesUntil(calendar.next.start) / 60) }}h {{ minutesUntil(calendar.next.start) % 60 }}m`. Also for all-day events. Past the last clock time of today, add 1440 to the first. |
 | `upcoming(array, field, skip?)` | The soonest item whose date `field` is not over, else null, for "next race" or "next holiday": `upcoming(web.s1, "date").name`. `skip` lists words of unwanted items in a mixed list: `"practice, qualifying, sprint"`. |
 | `plural(n, singular, plural)` | Picks the word for the number. |
 

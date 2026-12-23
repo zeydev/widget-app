@@ -103,7 +103,7 @@ const TELL: Record<Fact["from"], (ref: string) => string> = {
   phone: (ref) => `read ${ref}`,
   live: (ref) => `live data at ${ref}`,
   user: (ref) => `the user said: ${ref}`,
-  tap: (ref) => `state "${ref}", changed by a button on the widget and starting at zero or empty (at 1 when something is divided by it, such as people sharing a bill, so the first look already works)`,
+  tap: (ref) => `state "${ref}", changed by a button on the widget and starting at zero or empty (at 1 when something is divided by it, such as people sharing a bill, so the first look already works). Something that is used up, such as hit points, lives, slots or a budget, starts full: keep the amount used and show the total minus it`,
   written: (ref) => `write at least 7 real, well-known ones in full in a data list and show data.list[date.dayOfYear % len(data.list)], so it changes by the day: ${ref}`,
   missing: (ref) => `NO SOURCE (${ref}). Show "--" or leave it out`,
 };

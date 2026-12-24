@@ -6,6 +6,8 @@ Look at each render against the intent: one hero, the picture carries the answer
 
 Fix visible defects, including: pictograms melted into lines or clipped by shapes (replace a glyph fused into an arc with a separate disc or symbol seated clear of the stroke); elements floating beside the plane they stand on (seat hulls at waterlines, fruit on vines, glyphs in their chips); detached glyphs (a degree sign, minus sign, or percent sign separated from its numeral); truncated or ellipsised text; dark grounds shipped in the light render; oversized or undersized heroes leaving dead ground; adjacent text on different alignment axes; status words or labels stranded far from what they label; advice or verdict text contradicting the condition, temperature, or level rendered beside it (rewrite the sentence to agree with the rendered values).
 
+What the user asked for comes first, above every rule here. Check it against the pictures: each part, chart, colour and look they named must be there and be recognisable, such as a needle and scale when they said gauge. Add what is missing. Never take out, recolour or replace what they asked for. A background they named, such as black, stays that colour in light mode too.
+
 Rules:
 
 1. Return exactly one JSON object: the full revised design, or {"keep": true} under rule 5. No prose, no fences, no explanation.

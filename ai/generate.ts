@@ -111,7 +111,7 @@ export type GenerateOptions = {
 };
 
 /** Checker warnings a new design must fix: each one makes the widget say something untrue. */
-const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "live-value-blank", "arc-lopsided", "moon-fixed"];
+const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "live-value-blank", "arc-lopsided", "moon-fixed", "needle-off-centre"];
 
 const REPAIR_WORDS: [RegExp, string][] = [
   [/^output-not-json/, "Starting the design again, the last one was cut off"],
@@ -315,6 +315,8 @@ export function buildRepairRequest(input: {
 }
 
 export function buildVisionRevisionRequest(input: {
+  /** What the user asked for, so the review never undoes it. */
+  prompt?: string;
   sizes: Size[];
   current: unknown;
   images: ReviewImage[];
@@ -328,6 +330,7 @@ export function buildVisionRevisionRequest(input: {
     {
       type: "text",
       text: [
+        ...(input.prompt?.trim() ? [`What the user asked for: ${input.prompt.trim()}`, ""] : []),
         "The current design passed the checker. It is rendered below in light and dark for every requested size.",
         "",
         "Current design:",
@@ -719,7 +722,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   const startReview = async (version: unknown): Promise<Ahead | undefined> => {
     const images = await render(version).catch(() => []);
     if (images.length === 0 || options.signal?.aborted) return undefined;
-    return startAhead(options.provider, buildVisionRevisionRequest({ sizes, current: version, images, now, context: options.context }), images.length, options.signal);
+    return startAhead(options.provider, buildVisionRevisionRequest({ prompt: options.prompt, sizes, current: version, images, now, context: options.context }), images.length, options.signal);
   };
   const finish = (version: unknown, check: CheckResult): GenerateResult => {
     emit({ type: "done", design: version, attempts, ok: true });
@@ -805,9 +808,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       const fitIssues = checked.warnings.filter(
         (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code === "content-too-wide" || issue.code.startsWith("contrast"),
       );
-      // One fit repair per generation, or two when the content is still cut
-      // off. It may land on a later attempt when checker errors came first.
-      const needsFit = (fitRepairs === 0 || (fitRepairs === 1 && tooTall(checked))) && attempt < 4 && fitIssues.length > 0;
+      // One fit repair per generation, or up to three while the content is
+      // still cut off. It may land on a later attempt when checker errors came first.
+      const cutOff = tooTall(checked);
+      const needsFit = (fitRepairs === 0 || (fitRepairs < 3 && cutOff)) && attempt < (cutOff ? MAX_ATTEMPTS : 4) && fitIssues.length > 0;
       // Harmless in a saved design, but a new one would show a dead value.
       const faults = checked.warnings.filter((issue) => REPAIR_CODES.includes(issue.code));
       const mustFix = !checked.ok || (faults.length > 0 && (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)));
@@ -851,6 +855,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         if (candidates !== versions) versions.push(parsed);
         if (needsFit) {
           fitRepairs++;
+          // It works, if tightly. A repair that comes back broken must not lose it.
+          spare = { design: parsed, check: checked };
+          spareIssues = 0;
           emit({ type: "repair", errors: fitIssues });
           emit({ type: "step", id: "repair", label: repairLabel(fitIssues), state: "running" });
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now, context: options.context });

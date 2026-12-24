@@ -94,7 +94,7 @@ function escapeHtml(text: string): string {
 
 function cssName(key: string): string {
   if (key.startsWith("Webkit")) {
-    return "-webkit-" + key.slice(6).replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
+    return "-webkit" + key.slice(6).replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
   }
   return key.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 }

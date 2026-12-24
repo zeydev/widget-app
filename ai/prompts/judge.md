@@ -6,6 +6,8 @@ Compare the versions against the request and the craft rules in the main prompt:
 
 Pick the single best version. Score on visible craft in the renders, not on which JSON you would have written.
 
+What the user asked for comes first. A version that lacks a part, chart, colour or look they named, or changed a background they named in either mode, cannot win while another version has it. A dark background they asked for is right in light mode.
+
 Rules:
 
 1. Return exactly one JSON object: {"scores": [<number>, ...]} with one craft score per version, in the order presented. No prose, no fences.

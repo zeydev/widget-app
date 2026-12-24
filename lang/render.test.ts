@@ -528,3 +528,8 @@ test("a clock hand turns with the time", () => {
   }, "small", { ctx: { date: { minute: 15 } } as never });
   assert.match(html, /rotate\(100deg\)/);
 });
+
+test("a line limit above one is written as CSS the browser knows", () => {
+  const html = render(minimal({ type: "text", value: "A long headline that wraps", lineLimit: 2 }), "small");
+  assert.match(html, /;-webkit-box-orient:vertical;-webkit-line-clamp:2;/);
+});

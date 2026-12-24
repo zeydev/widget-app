@@ -2061,3 +2061,27 @@ test("buttons and capitals count when a widget is measured", () => {
   assert.ok(name("Mochi").includes("text-overflow"));
   assert.ok(!name("Mo").includes("text-overflow"));
 });
+
+test("Korean, Chinese and Japanese text is measured at its real width", () => {
+  const codes = (value: string, web?: Record<string, unknown>) => check({ version: 1, name: "T", palette: { ground: "#FFFFFF", ink: "#000000" }, bindings: { web: { url: "https://a.com/x", mappings: { t: "t" } } }, layouts: { small: { type: "vstack", background: "ground", children: [{ type: "text", value, font: { size: 11 }, lineLimit: 1, color: "ink", frame: { width: 138 } }] } } }, web ? { web: web as never } : {}).warnings.map((w) => w.code);
+  assert.ok(codes("2028학년도 대학수학능력시험").includes("text-overflow"));
+  assert.ok(!codes("다음 수능").includes("text-overflow"));
+  assert.ok(codes('{{ web.t == null ? "--" : web.t }}', { t: "A live title that is far too long for one line" }).includes("text-overflow"));
+});
+
+test("a needle turns about the centre of its arc", () => {
+  const off = (arc: object, needle: object) => {
+    const d: any = validDesign();
+    d.layouts.small.children[0] = {
+      type: "zstack", frame: { width: 120, height: 120 }, children: [
+        { type: "arc", center: { x: 0.5, y: 0.5 }, radius: 0.4, start: 180, end: 360, stroke: "#111111", strokeWidth: 6, frame: { width: 120, height: 120 }, ...arc },
+        { type: "vstack", rotation: "date.minute * 3 - 90", frame: { width: 120, height: 120, alignment: "top" }, children: [{ type: "shape", shape: "capsule", fill: "#111111", frame: { width: 4, height: 40 } }], ...needle },
+      ],
+    };
+    return check(d).warnings.some((w) => w.code === "needle-off-centre");
+  };
+  assert.equal(off({}, {}), false);
+  assert.ok(off({ center: { x: 0.5, y: 1 }, frame: { width: 120, height: 60 } }, {}));
+  assert.ok(off({ frame: { width: 120, height: 60 } }, {}));
+  assert.ok(off({}, { offset: { x: 0, y: 15 } }));
+});

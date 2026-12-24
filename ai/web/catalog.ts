@@ -48,7 +48,7 @@ export const PUBLIC_SOURCES: PublicSource[] = [
   {
     topic: "Formula 1 race calendar", path: "MRData.RaceTable.Races[0].raceName",
     url: "https://api.jolpi.ca/ergast/f1/<year>/races.json?limit=30", example: "https://api.jolpi.ca/ergast/f1/{yyyy}/races.json?limit=30",
-    note: "For the next race use /ergast/f1/current/next.json. It is empty between seasons, then use next year's calendar, or if that is empty too, https://api.openf1.org/v1/meetings?year=<next year> with skip Testing and upcoming date_end: the whole season in order, with meeting_name, country_name, country_code, location and date_end, the day of the race. Show it as dateFormat(item.date_end, \"EEE, MMM d\", \"UTC\"), or it reads a day late in Asia, and never show its time. For flags add flag country_name. For some countries only, add match with their names, such as Italy | Spain.",
+    note: "For the next race use /ergast/f1/current/next.json. It is empty between seasons, then use next year's calendar, or if that is empty too, https://api.openf1.org/v1/meetings?year=<next year> with skip Testing and upcoming date_end: the whole season in order, with meeting_name, country_name, country_code, location and date_end, the day of the race where it is held, with no time. Every row also has flag, the flag emoji: show item.flag when flags are asked for, never country_code. For some countries only, add match with their names, such as Italy | Spain.",
   },
   {
     topic: "Formula 1 driver standings", path: "MRData.StandingsTable.StandingsLists[0].DriverStandings",

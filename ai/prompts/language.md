@@ -69,9 +69,9 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 `font` is required: `{ "size": 14, "weight": "regular", "design": "default" }`.
 - `size`: 9 to 96 points.
 - `weight`: `ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black`.
-- `design`: `default`, `rounded`, `serif`, `monospaced`.
+- `design`: `default`, `rounded`, `serif`, `monospaced`, `avenir`, `futura`, `condensed`, `didot`, `slab`, `typewriter`, `engraved`, `script`, `marker`, `chalk`.
 
-Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leading`, `center`, `trailing`, `uppercase` boolean, `minimumScaleFactor` 0 to 1, `monospacedDigits` boolean.
+Other fields: `tracking` in em, `lineLimit` integer, `align`: `leading`, `center`, `trailing`, `uppercase` boolean, `minimumScaleFactor` 0 to 1, `monospacedDigits` boolean.
 
 ```json
 { "type": "text", "value": "{{ daysUntil(\"2027-01-04\") }}",

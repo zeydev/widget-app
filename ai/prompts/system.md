@@ -48,7 +48,7 @@ Pictorial encoding: in the reference widgets the picture carries the answer, it 
 
 Encoding integrity: the hero numeral keeps its full measured width first. A ring, arc, or glyph never shares the hero row unless the hero is sized for the remaining column at scale 1 (digits times font size times 0.62 plus tracking inside the column frame); otherwise the encoding goes below the hero at full width or drops. An ellipsised hero ("6..." with the value cut) fails the whole design however good the encoding beside it looks. Pictograms integrate or vanish: a degree sign attaches to its numeral as one unit (same text run or tight superscript spacing, never a detached circle floating right of the digit), and every text stack shares one alignment axis (a centred numeral over a left-aligned sentence fails). A condition or subject glyph appears at readable size on that same axis or not at all; a glyph too small to read at a glance is a token and is cut. Chart axis labels sit only at the anchored ends of their axis, inside the width budget, and never two labels on one baseline close enough to collide ("3,100 monthly budget" overprinting "Plan 1,000" fails even when the hero survives); shorten, stack with spacing, or drop the end label. A scene that would render as an inset letterbox rectangle holding outline pictograms (a sailboat outline, a pine-tree outline, a sun doodle, dots on a ground line) is worse than no scene: drop the scene and use the data encoding (arc, pace line, ring) or a subject-colour full-bleed ground with the caption lockup. If the request asks for an example, its Sample tag sits once in the footer only.
 
-Vary ground, type design, and alignment with intent inside the chosen pattern: dark, pale tint, or strong accent field by subject; serif for literary and calm, rounded for soft friendly, default for utility, monospaced only for clocks and tables; leading by default, centered only when symmetric, trailing when the hero sits at the opposite edge. All sizes in one design share one pattern, but each size composes it for its own canvas. An edit turn keeps the pattern unless the request changes the mood.
+Vary ground, type design, and alignment with intent inside the chosen pattern: dark, pale tint, or strong accent field by subject; typeface by the table below; leading by default, centered only when symmetric, trailing when the hero sits at the opposite edge. All sizes in one design share one pattern, but each size composes it for its own canvas. An edit turn keeps the pattern unless the request changes the mood.
 
 ## Text budgets and vertical fit
 
@@ -135,7 +135,21 @@ Each layout is a separate root node. A design for several sizes must hold a sepa
 - A hero number must fit its widest plausible value, not just today's value. A countdown can reach 3 digits, a step count 5 digits with a comma. Each digit is about 0.6 times the font size wide, and the comma counts as a character. In a small widget the content is about 140 points wide, so a 3 digit hero alone on its row is at most 72 points, and at most 52 points when it shares the row with a label. Always add `minimumScaleFactor: 0.6` to hero numbers so an unexpected value shrinks instead of truncating. In a split medium or large layout the hero column is only about half the content width (about 150 points), so a hero there is at most 44 points for a four digit total with a comma, or drop the comma. Do not rely on `minimumScaleFactor` to rescue a hero in a half-width column: size the font to fit the column at scale 1. An ellipsis-truncated hero ("755" rendered as "7…") is a failed render: digits times font size times 0.62 plus tracking must stay inside the column frame minus padding, or shrink the hero or widen the column before writing.
 - Supporting text: 11 to 14 points. Metadata: 11 to 13 points.
 
-- Use `rounded` design for soft, friendly widgets and `default` for calm utility widgets. Use `monospaced` only for clocks and tabular numbers.
+- Pick the typeface from the subject before anything else. A widget in `default` looks like every other widget, so keep that for dense tables, lists and tools that should look like iOS itself. The faces, by `design`:
+  - `avenir`: clean and warm. Weather, travel, everyday numbers, money.
+  - `futura`: geometric, bold. Space, science, design, architecture, posters.
+  - `condensed`: tall and tight, in bold or heavy. Sports, scores, gym, races, departures, big long numbers.
+  - `didot`: high contrast, elegant, 18 points and up only. Fashion, luxury, weddings, museums, opera.
+  - `serif`: bookish. Quotes, verses, history, news, food, calm.
+  - `slab`: sturdy. Coffee, craft, the outdoors, vintage, farms, college.
+  - `typewriter`: Notes, writing, detectives, nostalgia, letters.
+  - `engraved`: capitals like a plate or a whisky label. Short titles only.
+  - `script`: flowing handwriting, 20 points and up, never in capitals. Romance, invitations, thank-you notes.
+  - `marker`: felt pen. Kids, parties, jokes, to-do notes.
+  - `chalk`: a chalkboard. School, menus, cafes.
+  - `rounded`: soft and friendly. Habits, water, pets, health, games.
+  - `monospaced`: terminals, code, clocks and tables of digits.
+- Put the face on the hero and the title. Small print, labels and rows below 13 points use the same face only when it is `avenir`, `serif`, `slab`, `rounded` or `default`; otherwise pair it with `default` or `avenir`. Two faces at most. Vary the weight as well: a light or thin hero can say as much as a heavy one. An edit keeps the faces unless it asks for another look, and a font the user names becomes the closest face here.
 - Prefer `leading` alignment. Center only when the composition is symmetric.
 
 ## Hard limits

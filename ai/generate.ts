@@ -3,6 +3,7 @@
 // This module must run in Deno and Node. It imports only the language
 // checker and the generated prompt bundle, never Node built-ins.
 
+import { basicFonts } from "../lang/fonts.ts";
 import { blankLogos, drawLogos, foldLogos } from "./logo.ts";
 import { check } from "../lang/checker.ts";
 import type { CheckResult, Issue } from "../lang/checker.ts";
@@ -76,6 +77,8 @@ export type GenerateOptions = {
   extraCheck?: (design: unknown) => Issue[] | Promise<Issue[]>;
   /** The live values a design maps, so its real rows are measured. */
   liveValues?: (design: unknown) => Record<string, unknown> | undefined;
+  /** The app that asked knows the named typefaces. Without it they become the closest basic one. */
+  fonts?: boolean;
   signal?: AbortSignal;
   now?: Date;
   onEvent?: (event: GenerateEvent) => void;
@@ -166,6 +169,26 @@ export function alignFrames(design: unknown): unknown {
     return { ...out, frame: { ...frame, alignment: side } };
   };
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"] as object).map(([size, root]) => [size, walk(root)])) };
+}
+
+const STRIP = /^#000000[0-9A-F]{2}$/i;
+
+/** The dark strip under text on a picture starts with a soft fade instead of a hard edge. */
+export function softStrips(design: unknown): unknown {
+  if (!isObject(design) || !isObject(design["layouts"])) return design;
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (!isObject(node)) return node;
+    const out = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" ? walk(value) : value]));
+    const kids = out["children"];
+    if (out["type"] !== "zstack" || !String(out["alignment"]).startsWith("bottom") || !Array.isArray(kids) || kids.length !== 2) return out;
+    const [picture, strip] = kids;
+    if (!isObject(picture) || !isObject(strip) || picture["type"] !== "image" || typeof picture["ref"] !== "string") return out;
+    if (typeof strip["background"] !== "string" || !STRIP.test(strip["background"]) || !isObject(strip["frame"]) || strip["frame"]["maxWidth"] !== "infinity" || strip["frame"]["maxHeight"] !== undefined) return out;
+    const fade = { type: "gradient", gradient: { kind: "linear", angle: 90, stops: [{ color: "#00000000", at: 0 }, { color: strip["background"], at: 1 }] }, frame: { maxWidth: "infinity", height: 28 } };
+    return { ...out, children: [picture, { type: "vstack", spacing: 0, children: [fade, strip] }] };
+  };
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root)])) };
 }
 
 export type GenerateResult = {
@@ -704,6 +727,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let attempts = 0;
   let design: unknown;
   let checked: CheckResult | undefined;
+  const known = <T>(design: T): T => options.fonts ? design : basicFonts(design);
   let lastText = "";
   let checkerRepairs = 0;
   let fitRepairs = 0;
@@ -754,7 +778,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         const length = JSON.stringify(partial).length;
         if (length > emittedLength) {
           emittedLength = length;
-          emit({ type: "partial", design: blankLogos(partial) });
+          emit({ type: "partial", design: known(blankLogos(partial)) });
         }
       };
       lastText = await (started ? started.open(onDelta) : streamOnce(options.provider, request, onDelta, options.signal, options.silentMs));
@@ -766,7 +790,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         if (picked !== undefined) emit({ type: "judge", pick: picked.index, count: versions.length });
         return finish(picked === undefined ? fallback.design : versions[picked.index], fallback.check);
       }
-      const parsed = await drawLogos(alignFrames(plainDashes(reply)));
+      const parsed = known(await drawLogos(alignFrames(softStrips(plainDashes(reply)))));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
         emit({ type: "done", design: fallback.design, attempts, ok: true });

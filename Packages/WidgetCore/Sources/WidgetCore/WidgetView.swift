@@ -512,11 +512,7 @@ struct NodeView: View {
         if fields.uppercase == true {
             rendered = rendered.uppercased()
         }
-        let font = Font.system(
-            size: CGFloat(fields.font.size),
-            weight: Self.fontWeight(fields.font.weight),
-            design: Self.fontDesign(fields.font.design)
-        )
+        let font = Self.font(fields.font)
         var view = AnyView(Text(rendered).font(font))
         if let colorSpec = fields.color {
             view = AnyView(view.foregroundStyle(resolver.color(colorSpec)))
@@ -550,6 +546,16 @@ struct NodeView: View {
         }
     }
 
+    // VERIFY: `weight` picks the nearest member of a named family on iOS 17.
+    static func font(_ value: FontValue) -> Font {
+        let size = CGFloat(value.size)
+        let weight = fontWeight(value.weight)
+        if let family = value.design?.family {
+            return Font.custom(family, fixedSize: size).weight(weight)
+        }
+        return Font.system(size: size, weight: weight, design: fontDesign(value.design))
+    }
+
     static func fontWeight(_ value: FontWeight?) -> Font.Weight {
         switch value {
         case .ultraLight: .ultraLight
@@ -569,7 +575,7 @@ struct NodeView: View {
         case .rounded: .rounded
         case .serif: .serif
         case .monospaced: .monospaced
-        case .default, nil: .default
+        default: .default
         }
     }
 

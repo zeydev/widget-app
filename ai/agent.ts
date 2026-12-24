@@ -15,6 +15,7 @@ import { ASK_RULES, ASK_TOOL, parseQuestion, type Question } from "./ask.ts";
 import { phoneCatalogText } from "../lang/capabilities.ts";
 import { factProblems, FINISH_TOOL, parseFacts, parseNote, type Fact } from "./facts.ts";
 import { catalogText } from "./web/catalog.ts";
+import { PICTURE_RULE, PICTURE_TOOL } from "./picture.ts";
 import type { InputItem, ToolModel, ToolSpec } from "./providers/muse.ts";
 
 export type DataTool = ToolSpec & {
@@ -61,6 +62,8 @@ export const MAX_CALLS = 20;
 const BROWSING_CALLS = 9;
 export const MAX_TOOL_OUTPUT = 8_000;
 
+const NO_PICTURES = "\n- Widgets cannot show pictures from the web, such as thumbnails or posters. Do not look for them: mark them missing once and say in note that they are left out.";
+
 const INSTRUCTIONS = `You are the data step of Sill, an app that designs iPhone home screen widgets.
 The user describes a widget. You decide where every fact on it comes from and fetch the ones that need fetching. You do not design.
 
@@ -76,11 +79,11 @@ Rules:
 - List what the user asked for and what the widget needs to make sense. Do not list extras nobody asked for just to mark them missing, a lookup step such as coordinates, or when the data was last updated: the widget knows when it last refreshed.
 - "My gym", "my team" or "my flight" is one particular thing. If the request does not say which one, mark it missing and say what to name. Never pick one for them.
 - An open request such as "something for my desk" or "surprise me" leaves the choice to the designer. The choice itself is never a missing fact: finish with no facts, or with phone fields that suit it.
-- A quote, joke, tip, word, fact, poem, prayer or verse of the day (also from one book, author or translation) may be "written": the designer then picks several real, well-known ones that change by the day. If a feed for the asked theme, author or language does not answer in two tries, use written. Never mark these missing. The same goes for a playful comparison, such as what fruit or animal a growing baby is as big as: written, one for each week or step.
+- A quote, joke, tip, word, fact, poem, prayer or verse of the day (also from one book, author or translation) may be "written": the designer then picks several real, well-known ones that change by the day. If a feed for the asked theme, author or language does not answer in two tries, use written. A service that returns a random line gives odd ones out of context, so it is no source for these. Never mark these missing. The same goes for a playful comparison, such as what fruit or animal a growing baby is as big as: written, one for each week or step.
 - A time comes from a date field, never from ready-made text such as "12/25 - 2:30 PM EST". A match, launch, stream or release is shown in the user's own time. Something at a place one goes to (a train, flight, ferry, opening hours, sunrise, tide) is shown in the time of that place: name its time zone in need, such as departures in Europe/Zurich time.
 - A yes or no question (is it open, is it on, are they awake, is it in season) is answered in a word or two. When no source gives the state itself, read the hours, days and next holidays on a page, or in the search results when the place's own page does not open, and give them as "page" facts, never as live text: the widget works out the answer, and the next opening or closing, from the clock in that place. Usual hours count: if today's are not confirmed, give the usual ones and say in note that holidays may differ. Never ask or give up because no live state exists.
 - Live text in another language: a widget cannot translate it. Find a source that writes in that language, such as a newspaper's own feed. If there is none, keep the original text and say so in note. Never replace text the widget has with a blank.
-- Widgets cannot show pictures from the web, such as thumbnails or posters. Do not look for them: mark them missing once and say in note that they are left out. A brand logo is different: the designer draws the real one itself in one colour, so never look for it, list it, ask about it or call it missing. Country flags are emoji, so a country name or code is enough.
+- A brand logo needs no lookup: the designer draws the real one itself in one colour, so never look for it, list it, ask about it or call it missing. Country flags are emoji, so a country name or code is enough.
 - Golden hour runs about one hour from sunrise and one hour up to sunset: show when it starts and ends.
 - Rows need names. A table, ranking or list without the team, person or thing in each row says nothing: use another source, or mark it missing.
 - A value that follows from one you have is not missing: another unit or currency, a total, an average, a difference, a share, days until. Give the live path it is worked out from, and look up a rate if it needs one.
@@ -253,7 +256,8 @@ export async function gatherData(input: {
   const gathered: GatheredCall[] = [];
   if (input.tools.length === 0) return { calls: gathered };
   const web = input.tools.filter((tool) => tool.web);
-  const instructions = INSTRUCTIONS + (input.canAsk ? ASK_RULES : "") + (web.length > 0 ? webInstructions(web.some((tool) => tool.tool === "web_search")) : "");
+  const pictures = input.tools.some((tool) => tool.tool === PICTURE_TOOL.name) ? `\n${PICTURE_RULE}` : NO_PICTURES;
+  const instructions = INSTRUCTIONS + pictures + (input.canAsk ? ASK_RULES : "") + (web.length > 0 ? webInstructions(web.some((tool) => tool.tool === "web_search")) : "");
   // True from the first moment. Lookups are listed only when one really runs.
   const label = "Working out what this needs";
   let readPrivate = false;

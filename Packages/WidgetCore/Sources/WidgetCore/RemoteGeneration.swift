@@ -20,6 +20,8 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
     case tool(id: String, name: String, detail: String?, status: BuildStep.Status)
     /// Sill is not sure what the user means. The stream ends after this.
     case ask(question: String, options: [String])
+    /// A real picture from the web that goes where the design says "attached".
+    case picture(url: URL, credit: String)
     case done(design: Data, ok: Bool)
     case error(String)
     case other(type: String)
@@ -77,6 +79,10 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
         case "ask":
             guard let question = dictionary["question"] as? String, !question.isEmpty else { return nil }
             return .ask(question: question, options: dictionary["options"] as? [String] ?? [])
+        case "picture":
+            guard let url = (dictionary["url"] as? String).flatMap(URL.init(string:)), url.scheme == "https"
+            else { return nil }
+            return .picture(url: url, credit: dictionary["credit"] as? String ?? url.host ?? "")
         case "done":
             guard let design = dictionary["design"] as? [String: Any],
                   let data = try? JSONSerialization.data(withJSONObject: design)

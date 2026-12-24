@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { check } from "../lang/checker.ts";
+import { basicFonts, FONTS } from "../lang/fonts.ts";
+import { parseSupports, pictureGuard } from "./ask.ts";
+import { findPicture } from "./picture.ts";
+import type { ToolModel } from "./providers/muse.ts";
+
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+const openverse = { results: [
+  { url: "https://live.staticflickr.com/1/a_b.jpg", thumbnail: "https://api.openverse.org/a/thumb/", title: "Mayon <b>x</b>", creator: "Ana", license: "by", license_version: "2.0", source: "flickr", width: 1024, height: 700 },
+  { url: "https://x.org/tiny.jpg", thumbnail: "https://x.org/t.jpg", creator: "Bo", license: "cc0", source: "x", width: 200, height: 200 },
+  { url: "https://x.org/b.jpg", thumbnail: "https://x.org/bt.jpg", creator: "Bo", license: "cc0", source: "museum", width: 800, height: 1200 },
+] };
+const get = async (url: string) => {
+  const json = url.includes("openverse.org/v1") ? openverse : undefined;
+  if (url === "https://blog.example/post") return { url, contentType: "text/html", bytes: new TextEncoder().encode('<meta property="og:image" content="/pic.jpg?a=1&amp;b=2">') };
+  if (json === undefined && /wikimedia|wikipedia/.test(url)) return { url, contentType: "", bytes: new TextEncoder().encode('{"error":{"code":"too-busy"}}') };
+  return { url, contentType: "", bytes: json ? new TextEncoder().encode(JSON.stringify(json)) : JPEG };
+};
+const picker = (number: number, seen: string[] = []): ToolModel => ({
+  respond: async ({ input }) => {
+    seen.push(JSON.stringify(input));
+    return { text: "", calls: [{ callId: "1", name: "pick_picture", arguments: JSON.stringify({ number, colors: ["#112233", "red"], shows: "A volcano" }) }] };
+  },
+});
+
+test("a picture is chosen by looking, with its maker, and small ones are left out", async () => {
+  const seen: string[] = [];
+  const found = await findPicture({ args: { query: "Mayon volcano" }, request: "mayon", model: picker(2, seen), get });
+  assert.deepEqual(found, { url: "https://x.org/bt.jpg?full_size=true&compressed=true", credit: "Bo, CC0, museum", shape: "tall", colors: ["#112233"], shows: "A volcano" });
+  assert.equal(seen[0].match(/input_image/g)?.length, 2);
+  assert.ok(!seen[0].includes("<b>"));
+  await assert.rejects(findPicture({ args: { query: "Mayon" }, request: "mayon", model: picker(0), get }), /None of the pictures/);
+});
+
+test("pictures come from ordinary web pages too, unless the site says no", async () => {
+  const search = async () => "Try https://blog.example/post. Also https://closed.example/post";
+  const guarded = async (url: string) => url === "https://closed.example/robots.txt" ? { url, contentType: "", bytes: new TextEncoder().encode("User-agent: *\nDisallow: /") } : await get(url);
+  const seen: string[] = [];
+  const found = await findPicture({ args: { query: "ramen" }, request: "ramen", model: picker(1, seen), get: guarded, search });
+  assert.equal(found.credit, "blog.example");
+  assert.ok(!seen[0].includes("closed.example"));
+});
+
+test("only a link the user gave is opened", async () => {
+  const link = "https://blog.example/post";
+  const found = await findPicture({ args: { url: link }, request: `use the photo from ${link}`, model: picker(1), get });
+  assert.equal(found.url, "https://blog.example/pic.jpg?a=1&b=2");
+  assert.equal(found.credit, "blog.example");
+  await assert.rejects(findPicture({ args: { url: "https://evil.example/x" }, request: "a cat", model: picker(1), get }), /Only a link/);
+});
+
+test("a found picture has to be on the widget", () => {
+  const guard = pictureGuard("a photo of mars", true);
+  assert.equal(guard({ layouts: {} })[0].code, "picture-missing");
+  assert.deepEqual(guard({ layouts: { small: { type: "image", ref: "attached" } } }), []);
+  assert.deepEqual(pictureGuard("steps")({ layouts: {} }), []);
+});
+
+test("an app that does not know the named typefaces gets a basic one", () => {
+  const design = (name: string) => ({ version: 1, name: "x", layouts: { small: { type: "text", value: "Hi", font: { size: 20, weight: "bold", design: name }, color: "#111111" } } });
+  for (const name of Object.keys(FONTS)) {
+    assert.deepEqual(check(design(name)).errors, [], name);
+    assert.match((basicFonts(design(name)) as any).layouts.small.font.design, /^(default|rounded|serif|monospaced)$/);
+  }
+  assert.ok(check(design("comic")).errors.length > 0);
+  assert.deepEqual(parseSupports(["fonts"]), { fonts: true, pictures: false });
+  assert.deepEqual(parseSupports("fonts"), { fonts: false, pictures: false });
+});

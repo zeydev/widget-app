@@ -100,7 +100,7 @@ Example of `foreach` over design data:
 
 #### Text
 
-`value` is a string with `{{ expr }}` interpolation. Text outside the braces is literal. `font` is required and holds `size` in points, `weight` (`ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black`), and `design` (`default`, `rounded`, `serif`, `monospaced`). `tracking` is in em. `align` is `leading`, `center`, or `trailing`. `lineLimit` truncates after that many lines. `uppercase` uppercases the rendered string. `minimumScaleFactor` (0 to 1) lets the renderer shrink text to fit. `monospacedDigits` aligns digits in a row of numbers. Number formatting lives in the expression language, not on text. Use `format`, `pad`, and `plural` instead of a format field.
+`value` is a string with `{{ expr }}` interpolation. Text outside the braces is literal. `font` is required and holds `size` in points, `weight` (`ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black`), and `design` (`default`, `rounded`, `serif`, `monospaced`, or a typeface that comes with iOS: `avenir`, `futura`, `condensed`, `didot`, `slab`, `typewriter`, `engraved`, `script`, `marker`, `chalk`). The list is `lang/fonts.ts`. App builds from before these typefaces refuse them, so the server sends the closest basic one unless the app says it supports `fonts`. `tracking` is in em. `align` is `leading`, `center`, or `trailing`. `lineLimit` truncates after that many lines. `uppercase` uppercases the rendered string. `minimumScaleFactor` (0 to 1) lets the renderer shrink text to fit. `monospacedDigits` aligns digits in a row of numbers. Number formatting lives in the expression language, not on text. Use `format`, `pad`, and `plural` instead of a format field.
 
 ```json
 {
@@ -314,7 +314,7 @@ Checker lint defaults that the spec leaves open:
 - A text node with no `color` is treated as `#000000` and a missing background as `#FFFFFF` for contrast.
 - Palette resolution reads `palette` first, then `paletteDark`. Contrast lint runs on the light palette only.
 - A gradient background warns when the contrast ratio between its first and last stops is over 3 to 1.
-- The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, and 0.62 em for monospaced and serif designs, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
+- The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, 0.62 em for monospaced and serif designs, and its own estimate for each named typeface, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
 - Rule 10 checks that `ref` matches the per-user photo asset id form (see Image) and that `asset` appears in `KNOWN_ASSETS`, which is empty until the bundled asset catalog lands. Photo size caps are enforced by the app at store time, not by the checker.
 
 ## Data bindings
@@ -894,7 +894,7 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `hstack` | `HStack(spacing:alignment:)` |
 | `zstack` | `ZStack(alignment:)` |
 | `foreach` | `ForEach`, with `item` and `index` bound per row |
-| `text` | `Text` with a `Font.system(size:weight:design:)` and `tracking`, `lineLimit`, `multilineTextAlignment`, `textCase`, `minimumScaleFactor`, and monospaced digits |
+| `text` | `Text` with a `Font.system(size:weight:design:)`, or `Font.custom(_:fixedSize:)` for a named typeface, and `tracking`, `lineLimit`, `multilineTextAlignment`, `textCase`, `minimumScaleFactor`, and monospaced digits |
 | `image` | `Image` from the asset catalog or a pre-rendered `UIImage`, with `resizable` and `scaledToFit` or `scaledToFill` |
 | `symbol` | `Image(systemName:)` |
 | `shape` | `Rectangle`, `RoundedRectangle`, `Capsule`, or `Circle`, with `fill`, `strokeBorder`, and `lineWidth` |

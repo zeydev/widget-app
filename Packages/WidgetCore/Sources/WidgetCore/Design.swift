@@ -150,6 +150,25 @@ public enum FontWeight: String, Codable, Sendable, Equatable, CaseIterable {
 
 public enum FontDesign: String, Codable, Sendable, Equatable, CaseIterable {
     case `default`, rounded, serif, monospaced
+    // Typefaces that come with iOS. Keep in step with lang/fonts.ts.
+    case avenir, futura, condensed, didot, slab, typewriter, engraved, script, marker, chalk
+
+    /// The iOS font family, or nil for the system designs.
+    public var family: String? {
+        switch self {
+        case .default, .rounded, .serif, .monospaced: nil
+        case .avenir: "Avenir Next"
+        case .futura: "Futura"
+        case .condensed: "Avenir Next Condensed"
+        case .didot: "Didot"
+        case .slab: "Rockwell"
+        case .typewriter: "American Typewriter"
+        case .engraved: "Copperplate"
+        case .script: "Snell Roundhand"
+        case .marker: "Marker Felt"
+        case .chalk: "Chalkboard SE"
+        }
+    }
 }
 
 /// A frame max dimension: a number or the string "infinity".

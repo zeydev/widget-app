@@ -263,6 +263,7 @@
       ],
       "sources": [
         "App/LiveClients.swift",
+        "App/SillPalette.swift",
         "App/WidgetPause.swift",
         "Widget"
       ]

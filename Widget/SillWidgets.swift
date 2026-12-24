@@ -25,54 +25,41 @@ struct DesignEntry: TimelineEntry {
     /// `placeholder(in:)`, never as the live view.
     let placeholderPreviewID: String?
     /// Latest weather snapshot values for the design, when one exists.
-    let weather: WeatherSnapshotValues?
+    var weather: WeatherSnapshotValues? = nil
     /// Latest health snapshot for the design, when one exists. Carried only
     /// on `.design` entries, like weather.
-    let health: WidgetHealthSnapshot?
+    var health: WidgetHealthSnapshot? = nil
     /// Latest web snapshot for the design, when one exists. Carried only
     /// on `.design` entries, like weather.
-    let web: WidgetWebSnapshot?
+    var web: WidgetWebSnapshot? = nil
     /// Latest calendar snapshot for the design, when one exists.
-    let calendar: WidgetCalendarSnapshot?
+    var calendar: WidgetCalendarSnapshot? = nil
     /// Latest location snapshot for the design, when one exists.
-    let location: WidgetLocationSnapshot?
+    var location: WidgetLocationSnapshot? = nil
     /// Latest contacts snapshot for the design, when one exists.
-    let contacts: WidgetContactsSnapshot?
+    var contacts: WidgetContactsSnapshot? = nil
     /// Latest photo snapshot for the design, when one exists.
-    let photo: WidgetPhotoSnapshot?
+    var photo: WidgetPhotoSnapshot? = nil
     /// Latest motion snapshot for the design, when one exists.
-    let motion: WidgetMotionSnapshot?
+    var motion: WidgetMotionSnapshot? = nil
     /// Latest Focus snapshot for the design, when one exists.
-    let focus: WidgetFocusSnapshot?
+    var focus: WidgetFocusSnapshot? = nil
     /// Latest music snapshot for the design, when one exists.
-    let music: WidgetMusicSnapshot?
+    var music: WidgetMusicSnapshot? = nil
     /// Device-global Apple Home snapshot from the last app open, when one
     /// exists. HomeKit cannot be read here, so values can be stale.
-    let home: WidgetHomeSnapshot?
+    var home: WidgetHomeSnapshot? = nil
     /// Latest feed data for the design, when one exists.
-    let feed: WidgetFeedData?
+    var feed: WidgetFeedData? = nil
     /// Latest button interaction state for the design, when one exists.
-    let state: WidgetInteractionState?
+    var state: WidgetInteractionState? = nil
 
     static func paused(_ summary: PublishedDesignSummary, at date: Date) -> DesignEntry {
         DesignEntry(
             date: date,
             content: .paused(name: summary.name),
             designID: summary.id,
-            placeholderPreviewID: nil,
-            weather: nil,
-            health: nil,
-            web: nil,
-            calendar: nil,
-            location: nil,
-            contacts: nil,
-            photo: nil,
-            motion: nil,
-            focus: nil,
-            music: nil,
-            home: nil,
-            feed: nil,
-            state: nil
+            placeholderPreviewID: nil
         )
     }
 }
@@ -97,20 +84,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             date: .now,
             content: .noSelection,
             designID: nil,
-            placeholderPreviewID: first?.id,
-            weather: nil,
-            health: nil,
-            web: nil,
-            calendar: nil,
-            location: nil,
-            contacts: nil,
-            photo: nil,
-            motion: nil,
-            focus: nil,
-            music: nil,
-            home: nil,
-            feed: nil,
-            state: nil
+            placeholderPreviewID: first?.id
         )
     }
 
@@ -136,12 +110,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         }
 
         let pause = await WidgetPause.current(now: now)
-        if pause.isPaused, let summary = chosenSummary(for: configuration) {
+        if case let .paused(checkAgainAt) = pause, let summary = chosenSummary(for: configuration) {
             // Before LiveRefresh, so a paused widget fetches nothing.
-            return Timeline(
-                entries: [.paused(summary, at: now)],
-                policy: .after(pause.checkAgainAt ?? now.addingTimeInterval(60 * 60))
-            )
+            return Timeline(entries: [.paused(summary, at: now)], policy: .after(checkAgainAt))
         }
 
         var nextLive: Date?
@@ -219,20 +190,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             date: date,
             content: .noSelection,
             designID: configuration.designID,
-            placeholderPreviewID: nil,
-            weather: nil,
-            health: nil,
-            web: nil,
-            calendar: nil,
-            location: nil,
-            contacts: nil,
-            photo: nil,
-            motion: nil,
-            focus: nil,
-            music: nil,
-            home: nil,
-            feed: nil,
-            state: nil
+            placeholderPreviewID: nil
         )
         guard let store, let designID = configuration.designID else { return noSelectionEntry }
         guard let index = store.readIndex(), index.summary(id: designID) != nil else {
@@ -240,20 +198,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 date: date,
                 content: .removed,
                 designID: designID,
-                placeholderPreviewID: nil,
-                weather: nil,
-                health: nil,
-                web: nil,
-                calendar: nil,
-                location: nil,
-                contacts: nil,
-                photo: nil,
-                motion: nil,
-                focus: nil,
-                music: nil,
-                home: nil,
-                feed: nil,
-                state: nil
+                placeholderPreviewID: nil
             )
         }
         guard let data = store.readDesign(id: designID),

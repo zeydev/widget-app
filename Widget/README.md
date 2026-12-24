@@ -20,6 +20,7 @@ The app publishes into the App Group, then calls `WidgetBridge.reload()`:
 - `designs/<id>.json` is the current design JSON.
 - `designs/index.json` lists `{id, name, sizes, updatedAt}`.
 - `designs/removed.json` keeps tombstones of deleted designs.
+- `widget-access.json` is RevenueCat's last answer about the subscription, used only for the paused card.
 - `previews/<id>-<size>.png` is the app's `ImageRenderer` snapshot at scale 2.
 
 The provider reads the index, loads the chosen design, builds one `WidgetContext` per entry with `WidgetContext.make`, and draws `WidgetView`. Weather and web values load in the widget itself when they are due (`LiveRefresh.swift`). Everything else, such as health, calendar and music, is read by the app and saved for the widget.
@@ -41,6 +42,7 @@ Each family uses `AppIntentConfiguration` with its own `WidgetConfigurationInten
 - A design that uses `date.minute`, or a countdown under one hour away, gets one entry per minute for the next hour.
 - Otherwise it gets one entry every fifteen minutes for twelve hours.
 - The provider schedules the next timeline one step past the last entry (`.after(...)`). Tapping a placed widget opens its detail screen via `sill://widget/<id>`.
+- A paused widget returns one entry, loads nothing, and checks again after an hour. A running one checks again when its paid period ends.
 - No choice, a deleted design, or an unreadable file returns one entry and asks for a re-check in 15 minutes.
 
 ## States

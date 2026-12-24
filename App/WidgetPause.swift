@@ -19,7 +19,7 @@ enum WidgetPause {
         if isSimulated { return WidgetAccessRule.paused(now: now) }
         guard WidgetAccessRule.isEnforced,
               let record = WidgetAccessStore(appGroup: Bundle.main.appGroupID)?.record
-        else { return .running }
+        else { return .running(checkAgainAt: nil) }
         return WidgetAccessRule.state(record: record, store: await storeAccess(), now: now)
     }
 
@@ -53,49 +53,47 @@ enum WidgetPause {
     // this before turning on `WidgetAccessRule.isEnforced`.
     private static func readStore() async -> StoreAccess {
         // Includes lifetime purchases and Apple's billing grace period.
+        var paid: [StoreAccess] = []
         for await result in Transaction.currentEntitlements {
-            guard case .verified = result else { return .unknown }
-            return .entitled
+            guard case let .verified(transaction) = result else { return .unknown }
+            paid.append(.entitled(until: transaction.expirationDate))
         }
+        if !paid.isEmpty { return .combined(paid) }
 
+        var found: [StoreAccess] = []
         var groupIDs: Set<String> = []
-        var latest: (date: Date, access: StoreAccess)?
         for await result in Transaction.all {
             guard case let .verified(transaction) = result else { return .unknown }
             if let id = transaction.subscriptionGroupID {
                 groupIDs.insert(id)
-            } else if let date = transaction.revocationDate, latest.map({ date > $0.date }) ?? true {
-                latest = (date, .revoked(date))  // a refunded lifetime purchase
+            } else if transaction.productType == .nonConsumable {
+                // Lifetime. Not refunded and yet not entitled makes no sense.
+                found.append(transaction.revocationDate.map(StoreAccess.revoked) ?? .unknown)
             }
         }
-
         for id in groupIDs {
-            guard let statuses = try? await Product.SubscriptionInfo.status(for: id) else { return .unknown }
-            for status in statuses {
-                guard case let .verified(transaction) = status.transaction,
-                      case let .verified(renewal) = status.renewalInfo
-                else { return .unknown }
-                let found: (date: Date, access: StoreAccess)
-                switch status.state {
-                case .subscribed, .inGracePeriod:
-                    return .entitled
-                case .revoked:
-                    guard let date = transaction.revocationDate else { return .unknown }
-                    found = (date, .revoked(date))
-                case .expired, .inBillingRetryPeriod:
-                    // No reason means this phone only knows an old period that
-                    // has run out, for example offline since the renewal.
-                    guard renewal.expirationReason != nil || status.state == .inBillingRetryPeriod,
-                          let end = transaction.expirationDate
-                    else { return .unknown }
-                    let date = max(end, renewal.gracePeriodExpirationDate ?? end)
-                    found = (date, .ended(date))
-                default:
-                    return .unknown
-                }
-                if latest.map({ found.date > $0.date }) ?? true { latest = found }
-            }
+            // They subscribed in this group, so no status is no answer.
+            guard let statuses = try? await Product.SubscriptionInfo.status(for: id), !statuses.isEmpty
+            else { return .unknown }
+            found += statuses.map(access)
         }
-        return latest?.access ?? .unknown
+        return .combined(found)
+    }
+
+    private static func access(_ status: Product.SubscriptionInfo.Status) -> StoreAccess {
+        guard case let .verified(transaction) = status.transaction,
+              case let .verified(renewal) = status.renewalInfo
+        else { return .unknown }
+        let state: StoreAccess.Renewal = switch status.state {
+        case .subscribed, .inGracePeriod: .paid
+        case .inBillingRetryPeriod: .retrying
+        case .expired: .expired
+        case .revoked: .revoked
+        default: .other
+        }
+        return .subscription(
+            state, endsAt: transaction.expirationDate, graceEndsAt: renewal.gracePeriodExpirationDate,
+            revokedAt: transaction.revocationDate, hasEndReason: renewal.expirationReason != nil
+        )
     }
 }

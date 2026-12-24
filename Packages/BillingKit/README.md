@@ -61,6 +61,29 @@ Behaviour:
 - An `eligibility` entry overrides `package.trial` for that package id.
 - Row titles and period labels are English defaults. Replace them with your own copy if the offering has better names.
 
+## Build allowance
+
+`BuildAllowanceService` owns the Premium monthly pool of 100 widget builds and changes (creates and AI changes share it; previews, placing, opening existing widgets and failed requests do not). It is Foundation-only and synchronous, with `FileBuildAllowanceStore` persisting one JSON file per owner id.
+
+```swift
+let service = BuildAllowanceService(
+    ownerId: localOwner,
+    store: FileBuildAllowanceStore(directory: appSupportDirectory)
+)
+let decision = try service.reserve(action: .create, isPremium: billing.isPremium,
+                                   phase: billing.premiumPhase)
+// on success: service.commit(reservation, ...)
+// on failure, cancel or no applied change: service.refund(reservation)
+```
+
+Rules:
+
+- Monthly and yearly Premium get 100 per UTC calendar month with no rollover. A trial gets 100 too; the first paid period starts a fresh 100.
+- `reserve` is atomic under a lock and idempotent settlements cannot double-count. A stuck reservation expires after 15 minutes.
+- Non-premium accounts are returned `.allowed(nil)` without writing usage, so the separate free-widget flow is untouched.
+- Only `isPremium` gates the allowance; `BillingService.premiumPhase` (`.none`, `.trial`, `.paid`) is display/reset input only.
+- Usage is local to the device and owner file; reinstalling the app resets it.
+
 ## Requested contract changes
 
 - Add `func loadOfferings() async throws`, `var packages: [BillingPackage]` and `var isConfigured: Bool` to the BillingKit interface. A paywall needs them and the contract lists none.

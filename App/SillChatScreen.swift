@@ -158,6 +158,16 @@ struct SillChatScreen: View {
             chatContent
         }
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear { session.refreshAllowance() }
+        .onChange(of: session.entitlementSignature) { _, _ in
+            session.refreshAllowance()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            session.refreshAllowance()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            session.refreshAllowance()
+        }
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
@@ -773,6 +783,11 @@ struct SillChatScreen: View {
                 attachmentChip(attachmentName)
                     .transition(.opacity)
             }
+            if let blocked = session.allowanceBlockMessage {
+                allowanceNotice(blocked, blocked: true)
+            } else if let warning = session.allowanceWarningText {
+                allowanceNotice(warning, blocked: false)
+            }
             composerRow
                 .padding(.horizontal, 16)
         }
@@ -791,6 +806,23 @@ struct SillChatScreen: View {
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
             value: showAttachMenu
         )
+    }
+
+    private func allowanceNotice(_ text: String, blocked: Bool) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: blocked ? "exclamationmark.circle" : "info.circle")
+                .font(theme.body(size: 13).weight(.semibold))
+                .foregroundStyle(theme.warning)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(theme.body(size: 13))
+                .foregroundStyle(blocked ? theme.text : theme.warning)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(blocked ? "allowance-blocked" : "allowance-warning")
     }
 
     /// Runs a downsample off the main actor, then applies the result on

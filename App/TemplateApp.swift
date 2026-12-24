@@ -25,6 +25,7 @@ struct TemplateApp: App {
     private let focusFetcher: FocusFetcher?
     private let musicFetcher: MusicFetcher?
     private let homeFetcher: HomeFetcher?
+    private let allowance: BuildAllowanceController
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -69,6 +70,10 @@ struct TemplateApp: App {
 
         let appGroup = testOptions.enabled ? nil : Bundle.main.appGroupID
         library = store.map { WidgetLibrary(store: $0, appGroup: appGroup) }
+        // Allowance usage follows the local store's owner id (docs/LESSONS.md:
+        // local data is tagged by owner). Sill currently keeps local data under
+        // LocalStore.localOwner until accounts are wired.
+        allowance = BuildAllowanceController(ownerId: store?.ownerId ?? LocalStore.localOwner)
 
         if !testOptions.enabled {
             // Foreground presentation per NotifyKit README; the center holds
@@ -281,6 +286,7 @@ struct TemplateApp: App {
                 config: loadedConfig,
                 account: account,
                 billing: billing ?? BillingService(apiKey: ""),
+                allowance: allowance,
                 store: library?.store,
                 sync: nil,
                 router: router,
@@ -311,6 +317,7 @@ struct TemplateApp: App {
             config: fallback,
             account: fallbackAccount,
             billing: billing ?? BillingService(apiKey: ""),
+            allowance: allowance,
             store: library?.store,
             sync: nil,
             router: router,

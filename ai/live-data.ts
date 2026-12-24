@@ -228,7 +228,10 @@ export function shiftedTimeIssues(design: unknown, web?: Record<string, unknown>
 
 /** "2026-12-23" is how a computer writes a date. */
 export function rawDateIssues(prompt: string, design: unknown, web?: Record<string, unknown>): Issue[] {
-  const raw = /\b20\d\d-\d\d-\d\d(?:T[\d:.]+Z?)?/.exec(finishedText(design, { web }))?.[0];
+  const finished = finishedText(design, { web });
+  const zone = /\b(?:America|Europe|Asia|Africa|Australia|Atlantic|Pacific|Indian)\/[A-Z]\w+/.exec(finished)?.[0];
+  if (zone !== undefined) return [{ path: "layouts", code: "raw-zone", message: `The widget shows ${zone}, which is a computer's name for a time zone. Say it like a person, such as "San Francisco time", or leave it out.` }];
+  const raw = /\b20\d\d-\d\d-\d\d(?:T[\d:.]+Z?)?/.exec(finished)?.[0];
   return raw === undefined || /20\d\d-\d\d|\biso\b/i.test(prompt) ? [] : [{ path: "layouts", code: "raw-date", message: `The widget shows the date as ${raw}. Write it the way people do: dateFormat(value, "MMM d").` }];
 }
 

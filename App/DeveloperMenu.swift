@@ -123,6 +123,28 @@ struct DeveloperMenu: View {
                     Text("Your Home Screen widgets show the paused card and stop refreshing. Turn it off to bring them back.")
                 }
 
+                Section("Builds and changes") {
+                    if let status = environment.allowance.status {
+                        LabeledContent("Used this month", value: "\(status.used) of \(status.limit)")
+                        LabeledContent("Resets", value: status.resetDateText)
+                        LabeledContent("Enforced", value: status.isEnforced ? "Yes" : "No (Premium only)")
+                    } else if let error = environment.allowance.errorMessage {
+                        Text(error)
+                            .font(theme.body(size: 12))
+                            .foregroundStyle(theme.danger)
+                    }
+                    Button("Reset this month's usage") {
+                        environment.allowance.resetCurrentPeriod(billing: billing)
+                        note = "Builds and changes reset for this month."
+                    }
+                    Button("Simulate at limit") {
+                        environment.allowance.simulateAtLimit(billing: billing)
+                        note = "Builds and changes set to the 100 limit for this month."
+                    }
+                } footer: {
+                    Text("Reset clears this month's paid usage. Simulate at limit blocks AI builds and changes until reset.")
+                }
+
                 Section("Paywall") {
                     Button("Open paywall", action: openPaywall)
                     LabeledContent("Premium", value: billing.isPremium ? "Active" : "Free")
@@ -161,7 +183,10 @@ struct DeveloperMenu: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .onAppear(perform: refreshWidget)
+            .onAppear {
+                refreshWidget()
+                environment.allowance.refresh(billing: billing)
+            }
             .task { await refreshModels() }
         }
     }

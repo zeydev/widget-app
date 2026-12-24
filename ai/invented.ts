@@ -85,6 +85,13 @@ export function parseVerdict(text: string): Issue[] {
   });
 }
 
+/** "Photo of the beach" or "add ticks" adds something. Nothing is left over from such a change. */
+export function onlyAdds(prompt: string): boolean {
+  const said = prompt.split("\n")[0].replaceAll("\u2019", "'");
+  return /^\W*((please|now|and|also|then|can you|could you|ok|okay)\W+)*(add|put|include|with|photos?|pictures?|an? (photo|picture)|use an? (photo|picture)|bigger|larger|make (it|the \w+) (bigger|larger))\b/i.test(said)
+    && !/\b(only|just|instead|replac\w*|remov\w*|delet\w*|drop|without|no|not|don't|swap|switch|chang\w*|hide|lose|rid|take|undo|fewer|less|was|were)\b/i.test(said);
+}
+
 export async function inventedFacts(input: {
   model: ToolModel;
   prompt: string;
@@ -107,7 +114,7 @@ export async function inventedFacts(input: {
   try {
     const turn = await input.model.respond({ instructions: INSTRUCTIONS, input: [{ role: "user", content: [{ type: "input_text", text }] }], tools: [], signal: input.signal });
     // Nothing can be left over from a widget that did not exist.
-    return parseVerdict(turn.text).filter((issue) => input.current !== undefined || (issue.code !== "leftover" && !issue.message.startsWith("The widget read this live before")));
+    return parseVerdict(turn.text).filter((issue) => !(issue.code === "leftover" && onlyAdds(input.prompt)) && (input.current !== undefined || (issue.code !== "leftover" && !issue.message.startsWith("The widget read this live before"))));
   } catch (error) {
     if (input.signal?.aborted) throw error;
     // ponytail: the provider already retried. An unreachable checker lets the design through.

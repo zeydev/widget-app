@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
 import { bindingIssues, fixedPlaceIssues, homeText, rawDateIssues, shiftedTimeIssues, weatherFollowIssues } from "./live-data.ts";
+import { onlyAdds } from "./invented.ts";
 import { emptyNote, withoutTraps } from "./web/tools.ts";
 import { repairLabel } from "./generate.ts";
 import { gatherData, plainNeed, takeSay, todayText, unitsText, type DataTool } from "./agent.ts";
@@ -41,10 +42,16 @@ test("a place's own clock time is not shifted again", () => {
   assert.equal(shiftedTimeIssues(design('{{ dateFormat(item.dep, "HH:mm", "Europe/Zurich") }}'), { rows: [{ dep: "2026-12-24T09:32" }] }).length, 1);
 });
 
+test("an added photo leaves nothing to clear away", () => {
+  for (const said of ["photo of the beach", "add ticks I can tap", "ok add my steps", "make it bigger", "add a photo of tulips"]) assert.ok(onlyAdds(said), said);
+  for (const said of ["only the evening one", "use todoist instead", "just the number, huge", "add todoist instead of notion", "remove the weather again", "a photo, no text", "swap to Reykjavik"]) assert.ok(!onlyAdds(said), said);
+});
+
 test("a date is written the way people do", () => {
   const design = (value: string) => ({ version: 1, name: "R", bindings: { web: { url: "https://a.com/x", mappings: { date: "date" } } }, layouts: { small: { type: "text", value, font: { size: 11 }, color: "#000000" } } });
   assert.equal(rawDateIssues("usd to php", design("{{ web.date }}"), { date: "2026-12-23" })[0].code, "raw-date");
   assert.deepEqual(rawDateIssues("usd to php", design('{{ dateFormat(web.date, "MMM d") }}'), { date: "2026-12-23" }), []);
+  assert.equal(rawDateIssues("high tide", design("{{ web.date }}"), { date: "America/Los_Angeles" })[0].code, "raw-zone");
   assert.deepEqual(rawDateIssues("a clock with the ISO date", design("{{ web.date }}"), { date: "2026-12-23" }), []);
 });
 

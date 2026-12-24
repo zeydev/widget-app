@@ -6,6 +6,7 @@ Files:
 
 - `TemplateWidgetBundle.swift` is the extension entry point. It registers all three widgets.
 - `SillWidgets.swift` holds the timeline entry, the provider, the three widgets and the view.
+- `PausedWidgetCard.swift` is the card for a widget whose subscription ended. `App/WidgetPause.swift`, compiled into both targets, decides when to show it.
 - `DesignEntity.swift` holds the App Entity, the size-filtered EntityQuery, and the three configuration intents.
 - `WidgetExtension.entitlements` declares the App Group.
 - `PrivacyInfo.xcprivacy` declares nothing: the extension reads App Group files and collects nothing.
@@ -19,6 +20,7 @@ The app publishes into the App Group, then calls `WidgetBridge.reload()`:
 - `designs/<id>.json` is the current design JSON.
 - `designs/index.json` lists `{id, name, sizes, updatedAt}`.
 - `designs/removed.json` keeps tombstones of deleted designs.
+- `widget-access.json` is RevenueCat's last answer about the subscription, used only for the paused card.
 - `previews/<id>-<size>.png` is the app's `ImageRenderer` snapshot at scale 2.
 
 The provider reads the index, loads the chosen design, builds one `WidgetContext` per entry with `WidgetContext.make`, and draws `WidgetView`. Weather and web values load in the widget itself when they are due (`LiveRefresh.swift`). Everything else, such as health, calendar and music, is read by the app and saved for the widget.
@@ -40,6 +42,7 @@ Each family uses `AppIntentConfiguration` with its own `WidgetConfigurationInten
 - A design that uses `date.minute`, or a countdown under one hour away, gets one entry per minute for the next hour.
 - Otherwise it gets one entry every fifteen minutes for twelve hours.
 - The provider schedules the next timeline one step past the last entry (`.after(...)`). Tapping a placed widget opens its detail screen via `sill://widget/<id>`.
+- A paused widget returns one entry, loads nothing, and checks again after an hour. A running one checks again when its paid period ends.
 - No choice, a deleted design, or an unreadable file returns one entry and asks for a re-check in 15 minutes.
 
 ## States
@@ -47,6 +50,7 @@ Each family uses `AppIntentConfiguration` with its own `WidgetConfigurationInten
 - No design chosen: "Choose a design in Edit Widget".
 - Chosen design was deleted: "This widget was removed". The index tombstone keeps the entity resolvable so the provider can tell these apart.
 - Design file missing or corrupt: the choice state, so the widget shows something instead of crashing.
+- Access ended: a lock, "<name> is paused" and "Tap to turn it back on". The entry carries only the name, live values stop loading, and the tap opens `sill://paused/<id>`. Nothing is deleted, so the widget returns as it was. Off for now: `WidgetAccessRule.isEnforced`. To see it, use Settings, Developer, "Show widgets as paused" in a debug or TestFlight build.
 - Gallery and placeholder: the app's preview PNG for the first design that fits the family. This is the only place the PNG is used.
 
 `.containerBackground(for: .widget)` is required on iOS 17. It stays clear when a design is drawn, because the design's root background fills the widget; placeholder states get the system background. Each configuration calls `contentMarginsDisabled()` so a design can paint edge to edge.

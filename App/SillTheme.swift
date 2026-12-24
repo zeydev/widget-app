@@ -6,9 +6,9 @@ import WidgetCore
 
 struct SillTheme: Theme {
     var background: Color { adaptive(0xF2F3F5, 0x000000) }
-    var surface: Color { adaptive(0xFFFFFF, 0x17171A) }
-    var text: Color { adaptive(0x0A0A0B, 0xFAFAFA) }
-    var textMuted: Color { adaptive(0x50535A, 0xB0B2BA) }
+    var surface: Color { adaptive(SillPalette.surface.light, SillPalette.surface.dark) }
+    var text: Color { adaptive(SillPalette.text.light, SillPalette.text.dark) }
+    var textMuted: Color { adaptive(SillPalette.textMuted.light, SillPalette.textMuted.dark) }
     var rule: Color { adaptive(0xE4E5E8, 0x38383C) }
     var accent: Color { adaptive(0x2447F9, 0x5C78FF) }
     var positive: Color { adaptive(0x14804A, 0x54CF8D) }

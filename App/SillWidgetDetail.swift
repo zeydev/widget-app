@@ -56,7 +56,6 @@ struct SillWidgetDetail: View {
     @State private var countdownDraft = Date.now
     @State private var revertTargetID: String?
     @State private var showRevertConfirmation = false
-    @State private var shareItem: ShareFile?
     @State private var placeText = ""
     @State private var unitsIsImperial = false
     @State private var weatherSnapshot: WidgetWeatherSnapshot?
@@ -574,20 +573,12 @@ struct SillWidgetDetail: View {
                 title: "Duplicate",
                 identifier: "duplicate-widget"
             ) { onDuplicate() }
-            divider
-            actionRow(
-                symbol: "square.and.arrow.up",
-                title: "Share widget file",
-                identifier: "share-widget"
-            ) { prepareShare() }
         }
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(theme.rule, lineWidth: 1)
         }
-        // One alert and one sheet per view: SwiftUI can drop competing
-        // presentations stacked on the same view.
         .alert("Rename widget", isPresented: $showRenameAlert) {
             TextField("Name", text: $renameDraft)
             Button("Cancel", role: .cancel) {}
@@ -596,10 +587,6 @@ struct SillWidgetDetail: View {
                 if !name.isEmpty { onRename(String(name.prefix(60))) }
             }
             .disabled(renameDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-        .sheet(item: $shareItem) { item in
-            ShareSheetView(url: item.url)
-                .presentationDetents([.medium, .large])
         }
     }
 
@@ -1907,23 +1894,6 @@ struct SillWidgetDetail: View {
         return "\(monthDay(date)), \(time(date))"
     }
 
-    private func prepareShare() {
-        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
-        var base = widget.name
-            .components(separatedBy: allowed.inverted)
-            .filter { !$0.isEmpty }
-            .joined(separator: "-")
-        if base.isEmpty { base = "widget" }
-        let url = FileManager.default.temporaryDirectory
-            .appending(path: "\(base).json")
-        do {
-            try Data(widget.designJSON.utf8).write(to: url, options: .atomic)
-        } catch {
-            return
-        }
-        shareItem = ShareFile(url: url)
-    }
-
     private var weatherFreshnessText: String {
         guard let snap = weatherSnapshot else { return "Not fetched yet" }
         switch snap.freshness(at: .now) {
@@ -2221,22 +2191,4 @@ struct SillWidgetDetail: View {
             self.selectedSize = nil
         }
     }
-}
-
-// MARK: - Share sheet
-
-private struct ShareFile: Identifiable {
-    let id = UUID()
-    let url: URL
-}
-
-/// Presents the system share sheet for one exported design file.
-private struct ShareSheetView: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

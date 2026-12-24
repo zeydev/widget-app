@@ -14,6 +14,7 @@ billing.isPremium
 Rules:
 
 - `isPremium` comes only from the `premium` entitlement in RevenueCat `CustomerInfo`. Never store it or read it from a preference.
+- `entitlementStatus` holds the dates behind `isPremium` for the paused state of placed widgets. Display only: never gate a feature on it.
 - `identify`, `loadOfferings`, `purchase` and `restore` run on one serial queue, so a sign-out cannot interleave with a purchase.
 - Trial eligibility has three states. Show "free trial" copy only for `.eligible`. `.unknown` means RevenueCat could not answer. Show neutral copy then, never "free trial" and never "charged today".
 - Release builds refuse keys that start with `test_`. `isConfigured` is then false and every call throws `.notConfigured`.

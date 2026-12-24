@@ -61,3 +61,4 @@ Do these in order. Each step links to the detailed guide.
 31. [ ] Not applicable: App Review only requires in-app account deletion when the app offers account creation. Sill has none, so nothing to add. ([apple.md](apple.md) step 4)
 32. [ ] Subscription products attached to the first app version submission.
 33. [ ] Privacy policy URL and terms (EULA) linked in App Store Connect and on the paywall.
+34. [ ] Before turning on `WidgetAccessRule.isEnforced`: the signed-in account is passed to `BillingService.identify(userId:)`, Billing Grace Period is on at 16 days, and on a real iPhone the Developer menu simulation shows the paused card, a sandbox subscription that ends pauses a placed widget without opening Sill, and a renewed one keeps running. ([revenuecat.md](revenuecat.md) step 1)

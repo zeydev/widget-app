@@ -17,6 +17,9 @@ import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, isTruthy, staticCheckDetailed } from "./expr.ts";
 import type { Ctx, Scope, Value } from "./expr.ts";
 import { FONTS, fontWidth } from "./fonts.ts";
+
+/** Points. The widest estimate runs a little high, so this sits under MIN_TEXT_SIZE. */
+const MIN_READABLE = 7.5;
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
@@ -1984,7 +1987,11 @@ class Checker {
           const charW = size * factor + tracking * size;
           const totalW = [...text.replace(/\n/g, " ")].length * charW;
           const neededScale = (lineLimit * availW) / totalW;
-          if (neededScale >= scaleFactor) return;
+          if (neededScale >= scaleFactor) {
+            // Shrinking to fit must not end in text nobody can read.
+            if (size < 14 && size * neededScale < MIN_READABLE) this.warn(path, "text-overflow", `This text only fits when it shrinks to about ${(size * neededScale).toFixed(0)}pt, too small to read. Show fewer words or fewer rows at a readable size.`);
+            return;
+          }
         }
         this.warn(path, "text-overflow", `Estimated text needs ${lines} lines but lineLimit is ${lineLimit} at ${availW.toFixed(0)}pt wide.`);
       }

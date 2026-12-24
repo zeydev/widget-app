@@ -49,6 +49,15 @@ export function parseQuestion(args: Record<string, unknown> | undefined): Questi
   return { question, options: options.length > 1 ? options : [] };
 }
 
+/** A question the widget works without: where, for a trip that has its date, or which few to keep of a list it already shows. */
+export function needlessQuestion(question: string, prompt: string, editing: boolean): boolean {
+  const few = "(?:\\d+|one|two|three|four|five|six)";
+  if (editing && /^(which|what)\b/i.test(question) && new RegExp(`\\b(?:only|just|first|top)\\s+${few}\\b`, "i").test(prompt)) return true;
+  const dated = /\b(jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{1,2}(st|nd|rd|th)?\s+(of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\b\d{4}-\d\d-\d\d\b/i.test(prompt);
+  return dated && /^(where\b|(which|what)\b.*\b(place|city|town|location|destination|campsite|venue))/i.test(question)
+    && !/\b(weather|rain|forecast|temperature|sun\w*|tide|traffic|flights?|trains?|time (in|there)|map)\b/i.test(prompt);
+}
+
 /** Reads the answers an app sent. Anything malformed is dropped. */
 export function parseAnswers(raw: unknown): Answer[] {
   if (!Array.isArray(raw)) return [];

@@ -12,7 +12,7 @@ import { EDIT_RULE, ON_PICTURE, earlierText, hasAttachment, pictureGuard, type Q
 import { factsText, factUseIssues } from "./facts.ts";
 import { buildContext } from "../lang/context.ts";
 import { evaluate } from "../lang/expr.ts";
-import { finishedText, inventedFacts, shownText } from "./invented.ts";
+import { onlyAdds, finishedText, inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
 import { randomToken } from "./connectors/oauth.ts";
 import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
@@ -235,6 +235,22 @@ export function rawDateIssues(prompt: string, design: unknown, web?: Record<stri
   return raw === undefined || /20\d\d-\d\d|\biso\b/i.test(prompt) ? [] : [{ path: "layouts", code: "raw-date", message: `The widget shows the date as ${raw}. Write it the way people do: dateFormat(value, "MMM d").` }];
 }
 
+const LIVE = /\b(?:health|weather|calendar|reminders|sun|battery|music|home|motion|contacts|location|countdown|state|web)\.\w+/g;
+
+/** "Photo of a mountain trail" on a step counter adds the photo. The steps stay. */
+export function contentLost(prompt: string, current: unknown): (design: unknown) => Issue[] {
+  const read = (design: unknown): string[] => [...new Set(JSON.stringify((design as { layouts?: unknown } | null | undefined)?.layouts ?? {}).match(LIVE) ?? [])];
+  const before = current !== undefined && onlyAdds(prompt) ? read(current) : [];
+  let left = 2;
+  return (design) => {
+    // Aliases may be renamed and a line may go for space, but not all of a source.
+    const now = new Set(read(design).map((field) => field.split(".")[0]));
+    const gone = before.filter((field) => !now.has(field.split(".")[0]));
+    if (gone.length === 0 || left-- <= 0) return [];
+    return [{ path: "layouts", code: "content-lost", message: `The user only added something, and the widget no longer shows ${gone.slice(0, 4).join(", ")}. Put what it showed before back, together with what is new. On a picture it goes in the strip along the bottom edge.` }];
+  };
+}
+
 const luminance = (hex: string): number => [1, 3, 5].reduce((sum, at, i) => sum + parseInt(hex.slice(at, at + 2), 16) / 255 * [0.3, 0.59, 0.11][i], 0);
 
 /** A dark widget that turns light, or the other way round, when the edit was about something else. Asked once. */
@@ -279,11 +295,12 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const pictureIssues = pictureGuard(input.prompt, picture !== undefined);
   const lostIssues = picture ? () => [] : pictureLost(input.prompt, input.current);
   const lookIssues = lookFlipped(input.prompt, input.current);
+  const contentIssues = contentLost(input.prompt, input.current);
   return {
     ...live,
     picture,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...lookIssues(design), ...rawDateIssues(input.prompt, design, live.values(design)), ...shiftedTimeIssues(design, live.values(design))];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...lookIssues(design), ...contentIssues(design), ...rawDateIssues(input.prompt, design, live.values(design)), ...shiftedTimeIssues(design, live.values(design))];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");

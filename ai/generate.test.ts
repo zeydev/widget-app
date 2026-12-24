@@ -488,6 +488,8 @@ test("a row is found in whichever table of the page has it", () => {
   assert.deepEqual(tableRows(tables, head, "ginebra", 5), [{ Teams: "GINEBRA", W: 8 }]);
   assert.deepEqual(tableRows(tables, head, "", 5), [{ Teams: "NLEX", W: 17 }]);
   assert.throws(() => tableRows(tables, head, "nobody", 5), /mention "nobody"/);
+  assert.deepEqual(tableRows(tables, head, "", 5, 2), [{ Teams: "GINEBRA", W: 8 }]);
+  assert.throws(() => tableRows(tables, head, "", 5, 3), /Only 2 tables/);
   assert.throws(() => tableRows(tables, ["Goals"], "x", 5), /No table/);
 });
 

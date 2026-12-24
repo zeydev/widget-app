@@ -203,7 +203,7 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     url: "https://www.pba.ph/standings",
     example: "https://www.pba.ph/standings",
     columns: ["Teams", "W", "L", "PCT %"],
-    note: "Give fetch_source columns [\"Teams\", \"W\", \"L\", \"PCT %\"]. Without match that is Group A. For Group B, or a team in it, add match with the team, such as GINEBRA. ESPN and TheSportsDB have no PBA rows.",
+    note: "Give fetch_source columns [\"Teams\", \"W\", \"L\", \"PCT %\"]. That is Group A. Group B is the same call with table 2. For one team add match, such as GINEBRA. ESPN and TheSportsDB have no PBA rows.",
   },
   {
     topic: "Public holidays, the next ones in a country", path: "[0].date",

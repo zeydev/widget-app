@@ -170,6 +170,16 @@ export function alignFrames(design: unknown): unknown {
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"] as object).map(([size, root]) => [size, walk(root)])) };
 }
 
+/** A saved picture is found by its ref. A changed one shows an empty box, so an unknown ref becomes the one the widget had. */
+export function keepRefs<T>(design: T, current: unknown): T {
+  const refs = [...(JSON.stringify(current) ?? "").matchAll(/"type":"image"[^{}]*?"ref":"([^"]+)"/g)].map((match) => match[1]);
+  const kept = refs.find((ref) => !ref.startsWith("music-"));
+  if (kept === undefined) return design;
+  const walk = (node: unknown): unknown => Array.isArray(node) ? node.map(walk) : !isObject(node) ? node
+    : Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "ref" && node["type"] === "image" && typeof value === "string" && value !== "attached" && !value.startsWith("music-") && !refs.includes(value) ? kept : walk(value)]));
+  return walk(design) as T;
+}
+
 /** countdown.days counts spans of 24 hours, so alone it is one less than people count. It stays at 0 after the date, so for a date in the past the days since then are meant. */
 export function wholeDays(design: unknown, now = new Date()): unknown {
   if (!isObject(design) || !isObject(design["layouts"])) return design;
@@ -706,7 +716,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   // A photo or bigger text does not make it another widget, so it keeps its name.
   const oldName = options.mode === "edit" && onlyAdds(options.prompt) && /\b(photo|picture|bigger|larger)/i.test(options.prompt) ? (options.current as { name?: unknown } | undefined)?.name : undefined;
   const known = <T>(design: T): T => {
-    const named = typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } as T : design;
+    const named = keepRefs(typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } as T : design, options.current);
     return options.fonts ? named : basicFonts(named);
   };
   let lastText = "";

@@ -281,6 +281,24 @@ export function wanted(rows: unknown[], skip: string, dateField: string, today: 
   return kept;
 }
 
+let regions: Map<string, string> | undefined;
+
+/** The flag of a country by its English name or two-letter code. */
+export function flagOf(country: unknown): string {
+  if (regions === undefined) {
+    regions = new Map([["usa", "US"], ["united states of america", "US"], ["uk", "GB"], ["great britain", "GB"], ["england", "GB"], ["scotland", "GB"], ["wales", "GB"], ["uae", "AE"], ["korea", "KR"], ["turkey", "TR"], ["czech republic", "CZ"], ["hong kong", "HK"], ["ivory coast", "CI"]]);
+    const names = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+    for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+      const code = String.fromCharCode(a, b), name = names.of(code)?.toLowerCase();
+      // Old codes, such as DD for East Germany, share a name with the one in use.
+      if (name && !regions.has(name) && new Intl.Locale("und", { region: code }).region === code) regions.set(name, code);
+      if (name) regions.set(code.toLowerCase(), code);
+    }
+  }
+  const code = regions.get(String(country ?? "").trim().toLowerCase());
+  return code === undefined ? "" : String.fromCodePoint(...[...code].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
+}
+
 function fieldsOf(value: unknown): Field[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 12).map((raw) => {
@@ -354,6 +372,12 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
         value = wanted(value, skip, coming, new Date(now() - 12 * 3_600_000).toISOString().slice(0, 10));
         if (args["limit"] !== undefined && match.length === 0) value = (value as unknown[]).slice(0, limit);
       }
+      const flag = String(args["flag"] ?? "").trim();
+      if (flag.length > 0) {
+        if (!Array.isArray(value)) throw new Error("flag needs a list. Set path to the list.");
+        value = value.map((row) => row !== null && typeof row === "object" ? { ...row, flag: flagOf(readPath(row, flag)) } : row);
+        if (!(value as { flag?: string }[]).some((row) => row?.flag)) throw new Error(`No country names in "${flag}".`);
+      }
       if (match.length > 0) {
         if (!Array.isArray(value)) throw new Error("match needs a list. Set path to the list.");
         value = matching(value, match).slice(0, limit);
@@ -420,6 +444,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
           match: text("Lists, feeds and tables: keep only rows that contain this text, for example Tokyo, or one of several: Italy | Spain | France. Use it when the wanted row is not near the top."),
           skip: text("JSON lists: leave out rows that contain any of these words, for example: practice, qualifying, sprint."),
           upcoming: text("JSON lists: the name of the date field. Rows before today are left out and the soonest comes first, so the first rows are the next ones, every day. A widget only sees the first 20 rows of a list, so use this for a season, a schedule or holidays."),
+          flag: text("JSON lists: the name of a field that holds each row's country. Every row then also has flag, the flag emoji. Use it when flags are asked for."),
           limit: { type: "integer", description: "Most rows or feed items, up to 20." },
           last: { type: "integer", description: "JSON and CSV lists: keep only this many rows from the end, up to 400. For a long history whose newest row comes last." },
         },

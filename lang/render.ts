@@ -1282,10 +1282,37 @@ function renderChildren(node: Node, axis: "row" | "column", availW: number | nul
   return expandChildren(node, axis, availW, state, ctx).map(div).join("");
 }
 
-function expandChildren(node: Node, toAxis: "row" | "column" | "none", availW: number | null, state: RenderState, ctx?: Ctx): Box[] {
+/** The width each part of a row gets beside the others, so text shrinks as it does on the phone. Parts it cannot tell keep the whole row. */
+function rowWidths(node: Node, availW: number, ctx: Ctx): Map<Node, number> {
+  const shown = childList(node).filter((child) => { try { return typeof child["if"] !== "string" || isTruthy(evaluate(child["if"], ctx)); } catch { return true; } });
+  const shrinks = (child: Node): boolean => child["type"] === "text" && isNum(child["minimumScaleFactor"]) && isNum(child["lineLimit"]) && !hasFixedWidth(child);
+  const natural = (child: Node): number | null => {
+    const f = frameOf(child);
+    if (isNum(f?.["width"])) return f["width"] as number;
+    if (child["type"] === "symbol") return numOr(child["fontSize"], 16);
+    if (child["type"] === "spacer") return Math.max(0, numOr(child["minLength"], 0));
+    if (child["type"] === "divider") return 1;
+    if (child["type"] !== "text") return null;
+    const font = isObj(child["font"]) ? child["font"] as Record<string, unknown> : {};
+    return [...interpolate(String(child["value"] ?? ""), ctx)].length * numOr(font["size"], 13) * (fontWidth(font) + numOr(child["tracking"], 0));
+  };
+  const widths = shown.map(natural), out = new Map<Node, number>();
+  const unknown = shown.filter((_, i) => widths[i] === null);
+  const room = availW - Math.max(0, numOr(node["spacing"], 8)) * Math.max(0, shown.length - 1);
+  const total = widths.reduce<number>((sum, w) => sum + (w ?? 0), 0);
+  if (unknown.length === 1 && unknown[0]["type"] !== "foreach" && total < room) out.set(unknown[0], room - total);
+  if (unknown.length > 0 || total <= room) return out;
+  const soft = shown.reduce((sum, child, i) => sum + (shrinks(child) ? widths[i]! : 0), 0);
+  shown.forEach((child, i) => { if (shrinks(child)) out.set(child, Math.max(1, (room - (total - soft)) * widths[i]! / soft)); });
+  return out;
+}
+
+function expandChildren(node: Node, toAxis: "row" | "column" | "none", rowW: number | null, state: RenderState, ctx?: Ctx): Box[] {
   const context = ctx ?? state.ctx;
   const boxes: Box[] = [];
+  const shares = toAxis === "row" && rowW !== null ? rowWidths(node, rowW, context) : undefined;
   for (const child of childList(node)) {
+    const availW = shares?.get(child) ?? rowW;
     if (child["type"] === "foreach") {
       boxes.push(...renderForeach(state, child, context, toAxis, availW));
     } else {

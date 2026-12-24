@@ -87,7 +87,10 @@ final class WidgetAccessTests: XCTestCase {
         }
         func anHourAfter(_ days: Double) -> Date { day(days).addingTimeInterval(3600) }
         XCTAssertEqual(again(.unknown, on: -1), end)
-        XCTAssertNil(again(.unknown, on: 1))
+        // Offline or timed out at expiry: ask again in an hour, not the
+        // design's much later normal reload.
+        XCTAssertEqual(again(.unknown, on: 1), anHourAfter(1))
+        XCTAssertNil(state(active(until: nil), .unknown, on: 1).checkAgainAt)
         XCTAssertEqual(again(.ended(end), on: -1), end)
         XCTAssertEqual(again(.ended(end), on: 50), anHourAfter(50))
         // Renewed without opening Sill: the store's date counts, not the old one.
@@ -142,12 +145,14 @@ final class WidgetAccessTests: XCTestCase {
         XCTAssertFalse(store.simulatesPause)
 
         XCTAssertTrue(try store.save(active(until: end)))
+        // A new checkedAt can change the refund rule, so it reloads too.
+        XCTAssertTrue(try store.save(active(until: end, checked: -9)))
         XCTAssertFalse(try store.save(active(until: end, checked: -9)))
         try store.setSimulatesPause(true)
         XCTAssertEqual(store.record, active(until: end, checked: -9))
         XCTAssertTrue(store.simulatesPause)
         XCTAssertTrue(try store.save(inactive(until: end, checked: 1)))
-        XCTAssertFalse(try store.save(inactive(until: end, checked: 4)))
+        XCTAssertFalse(try store.save(inactive(until: end, checked: 1)))
         XCTAssertTrue(store.simulatesPause)
 
         // There but unreadable: reads mean "not paused", writes must not wipe it.

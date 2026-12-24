@@ -230,6 +230,9 @@ struct TemplateApp: App {
                             }
                         }
                     }
+                    .onChange(of: account?.userId, initial: true) { _, userId in
+                        Task { @MainActor in _ = await billing?.identify(userId: userId) }
+                    }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
                         shareAccess(status)
                     }

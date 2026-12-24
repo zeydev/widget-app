@@ -125,6 +125,7 @@ public final class BillingService {
                     apply(try await Purchases.shared.logOut())
                 } else {
                     isPremium = false
+                    entitlementStatus = EntitlementStatus(isActive: false, expiresAt: nil, checkedAt: .now)
                 }
             }
             return true

@@ -79,7 +79,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         // The gallery shows the first design that fits this family. This reads a
         // small file instead of decoding every design, and only ever for the
         // placeholder. `// ponytail:`
-        let first = store?.readIndex()?.designs.first { $0.sizes.contains(size.rawValue) }
+        let first = WidgetPause.hidesDesign
+            ? nil
+            : store?.readIndex()?.designs.first { $0.sizes.contains(size.rawValue) }
         return DesignEntry(
             date: .now,
             content: .noSelection,
@@ -109,10 +111,18 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             return Timeline(entries: [entry(for: configuration, at: now)], policy: .after(retry))
         }
 
+        let summary = chosenSummary(for: configuration)
         let pause = await WidgetPause.current(now: now)
-        if case let .paused(checkAgainAt) = pause, let summary = chosenSummary(for: configuration) {
-            // Before LiveRefresh, so a paused widget fetches nothing.
-            return Timeline(entries: [.paused(summary, at: now)], policy: .after(checkAgainAt))
+        if case let .paused(checkAgainAt) = pause {
+            // Before LiveRefresh, so a paused widget fetches nothing. A design
+            // deleted during the check shows as removed, never as the design.
+            let entry = summary.map { DesignEntry.paused($0, at: now) } ?? DesignEntry(
+                date: now,
+                content: .removed,
+                designID: configuration.designID,
+                placeholderPreviewID: nil
+            )
+            return Timeline(entries: [entry], policy: .after(checkAgainAt))
         }
 
         var nextLive: Date?

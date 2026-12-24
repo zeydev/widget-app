@@ -124,7 +124,11 @@ public enum WidgetAccessRule {
         case .unknown:
             // The saved record alone is never proof, not even "not active":
             // people pay again in the App Store without opening Sill.
-            return .running(checkAgainAt: record.expiresAt.flatMap { $0 > now ? $0 : nil })
+            // Once its period is over, ask hourly: StoreKit may have timed
+            // out or been offline right when access ended.
+            return .running(checkAgainAt: record.expiresAt.map {
+                $0 > now ? $0 : now.addingTimeInterval(recheck)
+            })
         case let .entitled(until):
             return .running(checkAgainAt: until.map { $0 > now ? $0 : now.addingTimeInterval(recheck) })
         case let .ended(date):
@@ -193,13 +197,14 @@ public struct WidgetAccessStore: Sendable {
     /// Set only from the Developer menu, and read only by builds that have it.
     public var simulatesPause: Bool { (try? read())?.simulatesPause ?? false }
 
-    /// Saves RevenueCat's answer. True when the widgets should reload.
+    /// Saves RevenueCat's answer. True when the saved record changed, which
+    /// includes `checkedAt` because the refund rule uses it.
     public func save(_ record: WidgetAccessRecord) throws -> Bool {
         var contents = try read()
         let previous = contents.record
         contents.record = record
         try write(contents)
-        return previous?.isActive != record.isActive || previous?.expiresAt != record.expiresAt
+        return previous != record
     }
 
     public func setSimulatesPause(_ on: Bool) throws {

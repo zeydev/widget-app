@@ -23,6 +23,10 @@ enum WidgetPause {
         return WidgetAccessRule.state(record: record, store: await storeAccess(), now: now)
     }
 
+    /// Whether a paused card may draw instead of the design, so a placeholder
+    /// must not show the design preview first.
+    static var hidesDesign: Bool { isSimulated || WidgetAccessRule.isEnforced }
+
     private static var isSimulated: Bool {
         allowsSimulation && WidgetAccessStore(appGroup: Bundle.main.appGroupID)?.simulatesPause == true
     }
@@ -51,6 +55,9 @@ enum WidgetPause {
     // developer got empty answers in a keyboard extension. An empty answer is
     // `.unknown` here, so the worst case is a widget that never pauses. Test
     // this before turning on `WidgetAccessRule.isEnforced`.
+    // ponytail: treats every StoreKit product as premium. The store has only
+    // the premium subscription group and lifetime product; filter by product
+    // identifiers before adding any other product.
     private static func readStore() async -> StoreAccess {
         // Includes lifetime purchases and Apple's billing grace period.
         var paid: [StoreAccess] = []

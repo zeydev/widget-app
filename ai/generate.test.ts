@@ -711,6 +711,12 @@ test("the dark strip on a picture gets a soft edge once, and other stacks stay",
   assert.deepEqual(softStrips(plain), plain);
 });
 
+test("the edge is soft too with a stand-in under the picture and a strip of fixed width", () => {
+  const out = softStrips({ layouts: { small: { type: "zstack", alignment: "bottom", children: [{ type: "symbol", name: "pawprint.fill" }, { type: "image", ref: "a-1" }, { type: "hstack", background: "#000000B8", frame: { width: 170 }, children: [] }] } } }) as any;
+  assert.equal(out.layouts.small.children.length, 3);
+  assert.equal(out.layouts.small.children[2].children[0].type, "gradient");
+});
+
 test("a strip colour from the palette fades too, unless dark mode changes it", () => {
   const design = (paletteDark: object) => ({ palette: { strip: "#101820C0" }, paletteDark, layouts: { small: { type: "zstack", alignment: "bottom", children: [{ type: "image", ref: "attached" }, { type: "hstack", background: "strip", frame: { maxWidth: "infinity" }, children: [] }] } } });
   assert.equal((softStrips(design({})) as any).layouts.small.children[1].children[0].gradient.stops[0].color, "#10182000");

@@ -12,7 +12,7 @@ export type FontFace = {
 
 const SYSTEM = '-apple-system, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", sans-serif';
 
-// VERIFY: widths of the named faces are estimates on the wide side, not measured on a device.
+// Checked against words drawn on an iPhone 12 Pro Max (2026-12-24): all are a little on the wide side.
 export const FONTS: Record<string, FontFace> = {
   default: { css: SYSTEM, width: [0.55, 0.6], basic: "default" },
   rounded: { css: `ui-rounded, "SF Pro Rounded", "Nunito", ${SYSTEM}`, width: [0.55, 0.6], basic: "rounded" },
@@ -25,7 +25,7 @@ export const FONTS: Record<string, FontFace> = {
   slab: { css: 'Rockwell, "Roboto Slab", Cambria, serif', width: [0.57, 0.63], basic: "serif" },
   typewriter: { css: '"American Typewriter", "Courier New", serif', width: [0.6, 0.66], basic: "serif" },
   engraved: { css: 'Copperplate, "Copperplate Gothic Light", "Palatino Linotype", serif', width: [0.66, 0.7], basic: "serif" },
-  script: { css: '"Snell Roundhand", "Segoe Script", "Brush Script MT", cursive', width: [0.55, 0.6], basic: "serif" },
+  script: { css: '"Snell Roundhand", "Segoe Script", "Brush Script MT", cursive', width: [0.46, 0.5], basic: "serif" },
   marker: { css: '"Marker Felt", "Ink Free", "Comic Sans MS", cursive', width: [0.52, 0.56], basic: "rounded" },
   chalk: { css: '"Chalkboard SE", "Segoe Print", "Comic Sans MS", cursive', width: [0.58, 0.62], basic: "rounded" },
 };

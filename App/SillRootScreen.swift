@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SharedStore
 import SwiftUI
@@ -27,7 +28,7 @@ struct SillRootScreen: View {
         var weather: WeatherData? = nil
         var health: HealthData? = nil
         var web: [String: JSONValue]? = nil
-        var calendar: CalendarContextData? = nil
+        var phone = PhoneValues()
         var state: WidgetInteractionState? = nil
     }
 
@@ -40,17 +41,36 @@ struct SillRootScreen: View {
     @State private var showingSizes = false
     @State private var showingSettings = false
     @State private var starter: String?
+    /// Typed for a new widget but never sent. The next new chat starts with it.
+    @State private var unsent: String?
     @State private var session: SillChatSession?
+    /// Chats left before saving, newest first. They keep building.
+    // ponytail: in memory only, so quitting Sill drops them. Store turns and
+    // design on disk if people lose drafts that way.
+    @State private var drafts: [SillChatSession] = []
     @State private var install: Install?
     @State private var returnToLibrary = false
     @State private var failure: String?
     @State private var didLoadLibrary = false
+    /// Goes up when new live values are stored, so previews are drawn again.
+    @State private var valuesVersion = 0
+
+    /// Any live source stored new values. Detail listens to it too.
+    static let valuesDidChange = Publishers.MergeMany(
+        [
+            Notification.Name.sillWeatherDidRefresh, .sillWebDidRefresh, .sillCalendarDidRefresh,
+            .sillHealthDidRefresh, .sillLocationDidRefresh, .sillContactsDidRefresh, .sillPhotoDidRefresh,
+            .sillMotionDidRefresh, .sillFocusDidRefresh, .sillMusicDidRefresh, .sillHomeDidRefresh,
+        ].map { NotificationCenter.default.publisher(for: $0) }
+    ).receive(on: DispatchQueue.main)
 
     var body: some View {
         NavigationStack(path: $path) {
             SillLibraryScreen(
                 widgets: widgets,
+                drafts: drafts,
                 problem: problem,
+                valuesVersion: valuesVersion,
                 isFirstRun: !hasEverHadWidget,
                 onReload: reload,
                 onCreate: {
@@ -58,6 +78,8 @@ struct SillRootScreen: View {
                     showingSizes = true
                 },
                 onOpen: { path.append(.detail($0)) },
+                onResume: { resume($0) },
+                onDiscard: { discard($0) },
                 onImport: { importWidget(data: $0) },
                 onSettings: { showingSettings = true }
             )
@@ -83,20 +105,39 @@ struct SillRootScreen: View {
         .onChange(of: widgets) { _, _ in
             openPendingWidget()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reload() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillWebDidRefresh)) { _ in reload() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillCalendarDidRefresh)) { _ in reload() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillHealthDidRefresh)) { _ in reload() }
+        .onReceive(Self.valuesDidChange) { _ in
+            valuesVersion += 1
+            reload()
+        }
         .onChange(of: path) { _, newPath in
-            if !newPath.contains(.chat) {
-                session?.stop()
-                session = nil
+            guard !newPath.contains(.chat), let left = session else { return }
+            session = nil
+            if left.isUnfinished {
+                drafts.removeAll { $0 === left }
+                drafts.insert(left, at: 0)
+                library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
+                keepFinishedDrafts()
+            } else {
+                if left.widgetID == nil, !left.isSaved,
+                   !left.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    unsent = left.prompt
+                }
+                discard(left)
             }
+        }
+        // A build that ends after its chat was closed.
+        .onChange(of: drafts.filter(\.isReadyToKeep).map(\.draftID)) { _, _ in
+            keepFinishedDrafts()
         }
         .sheet(isPresented: $showingSizes) {
             SillSizePicker { choice in
                 showingSizes = false
-                session = SillChatSession(choice: choice, prompt: starter, testOptions: testOptions)
+                session = SillChatSession(
+                    choice: choice, prompt: starter ?? unsent, testOptions: testOptions,
+                    billing: settingsEnvironment?.billing,
+                    allowance: settingsEnvironment?.allowance
+                )
+                unsent = nil
                 path.append(.chat)
             }
         }
@@ -109,7 +150,7 @@ struct SillRootScreen: View {
                 weather: item.weather,
                 health: item.health,
                 web: item.web,
-                calendar: item.calendar,
+                phone: item.phone,
                 state: item.state
             )
         }
@@ -165,6 +206,7 @@ struct SillRootScreen: View {
             if let session {
                 SillChatScreen(
                     session: session,
+                    account: settingsEnvironment?.account,
                     onPreview: { path.append(.draftPreview) },
                     onSave: { save(session, size: session.size) }
                 )
@@ -176,10 +218,10 @@ struct SillRootScreen: View {
                     design: design, initialSize: session.size,
                     actionTitle: isDraft ? "Save widget" : "Add to Home Screen",
                     actionEnabled: isDraft ? session.canSave : !session.isGenerating,
-                    weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
-                    health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
-                    web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil,
-                    calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil,
+                    weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
+                    health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
+                    web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
+                    phone: session.phoneValues,
                     state: session.widgetID.map { snapshotState(id: $0) } ?? nil
                 ) { size in
                     if isDraft {
@@ -187,10 +229,10 @@ struct SillRootScreen: View {
                     } else {
                         install = Install(
                             design: design, size: size, isNew: false, showsSaved: false,
-                            weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
-                            health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
-                            web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil,
-                            calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil,
+                            weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
+                            health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
+                            web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
+                            phone: session.phoneValues,
                             state: session.widgetID.map { snapshotState(id: $0) } ?? nil
                         )
                     }
@@ -203,7 +245,7 @@ struct SillRootScreen: View {
                     weather: snapshotWeather(id: widget.id),
                     health: snapshotHealth(id: widget.id),
                     web: snapshotWeb(id: widget.id),
-                    calendar: snapshotCalendar(id: widget.id),
+                    phone: PhoneValues.saved(id: widget.id),
                     state: snapshotState(id: widget.id)
                 ) {
                     install = Install(
@@ -211,7 +253,7 @@ struct SillRootScreen: View {
                         weather: snapshotWeather(id: widget.id),
                         health: snapshotHealth(id: widget.id),
                         web: snapshotWeb(id: widget.id),
-                        calendar: snapshotCalendar(id: widget.id),
+                        phone: PhoneValues.saved(id: widget.id),
                         state: snapshotState(id: widget.id)
                     )
                 }
@@ -236,6 +278,11 @@ struct SillRootScreen: View {
         guard didLoadLibrary, let id = pendingWidgetID else { return }
         pendingWidgetID = nil
         if widgets.contains(where: { $0.id == id }) {
+            // A sheet left open would hide the widget that was tapped.
+            returnToLibrary = false
+            install = nil
+            showingSizes = false
+            showingSettings = false
             path = [.detail(id)]
         }
     }
@@ -255,20 +302,56 @@ struct SillRootScreen: View {
     private func snapshotWeb(id: String) -> [String: JSONValue]? {
         WebSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.values?.widgetCoreFields
     }
-    private func snapshotCalendar(id: String) -> CalendarContextData? {
-        CalendarSnapshotStore(appGroup: library.appGroup)?.read(id: id)?.contextData
-    }
 
     private func snapshotState(id: String) -> WidgetInteractionState? {
         WidgetStateStore(appGroup: library.appGroup)?.read(id: id)
     }
 
+    private func resume(_ draft: SillChatSession) {
+        session = draft
+        path.append(.chat)
+    }
+
+    /// Saves finished new widgets whose chat is closed. They then behave like
+    /// any other: a tap opens them, ready for the Home Screen.
+    private func keepFinishedDrafts() {
+        for draft in drafts where draft !== session && draft.isReadyToKeep {
+            guard var design = draft.design else { continue }
+            do {
+                design.name = try library.freeName(design.name)
+                try library.save(
+                    design: try encode(design), name: design.name,
+                    chat: draft.completedTurns, live: draft.live
+                )
+                draft.isSaved = true
+                discard(draft)
+                reload()
+            } catch {
+                failure = "Your widget couldn't be saved. Open it and tap Save to try again."
+            }
+        }
+    }
+
+    private func discard(_ draft: SillChatSession) {
+        draft.stop()
+        drafts.removeAll { $0 === draft }
+        library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
+    }
+
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
+        if let draft = drafts.first(where: { $0.widgetID == widget.id }) {
+            resume(draft)
+            return
+        }
         guard let design = decoded(widget) else {
             failure = "This design couldn't be opened for editing."
             return
         }
-        session = SillChatSession(widget: widget, design: design, size: size, testOptions: testOptions)
+        session = SillChatSession(
+            widget: widget, design: design, size: size, testOptions: testOptions,
+            billing: settingsEnvironment?.billing,
+            allowance: settingsEnvironment?.allowance
+        )
         path.append(.chat)
     }
 
@@ -282,31 +365,33 @@ struct SillRootScreen: View {
             weather: snapshotWeather(id: widget.id),
             health: snapshotHealth(id: widget.id),
             web: snapshotWeb(id: widget.id),
-            calendar: snapshotCalendar(id: widget.id),
+            phone: PhoneValues.saved(id: widget.id),
             state: snapshotState(id: widget.id)
         )
     }
 
     private func save(_ session: SillChatSession, size: WidgetSize) {
-        guard install == nil, session.canSave, let design = session.design else { return }
+        guard install == nil, session.canSave, var design = session.design else { return }
         do {
+            if session.widgetID == nil { design.name = try library.freeName(design.name) }
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
             if let id = session.widgetID {
                 try library.update(
                     id: id, design: json, note: "Edited in chat",
-                    name: design.name, chat: session.completedTurns
+                    name: design.name, chat: session.completedTurns, live: session.live
                 )
             } else {
-                try library.save(design: json, name: design.name, chat: session.completedTurns)
+                try library.save(design: json, name: design.name, chat: session.completedTurns, live: session.live)
             }
+            session.isSaved = true
             reload()
             returnToLibrary = true
             install = Install(
                 design: design, size: size, isNew: !session.isEditing, showsSaved: true,
-                weather: session.widgetID.map { snapshotWeather(id: $0) } ?? nil,
-                health: session.widgetID.map { snapshotHealth(id: $0) } ?? nil,
-                web: session.widgetID.map { snapshotWeb(id: $0) } ?? nil,
-                calendar: session.widgetID.map { snapshotCalendar(id: $0) } ?? nil,
+                weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
+                health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
+                web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
+                phone: session.phoneValues,
                 state: session.widgetID.map { snapshotState(id: $0) } ?? nil
             )
         } catch {
@@ -413,6 +498,7 @@ struct SillRootScreen: View {
         }
         var bindings = design.bindings ?? Bindings()
         bindings.location = enabled ? LocationBinding() : nil
+        if !enabled { bindings.weather?.followsLocation = nil }
         design.bindings = bindings
         do {
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
@@ -551,6 +637,7 @@ struct SillRootScreen: View {
     private func delete(_ widget: SavedWidget) {
         do {
             try library.deletePermanently(id: widget.id)
+            drafts.filter { $0.widgetID == widget.id }.forEach(discard)
             path.removeAll()
             reload()
         } catch {
@@ -570,7 +657,7 @@ struct SillRootScreen: View {
             return
         }
         do {
-            let name = "\(widget.name) copy"
+            let name = try library.freeName("\(widget.name) copy")
             design.name = name
             let saved = try library.save(
                 design: try encode(design), name: name, chat: widget.chat
@@ -654,12 +741,15 @@ struct SillRootScreen: View {
     }
 
     private func importWidget(data: Data) {
-        guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
+        guard var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
             failure = "That file isn't a Sill widget design."
             return
         }
         do {
-            let name = design.name.isEmpty ? "Imported widget" : design.name
+            let name = try library.freeName(design.name.isEmpty ? "Imported widget" : design.name)
+            design.name = name
+            // Only the person here can ask for weather that shares their location.
+            design.bindings?.weather?.followsLocation = nil
             let saved = try library.save(design: try encode(design), name: name)
             reload()
             path = [.detail(saved.id)]

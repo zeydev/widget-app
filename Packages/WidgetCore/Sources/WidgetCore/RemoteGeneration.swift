@@ -12,7 +12,16 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
     case repair
     case revise(images: Int)
     case judge(pick: Int, count: Int)
-    case renderRequest(id: String, design: Data, sizes: [WidgetSize])
+    /// `web` holds the live values the server already has for this design.
+    case renderRequest(id: String, design: Data, sizes: [WidgetSize], web: [String: JSONValue]?)
+    /// Live values for the design as it streams in.
+    case values([String: JSONValue])
+    case step(id: String, label: String, status: BuildStep.Status)
+    case tool(id: String, name: String, detail: String?, status: BuildStep.Status)
+    /// Sill is not sure what the user means. The stream ends after this.
+    case ask(question: String, options: [String])
+    /// A real picture from the web that goes where the design says "attached".
+    case picture(url: URL, credit: String)
     case done(design: Data, ok: Bool)
     case error(String)
     case other(type: String)
@@ -54,7 +63,26 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
             else { return nil }
             let sizes = rawSizes.compactMap(WidgetSize.init(rawValue:))
             guard !sizes.isEmpty else { return nil }
-            return .renderRequest(id: id, design: data, sizes: sizes)
+            return .renderRequest(id: id, design: data, sizes: sizes, web: webValues(dictionary))
+        case "values":
+            return webValues(dictionary).map { .values($0) }
+        case "step":
+            guard let id = dictionary["id"] as? String, let label = dictionary["label"] as? String,
+                  let status = (dictionary["state"] as? String).flatMap(BuildStep.Status.init(rawValue:))
+            else { return nil }
+            return .step(id: id, label: label, status: status)
+        case "tool":
+            guard let id = dictionary["id"] as? String, let name = dictionary["name"] as? String,
+                  let status = (dictionary["state"] as? String).flatMap(BuildStep.Status.init(rawValue:))
+            else { return nil }
+            return .tool(id: id, name: name, detail: dictionary["detail"] as? String, status: status)
+        case "ask":
+            guard let question = dictionary["question"] as? String, !question.isEmpty else { return nil }
+            return .ask(question: question, options: dictionary["options"] as? [String] ?? [])
+        case "picture":
+            guard let url = (dictionary["url"] as? String).flatMap(URL.init(string:)), url.scheme == "https"
+            else { return nil }
+            return .picture(url: url, credit: dictionary["credit"] as? String ?? url.host ?? "")
         case "done":
             guard let design = dictionary["design"] as? [String: Any],
                   let data = try? JSONSerialization.data(withJSONObject: design)
@@ -66,6 +94,12 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
             return .other(type: type)
         }
     }
+}
+
+private func webValues(_ event: [String: Any]) -> [String: JSONValue]? {
+    (event["web"] as? [String: Any])
+        .flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+        .flatMap { try? JSONDecoder().decode([String: JSONValue].self, from: $0) }
 }
 
 // MARK: - SSE line splitting

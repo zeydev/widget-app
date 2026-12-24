@@ -57,6 +57,7 @@ enum SillID {
     static let composerPlus = "composer-plus"
     static let removeAttachment = "remove-attachment"
     static let openPreview = "open-preview"
+    static let resumeDraft = "resume-draft"
     static let saveWidget = "save-widget"
     static let addToHomeScreen = "add-to-home-screen"
     static let finishGuide = "finish-guide"

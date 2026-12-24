@@ -60,7 +60,7 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 | `bars` | `values`, `color`, `highlightIndex`, `gap`, `radius` |
 | `divider` | `color` |
 | `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` |
-| `image` | `ref` (app-supplied photo id; never invent one), `contentMode` |
+| `image` | `ref` (app-supplied id; never invent one), `contentMode` |
 
 #### text
 
@@ -69,9 +69,9 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 `font` is required: `{ "size": 14, "weight": "regular", "design": "default" }`.
 - `size`: 9 to 96 points.
 - `weight`: `ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black`.
-- `design`: `default`, `rounded`, `serif`, `monospaced`.
+- `design`: `default`, `rounded`, `serif`, `monospaced`, `avenir`, `futura`, `condensed`, `didot`, `slab`, `typewriter`, `engraved`, `script`, `marker`, `chalk`.
 
-Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leading`, `center`, `trailing`, `uppercase` boolean, `minimumScaleFactor` 0 to 1, `monospacedDigits` boolean.
+Other fields: `tracking` in em, `lineLimit` integer, `align`: `leading`, `center`, `trailing`, `uppercase` boolean, `minimumScaleFactor` 0 to 1, `monospacedDigits` boolean.
 
 ```json
 { "type": "text", "value": "{{ countdown.days }}",
@@ -81,7 +81,7 @@ Other fields: `tracking` in em, `lineLimit` a positive integer, `align`: `leadin
 
 #### symbol
 
-`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, `tomato.fill`. The system prompt closes with the full known-symbol list grouped by need; search it by subject word. Filled forms read at smaller sizes than outline forms. `fontSize` follows the text size limits. Unknown names warn but do not fail.
+`name` is a lowercase SF Symbol name such as `sun.max.fill`, `moon.fill`, `bolt.fill`, `drop.fill`, `leaf.fill`, or one live name: `{{ weather.symbol }}`. The system prompt ends with the known symbols. `fontSize` follows the text size limits. Unknown names only warn.
 
 #### shape
 
@@ -106,7 +106,7 @@ An elliptical sun-path arc. `center` {x, y} and `radius` (required) are frame fr
 
 ```json
 { "type": "arc", "center": { "x": 0.5, "y": 0.95 }, "radius": 0.66,
-  "start": 240, "end": 312,
+  "start": 228, "end": 312,
   "stroke": { "kind": "linear", "stops": [{ "color": "#6FA8D8", "at": 0 }, { "color": "#F59A3C", "at": 1 }] },
   "strokeWidth": 3.5,
   "marker": { "at": "sun.progress", "size": 0.16, "fill": "accent", "rays": true, "lift": 0.05 },
@@ -122,7 +122,7 @@ An elliptical sun-path arc. `center` {x, y} and `radius` (required) are frame fr
 
 `kind` is `linear` or `radial`. A linear gradient may set `angle` in degrees. A radial gradient may set `center: { "x": 0.5, "y": 0.4 }` and `radius` from 0 to 1. Each stop has `color` and optional `at` from 0 to 1. At most 6 stops.
 
-A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, a path `fill`, a shape `stroke`, or a path `stroke`. A path `stroke` also takes `strokeWidth` in points.
+A gradient may stand alone as a `gradient` node, or fill a `background`, or the `fill` or `stroke` of a shape or path. A path `stroke` also takes `strokeWidth` in points.
 
 #### spacer
 
@@ -134,7 +134,7 @@ A gradient may stand alone as a `gradient` node, or fill a `background`, a shape
 
 #### bars
 
-`values` is an array expression such as `data.temps`. `color` is the bar color. `highlightIndex` is a number or an expression string. `gap` is the space between bars. `radius` rounds the bar tops.
+`values` is an array expression such as `data.temps`, of numbers or `[time, value]` pairs. `style` is `bars` (default, from zero) or `line` (lowest to highest, for prices, weight, temperature). `highlightIndex` (number or expression) marks one. `gap` and `radius` shape the bars.
 
 #### divider
 
@@ -162,7 +162,7 @@ Modifiers are flat optional fields on every node. Renderers apply them in this o
 | `padding` | number, or `{ top, leading, bottom, trailing, horizontal, vertical }`, each 0 to 64 |
 | `frame` | `{ width, height, minWidth, maxWidth, minHeight, maxHeight, alignment }`. `maxWidth` and `maxHeight` may be `"infinity"`. |
 | `offset` | `{ x, y }` in points |
-| `rotation` | degrees, clockwise |
+| `rotation` | degrees, or an expression |
 | `opacity` | 0 to 1 |
 | `blur` | 0 to 24 points |
 | `cornerRadius` | 0 to 60 |
@@ -181,23 +181,27 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 
 | Function | Meaning |
 |---|---|
-| `format(n, pattern)` | Patterns: `0`, `0.0`, `0.00`, `#,##0`, `#,##0.0`. |
+| `format(n, pattern)` | Patterns: `0`, `0.0`, `0.00`, `#,##0`, `#,##0.0`, `#,##0.00`. |
 | `pad(n, width)` | Left pads the integer with zeros. `pad(7, 2)` is `07`. |
 | `round(n)`, `floor(n)`, `ceil(n)` | Round to an integer. |
-| `min(a, b)`, `max(a, b)`, `abs(n)` | Numeric helpers. |
+| `min(a, b)`, `max(a, b)`, `abs(n)`, `num(text)`, `sum(list)`, `min(list)`, `max(list)` | Helpers. Lists hold plain numbers, also as text: map `prices[][1]` for one column. |
+| `sum(a, b, c)` | Adds up to 12 values. One that is still null counts as 0, so a total of counters is one short expression: `sum(state.r1, state.r2, state.r3)`. |
 | `upper(s)`, `lower(s)` | Case conversion. |
 | `len(v)` | Length of a string or array. |
+| `reverse(list)` | For a chart of a newest-first source. |
 | `count(array, field)` | Counts items whose `field` is truthy. |
-| `dateFormat(date, pattern)` | Formats a date. |
-| `daysUntil(isoDate)` | Whole days from today to an ISO date. Negative in the past. |
+| `count(list, sign, value)` | Counts the values of a plain list that compare true, with `"=="`, `"!="`, `"<"`, `"<="`, `">"` or `">="`: podiums are `count(web.finishes, "<=", 3)`. Add several of these for a total. Never compare item by item. |
+| `dateFormat(date, pattern, zone)` | Formats a date or Unix time, in local time unless `zone` is given, such as `"Asia/Tokyo"`. |
+| `daysUntil(isoDate)` | Calendar days to an ISO date, for "N days to go". |
+| `minutesUntil(when)` | Minutes from now to a date, a Unix time or a clock time today such as `"18:03"`, negative once over, null when unknown. For every "time left": `{{ floor(minutesUntil(calendar.next.start) / 60) }}h {{ minutesUntil(calendar.next.start) % 60 }}m`. All-day events too. Tomorrow: add 1440. |
+| `upcoming(array, field, skip?)` | The soonest item whose date `field` is not over, else null, for "next race" or "next holiday": `upcoming(web.s1, "date").name`. `skip` lists words of unwanted items in a mixed list: `"practice, qualifying, sprint"`. |
 | `plural(n, singular, plural)` | Picks the word for the number. |
 
-Allowed `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`). Any other pattern errors.
+`dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`).
 
 Examples:
 
 ```text
-{{ countdown.days }} {{ plural(countdown.days, "day", "days") }}
 {{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}
 {{ count(data.habits, "done") }} of {{ len(data.habits) }}
 {{ weather.high > weather.temp ? "Warm" : "Cool" }}
@@ -217,19 +221,19 @@ Requires `bindings.countdown.target`: `countdown.days`, `countdown.hours` (0 to 
 
 ### sun
 
-Requires `bindings.sun` `{lat, lon}` in degrees (lat -66 to 66, lon -180 to 180). Fields: `sun.sunrise`, `sun.sunset` (dates for the entry date and place), `sun.sunriseLabel`, `sun.sunsetLabel` (such as `7:58 PM`), `sun.isDay`, `sun.progress` (0 to 1 between sunrise and sunset), `sun.sunsetInMinutes`, `sun.sunriseInMinutes` (whole minutes, negative once past), `sun.dayLengthMinutes`. For a sunset headline write the remaining time from the numbers, for example `in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m`. Computed sun values need no Sample tag.
+Requires `bindings.sun` `{lat, lon}` in degrees (lat -66 to 66, lon -180 to 180). Fields: `sun.sunrise`, `sun.sunset` (dates for the entry date and place), `sun.sunriseLabel`, `sun.sunsetLabel` (such as `7:58 PM`), `sun.isDay`, `sun.progress` (0 to 1 between sunrise and sunset), `sun.sunsetInMinutes`, `sun.sunriseInMinutes` (whole minutes, negative once past), `sun.dayLengthMinutes`. For a sunset headline compute the time left: `in {{ floor(sun.sunsetInMinutes / 60) }}h {{ sun.sunsetInMinutes % 60 }}m`. Computed sun values need no Sample tag.
 
 ### weather
 
-`weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (items have `hour`, `temp`, `symbol`). The app fetches a live snapshot for the `bindings.weather` place; with no snapshot yet the renderer falls back to sample weather (Lisbon, 21, clear), so design for the fields, not the sample city.
+Requires `bindings.weather` `{place, latitude, longitude, units}`, units `metric` or `imperial`. `followsLocation: true` plus `bindings.location` only if asked to follow the user. Fields: `weather.temp`, `weather.high`, `weather.low`, `weather.condition`, `weather.symbol`, `weather.place`, `weather.hourly` (the next 6 hours; items have only `hour`, `temp`, `symbol`). No rain chance, wind, humidity, UV or later day: show those only from `web.*`, never typed into `data`.
 
 ### health
 
-Requires `bindings.health.metrics`: a non-empty list without duplicates, each item `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, `workouts`, `water`, `mindful`, or `rings`. Fields: `health.steps` (today), `health.distance` (meters today), `health.sleepMinutes` (last night), `health.sleepAverageMinutes` (last 7 nights with data), `health.sleepLabel` (such as `Dec 9 - Dec 10`), `health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes` (stages of the same last night; only when stage data exists; they ride `sleep`), `health.heartRate` (latest today, bpm), `health.restingHeartRate` (latest, bpm), `health.hrv` (latest SDNN, milliseconds), `health.spo2` (latest fraction 0 to 1), `health.respiratoryRate` (latest, breaths per minute), `health.vo2Max` (latest, ml/kg/min), `health.activeEnergy` (kilocalories today), `health.basalEnergy` (kilocalories today), `health.exerciseMinutes` (minutes today), `health.standHours` (hours today), `health.weight` (latest, kilograms), `health.height` (latest, meters), `health.flightsClimbed` (today), `health.walkingSpeed` (latest, meters per second), `health.stepLength` (latest, meters), `health.bodyMassIndex` (latest), `health.latestWorkoutMinutesAgo` (minutes since the last workout ended; rides `workouts`), `health.waterLiters` (liters today), `health.mindfulMinutes` (today), `health.moveGoal` (kilocalories), `health.exerciseGoal` (minutes), `health.standGoal` (hours) (today's ring goals; they ride `rings`; ring values need `activeEnergy`, `exerciseMinutes`, `standHours`). Only fields whose metric the binding asks for reach the context. Without the binding `health.*` is a checker error. Missing data or denied permission removes the whole namespace: expressions read `null` and render empty. Never invent zeros or sample values, and never fake health values through `data`.
+Requires `bindings.health.metrics`: a non-empty list without duplicates, each item `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, `workouts`, `water`, `mindful`, or `rings`. Fields: `health.steps` (today), `health.distance` (meters today), `health.sleepMinutes` (last night), `health.sleepAverageMinutes` (last 7 nights with data), `health.sleepLabel`, `health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes` (its stages), `health.heartRate` (latest today, bpm), `health.restingHeartRate` (latest, bpm), `health.hrv` (latest SDNN, milliseconds), `health.spo2` (latest fraction 0 to 1), `health.respiratoryRate` (latest, breaths per minute), `health.vo2Max` (latest, ml/kg/min), `health.activeEnergy` (kilocalories today), `health.basalEnergy` (kilocalories today), `health.exerciseMinutes` (minutes today), `health.standHours` (hours today), `health.weight` (latest, kilograms), `health.height` (latest, meters), `health.flightsClimbed` (today), `health.walkingSpeed` (latest, meters per second), `health.stepLength` (latest, meters), `health.bodyMassIndex` (latest), `health.latestWorkoutMinutesAgo` (minutes since the last workout ended; rides `workouts`, as do `health.latestWorkoutName`, `health.latestWorkoutMinutes` and `health.latestWorkoutEnergy`, kilocalories), `health.waterLiters` (liters today), `health.mindfulMinutes` (today), `health.moveGoal` (kilocalories), `health.exerciseGoal` (minutes), `health.standGoal` (hours) (today's ring goals; they ride `rings`; ring values need `activeEnergy`, `exerciseMinutes`, `standHours`). Only fields whose metric the binding asks for reach the context. `health.week.steps` holds 7 daily totals for `bars`, today last; also `distance`, `activeEnergy`, `exerciseMinutes`, `sleepMinutes`, `workouts` (how many), and `restingHeartRate` and `hrv` (only days with a reading: a line, no day letters). `health.lastWeek` is the 7 days before, without the last two and sleep. Letter under bar i: `data.days[(date.weekday + i) % 7]`, days starting Sunday. Missing data or denied permission removes the whole namespace: expressions read `null` and render empty. Never invent zeros or sample values, and never fake health values through `data`.
 
 ### calendar
 
-Requires `bindings.calendar` (`calendarID` plus `lookaheadDays`, 1 to 30). Fields: `calendar.events` (today's events in the context time zone; items have `title`, `start`, `end`, `location`, `isAllDay`), `calendar.next` (next upcoming event, or null fields), `calendar.todayCount`, `calendar.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `calendar.hasAccess`. Data stays on the device. Branch on `hasAccess` or `status`: without access events are empty and counts are 0; with a binding but no snapshot the status is `unavailable` and there is no sample. `calendar.*` without the binding errors.
+Requires `bindings.calendar` (`calendarID`: `all` unless bound, `lookaheadDays`: 1 to 30). Fields: `calendar.events` (today's; items have `title`, `start`, `end`, `location`, `isAllDay`), `calendar.upcoming` (next `lookaheadDays` days counting today: 7 for a week), `calendar.next` (next event, or null fields; hide a "date · time" line with `if` when they are null), `calendar.todayCount`, `calendar.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `calendar.hasAccess`. Branch on `hasAccess` or `status`: without access events are empty and counts are 0; with a binding but no snapshot the status is `unavailable` and there is no sample. `calendar.*` without the binding errors.
 
 ### reminders
 
@@ -237,15 +241,15 @@ Requires `bindings.reminders` (`{}`). Fields: `reminders.openCount`, `reminders.
 
 ### location
 
-Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). The device's current place, read on-device; use it to place weather and sun where the user is instead of a fixed city. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
+Requires `bindings.location` (`{}`). Fields: `location.latitude`, `location.longitude` (degrees), `location.place` (reverse-geocoded city; absent when geocoding has no answer), `location.accuracyMeters`, `location.speedMetersPerSecond`, `location.altitudeMeters`, `location.courseDegrees` (each absent when the fix does not carry it), `location.timestamp`, `location.ageMinutes` (minutes since the fix, per entry). With it, `sun.*` follows the user (its coordinates: fallback). Not for named cities. Without permission the namespace is absent and expressions read `null`; without the binding `location.*` is a checker error. Never fake coordinates through `data`.
 
 ### contacts
 
-Requires `bindings.contacts` (`contactIDs` plus `limit`, 1 to 50). Fields: `contacts.birthdays` (upcoming birthdays soonest first; items have `name`, `nextDate`, `turningAge` (null for year-less birthdays), `daysUntil`), `contacts.next` (the soonest birthday, or null fields), `contacts.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `contacts.hasAccess`. An empty `contactIDs` means every upcoming birthday; otherwise only the picked contacts. Data stays on the device. Branch on `hasAccess` or `status`: without access the list is empty and `next` fields are null; there is no sample fallback. `contacts.*` without the binding errors.
+Requires `bindings.contacts` (`contactIDs` plus `limit`, 1 to 50). Fields: `contacts.birthdays` (upcoming birthdays soonest first; items have `name`, `nextDate`, `turningAge` (null for year-less birthdays), `daysUntil`), `contacts.next` (the soonest birthday, or null fields), `contacts.status` (`ok`, `notDetermined`, `denied`, `unavailable`), `contacts.hasAccess`. An empty `contactIDs` means every upcoming birthday; otherwise only the picked contacts. Branch on `hasAccess` or `status`: without access the list is empty and `next` fields are null. Even with access, test `contacts.next.name != null`. `contacts.*` without the binding errors.
 
 ### photos
 
-Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`). Fields: `photos.assetID` (the renderer substitutes it for the design's first image ref), `photos.mode`, `photos.takenAt` (creation date, absent when unknown), `photos.place` (reverse-geocoded city of the photo's location, absent when the asset has none). The app copies one library photo per refresh (random rotates each refresh; recent is the newest; onThisDay is same month/day any year; favourite). Without the binding the design's image refs render as authored and `photos.*` errors. Without access there is no snapshot and the namespace is absent.
+Requires `bindings.photos` (`mode`: `random`, `recent`, `onThisDay`, `favourite`). Fields: `photos.assetID` (the renderer substitutes it for the design's first image ref), `photos.mode`, `photos.takenAt` (creation date, absent when unknown), `photos.place` (city, absent when unknown). The app copies one library photo per refresh (random rotates; onThisDay matches month and day). Without the binding `photos.*` errors. Without access there is no snapshot and the namespace is absent.
 
 ### motion
 
@@ -253,11 +257,11 @@ Requires `bindings.motion` (`{}`). Fields: `motion.steps` (today), `motion.floor
 
 ### focus
 
-Requires `bindings.focus` (`{}`). Fields: `focus.isOn` (a Focus is on; only when `status` is `ok`), `focus.status` (`ok`, `denied`, `unavailable`). Without the binding `focus.*` errors.
+Requires `bindings.focus` (`{}`). Fields: `focus.isOn` (only when `ok`), `focus.status` (`ok`, `denied`, `unavailable`). Without the binding `focus.*` errors.
 
 ### music
 
-Requires `bindings.music` (`mode`: `recent` or `heavyRotation`). Fields: `music.status` (`ok`, `denied`, `unavailable`), `music.items` (up to 10 of `title`, `artist`, `album`), `music.latest` (first item); both only when `ok`. Without the binding `music.*` errors.
+Requires `bindings.music` (`mode`: `recent` or `heavyRotation`). Fields: `music.status` (`ok`, `denied`, `unavailable`), `music.items` (up to 10 of `title`, `artist`, `album`), `music.latest` (first item); both only when `ok`. A widget about one song shows its album cover: an `image` with `ref` `music-recent` (or `music-heavyRotation`), in a `zstack` over a `music.note` tile that shows when there is no cover. Without the binding `music.*` errors.
 
 ### home
 
@@ -265,7 +269,7 @@ Requires `bindings.home` (`{}`). Fields: `home.status` (`ok`, `denied`, `unavail
 
 ### web
 
-Requires `bindings.web`: `url` (public HTTPS JSON), `mappings` (alias to JSON path like `data.price`, `items[0].bid`, `s1.tasks`), `refreshMinutes` (at least 15). A mapped array works with `foreach`. Bind only a URL the request or its live data section gives. With neither, show `--` for live public values, never a made-up number.
+Requires `bindings.web`: `url` (public HTTPS JSON), `mappings` (alias to JSON path like `items[0].bid`, `s1.tasks`, `s1.rates[].USD` for `bars`), `refreshMinutes` (at least 15). A mapped array works with `foreach`. Bind only a URL the request or its live data section gives. With neither, show `--` for live public values, never a made-up number.
 
 ### feed
 
@@ -273,7 +277,7 @@ Requires `bindings.feed.mappings` (alias to JSON path, same grammar as web). Fie
 
 ### battery
 
-Needs no binding and no permission. Fields: `battery.level` (fraction 0 to 1, absent when UIKit reports unknown), `battery.isCharging`, `battery.state` (`charging`, `full`, `unplugged`, `unknown`). It updates on app refresh, so it is a day-scale fact, not a live gauge. The namespace is absent until the first successful read lands.
+Needs no binding and no permission. Fields: `battery.level` (fraction 0 to 1, absent when UIKit reports unknown), `battery.isCharging`, `battery.state` (`charging`, `full`, `unplugged`, `unknown`). It updates on app refresh. Absent until the first read.
 
 ### data
 
@@ -281,7 +285,7 @@ Read design constants: `data.trip`, `data.habits[0].name`, `data.temps`. Inside 
 
 ### state
 
-`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget. Keys are design-defined with no declaration step. `state.<key>ChangedAt` dates the last write. An untapped key is `null` and renders empty; guard it: `{{ state.glasses == null ? 0 : state.glasses }}` (arithmetic on `null` stays `null`). `changedAt` has whole-second precision.
+`state.<key>` is the value buttons wrote for this saved design, shared by every placed widget. A key ending in `Today` empties at local midnight. `state.<key>ChangedAt` dates the last write. An untapped key is `null` and renders empty; guard it: `{{ state.glasses == null ? 0 : state.glasses }}` (arithmetic on `null` stays `null`).
 
 ## Hard limits
 

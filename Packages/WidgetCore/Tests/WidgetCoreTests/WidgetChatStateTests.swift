@@ -55,7 +55,7 @@ final class WidgetChatStateTests: XCTestCase {
 
         state.fail("boom")
         state.setPartialDesign(fixture)
-        XCTAssertEqual(state.design, fixture, "A partial preview must not land after failure.")
+        XCTAssertNil(state.design, "A failed build must not leave a half-built design behind.")
     }
 
     func testFailRetryAndEditFailedPrompt() throws {
@@ -85,6 +85,96 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertTrue(state.turns.isEmpty)
         XCTAssertFalse(state.isGenerating)
         XCTAssertNil(state.stop(), "Stopping an idle chat does nothing.")
+    }
+
+    func testUndoPutsThePreviousDesignBack() throws {
+        let first = try fixture("note")
+        var second = first
+        second.name = "Green note"
+        var state = WidgetChatState()
+        XCTAssertFalse(state.undo("undo"), "Nothing to undo before the first build.")
+        for (prompt, design) in [("a note", first), ("make it green", second)] {
+            let turn = try XCTUnwrap(state.send(prompt))
+            state.begin(turn)
+            state.complete(turn.id, result: .init(design: design, reply: "Done."))
+        }
+        XCTAssertFalse(state.undo("Undo the green text and make it blue"), "That is an edit.")
+        XCTAssertTrue(state.undo("Undo that."))
+        XCTAssertEqual(state.design, first)
+        XCTAssertEqual(state.completedTurns.count, 3)
+        XCTAssertFalse(state.canUndo)
+    }
+
+    func testAnswerGoesOutWithTheFirstSentence() throws {
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("My team's next game"))
+        state.begin(first)
+        state.ask(first.id, ChatQuestion(text: "Which team?", options: ["Lakers", "Ginebra"]))
+        XCTAssertFalse(state.isGenerating)
+        XCTAssertEqual(state.turns.last?.reply, "Which team?")
+        XCTAssertTrue(state.progress.steps.isEmpty)
+
+        let second = try XCTUnwrap(state.send("Lakers"))
+        state.begin(second)
+        let expected = [ChatAnswer(question: "Which team?", answer: "Lakers")]
+        XCTAssertEqual(state.lastRequest?.prompt, "My team's next game")
+        XCTAssertEqual(state.lastRequest?.answers, expected)
+        XCTAssertEqual(state.lastRequest?.sentence, "My team's next game, Lakers")
+
+        state.fail("boom")
+        _ = state.retry()
+        XCTAssertEqual(state.lastRequest?.answers, expected, "A retry must not lose the answer.")
+
+        state.complete(second.id, result: .init(design: try fixture("note"), reply: "Done."))
+        XCTAssertNil(state.question)
+        let third = try XCTUnwrap(state.send("Make it red"))
+        state.begin(third)
+        XCTAssertEqual(state.lastRequest, ChatRequest(
+            prompt: "Make it red", answers: [], earlier: ["My team's next game", "Lakers"]
+        ))
+    }
+
+    func testAnEditKnowsWhatEarlierVersionsRead() throws {
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("Weather in Tokyo"))
+        state.begin(first)
+        var design = try fixture("note")
+        design.bindings = Bindings(web: WebBinding(url: "https://a.test/x", mappings: ["t": "t"], refreshMinutes: 30))
+        state.complete(first.id, result: .init(design: design, reply: "Done."))
+        state.begin(try XCTUnwrap(state.send("Another source")))
+        XCTAssertEqual(state.lastRequest?.earlier, ["Weather in Tokyo (this read https://a.test/x)"])
+    }
+
+    func testStoppingAnAnswerKeepsTheQuestion() throws {
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("My flight"))
+        state.begin(first)
+        state.ask(first.id, ChatQuestion(text: "Which flight?", options: []))
+        let second = try XCTUnwrap(state.send("PR 100"))
+        state.begin(second)
+        XCTAssertEqual(state.stop(), "PR 100")
+        XCTAssertEqual(state.question?.text, "Which flight?")
+        let again = try XCTUnwrap(state.send("PR 101"))
+        state.begin(again)
+        XCTAssertEqual(state.lastRequest?.sentence, "My flight, PR 101")
+    }
+
+    func testLeavingMidBuildIsUnfinished() throws {
+        var state = WidgetChatState()
+        XCTAssertFalse(state.isUnfinished)
+        let turn = try XCTUnwrap(state.send("Bitcoin price"))
+        state.begin(turn)
+        XCTAssertTrue(state.isUnfinished)
+        state.fail("Lost the connection")
+        XCTAssertTrue(state.isUnfinished)
+        _ = state.retry()
+        state.ask(turn.id, ChatQuestion(text: "Which currency?", options: []))
+        XCTAssertTrue(state.isUnfinished)
+
+        var stopped = WidgetChatState()
+        stopped.begin(try XCTUnwrap(stopped.send("Bitcoin price")))
+        _ = stopped.stop()
+        XCTAssertFalse(stopped.isUnfinished)
     }
 
     func testEditStateStartsUnchanged() throws {

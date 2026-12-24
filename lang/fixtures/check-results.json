@@ -16,6 +16,10 @@
       {
         "code": "text-overflow",
         "path": "layouts.medium.children[0].children[1]"
+      },
+      {
+        "code": "content-too-wide",
+        "path": "layouts.medium"
       }
     ]
   },
@@ -97,8 +101,16 @@
     "errors": [],
     "warnings": [
       {
+        "code": "text-overflow",
+        "path": "layouts.small.children[1]"
+      },
+      {
         "code": "contrast-low",
         "path": "layouts.medium.children[0].children[2]"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
       }
     ]
   },
@@ -119,7 +131,12 @@
   {
     "file": "examples/note.json",
     "errors": [],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "content-too-tall",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "examples/now-playing.json",
@@ -328,7 +345,12 @@
   {
     "file": "examples/week.json",
     "errors": [],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "content-too-tall",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "examples/world-clock.json",
@@ -350,6 +372,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -365,6 +391,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -379,6 +409,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -405,6 +439,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -419,6 +457,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -435,6 +477,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -449,6 +495,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -465,6 +515,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -480,6 +534,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -494,6 +552,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -664,6 +726,10 @@
     ],
     "warnings": [
       {
+        "code": "content-too-tall",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -678,6 +744,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "content-too-tall",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -713,6 +783,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -727,6 +801,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -743,6 +821,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -757,6 +839,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -791,6 +877,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -871,6 +961,10 @@
         "path": "layouts.small.children[0].child"
       },
       {
+        "code": "content-too-tall",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -886,6 +980,10 @@
     ],
     "warnings": [
       {
+        "code": "countdown-days",
+        "path": "layouts.small"
+      },
+      {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
       }
@@ -900,6 +998,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "count-without-access",
+        "path": "layouts.small.children[0]"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"
@@ -945,6 +1047,10 @@
       }
     ],
     "warnings": [
+      {
+        "code": "count-without-access",
+        "path": "layouts.small.children[0]"
+      },
       {
         "code": "appearance-same-both-modes",
         "path": "layouts.small"

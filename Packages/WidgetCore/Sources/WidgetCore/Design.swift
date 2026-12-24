@@ -150,6 +150,25 @@ public enum FontWeight: String, Codable, Sendable, Equatable, CaseIterable {
 
 public enum FontDesign: String, Codable, Sendable, Equatable, CaseIterable {
     case `default`, rounded, serif, monospaced
+    // Typefaces that come with iOS. Keep in step with lang/fonts.ts.
+    case avenir, futura, condensed, didot, slab, typewriter, engraved, script, marker, chalk
+
+    /// The iOS font family, or nil for the system designs.
+    public var family: String? {
+        switch self {
+        case .default, .rounded, .serif, .monospaced: nil
+        case .avenir: "Avenir Next"
+        case .futura: "Futura"
+        case .condensed: "Avenir Next Condensed"
+        case .didot: "Didot"
+        case .slab: "Rockwell"
+        case .typewriter: "American Typewriter"
+        case .engraved: "Copperplate"
+        case .script: "Snell Roundhand"
+        case .marker: "Marker Felt"
+        case .chalk: "Chalkboard SE"
+        }
+    }
 }
 
 /// A frame max dimension: a number or the string "infinity".
@@ -192,10 +211,14 @@ public enum DimensionLimit: Codable, Sendable, Equatable {
     }
 }
 
-/// Bars highlightIndex: a literal number or an expression string.
+/// Bars highlightIndex, and a node's rotation: a literal number or an
+/// expression string.
 public enum HighlightIndex: Codable, Sendable, Equatable {
     case number(Double)
     case expression(String)
+
+    var literal: Double? { if case let .number(value) = self { return value } else { return nil } }
+    var source: String? { if case let .expression(value) = self { return value } else { return nil } }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
@@ -451,6 +474,16 @@ public struct FrameValue: Codable, Sendable, Equatable {
 }
 
 extension FrameValue {
+    /// `width` is exact, so it sets both ends and wins over the limits. An
+    /// ideal size would be ignored, because a widget always proposes one.
+    var widthRange: (min: CGFloat?, max: CGFloat?) {
+        ((width ?? minWidth).map { CGFloat($0) }, (width ?? maxWidth?.value).map { CGFloat($0) })
+    }
+
+    var heightRange: (min: CGFloat?, max: CGFloat?) {
+        ((height ?? minHeight).map { CGFloat($0) }, (height ?? maxHeight?.value).map { CGFloat($0) })
+    }
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
@@ -608,28 +641,35 @@ public struct WeatherBinding: Codable, Sendable, Equatable {
     public var latitude: Double
     public var longitude: Double
     public var units: WeatherUnits
+    /// Set only when the person asked for weather that follows them. The
+    /// phone's rounded position then goes to the weather service.
+    public var followsLocation: Bool?
 
-    public init(place: String, latitude: Double, longitude: Double, units: WeatherUnits) {
+    public init(
+        place: String, latitude: Double, longitude: Double, units: WeatherUnits, followsLocation: Bool? = nil
+    ) {
         self.place = place
         self.latitude = latitude
         self.longitude = longitude
         self.units = units
+        self.followsLocation = followsLocation
     }
 
-    enum CodingKeys: String, CodingKey { case place, latitude, longitude, units }
+    enum CodingKeys: String, CodingKey { case place, latitude, longitude, units, followsLocation }
 }
 
 extension WeatherBinding {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try rejectUnknownKeys(decoder,
-            allowed: ["place", "latitude", "longitude", "units"],
+            allowed: ["place", "latitude", "longitude", "units", "followsLocation"],
             context: "weather binding"
         )
         place = try container.decode(String.self, forKey: .place)
         latitude = try container.decode(Double.self, forKey: .latitude)
         longitude = try container.decode(Double.self, forKey: .longitude)
         units = try container.decode(WeatherUnits.self, forKey: .units)
+        followsLocation = try container.decodeIfPresent(Bool.self, forKey: .followsLocation)
         guard !place.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw corruptedError(container, "Weather place must not be empty.")
         }
@@ -968,7 +1008,7 @@ extension FeedBinding {
             while rest.first == "[" {
                 guard let close = rest.firstIndex(of: "]") else { return false }
                 let digits = rest[rest.index(after: rest.startIndex)..<close]
-                guard !digits.isEmpty, digits.allSatisfy({ $0.isNumber }) else { return false }
+                guard digits.allSatisfy({ $0.isNumber }) else { return false }
                 rest = rest[rest.index(after: close)...]
             }
             return rest.isEmpty
@@ -1062,6 +1102,8 @@ public struct Modifiers: Sendable, Equatable {
     public var frame: FrameValue?
     public var offset: OffsetValue?
     public var rotation: Double?
+    /// `rotation` as an expression, such as a clock hand: `date.minute * 6`.
+    public var rotationExpr: String?
     public var opacity: Double?
     public var blur: Double?
     public var cornerRadius: Double?
@@ -1082,7 +1124,8 @@ public struct Modifiers: Sendable, Equatable {
         clip: Bool? = nil,
         background: Fill? = nil,
         overlay: Node? = nil,
-        ifExpr: String? = nil
+        ifExpr: String? = nil,
+        rotationExpr: String? = nil
     ) {
         self.padding = padding
         self.frame = frame
@@ -1095,6 +1138,7 @@ public struct Modifiers: Sendable, Equatable {
         self.background = background
         self.overlay = overlay
         self.ifExpr = ifExpr
+        self.rotationExpr = rotationExpr
     }
 
     enum CodingKeys: String, CodingKey {
@@ -1110,18 +1154,20 @@ public struct Modifiers: Sendable, Equatable {
 
     /// Decode the modifier subset out of a node container keyed by NodeKeys.
     static func decode(from container: KeyedDecodingContainer<NodeKeys>) throws -> Modifiers {
-        Modifiers(
+        let turn = try container.decodeIfPresent(HighlightIndex.self, forKey: .rotation)
+        return Modifiers(
             padding: try container.decodeIfPresent(PaddingValue.self, forKey: .padding),
             frame: try container.decodeIfPresent(FrameValue.self, forKey: .frame),
             offset: try container.decodeIfPresent(OffsetValue.self, forKey: .offset),
-            rotation: try container.decodeIfPresent(Double.self, forKey: .rotation),
+            rotation: turn?.literal,
             opacity: try container.decodeIfPresent(Double.self, forKey: .opacity),
             blur: try container.decodeIfPresent(Double.self, forKey: .blur),
             cornerRadius: try container.decodeIfPresent(Double.self, forKey: .cornerRadius),
             clip: try container.decodeIfPresent(Bool.self, forKey: .clip),
             background: try container.decodeIfPresent(Fill.self, forKey: .background),
             overlay: try container.decodeIfPresent(Node.self, forKey: .overlay),
-            ifExpr: try container.decodeIfPresent(String.self, forKey: .ifExpr)
+            ifExpr: try container.decodeIfPresent(String.self, forKey: .ifExpr),
+            rotationExpr: turn?.source
         )
     }
 
@@ -1130,7 +1176,11 @@ public struct Modifiers: Sendable, Equatable {
         try container.encodeIfPresent(padding, forKey: .padding)
         try container.encodeIfPresent(frame, forKey: .frame)
         try container.encodeIfPresent(offset, forKey: .offset)
-        try container.encodeIfPresent(rotation, forKey: .rotation)
+        if let rotationExpr {
+            try container.encode(rotationExpr, forKey: .rotation)
+        } else {
+            try container.encodeIfPresent(rotation, forKey: .rotation)
+        }
         try container.encodeIfPresent(opacity, forKey: .opacity)
         try container.encodeIfPresent(blur, forKey: .blur)
         try container.encodeIfPresent(cornerRadius, forKey: .cornerRadius)
@@ -1148,7 +1198,9 @@ extension Modifiers: Codable {
         padding = try container.decodeIfPresent(PaddingValue.self, forKey: .padding)
         frame = try container.decodeIfPresent(FrameValue.self, forKey: .frame)
         offset = try container.decodeIfPresent(OffsetValue.self, forKey: .offset)
-        rotation = try container.decodeIfPresent(Double.self, forKey: .rotation)
+        let turn = try container.decodeIfPresent(HighlightIndex.self, forKey: .rotation)
+        rotation = turn?.literal
+        rotationExpr = turn?.source
         opacity = try container.decodeIfPresent(Double.self, forKey: .opacity)
         blur = try container.decodeIfPresent(Double.self, forKey: .blur)
         cornerRadius = try container.decodeIfPresent(Double.self, forKey: .cornerRadius)
@@ -1163,7 +1215,11 @@ extension Modifiers: Codable {
         try container.encodeIfPresent(padding, forKey: .padding)
         try container.encodeIfPresent(frame, forKey: .frame)
         try container.encodeIfPresent(offset, forKey: .offset)
-        try container.encodeIfPresent(rotation, forKey: .rotation)
+        if let rotationExpr {
+            try container.encode(rotationExpr, forKey: .rotation)
+        } else {
+            try container.encodeIfPresent(rotation, forKey: .rotation)
+        }
         try container.encodeIfPresent(opacity, forKey: .opacity)
         try container.encodeIfPresent(blur, forKey: .blur)
         try container.encodeIfPresent(cornerRadius, forKey: .cornerRadius)
@@ -1424,8 +1480,14 @@ public struct RingFields: Codable, Sendable, Equatable {
     }
 }
 
+public enum ChartStyle: String, Codable, Sendable, Equatable {
+    case bars, line
+}
+
 public struct BarsFields: Codable, Sendable, Equatable {
     public var values: String
+    /// Bars start at zero. A line runs from the lowest value to the highest.
+    public var style: ChartStyle?
     public var color: String?
     public var highlightIndex: HighlightIndex?
     public var gap: Double?
@@ -1433,9 +1495,10 @@ public struct BarsFields: Codable, Sendable, Equatable {
 
     public init(
         values: String, color: String? = nil, highlightIndex: HighlightIndex? = nil,
-        gap: Double? = nil, radius: Double? = nil
+        gap: Double? = nil, radius: Double? = nil, style: ChartStyle? = nil
     ) {
         self.values = values
+        self.style = style
         self.color = color
         self.highlightIndex = highlightIndex
         self.gap = gap
@@ -1723,7 +1786,7 @@ enum NodeKeys: String, CodingKey {
     case gradient
     case minLength
     case progress, lineWidth, track
-    case values, highlightIndex, gap
+    case values, style, highlightIndex, gap
     case label, symbol, action, stateKey, amount
     case sky, sun, ridges, water, subjects
     case padding, frame, offset, rotation, opacity, blur, cornerRadius, clip
@@ -1925,7 +1988,7 @@ extension Node: Codable {
             ), try Modifiers.decode(from: container))
         case "bars":
             try rejectUnknownKeys(decoder,
-                allowed: allowed(["values", "color", "highlightIndex", "gap", "radius"]),
+                allowed: allowed(["values", "style", "color", "highlightIndex", "gap", "radius"]),
                 context: "bars node"
             )
             self = .bars(BarsFields(
@@ -1933,7 +1996,8 @@ extension Node: Codable {
                 color: try container.decodeIfPresent(String.self, forKey: .color),
                 highlightIndex: try container.decodeIfPresent(HighlightIndex.self, forKey: .highlightIndex),
                 gap: try container.decodeIfPresent(Double.self, forKey: .gap),
-                radius: try container.decodeIfPresent(Double.self, forKey: .radius)
+                radius: try container.decodeIfPresent(Double.self, forKey: .radius),
+                style: try container.decodeIfPresent(ChartStyle.self, forKey: .style)
             ), try Modifiers.decode(from: container))
         case "divider":
             try rejectUnknownKeys(decoder, allowed: allowed(["color"]), context: "divider node"
@@ -2062,6 +2126,7 @@ extension Node: Codable {
             try m.encode(into: &container)
         case let .bars(f, m):
             try container.encode(f.values, forKey: .values)
+            try container.encodeIfPresent(f.style, forKey: .style)
             try container.encodeIfPresent(f.color, forKey: .color)
             try container.encodeIfPresent(f.highlightIndex, forKey: .highlightIndex)
             try container.encodeIfPresent(f.gap, forKey: .gap)
@@ -2198,5 +2263,37 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
             raw[size.rawValue] = node
         }
         try container.encode(raw, forKey: .layouts)
+    }
+}
+
+extension Node {
+    /// The width a layout cannot go under: exact and minimum frames plus the
+    /// gaps between them. Text counts as nothing, because it can wrap. Mirrors
+    /// `leastWidth` in lang/checker.ts.
+    var leastWidth: Double {
+        let mods = modifiers
+        if let width = mods.frame?.width { return width }
+        var width = 0.0
+        switch self {
+        case let .hstack(fields, _):
+            let children = fields.children.filter { $0.modifiers.ifExpr == nil }
+            width = children.reduce(0) { $0 + $1.leastWidth }
+                + (fields.spacing ?? 0) * Double(max(0, children.count - 1))
+        case let .vstack(fields, _):
+            width = fields.children.filter { $0.modifiers.ifExpr == nil }.map(\.leastWidth).max() ?? 0
+        case let .spacer(fields, _):
+            width = fields.minLength ?? 0
+        default:
+            break
+        }
+        switch mods.padding {
+        case let .all(value)?:
+            width += value * 2
+        case let .edges(edges)?:
+            width += (edges.leading ?? edges.horizontal ?? 0) + (edges.trailing ?? edges.horizontal ?? 0)
+        case nil:
+            break
+        }
+        return max(width, mods.frame?.minWidth ?? 0)
     }
 }

@@ -29,6 +29,14 @@ enum WeatherBackgroundRefresh {
                 return
             }
             let work = Task { @MainActor in
+                // Paused widgets draw no values. Opening Sill still refreshes.
+                if await WidgetPause.current().isPaused {
+                    task.setTaskCompleted(success: true)
+                    return
+                }
+                if let locationFetcher {
+                    await locationFetcher.refreshAll()
+                }
                 if let fetcher {
                     await fetcher.refreshAll()
                 }
@@ -40,9 +48,6 @@ enum WeatherBackgroundRefresh {
                 }
                 if let calendarFetcher {
                     await calendarFetcher.refreshAll()
-                }
-                if let locationFetcher {
-                    await locationFetcher.refreshAll()
                 }
                 if let contactsFetcher {
                     await contactsFetcher.refreshAll()

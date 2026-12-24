@@ -69,7 +69,8 @@ export type CommonModifiers = {
   padding?: PaddingValue;
   frame?: FrameValue;
   offset?: OffsetValue;
-  rotation?: number;
+  /** Degrees, or an expression such as `date.minute * 6` for a clock hand. */
+  rotation?: number | string;
   opacity?: number;
   blur?: number;
   cornerRadius?: number;
@@ -232,7 +233,8 @@ export type FontValue = {
     | "bold"
     | "heavy"
     | "black";
-  design?: "default" | "rounded" | "serif" | "monospaced";
+  /** A name from FONTS in fonts.ts. */
+  design?: string;
 };
 
 export type TextNode = CommonModifiers & {
@@ -333,6 +335,8 @@ export type BarsNode = CommonModifiers & {
   type: "bars";
   values: string;
   color?: ColorValue;
+  /** bars start at zero. line runs from the lowest value to the highest. */
+  style?: "bars" | "line";
   highlightIndex?: number | string;
   gap?: number;
   radius?: number;
@@ -377,6 +381,7 @@ export type WeatherBinding = {
   latitude: number;
   longitude: number;
   units: WeatherUnits;
+  followsLocation?: boolean;
 };
 
 export type CalendarBinding = {

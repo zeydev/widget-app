@@ -105,7 +105,7 @@ targets:
         NSFaceIDUsageDescription: Unlock the app with Face ID.
         NSHealthShareUsageDescription: "Sill reads your steps, distance, sleep, heart rate, and other health metrics to show them on your widgets. Your health data stays on this device."
         NSHealthUpdateUsageDescription: "Sill saves steps, distance, sleep, and other health metrics to your widgets and keeps them up to date."
-        NSLocationWhenInUseUsageDescription: "Sill uses your location to place weather and sun widgets where you are and show your current place. Your location stays on this device."
+        NSLocationWhenInUseUsageDescription: "Sill uses your location to show sunrise and sunset times and the name of the place where you are. Apple looks up the place name. If you ask for weather that follows you, your approximate location goes to the weather service."
         NSContactsUsageDescription: "Sill reads contact birthdays to show countdowns on your widgets. Your contacts stay on this device."
         NSFocusStatusUsageDescription: "Sill reads whether a Focus is on to show it on your widgets."
         # MusicKit needs the MusicKit App Service enabled on the App ID in
@@ -170,6 +170,11 @@ targets:
     sources:
       - path: Widget
         excludes: ["*.md", "*.plist", "*.entitlements"]
+      # The network clients, shared with the app target.
+      - path: App/LiveClients.swift
+      # Whether placed widgets are paused, shared with the app target.
+      - path: App/WidgetPause.swift
+      - path: App/SillPalette.swift
     entitlements:
       path: Widget/WidgetExtension.entitlements
       # XcodeGen regenerates this file from these properties on every
@@ -193,6 +198,8 @@ targets:
         # Manual signing (see App target): explicit profile so the
         # application-groups entitlement is stamped on device builds.
         TestFlight:
+          # Lets the Developer menu simulate paused widgets.
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) SILL_TESTFLIGHT"
           PROVISIONING_PROFILE_SPECIFIER: "Sill Widget App Store Manual"
     dependencies:
       - package: SharedStore

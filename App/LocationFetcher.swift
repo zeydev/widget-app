@@ -18,11 +18,8 @@ enum LocationFetchError: Error {
 /// calendar fetcher's client shape: the app target owns the framework
 /// types, the snapshot store only sees display values.
 struct CoreLocationClient: LocationClient {
-    // VERIFY: CLLocationManager one-shot flow on iOS 17 (requestWhenInUseAuthorization
-    // then startUpdatingLocation + stop at the first fix). Accuracy balances
-    // freshness against battery: kCLLocationAccuracyKilometer is enough for a
-    // place name and weather placement. Speed/course/altitude come only when
-    // the fix carries them (CoreLocation reports -1 for invalid).
+    // VERIFY: CLLocationUpdate.liveUpdates (iOS 17). Speed, course and altitude
+    // come only when the fix carries them (CoreLocation reports -1 for invalid).
     func fetchLocation() async throws -> LocationSnapshotValues {
         let manager = CLLocationManager()
         // No prompt here: primers own the prompt path (see
@@ -47,15 +44,25 @@ struct CoreLocationClient: LocationClient {
         )
     }
 
+    /// The first fix, or the last known one after eight seconds. In the
+    /// background iOS may deliver nothing, and a refresh must not wait forever.
     private func oneShotFix(manager: CLLocationManager) async throws -> CLLocation {
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CLLocation, Error>) in
-            let delegate = OneShotLocationDelegate(continuation: continuation)
-            manager.delegate = delegate
-            manager.desiredAccuracy = kCLLocationAccuracyKilometer
-            manager.startUpdatingLocation()
-            // The delegate is retained by the manager for the life of the
-            // request; it releases itself on completion or error.
+        let fresh = try? await withThrowingTaskGroup(of: CLLocation?.self, returning: CLLocation?.self) { group in
+            group.addTask {
+                for try await update in CLLocationUpdate.liveUpdates() {
+                    if let fix = update.location { return fix }
+                }
+                return nil
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(8))
+                return nil
+            }
+            defer { group.cancelAll() }
+            return try await group.next() ?? nil
         }
+        guard let fix = fresh ?? manager.location else { throw LocationFetchError.noFix }
+        return fix
     }
 
     private func reverseGeocode(_ fix: CLLocation) async -> String? {
@@ -70,32 +77,6 @@ struct CoreLocationClient: LocationClient {
             return administrativeArea
         }
         return nil
-    }
-}
-
-/// One-shot location delegate. Retained by the CLLocationManager until it
-/// delivers a fix or an error, then releases itself by clearing the
-/// delegate reference it was handed.
-final class OneShotLocationDelegate: NSObject, CLLocationManagerDelegate, @unchecked Sendable {
-    private var continuation: CheckedContinuation<CLLocation, Error>?
-
-    init(continuation: CheckedContinuation<CLLocation, Error>) {
-        self.continuation = continuation
-    }
-
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let fix = locations.last else { return }
-        manager.stopUpdatingLocation()
-        manager.delegate = nil
-        continuation?.resume(returning: fix)
-        continuation = nil
-    }
-
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        manager.stopUpdatingLocation()
-        manager.delegate = nil
-        continuation?.resume(throwing: error)
-        continuation = nil
     }
 }
 

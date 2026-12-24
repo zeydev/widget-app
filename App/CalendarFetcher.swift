@@ -35,8 +35,9 @@ struct EKCalendarDataClient: CalendarDataClient {
             )
             calendarStatus = authStatus
             if authStatus == .ok {
-                if let picked = store.calendars(for: .event)
-                    .first(where: { $0.calendarIdentifier == calendarID }) {
+                let picked = store.calendars(for: .event)
+                    .first { $0.calendarIdentifier == calendarID }
+                if picked != nil || Self.readsEveryCalendar(calendarID) {
                     let startOfDay = calendar.startOfDay(for: now)
                     let windowStart = calendar.date(
                         byAdding: .day, value: -1, to: startOfDay) ?? startOfDay
@@ -44,7 +45,7 @@ struct EKCalendarDataClient: CalendarDataClient {
                         byAdding: .day, value: lookaheadDays + 1, to: now) ?? now
                     // VERIFY: predicateForEvents(withStart:end:calendars:) name/signature.
                     let predicate = store.predicateForEvents(
-                        withStart: windowStart, end: windowEnd, calendars: [picked])
+                        withStart: windowStart, end: windowEnd, calendars: picked.map { [$0] })
                     events = store.events(matching: predicate).map { event in
                         let start = event.startDate ?? now
                         return CalendarEventValue(
@@ -116,6 +117,10 @@ struct EKCalendarDataClient: CalendarDataClient {
             remindersStatus: remindersStatus
         )
     }
+
+    /// The generator cannot know a calendar's identifier, so it writes "all"
+    /// (older designs hold words like "default"). Real identifiers are UUIDs.
+    static func readsEveryCalendar(_ calendarID: String) -> Bool { calendarID.count < 36 }
 
     /// Every calendar EventKit exposes, sorted by title for the picker.
     /// Safe to call when access is denied; the UI gates on status.

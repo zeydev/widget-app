@@ -54,6 +54,9 @@ struct PaywallScreen: View {
                 Text("One purchase, every device.")
                     .font(theme.body(size: 14))
                     .foregroundStyle(theme.textMuted)
+                Text(BuildAllowanceCopy.paywallLine)
+                    .font(theme.body(size: 12))
+                    .foregroundStyle(theme.textMuted)
             }
             Spacer()
             Button {

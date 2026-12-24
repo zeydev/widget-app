@@ -10,6 +10,37 @@ final class RendererTests: XCTestCase {
     let now = ISO8601DateFormatter().date(from: "2026-12-10T09:30:00Z")!
     let utc = TimeZone(secondsFromGMT: 0)!
 
+    func testButtonLabelStaysReadableOnItsOwnFill() throws {
+        let design = try XCTUnwrap(fixtureDesignCases().first?.design)
+        let dark = ColorResolver(design: design, colorScheme: .dark)
+        let light = ColorResolver(design: design, colorScheme: .light)
+        XCTAssertFalse(dark.buttonLabelIsWhite(on: .color("#EAF2F8")))
+        XCTAssertTrue(light.buttonLabelIsWhite(on: .color("#10243A")))
+        XCTAssertTrue(light.buttonLabelIsWhite(on: .color("#3E7A2E")))
+        XCTAssertTrue(dark.buttonLabelIsWhite(on: .color("#EAF2F822")))
+        XCTAssertTrue(dark.buttonLabelIsWhite(on: nil))
+        XCTAssertFalse(light.buttonLabelIsWhite(on: nil))
+    }
+
+    func testRowsSpreadRepeatedItemsAndChartsReadPairs() throws {
+        let child = Node.text(TextFields(value: "{{ item[1] }}", font: FontValue(size: 10), color: "#000000"), Modifiers())
+        let row = Node.hstack(HStackFields(children: [
+            .foreach(ForeachFields(items: "web.history", child: child), Modifiers()),
+        ]), Modifiers())
+        let design = try XCTUnwrap(fixtureDesignCases().first?.design)
+        let view = NodeView(
+            node: row,
+            context: WidgetContext(values: ["web": .object(["history": .array([
+                .array([.number(1), .number(44000)]), .array([.number(2), .string("46000")]),
+            ])])], timeZone: utc, now: now),
+            design: design, engine: ExpressionEngine(), colorScheme: .light,
+            imageResolver: { _ in nil }, rootBackground: nil
+        )
+        guard case let .hstack(fields, _) = row else { return XCTFail("not a row") }
+        XCTAssertEqual(view.childSlots(fields.children).count, 2)
+        XCTAssertEqual(view.chartValues("web.history"), [44000, 46000])
+    }
+
     // Slug is the fixture filename without ".json" (e.g. "world-clock").
     // Golden file names are built from it, so it must stay stable.
     func fixtureDesignCases() throws -> [(slug: String, design: WidgetDesign)] {

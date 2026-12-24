@@ -187,7 +187,7 @@ if (mode === "all" || mode === "sources") {
     const started = Date.now();
     try {
       // A path that is not a plain leaf also proves large answers can be cut.
-      const value = await web.call("fetch_source", { url: source.example, path: source.path });
+      const value = await web.call("fetch_source", source.columns ? { url: source.example, columns: source.columns } : source.fields ? { url: source.example, fields: source.fields } : { url: source.example, path: source.path });
       report(source.topic, value === undefined ? ["empty"] : [], Date.now() - started);
     } catch (error) {
       report(source.topic, [error instanceof Error ? error.message : String(error)], Date.now() - started);
@@ -199,7 +199,7 @@ if (mode !== "sources") {
   const token = "live-check";
   const connection = { baseURL: process.env["SILL_MUSE_URL"] ?? proxyBaseURL(), apiKey: process.env["SILL_MUSE_KEY"] ?? process.env["SILL_PROXY_KEY"], effort: "low" };
   const store = new TestStore();
-  const searcher = createMuseProvider({ ...connection, model: process.env["SILL_SEARCH_MODEL"] ?? PROXY_SEARCH_MODEL, timeoutMs: 90_000 });
+  const searcher = createMuseProvider({ ...connection, model: process.env["SILL_SEARCH_MODEL"] ?? PROXY_SEARCH_MODEL, timeoutMs: 45_000 });
   const connectors = createConnectorBridge({
     token, store, sourceBase: SOURCE_BASE,
     toolModel: withFallback(createMuseProvider({ ...connection, model: process.env["SILL_MUSE_MODEL"] ?? MUSE_MODEL }), searcher),

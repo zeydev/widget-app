@@ -244,11 +244,12 @@ test("schema bindings.web has the documented shape", () => {
   assert.equal(mappings.additionalProperties.maxLength, 200);
   assert.equal(
     mappings.additionalProperties.pattern,
-    "^[A-Za-z_][A-Za-z0-9_]*(\\[\\d+\\])*(\\.[A-Za-z_][A-Za-z0-9_]*(\\[\\d+\\])*){0,7}$",
+    "^[A-Za-z_][A-Za-z0-9_]*(\\[\\d*\\])*(\\.[A-Za-z_][A-Za-z0-9_]*(\\[\\d*\\])*){0,7}$",
   );
   const pathPattern = new RegExp(mappings.additionalProperties.pattern);
   assert.ok(pathPattern.test("data.price"));
   assert.ok(pathPattern.test("items[0].bid"));
+  assert.ok(pathPattern.test("rates[].USD"), "one column of every row");
   assert.ok(pathPattern.test("a.b.c.d.e.f.g.h"), "exactly 8 segments");
   assert.ok(!pathPattern.test("a.b.c.d.e.f.g.h.i"), "9 segments");
   assert.ok(!pathPattern.test("data..price"));

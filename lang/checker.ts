@@ -14,8 +14,12 @@
 // left by frames, padding, and stack siblings on the reference canvas.
 
 import { buildContext } from "./context.ts";
-import { evaluate, extractInterpolations, interpolate, staticCheckDetailed } from "./expr.ts";
+import { evaluate, extractInterpolations, interpolate, isTruthy, staticCheckDetailed } from "./expr.ts";
 import type { Ctx, Scope, Value } from "./expr.ts";
+import { FONTS, fontWidth } from "./fonts.ts";
+
+/** Points. The widest estimate runs a little high, so this sits under MIN_TEXT_SIZE. */
+const MIN_READABLE = 7.5;
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
@@ -62,7 +66,7 @@ function isValidFeedPath(path: string): boolean {
   if (/\s/.test(path) || path.includes("\\")) return false;
   const segments = path.split(".");
   if (segments.length < 1 || segments.length > MAX_FEED_PATH_SEGMENTS) return false;
-  return segments.every((segment) => /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d+\])*$/.test(segment));
+  return segments.every((segment) => /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d*\])*$/.test(segment));
 }
 
 const SIZES = ["small", "medium", "large"] as const;
@@ -87,7 +91,7 @@ const NODE_FIELDS: { [k: string]: string[] } = {
   gradient: ["gradient"],
   spacer: ["minLength"],
   ring: ["progress", "lineWidth", "color", "track"],
-  bars: ["values", "color", "highlightIndex", "gap", "radius"],
+  bars: ["values", "style", "color", "highlightIndex", "gap", "radius"],
   divider: ["color"],
   button: ["label", "symbol", "action", "stateKey", "amount", "value"],
   scene: ["sky", "sun", "ridges", "water", "subjects"],
@@ -102,7 +106,7 @@ const NODE_REQUIRED: { [k: string]: string[] } = {
 
 const FRAME_ALIGNMENTS = ["leading", "center", "trailing", "top", "bottom", "topLeading", "topTrailing", "bottomLeading", "bottomTrailing"];
 const FONT_WEIGHTS = ["ultraLight", "thin", "light", "regular", "medium", "semibold", "bold", "heavy", "black"];
-const FONT_DESIGNS = ["default", "rounded", "serif", "monospaced"];
+const FONT_DESIGNS = Object.keys(FONTS);
 const HEX_RE = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const ASSET_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -112,7 +116,7 @@ const WEB_ALIAS_RE = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
 // One dot-segment of a web JSON path: an identifier plus zero or more
 // bracket indexes like [0]. Anchored, so a leading bracket, dot, or digit,
 // an empty segment, or a malformed bracket all fail the segment.
-const WEB_PATH_SEGMENT_RE = /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d+\])*$/;
+const WEB_PATH_SEGMENT_RE = /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d*\])*$/;
 
 function isValidWebPath(path: string): boolean {
   if (path.length === 0 || path.length > MAX_WEB_PATH_LENGTH) return false;
@@ -229,9 +233,9 @@ function joinPath(base: string, key: string): string {
   return base === "" ? key : `${base}.${key}`;
 }
 
-type Rgb = { r: number; g: number; b: number; a: number };
+export type Rgb = { r: number; g: number; b: number; a: number };
 
-function parseHex(s: string): Rgb | null {
+export function parseHex(s: string): Rgb | null {
   if (!HEX_RE.test(s)) return null;
   return {
     r: parseInt(s.slice(1, 3), 16),
@@ -249,7 +253,7 @@ function luminance(c: { r: number; g: number; b: number }): number {
   return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
 }
 
-function contrastRatio(fg: Rgb, bg: Rgb): number {
+export function contrastRatio(fg: Rgb, bg: Rgb): number {
   const l1 = luminance(fg);
   const l2 = luminance(bg);
   const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
@@ -296,12 +300,22 @@ class Checker {
   paletteNames: Set<string> = new Set();
   now: Date;
   sampleCtx: ReturnType<typeof buildContext>;
+  /** The same, with live web values when the caller has them. */
+  liveCtx: ReturnType<typeof buildContext>;
+  /** The same, with a few ordinary calendar entries, so their room is counted. */
+  phoneCtx: ReturnType<typeof buildContext>;
+  /** The list row being measured. */
+  row: Ctx | undefined;
   contrastSeen: Set<string> = new Set();
 
-  constructor(design: { [k: string]: unknown }, now: Date) {
+  constructor(design: { [k: string]: unknown }, now: Date, web?: { [alias: string]: Value }) {
     this.design = design;
     this.now = now;
     this.sampleCtx = buildContext(design, { now });
+    this.liveCtx = web === undefined ? this.sampleCtx : buildContext(design, { now, web });
+    const soon = (hours: number): Date => new Date(now.getTime() + hours * 3_600_000);
+    const events = ["Team standup", "Lunch with Mia", "Farmers market", "Family dinner", "Project review"].map((title, i) => ({ title, start: soon(20 + i * 20), end: soon(21 + i * 20), location: "Cafe Luna", isAllDay: false }));
+    this.phoneCtx = isObj(design["bindings"]) && isObj(design["bindings"]["calendar"]) ? buildContext(design, { now, web, calendar: { events, calendarStatus: "ok" } }) : this.liveCtx;
     if (isObj(design["palette"])) {
       for (const [k, v] of Object.entries(design["palette"])) {
         if (typeof v === "string") this.paletteLight[k] = v;
@@ -404,9 +418,14 @@ class Checker {
         this.error("bindings.weather", "schema-wrong-type", "bindings.weather must be an object.");
       } else {
         for (const key of Object.keys(w)) {
-          if (key !== "place" && key !== "latitude" && key !== "longitude" && key !== "units") {
+          if (key !== "place" && key !== "latitude" && key !== "longitude" && key !== "units" && key !== "followsLocation") {
             this.error(`bindings.weather.${key}`, "schema-unknown-field", `Unknown weather binding field "${key}".`);
           }
+        }
+        if (w["followsLocation"] !== undefined && typeof w["followsLocation"] !== "boolean") {
+          this.error("bindings.weather.followsLocation", "schema-wrong-type", "weather followsLocation must be true or false.");
+        } else if (w["followsLocation"] === true && v["location"] === undefined) {
+          this.error("bindings.weather.followsLocation", "location-missing-binding", "Weather that follows the user needs bindings.location {}.");
         }
         if (!("place" in w)) {
           this.error("bindings.weather.place", "schema-missing-field", "bindings.weather.place is required.");
@@ -1023,6 +1042,36 @@ class Checker {
     this.enumField(v, "alignment", path, FRAME_ALIGNMENTS);
   }
 
+  /** `web.x == null ? "--" : "8.14"` looks live and never changes. */
+  checkTypedLive(value: string, path: string): void {
+    const typed = /\b((?:web|weather|health)\.[\w.[\]]+)\s*[!=]=\s*null\b[^?]*\?\s*"([^"]*)"\s*:\s*"([^"]*)"\s*\}\}/.exec(value);
+    const number = typed && [typed[2], typed[3]].find((part) => /^[-+$€£]?\d[\d.,]*%?$/.test(part));
+    if (number) this.warn(path, "typed-live", `"${number}" is typed in, so it stays the same when ${typed[1]} changes. Show the live value itself, worked out from ${typed[1]}.`);
+  }
+
+  /** A needle turns about the centre of its own frame, so on a gauge that has to be the centre of the arc. */
+  checkNeedle(children: unknown[], path: string): void {
+    const at = children.findIndex((c) => isObj(c) && typeof c["rotation"] === "string");
+    const needle = children[at];
+    const arc = children.find((c) => isObj(c) && c["type"] === "arc");
+    if (!isObj(needle) || !isObj(arc) || !isObj(arc["frame"]) || !isObj(arc["center"])) return;
+    const shift = (n: Record<string, unknown>, axis: string) => (isObj(n["offset"]) && isNum(n["offset"][axis]) ? n["offset"][axis] as number : 0);
+    const { width, height } = arc["frame"];
+    const { x, y } = arc["center"];
+    if (!isNum(width) || !isNum(height) || !isNum(x) || !isNum(y)) return;
+    const off = Math.hypot((x - 0.5) * width + shift(arc, "x"), (y - 0.5) * height + shift(arc, "y"));
+    // A bare capsule may be pushed out along its own length; a frame that holds one may not.
+    const pushed = Array.isArray(needle["children"]) && (shift(needle, "x") !== 0 || shift(needle, "y") !== 0);
+    // In a frame that is not square the arc is squashed, and a needle of one length leaves it.
+    // It has to reach the hub: from the top of its frame down to the middle.
+    const only = needle["type"] === "vstack" && isObj(needle["frame"]) && needle["frame"]["alignment"] === "top" && Array.isArray(needle["children"]) && needle["children"].length === 1 ? needle["children"][0] : undefined;
+    const reach = isObj(only) && isObj(only["frame"]) && isNum(only["frame"]["height"]) ? this.paddingInsets(needle).t + (only["frame"]["height"] as number) + shift(only, "y") : Infinity;
+    const short = isObj(needle["frame"]) && isNum(needle["frame"]["height"]) && reach < (needle["frame"]["height"] as number) / 2 - 5;
+    if (off > 3 || pushed || short || Math.abs(width - height) > 3) {
+      this.warn(`${path}.children[${at}]`, "needle-off-centre", "The needle does not turn about the centre of the arc, or the arc is squashed, so the needle floats beside the gauge. Give the zstack, the arc and the needle's own stack the same square frame, set the arc's center to 0.5, 0.5, use no offset on either, make the needle long enough to reach the middle (top padding plus its length is half the frame), and move the whole zstack if it has to move.");
+    }
+  }
+
   checkOffset(v: unknown, path: string): void {
     if (!isObj(v)) {
       this.error(path, "schema-wrong-type", "offset must be an object.");
@@ -1074,7 +1123,9 @@ class Checker {
       return;
     }
     if (typeof type !== "string" || !(type in NODE_FIELDS)) {
-      this.error(`${path}.type`, "schema-bad-value", `Unknown node type "${String(type)}". Known: ${Object.keys(NODE_FIELDS).join(", ")}.`);
+      // ai/logo.ts has already put in every logo it could find.
+      if (type === "logo") this.error(path, "schema-bad-value", `No real logo of "${String(node["name"])}" is available. Write the name as text instead, and do not draw a lookalike.`);
+      else this.error(`${path}.type`, "schema-bad-value", `Unknown node type "${String(type)}". Known: ${Object.keys(NODE_FIELDS).join(", ")}.`);
       return;
     }
     const allowedFields = new Set(["type", ...COMMON_FIELDS, ...NODE_FIELDS[type]]);
@@ -1089,7 +1140,7 @@ class Checker {
     if (node["padding"] !== undefined) this.checkPadding(node["padding"], `${path}.padding`);
     if (node["frame"] !== undefined) this.checkFrame(node["frame"], `${path}.frame`);
     if (node["offset"] !== undefined) this.checkOffset(node["offset"], `${path}.offset`);
-    this.numField(node, "rotation", path);
+    if (typeof node["rotation"] !== "string") this.numField(node, "rotation", path);
     this.numField(node, "opacity", path, 0, 1);
     this.numField(node, "blur", path, 0, MAX_BLUR);
     this.numField(node, "cornerRadius", path, 0, MAX_CORNER_RADIUS);
@@ -1113,6 +1164,7 @@ class Checker {
               this.error(`${path}.children`, "limit-children", `Stack has ${children.length} children. The limit is ${MAX_CHILDREN}.`);
             }
             children.forEach((c, i) => this.validateNode(c, `${path}.children[${i}]`, depth + 1));
+            if (type === "zstack") this.checkNeedle(children, path);
             if (type === "vstack") {
               children.forEach((c, i) => {
                 if (!isObj(c) || c["type"] !== "foreach" || !isObj(c["child"])) return;
@@ -1152,6 +1204,7 @@ class Checker {
       case "text": {
         const value = node["value"];
         if (value !== undefined && typeof value !== "string") this.error(`${path}.value`, "schema-wrong-type", "text value must be a string.");
+        if (typeof value === "string") this.checkTypedLive(value, `${path}.value`);
         const font = node["font"];
         if (font !== undefined) {
           if (!isObj(font)) {
@@ -1193,7 +1246,11 @@ class Checker {
           if (v === undefined) continue;
           if (typeof v !== "string") this.error(`${path}.${key}`, "schema-wrong-type", `image ${key} must be a string.`);
           else if (key === "ref" && !REF_RE.test(v)) {
-            this.error(`${path}.ref`, "schema-bad-value", `image ref "${v}" is not a valid per-user photo asset id.`);
+            this.error(`${path}.ref`, "schema-bad-value", `image ref "${v}" is not a valid per-user photo asset id.${v.includes("{{") || v.includes("/") ? " A widget cannot load pictures from the web. Remove this image with its frame and let the text use the space. A country's flag is an emoji in a text." : ""}`);
+          } else if (key === "ref" && v.startsWith("music-") && v !== `music-${this.musicMode()}`) {
+            this.error(`${path}.ref`, "music-cover", this.hasMusic()
+              ? `The album cover for this music mode is the ref "music-${this.musicMode()}", not "${v}".`
+              : `"${v}" is the album cover of music.latest and needs bindings.music.`);
           } else if (!ASSET_RE.test(v)) this.error(`${path}.${key}`, "schema-bad-value", `image ${key} "${v}" has invalid characters.`);
           else if (key === "asset" && !KNOWN_ASSETS.includes(v)) {
             this.error(`${path}.asset`, "unknown-asset", `Unknown asset "${v}". The bundled asset list is not loaded yet (KNOWN_ASSETS is empty).`);
@@ -1206,9 +1263,11 @@ class Checker {
         const name = node["name"];
         if (name !== undefined) {
           if (typeof name !== "string") this.error(`${path}.name`, "schema-wrong-type", "symbol name must be a string.");
+          // A live name such as {{ weather.symbol }} is checked with the expressions.
+          else if (name.includes("{{")) break;
           else if (!SYMBOL_RE.test(name)) this.error(`${path}.name`, "schema-bad-value", `Symbol name "${name}" must match lowercase letters, digits, and dots.`);
           else if (!KNOWN_SYMBOLS.includes(name)) {
-            this.warn(`${path}.name`, "symbol-unknown", `Symbol "${name}" is not in the known fallback map. The Swift renderer may still find it.`);
+            this.warn(`${path}.name`, "symbol-unknown", `Symbol "${name}" is not a known SF Symbol, so the iPhone may draw nothing. Use one from the known list.`);
           }
         }
         if (node["color"] !== undefined) this.checkColorValue(node["color"], `${path}.color`);
@@ -1291,6 +1350,7 @@ class Checker {
       }
       case "bars": {
         this.checkExprString(node, "values", path);
+        this.enumField(node, "style", path, ["bars", "line"]);
         if (node["color"] !== undefined) this.checkColorValue(node["color"], `${path}.color`);
         const hi = node["highlightIndex"];
         if (hi !== undefined) {
@@ -1324,7 +1384,7 @@ class Checker {
           } else if (!SYMBOL_RE.test(symbol)) {
             this.error(`${path}.symbol`, "schema-bad-value", `Symbol name "${symbol}" must match lowercase letters, digits, and dots.`);
           } else if (!KNOWN_SYMBOLS.includes(symbol)) {
-            this.warn(`${path}.symbol`, "symbol-unknown", `Symbol "${symbol}" is not in the known fallback map. The Swift renderer may still find it.`);
+            this.warn(`${path}.symbol`, "symbol-unknown", `Symbol "${symbol}" is not a known SF Symbol, so the iPhone may draw nothing. Use one from the known list.`);
           }
         }
         if (!hasLabel && !hasSymbol) {
@@ -1402,6 +1462,12 @@ class Checker {
     const sweep = end - start;
     if (sweep <= 0 || sweep > 360) {
       this.error(path, "arc-sweep", `Arc sweep from start ${start} to end ${end} must be positive and at most 360 degrees.`);
+    }
+    // Sunrise and sunset are both the horizon, so the two ends sit level: symmetric around the top (270).
+    const at = isObj(node["marker"]) ? node["marker"]["at"] : undefined;
+    if (typeof at === "string" && at.includes("sun.progress") && Math.abs(start + end - 540) > 6) {
+      const half = Math.round(Math.min(90, sweep / 2));
+      this.warn(path, "arc-lopsided", `The sun path starts and ends at different heights, so sunrise and sunset are not both on the horizon. Make it even around the top, such as start ${270 - half} and end ${270 + half}, and put the sunrise and sunset labels under its ends.`);
     }
     if (node["stroke"] !== undefined) this.checkFill(node["stroke"], `${path}.stroke`);
     this.numField(node, "strokeWidth", path, 0);
@@ -1539,6 +1605,11 @@ class Checker {
     return isObj(b) && isObj(b["focus"]);
   }
 
+  musicMode(): unknown {
+    const b = this.design["bindings"];
+    return isObj(b) && isObj(b["music"]) ? b["music"]["mode"] : undefined;
+  }
+
   hasMusic(): boolean {
     const b = this.design["bindings"];
     return isObj(b) && isObj(b["music"]);
@@ -1569,7 +1640,7 @@ class Checker {
     // reminders), so their item fields come from this static table.
     const compact = itemsSrc.replace(/\s+/g, "");
     const staticFields: string[] | null =
-      compact === "calendar.events" ? ["end", "isAllDay", "location", "start", "title"]
+      compact === "calendar.events" || compact === "calendar.upcoming" ? ["end", "isAllDay", "location", "start", "title"]
       : compact === "reminders.dueToday" || compact === "reminders.overdue" ? ["dueDate", "title"]
       : compact === "music.items" ? ["album", "artist", "title"]
       : compact === "home.items" ? ["kind", "name", "room", "value"]
@@ -1615,6 +1686,12 @@ class Checker {
         this.checkExpr(inner, `${path}.value`, scope);
       }
     }
+    if (type === "symbol" && typeof node["name"] === "string" && node["name"].includes("{{")) {
+      const parts = extractInterpolations(node["name"]);
+      if (parts.length !== 1 || parts[0].unclosed || !/^\{\{[^]*\}\}$/.test(node["name"].trim())) {
+        this.error(`${path}.name`, "expr-syntax", "A live symbol name is one {{ expression }} and nothing else, such as {{ weather.symbol }}.");
+      } else this.checkExpr(parts[0].expr.trim(), `${path}.name`, scope);
+    }
     if (type === "button" && typeof node["label"] === "string") {
       for (const part of extractInterpolations(node["label"] as string)) {
         if (part.unclosed) {
@@ -1635,6 +1712,7 @@ class Checker {
     if (type === "arc" && isObj(node["marker"]) && typeof node["marker"]["at"] === "string") {
       this.checkExpr(node["marker"]["at"], `${path}.marker.at`, scope);
     }
+    if (typeof node["rotation"] === "string") this.checkExpr(node["rotation"], `${path}.rotation`, scope);
     if (type === "bars") {
       if (typeof node["values"] === "string") this.checkExpr(node["values"], `${path}.values`, scope);
       if (typeof node["highlightIndex"] === "string") this.checkExpr(node["highlightIndex"], `${path}.highlightIndex`, scope);
@@ -1730,6 +1808,14 @@ class Checker {
             this.warn(path, "contrast-low", `Text contrast ${ratio.toFixed(2)}:1 is below ${threshold}:1 for ${size}pt text.`);
           }
         }
+      }
+    }
+    // A button's own fill picks its label color (buttonLabelColor in render.ts).
+    // Without one the label is plain black or white on whatever is behind it.
+    if (node["type"] === "button" && !this.bgColors(node["background"], appearance).some((c) => c.a >= 0.5)) {
+      const label = parseHex(appearance === "dark" ? "#FFFFFF" : "#000000")!;
+      if (this.bgColors(effBg, appearance).length > 0 && contrastRatio(label, this.worstBg(effBg, appearance, label)) < 3) {
+        this.warn(path, "contrast-low", `The button label is ${appearance === "dark" ? "white" : "black"} in ${appearance} mode and hard to read here. Give the button its own solid background.`);
       }
     }
     if (node["type"] === "symbol") {
@@ -1859,31 +1945,44 @@ class Checker {
     return lines;
   }
 
-  textMetrics(node: { [k: string]: unknown }): { text: string; size: number; factor: number; tracking: number } | undefined {
+  textMetrics(node: { [k: string]: unknown }, ctx: Ctx = this.sampleCtx): { text: string; size: number; factor: number; tracking: number } | undefined {
     const font = node["font"];
     if (!isObj(font) || !isNum(font["size"])) return;
     const size = font["size"] as number;
     if (typeof node["value"] !== "string") return;
     let text = "";
     try {
-      text = interpolate(node["value"], this.sampleCtx);
+      text = interpolate(node["value"], ctx);
     } catch {
       return;
     }
     if (node["uppercase"] === true) text = text.toUpperCase();
-    const weight = typeof font["weight"] === "string" ? (font["weight"] as string) : "regular";
-    let factor = 0.55;
-    if (font["design"] === "monospaced" || font["design"] === "serif") factor = 0.62;
-    else if (["semibold", "bold", "heavy", "black"].includes(weight)) factor = 0.6;
+    let factor = fontWidth(font);
+    // Capitals are wider.
+    if (/\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text.replace(/\{\{.*?\}\}/g, ""))) factor += 0.08;
+    // Chinese, Japanese and Korean characters are about as wide as they are high.
+    const wide = text.match(/[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]/g)?.length ?? 0;
+    if (wide > 0) factor += (0.95 - factor) * wide / [...text].length;
     const tracking = isNum(node["tracking"]) ? (node["tracking"] as number) : 0;
     return { text, size, factor, tracking };
   }
 
   checkTextOverflow(node: { [k: string]: unknown }, path: string, availW: number, canvasH: number): void {
-    const metrics = this.textMetrics(node);
+    // The live value can be longer than the stand-in, so the longer one counts.
+    const metrics = [this.textMetrics(node), this.textMetrics(node, this.liveCtx), this.textMetrics(node, this.phoneCtx)].filter((m) => m !== undefined)
+      .sort((a, b) => b.text.length * b.factor - a.text.length * a.factor)[0];
     if (metrics === undefined) return;
-    const { text, size, factor, tracking } = metrics;
+    const { text, size, tracking } = metrics;
+    // The estimate is on the wide side, and a list is only sent back for text that is surely cut.
+    const factor = metrics.factor * (this.row === undefined ? 1 : 0.9);
     const lines = this.wrapLines(text, size, factor, tracking, availW);
+    if (this.row !== undefined) {
+      if ([...text].length > 24) return;
+      if (lines > 1 && !/\s/.test(text.trim())) {
+        this.warn(path, "text-overflow", `"${text}" is one word and breaks over ${lines} lines at ${availW.toFixed(0)}pt wide. Give it a fixed width that holds it, lineLimit 1, and make the row wider.`);
+        return;
+      }
+    }
     const lineLimit = isNum(node["lineLimit"]) ? (node["lineLimit"] as number) : null;
     const scaleFactor = isNum(node["minimumScaleFactor"]) ? (node["minimumScaleFactor"] as number) : null;
     if (lineLimit !== null) {
@@ -1892,10 +1991,21 @@ class Checker {
           const charW = size * factor + tracking * size;
           const totalW = [...text.replace(/\n/g, " ")].length * charW;
           const neededScale = (lineLimit * availW) / totalW;
-          if (neededScale >= scaleFactor) return;
+          if (neededScale >= scaleFactor) {
+            // Shrinking to fit must not end in text nobody can read.
+            if (size < 14 && size * neededScale < MIN_READABLE) this.warn(path, "text-overflow", `This text only fits when it shrinks to about ${(size * neededScale).toFixed(0)}pt, too small to read. Show fewer words or fewer rows at a readable size.`);
+            return;
+          }
         }
         this.warn(path, "text-overflow", `Estimated text needs ${lines} lines but lineLimit is ${lineLimit} at ${availW.toFixed(0)}pt wide.`);
       }
+      return;
+    }
+    // A fixed height shows only the lines that fit in it, and the rest is cut off.
+    const frame = node["frame"];
+    if (isObj(frame) && isNum(frame["height"])) {
+      const fit = Math.max(1, Math.floor(frame["height"] / (size * 1.15)));
+      if (lines > fit) this.warn(path, "text-overflow", `Estimated text needs ${lines} lines at ${availW.toFixed(0)}pt wide, but its ${frame["height"]}pt frame height shows ${fit}. Widen the frame or shorten the text.`);
       return;
     }
     const estHeight = lines * size * 1.25;
@@ -1904,8 +2014,278 @@ class Checker {
     }
   }
 
+  /** All-day events have no clock time, and a count read without access is not a real zero. */
+  checkPhoneClaims(node: unknown, path: string, guards = "", events = false): void {
+    if (!isObj(node)) return;
+    const own = guards + (typeof node["if"] === "string" ? ` ${node["if"]}` : "");
+    const value = node["value"];
+    if (node["type"] === "text" && typeof value === "string") {
+      const seen = `${own} ${value}`;
+      const timed = /dateFormat\(\s*(item|calendar\.next)\.(?:start|end)\s*,\s*"[^"]*(?:h|HH)[^"]*"/.exec(value);
+      if (timed && (events || timed[1] !== "item") && !seen.includes("isAllDay")) {
+        this.warn(path, "all-day-time", `An all-day event would read 12:00 AM. Write ${timed[1]}.isAllDay ? "All day" : the time, and keep the weekday or date beside it.`);
+      }
+      const counts = /\breminders\.(?:openCount|dueTodayCount|overdueCount)\b|\bcalendar\.todayCount\b|\{\{\s*len\(\s*(?:reminders|calendar)\.\w+\s*\)\s*\}\}/.test(value);
+      // "Nothing due today" under len(reminders.dueToday) == 0 is the same claim in words.
+      const empty = /(?:len\(\s*(?:reminders|calendar)\.\w+\s*\)|\b(?:reminders|calendar)\.\w+Count)\s*(?:==\s*0|<\s*1)|!\s*len\(\s*(?:reminders|calendar)\./.test(seen);
+      // Allowed but empty is common: no birthdays saved, a free week, no music yet.
+      const single = /\b(calendar\.next|contacts\.next|music\.latest)\.\w+/.exec(value)?.[1];
+      if (single && !/\bnext\.\w+\s*[!=]=\s*null|\blatest(?:\.\w+)?\s*[!=]=\s*null|len\(|Count\s*[<>=!]/.test(seen)) {
+        const field = single.startsWith("contacts") ? "name" : "title";
+        this.warn(path, "empty-not-handled", `The fields of ${single} are null when access is allowed but there is nothing to show, so this leaves a blank or half a sentence. Show it only when ${single}.${field} != null, and in the other case say it plainly, such as "No birthdays saved".${single.endsWith("next") ? ` Test the field: ${single} itself is never null.` : ""}`);
+      }
+      if (/music\.status\s*==\s*"ok"\s*\?[^:]*:\s*"[^"]*\b(?:nothing|no)\b/i.test(value) || (/music\.status\s*!=\s*"ok"/.test(own) && /\b(?:nothing|no)\b/i.test(value))) {
+        this.warn(path, "count-without-access", 'music.status is not "ok" when access is missing, so nobody knows what was played. Say "Allow Music in Sill" there. Say that nothing was played only when the status is "ok" and len(music.items) is 0.');
+      }
+      if ((counts || empty) && !/\.(?:hasAccess|status)\b|(?:Count|\))\s*>\s*\d/.test(seen)) {
+        this.warn(path, "count-without-access", "Without access the lists are empty and the counts are 0, so this reads as a real answer. Show it only when hasAccess is true, with an if or a ?: in the text, and say what to allow when it is false.");
+      }
+    }
+    if (Array.isArray(node["children"])) node["children"].forEach((c, i) => this.checkPhoneClaims(c, `${path}.children[${i}]`, own, events));
+    if (isObj(node["child"])) this.checkPhoneClaims(node["child"], `${path}.child`, own, events || String(node["items"]).includes("calendar."));
+  }
+
+  /** A daily forecast starts at today, so position 3 is Saturday only on a Wednesday. */
+  checkFixedDays(layouts: unknown): void {
+    const bindings = this.design["bindings"];
+    const mappings = isObj(bindings) && isObj(bindings["web"]) ? bindings["web"]["mappings"] : undefined;
+    if (!isObj(mappings)) return;
+    const day = "sat(?:urday)?|sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:rs|rsday)?|fri(?:day)?";
+    const typed: string[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) node.forEach(walk);
+      else if (isObj(node)) {
+        if (node["type"] === "text" && typeof node["value"] === "string") typed.push(node["value"].replace(/\{\{.*?\}\}/g, ""));
+        Object.values(node).forEach(walk);
+      }
+    };
+    walk(layouts);
+    const named = new RegExp(`\\b(?:weekend|${day})\\b`, "i").test(typed.join("\n"));
+    const source = JSON.stringify(layouts);
+    for (const [alias, path] of Object.entries(mappings)) {
+      if (typeof path !== "string" || !/\bdaily\b/.test(path)) continue;
+      const fixed = /\[[1-9]\d*\]/.test(path) || new RegExp(`\\bweb\\.${alias}\\[\\s*[1-9]\\d*\\s*\\]`).test(source);
+      if (!fixed || (!named && !new RegExp(`^(?:${day})(?=[A-Z_\\d]|$)`).test(alias))) continue;
+      this.warn(`bindings.web.mappings.${alias}`, "fixed-day", `A fixed position in the daily list counts from today, so tomorrow it is a different weekday. Map the whole lists and work the position out. With "daily.time" mapped as times, Saturday is [(14 - date.weekday) % 7 - daysUntil(web.times[0])] and Sunday is [(15 - date.weekday) % 7 - daysUntil(web.times[0])]. Use that in place of every fixed number, for example web.highs[(14 - date.weekday) % 7 - daysUntil(web.times[0])].`);
+      return;
+    }
+  }
+
+  /** A state key no button sets stays empty forever, like a timer that never runs. */
+  checkStateWriters(layouts: { [k: string]: unknown }): void {
+    const written = new Set<string>();
+    const read = new Map<string, string>();
+    const walk = (value: unknown, path: string): void => {
+      if (typeof value === "string") {
+        const keys = [...value.matchAll(/\bstate\.([A-Za-z]\w*)/g)].map((m) => m[1]);
+        for (const key of keys) if (!read.has(key)) read.set(key, path);
+        const daily = keys.find((key) => !/(Today|ChangedAt)$/.test(key));
+        if (daily !== undefined && /\btoday\b/i.test(value.replace(/\{\{.*?\}\}/g, ""))) {
+          this.warn(path, "state-not-daily", `The text says today, but state.${daily} never starts over. Rename the key to ${daily}Today here and in its buttons: a key ending in Today starts empty each day.`);
+        }
+      } else if (Array.isArray(value)) value.forEach((v, i) => walk(v, `${path}[${i}]`));
+      else if (isObj(value)) {
+        if (value["type"] === "button" && typeof value["stateKey"] === "string") written.add(value["stateKey"]);
+        for (const [k, v] of Object.entries(value)) walk(v, `${path}.${k}`);
+      }
+    };
+    walk(layouts, "layouts");
+    for (const [key, path] of read) {
+      if (written.has(key) || written.has(key.replace(/ChangedAt$/, ""))) continue;
+      this.warn(path, "state-never-set", `No button sets state.${key}, so it is always empty. A widget runs no code: nothing ticks, counts down or changes by itself. Remove it, or show only what a tap records, such as a count, a chosen value, or state.<key>ChangedAt as the start time.`);
+    }
+  }
+
+  /**
+   * The least height a node needs, from text, fixed frames and spacing. Text
+   * in a row counts as if it had the whole row, and pictures without a frame
+   * count as nothing, so this errs on the low side.
+   */
+  leastHeight(node: unknown, availW: number, ctx: Ctx): number | null {
+    if (!isObj(node)) return null;
+    try {
+      if (typeof node["if"] === "string" && !isTruthy(evaluate(node["if"], ctx))) return null;
+    } catch { /* A broken condition is reported elsewhere. */ }
+    const frame = isObj(node["frame"]) ? node["frame"] : {};
+    if (isNum(frame["height"])) return frame["height"];
+    const inner = this.innerWidth(node, availW);
+    const heights = (children: unknown[], c: Ctx): number[] => children.flatMap((child) => {
+      if (isObj(child) && child["type"] === "foreach") {
+        let items: unknown;
+        try {
+          if (typeof child["if"] === "string" && !isTruthy(evaluate(child["if"], c))) return [];
+          items = evaluate(String(child["items"]), c);
+        } catch { return []; }
+        return !Array.isArray(items) ? [] : items.slice(0, MAX_LIST_ITEMS).flatMap((item, index) =>
+          heights([child["child"]], { ...c, item: item as Value, index }));
+      }
+      return this.leastHeight(child, inner, c) ?? [];
+    });
+    const children = Array.isArray(node["children"]) ? node["children"] : [];
+    const spacing = isNum(node["spacing"]) ? node["spacing"] : 0;
+    let height = 0;
+    switch (node["type"]) {
+      case "vstack": {
+        const all = heights(children, ctx);
+        height = all.reduce((sum, h) => sum + h, 0) + spacing * Math.max(0, all.length - 1);
+        break;
+      }
+      case "zstack":
+        // A picture layer may be larger than the widget on purpose.
+        height = Math.max(0, ...heights(children.filter((c) => isObj(c) && ["vstack", "hstack", "text", "ring", "button", "bars", "symbol"].includes(String(c["type"]))), ctx));
+        break;
+      case "hstack":
+        height = Math.max(0, ...heights(children, ctx));
+        break;
+      case "spacer":
+        height = isNum(node["minLength"]) ? node["minLength"] : 0;
+        break;
+      case "button":
+        // The label is 13 pt, see buttonView in WidgetView.swift.
+        height = 13 * 1.19;
+        break;
+      case "divider":
+        height = 1;
+        break;
+      case "text": {
+        const metrics = this.textMetrics(node, ctx);
+        if (metrics === undefined) break;
+        const limit = isNum(node["lineLimit"]) ? node["lineLimit"] : Number.POSITIVE_INFINITY;
+        height = Math.min(limit, this.wrapLines(metrics.text, metrics.size, metrics.factor * 0.9, metrics.tracking, Math.max(inner, 1))) * metrics.size * 1.19;
+        break;
+      }
+    }
+    const insets = this.paddingInsets(node);
+    height += insets.t + insets.b;
+    return isNum(frame["minHeight"]) ? Math.max(height, frame["minHeight"]) : height;
+  }
+
+  /** The width a node cannot go under: exact and minimum frames plus the gaps between them. Text counts as nothing, because it can wrap. */
+  leastWidth(node: unknown): number {
+    if (!isObj(node)) return 0;
+    const frame = isObj(node["frame"]) ? node["frame"] : {};
+    if (isNum(frame["width"])) return frame["width"];
+    const insets = this.paddingInsets(node);
+    const children = Array.isArray(node["children"]) ? node["children"].filter((c) => isObj(c) && c["if"] === undefined) : [];
+    const spacing = isNum(node["spacing"]) ? node["spacing"] : 0;
+    let width = 0;
+    if (node["type"] === "hstack") {
+      // Two or more parts with an if are alternatives, such as a full and an empty dot: one of them shows.
+      const either = (Array.isArray(node["children"]) ? node["children"] : []).filter((c) => isObj(c) && c["if"] !== undefined).map((c) => this.leastWidth(c));
+      if (either.length > 1) width = Math.min(...either) + (children.length > 0 ? spacing : 0);
+      width += children.reduce<number>((sum, c) => sum + this.leastWidth(c), 0) + spacing * Math.max(0, children.length - 1);
+    } else if (node["type"] === "vstack") {
+      // One above the other, so a part with an if is cut off whenever it does show.
+      width = Math.max(0, ...(Array.isArray(node["children"]) ? node["children"] : []).map((c) => this.leastWidth(c)));
+    } else if (node["type"] === "foreach") {
+      width = this.leastWidth(node["child"]);
+    } else if (node["type"] === "button") {
+      const word = typeof node["label"] === "string" && !node["label"].includes("{{") ? Math.max(0, ...node["label"].split(/\s+/).map((part) => part.length)) : 0;
+      width = word * 13 * 0.55 + (node["symbol"] === undefined ? 0 : word > 0 ? 19 : 15);
+    } else if (node["type"] === "spacer" && isNum(node["minLength"])) {
+      width = node["minLength"];
+    }
+    return Math.max(width + insets.l + insets.r, isNum(frame["minWidth"]) ? frame["minWidth"] : 0);
+  }
+
+  checkWidth(node: unknown, path: string, size: string): void {
+    const { w } = CANVAS[size];
+    const needed = this.leastWidth(node);
+    if (needed > w + 1) {
+      this.warn(path, "content-too-wide", `The fixed widths, gaps and padding add up to ${needed.toFixed(0)}pt and the ${size} size is ${w}pt wide, so both sides are cut off. Make the fixed frames about ${Math.ceil(needed - w)}pt narrower in total.`);
+      return;
+    }
+    // A column with its own width spills over its neighbours in the same way.
+    const walk = (part: unknown, at: string): void => {
+      if (!isObj(part)) return;
+      const frame = part["frame"];
+      if ((part["type"] === "vstack" || part["type"] === "hstack") && isObj(frame) && isNum(frame["width"])) {
+        const inside = this.leastWidth({ ...part, frame: undefined });
+        if (inside > frame["width"] + 4) {
+          this.warn(at, "content-too-wide", `The fixed widths, gaps and padding in here add up to ${inside.toFixed(0)}pt and this ${part["type"]} is ${frame["width"]}pt wide, so its content is cut off or covers what is beside it. Make the frames inside narrower, or this one wider.`);
+          return;
+        }
+      }
+      if (Array.isArray(part["children"])) part["children"].forEach((c, i) => walk(c, `${at}.children[${i}]`));
+      if (part["child"] !== undefined) walk(part["child"], `${at}.child`);
+    };
+    walk(node, path);
+  }
+
+  checkHeight(node: unknown, path: string, size: string): void {
+    const { w, h } = CANVAS[size];
+    const needed = Math.max(this.leastHeight(node, w, this.liveCtx) ?? 0, this.leastHeight(node, w, this.phoneCtx) ?? 0);
+    if (needed > h + 1) {
+      this.warn(path, "content-too-tall", `The content needs about ${needed.toFixed(0)}pt of height and the ${size} size has ${h}pt, so the top and bottom are cut off. Remove about ${Math.ceil(needed - h)}pt and no more: tighten spacing and padding first, then show one row less and count it in the "N more" line. Keep the header and the hero.`);
+    }
+  }
+
+  /** moon.fill is always a crescent, so beside "Full Moon" it is wrong most nights. */
+  checkMoonPhase(layout: unknown, path: string): void {
+    const text = JSON.stringify(layout);
+    if (!/"name":"moon\.(?:stars\.)?fill"/.test(text) || text.includes("moonphase.")) return;
+    if (!/moon ?phase|illuminat|fracillum|curphase|(?:wax|wan)ing/i.test(`${JSON.stringify(this.design["bindings"] ?? "")} ${String(this.design["name"])} ${text}`)) return;
+    this.warn(path, "moon-fixed", `moon.fill is a crescent on every night. Pick the drawing from the phase, as one live symbol name: {{ web.phase == "Full Moon" ? "moonphase.full.moon" : web.phase == "New Moon" ? "moonphase.new.moon" : web.phase == "Waxing Crescent" ? "moonphase.waxing.crescent" : web.phase == "First Quarter" ? "moonphase.first.quarter" : web.phase == "Waxing Gibbous" ? "moonphase.waxing.gibbous" : web.phase == "Waning Gibbous" ? "moonphase.waning.gibbous" : web.phase == "Last Quarter" ? "moonphase.last.quarter" : "moonphase.waning.crescent" }}, with the path and phase names this widget has.`);
+  }
+
+  /** dateFormat gives the user's local time, so a zone written after it is wrong. */
+  checkZoneLabel(node: unknown, path: string): void {
+    if (typeof node === "string") {
+      if (/dateFormat\((?:(?!"UTC"|"[A-Z]\w+\/|\}\}).)*\}\}\s*\(?(UTC|GMT)\b/.test(node)) {
+        this.warn(path, "zone-label", "dateFormat already shows the user's local time. Remove the UTC or GMT label.");
+      }
+    } else if (Array.isArray(node)) node.forEach((n, i) => this.checkZoneLabel(n, `${path}[${i}]`));
+    else if (isObj(node)) for (const [k, v] of Object.entries(node)) this.checkZoneLabel(v, `${path}.${k}`);
+  }
+
+  /** "The next race" read from a fixed place in a list, or a typed date, never moves on to the one after. */
+  checkFixedNext(layout: unknown, path: string): void {
+    const text = JSON.stringify(layout);
+    const row = /\bweb\.([\w.]+)\[\d+\]\.\w+/.exec(text);
+    // A trip countdown beside today's price is fine. Only "next ..." has to move on.
+    if (!/\b(?:next|upcoming)\b/i.test(`${String(this.design["name"])} ${text.replace(/\{\{.*?\}\}/g, "")}`)) return;
+    if (!row || !/(?:daysUntil\((?:\\"\d{4}-|web\.[\w.]+\[\d+\])|\bcountdown\.\w)/.test(text)) return;
+    this.warn(path, "fixed-next", `This reads one fixed row, so once that day is over it is stuck. Use upcoming(web.${row[1]}, "<date field>") for every value: upcoming(web.${row[1]}, "<date field>").<name field> and daysUntil(upcoming(web.${row[1]}, "<date field>").<date field>). If the list mixes in other items, name them as a third argument: upcoming(list, "date", "practice, qualifying, sprint"). Say something in words when upcoming(...) is null, and drop bindings.countdown.`);
+  }
+
+  /** countdown.days counts 24 hour spans, so with no hours beside it the number is one less than people count. */
+  checkCountdownDays(layout: unknown, path: string): void {
+    const text = JSON.stringify(layout);
+    if (!/countdown\.days\b/.test(text) || /countdown\.(hours|totalHours)\b/.test(text)) return;
+    const bindings = this.design["bindings"];
+    const target = isObj(bindings) && isObj(bindings["countdown"]) ? bindings["countdown"]["target"] : undefined;
+    const day = typeof target === "string" ? /^\d{4}-\d{2}-\d{2}/.exec(target)?.[0] : undefined;
+    if (day === undefined) return;
+    this.warn(path, "countdown-days", `countdown.days drops the part of a day that is left, so on its own it shows one day too few. Use daysUntil("${day}") everywhere in this size instead of countdown.days, and show words instead of a number once it is 0 or less.`);
+  }
+
+  /** The first rows of a list with their own values. Only short text counts: a long headline may end in dots. */
+  walkRows(list: { [k: string]: unknown }, path: string, availW: number, canvasH: number): void {
+    const before = [this.sampleCtx, this.liveCtx, this.phoneCtx], had = this.warnings.length;
+    if (this.row !== undefined) return;
+    let items: unknown;
+    try { items = evaluate(String(list["items"]), this.phoneCtx); } catch { return; }
+    if (!Array.isArray(items)) return;
+    for (const [index, item] of items.slice(0, 5).entries()) {
+      const ctx: Ctx = { ...before[2], item: item as Value, index };
+      this.sampleCtx = this.liveCtx = this.phoneCtx = this.row = ctx;
+      try {
+        const child = list["child"];
+        if (isObj(child) && typeof child["if"] === "string" && !isTruthy(evaluate(child["if"], ctx))) continue;
+        this.walkOverflow(child, `${path}.child`, availW, canvasH);
+      } catch { /* A broken condition is reported elsewhere. */ } finally {
+        [this.sampleCtx, this.liveCtx, this.phoneCtx] = before;
+        this.row = undefined;
+      }
+      if (this.warnings.length > had) return;
+    }
+  }
+
   walkOverflow(node: unknown, path: string, availW: number, canvasH: number): void {
     if (!isObj(node)) return;
+    try {
+      if (this.row !== undefined && typeof node["if"] === "string" && !isTruthy(evaluate(node["if"], this.row))) return;
+    } catch { /* A broken condition is reported elsewhere. */ }
     const type = node["type"];
     const inner = this.innerWidth(node, availW);
     if (type === "text") this.checkTextOverflow(node, path, inner, canvasH);
@@ -1915,21 +2295,27 @@ class Checker {
       const children = node["children"] as unknown[];
       const spacing = isNum(node["spacing"]) ? (node["spacing"] as number) : 0;
       const fixedWidths = children.map((child) => this.fixedWidth(child));
-      const fixed = fixedWidths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
+      // Children with an if are usually alternatives, such as one icon per
+      // weather, so only the widest of them takes room.
+      const optional = children.map((child) => isObj(child) && typeof child["if"] === "string");
+      const fixed = fixedWidths.reduce<number>((sum, width, i) => sum + (optional[i] ? 0 : width ?? 0), 0)
+        + Math.max(0, ...fixedWidths.map((width, i) => optional[i] ? width ?? 0 : 0));
       const flexible = fixedWidths.filter((width) => width === null).length;
-      const spacingTotal = spacing * Math.max(0, children.length - 1);
+      const shown = children.length - Math.max(0, optional.filter(Boolean).length - 1);
+      const spacingTotal = spacing * Math.max(0, shown - 1);
       const available = Math.max(0, inner - fixed - spacingTotal);
       const flexW = flexible > 0 ? available / flexible : inner;
       // Unframed one-line labels can take their intrinsic widths when the
       // row has space for all of them. Preserve the general estimate otherwise.
       const labelWidths = children.map((child, i) => {
         if (fixedWidths[i] !== null) return 0;
-        if (!isObj(child) || child["type"] !== "text" || child["lineLimit"] !== 1 || child["frame"] !== undefined) return null;
+        if (!isObj(child) || child["type"] !== "text" || (this.row === undefined && (child["lineLimit"] !== 1 || child["frame"] !== undefined))) return null;
+        if (this.row !== undefined && typeof child["if"] === "string" && !isTruthy(evaluate(child["if"], this.row))) return 0;
         const metrics = this.textMetrics(child);
         if (!metrics || metrics.text.includes("\n")) return null;
         const { text, size, factor, tracking } = metrics;
         const insets = this.paddingInsets(child);
-        return [...text].length * size * (factor + tracking) + insets.l + insets.r;
+        return [...text].length * size * (factor * (this.row === undefined ? 1 : 0.9) + tracking) + insets.l + insets.r;
       });
       const totalLabels = labelWidths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
       const labelsFit = !labelWidths.includes(null) && totalLabels <= available;
@@ -1938,7 +2324,10 @@ class Checker {
         this.walkOverflow(child, `${path}.children[${i}]`, fixedWidths[i] ?? width, canvasH);
       });
     } else if (type === "foreach") {
-      if (node["child"] !== undefined) this.walkOverflow(node["child"], `${path}.child`, inner, canvasH);
+      if (node["child"] !== undefined) {
+        this.walkOverflow(node["child"], `${path}.child`, inner, canvasH);
+        this.walkRows(node, path, inner, canvasH);
+      }
     }
     if (node["overlay"] !== undefined) this.walkOverflow(node["overlay"], `${path}.overlay`, inner, canvasH);
   }
@@ -2195,9 +2584,18 @@ class Checker {
       this.walkContrast(node, `layouts.${size}`, undefined, "light");
       this.walkContrast(node, `layouts.${size}`, undefined, "dark");
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
+      this.checkHeight(node, `layouts.${size}`, size);
+      this.checkWidth(node, `layouts.${size}`, size);
+      this.checkCountdownDays(node, `layouts.${size}`);
+      this.checkFixedNext(node, `layouts.${size}`);
+      this.checkMoonPhase(node, `layouts.${size}`);
+      this.checkPhoneClaims(node, `layouts.${size}`);
       this.checkSceneStripes(node, `layouts.${size}`);
     }
     this.checkAppearanceSame(layouts);
+    this.checkStateWriters(layouts);
+    this.checkZoneLabel(layouts, "layouts");
+    this.checkFixedDays(layouts);
     // Image byte and dimension caps cannot be proved from a design
     // alone (rule 10). They are enforced when the app stores a per-user
     // photo ref (JPEG, at most 1600px longest side and MAX_IMAGE_BYTES).
@@ -2205,7 +2603,8 @@ class Checker {
   }
 }
 
-export function check(design: unknown, opts?: { now?: Date }): CheckResult {
+/** `web` holds live values by alias, so lists are measured at their real length. */
+export function check(design: unknown, opts?: { now?: Date; web?: { [alias: string]: unknown } }): CheckResult {
   const now = opts?.now ?? new Date("2026-12-10T09:30:00Z");
   if (!isObj(design)) {
     return {
@@ -2214,7 +2613,7 @@ export function check(design: unknown, opts?: { now?: Date }): CheckResult {
       warnings: [],
     };
   }
-  return new Checker(design, now).run();
+  return new Checker(design, now, opts?.web as { [alias: string]: Value } | undefined).run();
 }
 
 export function formatIssues(result: CheckResult): string {

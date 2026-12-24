@@ -1,6 +1,7 @@
 import DesignKit
 import SharedStore
 import SwiftUI
+import UXKit
 import WidgetCore
 
 struct SillPreviewScreen: View {
@@ -8,7 +9,7 @@ struct SillPreviewScreen: View {
     let weather: WeatherData?
     let health: HealthData?
     let web: [String: JSONValue]?
-    let calendar: CalendarContextData?
+    let phone: PhoneValues
     let state: WidgetInteractionState?
     let actionTitle: String
     let actionEnabled: Bool
@@ -24,7 +25,7 @@ struct SillPreviewScreen: View {
     init(
         design: WidgetDesign, initialSize: WidgetSize,
         actionTitle: String, actionEnabled: Bool = true, weather: WeatherData? = nil,
-        health: HealthData? = nil, web: [String: JSONValue]? = nil, calendar: CalendarContextData? = nil,
+        health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(),
         state: WidgetInteractionState? = nil,
         action: @escaping (WidgetSize) -> Void
     ) {
@@ -32,7 +33,7 @@ struct SillPreviewScreen: View {
         self.weather = weather
         self.health = health
         self.web = web
-        self.calendar = calendar
+        self.phone = phone
         self.state = state
         self.actionTitle = actionTitle
         self.actionEnabled = actionEnabled
@@ -47,7 +48,7 @@ struct SillPreviewScreen: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 8) {
-                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, health: health, web: web, calendar: calendar, state: state)
+                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, health: health, web: web, phone: phone, state: state)
                         .frame(width: min(
                             320,
                             proxy.size.width * 0.69,
@@ -171,7 +172,7 @@ private struct SillHomeScreenMock: View {
     var weather: WeatherData? = nil
     var health: HealthData? = nil
     var web: [String: JSONValue]? = nil
-    var calendar: CalendarContextData? = nil
+    var phone: PhoneValues = PhoneValues()
     var state: WidgetInteractionState? = nil
 
     var body: some View {
@@ -190,7 +191,7 @@ private struct SillHomeScreenMock: View {
                 statusBar(width: width)
                     .padding(.horizontal, -inset)
                 VStack(alignment: .leading, spacing: width * 0.015) {
-                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather, health: health, web: web, calendar: calendar, state: state)
+                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather, health: health, web: web, phone: phone, state: state)
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
                     Text("Sill")
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
@@ -314,6 +315,7 @@ private struct SillHomeScreenMock: View {
             }
         }
         .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.45), radius: 2)
         .frame(width: width, height: width * 0.09)
         .accessibilityHidden(true)
     }
@@ -378,6 +380,25 @@ struct SillHomeIcons: View {
             }
         }
     }
+}
+
+/// The icon of the Apple app a permission reads from. Nil where the kit has
+/// none, such as Contacts and Home.
+struct SillAppleAppIcon: View {
+    private let icon: HomeIcon
+
+    init?(_ kind: PermissionKind) {
+        switch kind {
+        case .health: icon = .health
+        case .calendar: icon = .calendar
+        case .reminders: icon = .reminders
+        case .photos: icon = .photos
+        case .music: icon = .music
+        default: return nil
+        }
+    }
+
+    var body: some View { HomeIconImage(icon, width: 34) }
 }
 
 private enum HomeIcon {

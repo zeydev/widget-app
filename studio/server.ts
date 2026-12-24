@@ -16,6 +16,8 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
+import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
+import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
@@ -133,7 +135,11 @@ type ParsedRequest = {
   prompt: string;
   sizes: Size[];
   current?: unknown;
+  earlier?: string[];
   model: string;
+  timeZone?: string;
+  canAsk?: boolean;
+  supports: { fonts: boolean; pictures: boolean };
 };
 
 function messageOf(error: unknown): string {
@@ -215,8 +221,10 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   if (typeof rawPrompt !== "string" || rawPrompt.trim().length === 0) {
     throw new Error("The prompt is empty.");
   }
-  const prompt = rawPrompt.trim();
-  if (prompt.length > MAX_PROMPT) throw new Error(`The prompt is longer than ${MAX_PROMPT} characters.`);
+  if (rawPrompt.trim().length > MAX_PROMPT) throw new Error(`The prompt is longer than ${MAX_PROMPT} characters.`);
+  const answers = parseAnswers(body["answers"]);
+  const prompt = withPicture(withAnswers(rawPrompt.trim(), answers), body["picture"]);
+  const canAsk = body["canAsk"] === true && answers.length < MAX_QUESTIONS;
 
   const rawSizes = body["sizes"];
   if (!Array.isArray(rawSizes) || rawSizes.length === 0) {
@@ -244,9 +252,9 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   if (mode === "edit") {
     const current = body["current"];
     if (!isObject(current)) throw new Error("An edit request needs the current design.");
-    return { mode, prompt, sizes, current, model };
+    return { mode, prompt, sizes, current, earlier: parseEarlier(body["earlier"]), model, timeZone: knownTimeZone(body["timeZone"]), canAsk, supports: parseSupports(body["supports"]) };
   }
-  return { mode, prompt, sizes, model };
+  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]), canAsk, supports: parseSupports(body["supports"]) };
 }
 
 function timestampName(date: Date): string {
@@ -265,6 +273,10 @@ type SessionRecord = {
   check: CheckResult | undefined;
   error: string | undefined;
   timings: { firstDeltaMs: number | null; totalMs: number };
+  /** What happened when, so a slow build can be explained. */
+  log?: string[];
+  /** The question Sill ended with, when it was not sure. */
+  asked?: Question;
   variantRequested?: string | null;
   variantObserved?: string | null;
   providerIDObserved?: string | null;
@@ -375,6 +387,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     design: unknown,
     sizes: Size[],
     now: Date,
+    web?: Record<string, unknown>,
   ): Promise<StudioRenderImage[]> {
     if (bridge === undefined) return Promise.resolve([]);
     if (!checkDesign(design, { now }).ok) return Promise.resolve([]);
@@ -384,7 +397,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         if (renderPending.delete(id)) resolve([]);
       }, renderTimeoutMs);
       renderPending.set(id, { design, sizes, resolve, timer });
-      sendRawEvent(res, { type: "render-request", id, design, sizes });
+      sendRawEvent(res, { type: "render-request", id, design, sizes, web });
     });
   }
 
@@ -482,7 +495,10 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     const startedMs = Date.now();
     let firstDeltaMs: number | null = null;
     let lastCheck: CheckResult | undefined;
+    const log: string[] = [];
     let settled = false;
+    let sentValues = "";
+    let asked: Question | undefined;
 
     res.on("close", () => {
       if (!settled) {
@@ -519,12 +535,19 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: parsed.current,
+          earlier: parsed.earlier,
+          timeZone: parsed.timeZone,
+          canAsk: parsed.canAsk,
+          pictures: parsed.supports.pictures,
+          sizes: parsed.sizes,
           signal: controller.signal,
           onEvent: (event) => sendRawEvent(res, event),
         })
         : undefined;
       const vision = bridge !== undefined && bridge.vision !== false;
-      result = await generateWidget({
+      asked = data?.ask;
+      if (asked) sendEvent(res, { type: "ask", ...asked });
+      result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWidget({
         provider,
         mode: parsed.mode,
         prompt: parsed.prompt,
@@ -532,6 +555,8 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         current: parsed.current,
         context: data?.context,
         extraCheck: data?.check,
+        fonts: parsed.supports.fonts,
+        liveValues: data?.values,
         signal: controller.signal,
         now: startedAt,
         visionRevise: vision,
@@ -539,17 +564,29 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         judgeSelect: vision,
         judgeRounds: bridge?.judgeRounds ?? 2,
         renderForReview: vision
-          ? (design, sizes) => renderForBridge(res, design, sizes, startedAt)
+          ? (design, sizes) => renderForBridge(res, design, sizes, startedAt, data?.values(design))
           : undefined,
         onEvent: (event) => {
           if (event.type === "delta" && firstDeltaMs === null) {
             firstDeltaMs = Date.now() - startedMs;
           }
           if (event.type === "checked") lastCheck = event.result;
+          if (event.type !== "delta" && event.type !== "partial" && event.type !== "done") {
+            const why = event.type === "repair" ? ": " + event.errors.map((e) => `${e.code} ${e.message}`).join(" | ").slice(0, 600) : "";
+            log.push(`${((Date.now() - startedMs) / 1000).toFixed(1)}s ${event.type}${why}`);
+          }
           sendEvent(res, event);
+          // The draft shows real values as soon as it maps them.
+          if (event.type === "partial") {
+            const web = JSON.stringify(data?.values(event.design));
+            if (web !== undefined && web !== "{}" && web !== sentValues) {
+              sentValues = web;
+              sendRawEvent(res, { type: "values", web: JSON.parse(web) });
+            }
+          }
         },
       });
-      if (result.ok && data !== undefined) await data.finalize(result.design).catch(() => {});
+      if (result.ok && !asked && data !== undefined) await data.finalize(result.design).catch(() => {});
       const infoFn = (provider as { lastRunInfo?: unknown }).lastRunInfo;
       if (typeof infoFn === "function") {
         capturedRunInfo = (infoFn as () => typeof capturedRunInfo).call(provider);
@@ -586,6 +623,8 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       check: lastCheck ?? result.check,
       error: result.error,
       timings: { firstDeltaMs, totalMs: Date.now() - startedMs },
+      log,
+      asked,
     };
     try {
       const path = await saveSession(record);
@@ -789,8 +828,9 @@ if (invoked) {
       console.log(`Sill studio at ${handle.url}`);
       if (bridgeMode) {
         console.log("Personal bridge: the debug app posts renders to /api/render-back.");
-        console.log(`Render-back token: ${token}`);
-        console.log("Set SILL_GENERATION_TOKEN to this value in Config.xcconfig.");
+        // A code that was given is known already, so it stays out of logs.
+        if (process.env["SILL_BRIDGE_TOKEN"]) console.log("Render-back token: the one in SILL_BRIDGE_TOKEN.");
+        else console.log(`Render-back token: ${token}\nSet SILL_GENERATION_TOKEN to this value in Config.xcconfig.`);
       }
       console.log("One generation at a time. Press Ctrl+C to stop.");
       let stopping = false;

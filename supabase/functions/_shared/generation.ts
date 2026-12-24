@@ -12,8 +12,9 @@ import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.t
 import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
-import { prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
-import type { MuseProvider } from "../../../ai/providers/muse.ts";
+import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
+import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture } from "../../../ai/ask.ts";
+import { withFallback, type MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
 
 export type GenerationKind = "generate" | "edit";
@@ -48,7 +49,7 @@ export type HandlerOptions = {
   now?: () => Date;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean } };
 
 type Validation =
   | { ok: true; body: ParsedBody }
@@ -86,23 +87,28 @@ function invalid(status: number, error: string, message?: string): Validation {
 function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
   if (!isRecord(raw)) return invalid(400, "invalid_body", "The body must be a JSON object.");
 
-  const prompt = raw["prompt"];
-  if (typeof prompt !== "string" || prompt.trim().length === 0 || prompt.length > MAX_PROMPT) {
+  const rawPrompt = raw["prompt"];
+  if (typeof rawPrompt !== "string" || rawPrompt.trim().length === 0 || rawPrompt.length > MAX_PROMPT) {
     return invalid(400, "invalid_prompt", `prompt must be a non-empty string of at most ${MAX_PROMPT} characters.`);
   }
 
   const sizes = parseSizes(raw["sizes"]);
   if (!sizes) return invalid(400, "invalid_sizes", "sizes must be 1 to 3 unique values from small, medium, large.");
 
+  const timeZone = knownTimeZone(raw["timeZone"]);
+  const answers = parseAnswers(raw["answers"]);
+  const prompt = withPicture(withAnswers(rawPrompt, answers), raw["picture"]);
+  const canAsk = raw["canAsk"] === true && answers.length < MAX_QUESTIONS;
+
   if (kind === "edit") {
     const current = raw["current"];
     if (!isRecord(current)) return invalid(400, "invalid_design", "current must be a design object.");
     const result = check(current, { now });
     if (!result.ok) return { ok: false, response: json(400, { error: "invalid_design", issues: result.errors }) };
-    return { ok: true, body: { prompt, sizes, current } };
+    return { ok: true, body: { prompt, sizes, current, earlier: parseEarlier(raw["earlier"]), timeZone, canAsk, supports: parseSupports(raw["supports"]) } };
   }
 
-  return { ok: true, body: { prompt, sizes } };
+  return { ok: true, body: { prompt, sizes, timeZone, canAsk, supports: parseSupports(raw["supports"]) } };
 }
 
 function createStoreFromEnv(env: (name: string) => string | undefined): GenerationStore | null {
@@ -170,6 +176,10 @@ type StreamInput = {
   prompt: string;
   sizes: Size[];
   current?: unknown;
+  earlier?: string[];
+  timeZone?: string;
+  canAsk: boolean;
+  supports: { fonts: boolean; pictures: boolean };
   provider: Provider;
   now: Date;
   store: GenerationStore;
@@ -185,6 +195,7 @@ function streamGeneration(input: StreamInput): Response {
   let sawDelta = false;
   let usageMarked = false;
   let refunded = false;
+  let sentValues = "";
 
   const markUsage = async (ok: boolean): Promise<void> => {
     if (usageMarked || input.usageId === null) return;
@@ -242,22 +253,32 @@ function streamGeneration(input: StreamInput): Response {
         }
 
         // Live data step: only when the provider can call tools. Best effort;
-        // the design continues without it.
+        // the design continues without it. Web lookups and the check for
+        // made-up facts also run when no apps can be connected.
         let live: LiveData | undefined;
         const toolModel = (input.provider as Partial<MuseProvider>).respond ? input.provider as MuseProvider : undefined;
-        if (toolModel && input.connectors) {
+        if (toolModel) {
           const connectors = input.connectors;
           try {
             live = await prepareLiveData({
-              model: toolModel,
+              // The same model again: one retry when a turn hangs or fails.
+              model: withFallback(toolModel, toolModel),
               prompt: input.prompt,
               current: input.current,
-              connectorTools: await connectors.service.tools(input.userId, abort.signal),
-              callConnector: (connectionId, tool, args, signal) => connectors.service.call(input.userId, connectionId, tool, args, signal),
+              earlier: input.earlier,
+              timeZone: input.timeZone,
+              canAsk: input.canAsk,
+              pictures: input.supports.pictures,
+              sizes: input.sizes,
+              connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
+              callConnector: (connectionId, tool, args, signal) => connectors
+                ? connectors.service.call(input.userId, connectionId, tool, args, signal)
+                : Promise.reject(new Error("No apps are connected.")),
               web: createServerWebTools((query, signal) => toolModel.search(query, signal)),
-              sourceBase: connectors.urls.sourceBase,
+              sourceBase: connectors?.urls.sourceBase,
               userId: input.userId,
-              saveSource: (source) => connectors.store.putSource(source),
+              saveSource: async (source) => { await connectors?.store.putSource(source); },
+              readSource: async (token) => await connectors?.store.source(token),
               signal: abort.signal,
               onEvent: (event) => send(event as unknown as GenerateEvent),
             });
@@ -267,10 +288,20 @@ function streamGeneration(input: StreamInput): Response {
           }
         }
 
+        // A question costs nothing. The answer comes back as a new request.
+        if (live?.ask) {
+          send({ type: "ask", ...live.ask });
+          await refund();
+          await markUsage(true);
+          return;
+        }
+
         const result = await generateWidget({
           provider: input.provider,
           context: live?.context,
           extraCheck: live?.check,
+          fonts: input.supports.fonts,
+          liveValues: live?.values,
           mode: input.mode,
           prompt: input.prompt,
           sizes: input.sizes,
@@ -280,6 +311,14 @@ function streamGeneration(input: StreamInput): Response {
           onEvent: (event) => {
             if (event.type === "delta" && event.text.length > 0) sawDelta = true;
             send(event);
+            // The draft shows real values as soon as it maps them.
+            if (event.type === "partial") {
+              const web = JSON.stringify(live?.values(event.design));
+              if (web !== undefined && web !== "{}" && web !== sentValues) {
+                sentValues = web;
+                send({ type: "values", web: JSON.parse(web) } as unknown as GenerateEvent);
+              }
+            }
           },
         });
 
@@ -383,6 +422,10 @@ export function createGenerationHandler(
       prompt: validation.body.prompt,
       sizes: validation.body.sizes,
       current: validation.body.current,
+      earlier: validation.body.earlier,
+      timeZone: validation.body.timeZone,
+      canAsk: validation.body.canAsk,
+      supports: validation.body.supports,
       provider,
       now,
       store,

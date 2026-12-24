@@ -386,11 +386,11 @@ export function roundHalfAway(n: number): number {
   return signed === 0 ? 0 : signed;
 }
 
-export const FORMAT_PATTERNS = ["0", "0.0", "0.00", "#,##0", "#,##0.0"] as const;
+export const FORMAT_PATTERNS = ["0", "0.0", "0.00", "#,##0", "#,##0.0", "#,##0.00"] as const;
 
 function formatWithPattern(n: number, pattern: string): Value {
   if (!FORMAT_PATTERNS.includes(pattern as (typeof FORMAT_PATTERNS)[number])) return null;
-  const decimals = pattern === "0.00" ? 2 : pattern.endsWith(".0") ? 1 : 0;
+  const decimals = pattern.endsWith(".00") ? 2 : pattern.endsWith(".0") ? 1 : 0;
   const grouped = pattern.includes(",");
   const scaled = roundHalfAway(Math.abs(n) * 10 ** decimals) / 10 ** decimals;
   let text = scaled.toFixed(decimals);
@@ -473,13 +473,62 @@ function parseDateValue(v: Value): Date | null {
   return null;
 }
 
+function isRealClock(clock: string): boolean {
+  const at = new Date(clock);
+  return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(clock.slice(0, 16));
+}
+
+/** The moment a clock in `tz` shows `clock`, which is written as if it were UTC. */
+function instantOf(clock: string, tz: string): Date | null {
+  const target = new Date(clock).getTime();
+  let at = target;
+  // Twice, so a change of offset between the guess and the answer is caught.
+  for (let i = 0; i < 2; i++) {
+    const p = Number.isNaN(at) ? null : datePartsInTz(new Date(at), tz);
+    if (!p) return null;
+    at += target - target % 60_000 - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+  }
+  return new Date(at);
+}
+
 function ctxTimeZone(ctx: Ctx): string {
   const tz = ctx["__timeZone"];
   return typeof tz === "string" && tz.length > 0 ? tz : "UTC";
 }
 
+/** Many sources send Unix time, in seconds (2001 to 2286) or milliseconds. */
+function unixDate(v: Value): Date | null {
+  if (typeof v !== "number") return null;
+  if (v >= 1e9 && v < 1e10) return new Date(Math.trunc(v) * 1000);
+  return v >= 1e12 && v < 1e13 ? new Date(Math.trunc(v)) : null;
+}
+
+/** Minutes from now to a date, a Unix time or a clock time today such as "18:03" or "6:03 PM". Negative once it is over. */
+function minutesUntilValue(v: Value, ctx: Ctx): Value {
+  const dateObj = ctx["date"];
+  const now = dateObj && typeof dateObj === "object" && !Array.isArray(dateObj) && !(dateObj instanceof Date) ? parseDateValue((dateObj as { [k: string]: Value })["now"] ?? null) : null;
+  if (!now) return null;
+  const tz = ctxTimeZone(ctx);
+  let at = unixDate(v) ?? parseDateValue(v instanceof Date ? v : null);
+  if (at === null && typeof v === "string") {
+    const text = v.trim();
+    const clock = /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?$/i.exec(text);
+    const plain = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?$/.exec(text);
+    let local = plain ? `${plain[1]}T${plain[2] ?? "00:00"}Z` : null;
+    if (clock) {
+      const p = datePartsInTz(now, tz);
+      const hour = clock[3] ? Number(clock[1]) % 12 + (clock[3].toLowerCase() === "pm" ? 12 : 0) : Number(clock[1]);
+      if (!p || (clock[3] && (Number(clock[1]) < 1 || Number(clock[1]) > 12))) return null;
+      local = `${String(p.year).padStart(4, "0")}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:${clock[2]}Z`;
+    }
+    if (local) at = isRealClock(local) ? instantOf(local, tz) : null;
+    else if (/^\d{4}-\d{2}-\d{2}T/.test(text)) at = parseDateValue(text);
+  }
+  return at === null ? null : Math.ceil((at.getTime() - now.getTime()) / 60_000) + 0;
+}
+
 function dateFormatValue(v: Value, pattern: string, tz: string): Value {
-  const date = parseDateValue(v);
+  const date = unixDate(v) ?? parseDateValue(v);
   if (!date || !isValidDateFormatPattern(pattern)) return null;
   const p = datePartsInTz(date, tz);
   if (!p) return null;
@@ -544,14 +593,82 @@ function daysUntilValue(iso: Value, ctx: Ctx): Value {
   return Math.round(dayB - dayA);
 }
 
+/** True for a city time zone name such as "Asia/Tokyo", or "UTC". Short codes such as "EST" ignore summer time, so they are refused. */
+export function isZoneName(zone: string): boolean {
+  if (zone !== "UTC" && !/^[A-Z][A-Za-z_]*(\/[A-Z][A-Za-z_-]*)+$/.test(zone)) return false;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: zone }); return true; } catch { return false; }
+}
+
+/** The soonest item that is not over: a clock time counts until it passes, a bare date all day.
+ * An item is left out when one of its texts has a word from `skip` ("practice, qualifying"). */
+function upcomingValue(items: Value, field: string | null, skip: string | null, ctx: Ctx): Value {
+  if (!Array.isArray(items) || field === null || skip === null) return null;
+  const words = skip.toLowerCase().split(",").map((w) => w.trim()).filter((w) => w !== "");
+  const now = parseDateValue(((ctx["date"] as { [k: string]: Value } | null | undefined)?.["now"]) ?? null);
+  if (!now) return null;
+  let best: Value = null;
+  let bestAt = Infinity;
+  for (const item of items) {
+    if (item === null || typeof item !== "object" || Array.isArray(item) || item instanceof Date) continue;
+    if (Object.values(item).some((v) => typeof v === "string" && words.some((w) => v.toLowerCase().includes(w)))) continue;
+    const when = Object.prototype.hasOwnProperty.call(item, field) ? (item as { [k: string]: Value })[field] : null;
+    let at: Date | null = null;
+    let allDay = false;
+    if (typeof when === "string") {
+      const plain = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?$/.exec(when.trim());
+      if (plain) {
+        const clock = `${plain[1]}T${plain[2] ?? "00:00"}Z`;
+        at = isRealClock(clock) ? instantOf(clock, ctxTimeZone(ctx)) : null;
+        allDay = plain[2] === undefined;
+      } else if (/^\d{4}-\d{2}-\d{2}T/.test(when.trim())) at = parseDateValue(when.trim());
+    } else at = parseDateValue(when);
+    if (!at || at.getTime() >= bestAt) continue;
+    const days = allDay ? daysUntilValue(when, ctx) : null;
+    if (allDay ? typeof days === "number" && days >= 0 : at.getTime() >= now.getTime()) {
+      best = item;
+      bestAt = at.getTime();
+    }
+  }
+  return best;
+}
+
+/** Functions with an optional last argument. `min` and `max` take two numbers or one list, `sum` one list or up to 12 values. */
+const EXTRA_ARGS: { [name: string]: number } = { dateFormat: 1, upcoming: 1, min: 1, max: 1, count: 1, sum: 11 };
+
+/** The numbers of a list, or null when it is empty or holds anything else. */
+function listNumbers(list: Value): number[] | null {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  const numbers = list.map(numberIn);
+  return numbers.every((item) => item !== null) ? numbers as number[] : null;
+}
+
+/** A number, also one that arrives as text, such as "1,234.50". */
+function numberIn(value: Value): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const text = typeof value === "string" ? value.trim().replaceAll(",", "") : "";
+  return /^[+-]?\d{1,15}(\.\d+)?$/.test(text) ? Number(text) : null;
+}
+
+/** How many items of a plain list pass a comparison: count(web.finishes, "<=", 3). */
+function countWhere(list: Value[], sign: string, value: Value): number | null {
+  const right = numberIn(value);
+  if (!["==", "!=", "<", "<=", ">", ">="].includes(sign)) return null;
+  return list.filter((item) => {
+    const left = numberIn(item);
+    if (left === null || right === null) return (sign === "==" && item === value) || (sign === "!=" && item !== value);
+    return sign === "==" ? left === right : sign === "!=" ? left !== right : sign === "<" ? left < right : sign === "<=" ? left <= right : sign === ">" ? left > right : left >= right;
+  }).length;
+}
+
 export const FUNCTION_ARITY: { [name: string]: number } = {
-  format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 2, max: 2, abs: 1,
-  upper: 1, lower: 1, len: 1, count: 2, dateFormat: 2, daysUntil: 1, plural: 3,
+  format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 1, max: 1, abs: 1,
+  num: 1, upper: 1, lower: 1, len: 1, reverse: 1, sum: 1, count: 2, dateFormat: 2, daysUntil: 1, minutesUntil: 1, plural: 3,
+  upcoming: 2,
 };
 
 function callFunction(name: string, args: Value[], ctx: Ctx): Value {
   const arity = FUNCTION_ARITY[name];
-  if (arity === undefined || args.length !== arity) return null;
+  if (arity === undefined || args.length < arity || args.length > arity + (EXTRA_ARGS[name] ?? 0)) return null;
   const num = (v: Value): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const str = (v: Value): string | null => (typeof v === "string" ? v : null);
   switch (name) {
@@ -567,14 +684,21 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
     case "floor": { const n = num(args[0]); return n === null ? null : Math.floor(n); }
     case "ceil": { const n = num(args[0]); return n === null ? null : Math.ceil(n); }
     case "min": {
+      if (args.length === 1) return listNumbers(args[0])?.reduce((a, b) => Math.min(a, b)) ?? null;
       const a = num(args[0]); const b = num(args[1]);
       return a === null || b === null ? null : Math.min(a, b);
     }
     case "max": {
+      if (args.length === 1) return listNumbers(args[0])?.reduce((a, b) => Math.max(a, b)) ?? null;
       const a = num(args[0]); const b = num(args[1]);
       return a === null || b === null ? null : Math.max(a, b);
     }
     case "abs": { const n = num(args[0]); return n === null ? null : Math.abs(n); }
+    // A number that arrives as text, such as "1,234.50" or an hour from dateFormat.
+    case "num": {
+      const text = str(args[0])?.trim().replaceAll(",", "");
+      return text !== undefined && /^[+-]?\d{1,15}(\.\d+)?$/.test(text) ? Number(text) : num(args[0]);
+    }
     case "upper": { const s = str(args[0]); return s === null ? null : s.toUpperCase(); }
     case "lower": { const s = str(args[0]); return s === null ? null : s.toLowerCase(); }
     case "len": {
@@ -582,9 +706,19 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       if (typeof v === "string" || Array.isArray(v)) return v.length;
       return null;
     }
+    case "reverse": return Array.isArray(args[0]) ? [...args[0]].reverse() : null;
+    case "sum": {
+      // A counter nobody has tapped yet is null and adds nothing.
+      if (args.length > 1) {
+        const numbers = args.map((value) => value === null ? 0 : numberIn(value));
+        return numbers.every((n) => n !== null) ? (numbers as number[]).reduce((total, n) => total + n, 0) : null;
+      }
+      return listNumbers(args[0])?.reduce((total, n) => total + n, 0) ?? null;
+    }
     case "count": {
       const arr = args[0]; const field = str(args[1]);
       if (!Array.isArray(arr) || field === null) return null;
+      if (args.length === 3) return countWhere(arr, field, args[2]);
       let total = 0;
       for (const item of arr) {
         if (item !== null && typeof item === "object" && !Array.isArray(item) && !(item instanceof Date)) {
@@ -596,9 +730,22 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
     }
     case "dateFormat": {
       const p = str(args[1]);
-      return p === null ? null : dateFormatValue(args[0], p, ctxTimeZone(ctx));
+      if (p === null) return null;
+      // Without a zone the text is already the user's clock, as Swift parseISODate reads it.
+      const plain = typeof args[0] === "string" ? /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?$/.exec(args[0].trim()) : null;
+      const clock = plain ? `${plain[1]}T${plain[2] ?? "00:00"}Z` : null;
+      // Feb 30 and 24:00 are no date on the phone either.
+      if (clock && !isRealClock(clock)) return null;
+      if (args.length === 2) {
+        if (clock) return dateFormatValue(clock, p, "UTC");
+        return dateFormatValue(args[0], p, ctxTimeZone(ctx));
+      }
+      const zone = str(args[2]);
+      return zone === null || !isZoneName(zone) ? null : dateFormatValue(clock ? instantOf(clock, ctxTimeZone(ctx)) : args[0], p, zone);
     }
     case "daysUntil": return daysUntilValue(args[0], ctx);
+    case "minutesUntil": return minutesUntilValue(args[0], ctx);
+    case "upcoming": return upcomingValue(args[0], str(args[1]), args.length > 2 ? str(args[2]) : "", ctx);
     case "plural": {
       const n = num(args[0]); const s = str(args[1]); const p = str(args[2]);
       if (n === null || s === null || p === null) return null;
@@ -801,11 +948,13 @@ export const HEALTH_FIELDS = [
   "heartRate", "restingHeartRate", "hrv", "spo2", "respiratoryRate",
   "vo2Max", "activeEnergy", "basalEnergy", "exerciseMinutes", "standHours",
   "weight", "height", "flightsClimbed", "walkingSpeed", "stepLength",
-  "bodyMassIndex", "latestWorkoutMinutesAgo", "deepSleepMinutes",
+  "bodyMassIndex", "latestWorkoutMinutesAgo", "latestWorkoutMinutes", "latestWorkoutEnergy", "latestWorkoutName", "deepSleepMinutes",
   "remSleepMinutes", "coreSleepMinutes", "awakeMinutes", "waterLiters",
-  "mindfulMinutes", "moveGoal", "exerciseGoal", "standGoal",
+  "mindfulMinutes", "moveGoal", "exerciseGoal", "standGoal", "week", "lastWeek",
 ];
-export const CALENDAR_FIELDS = ["events", "next", "todayCount", "status", "hasAccess"];
+/** What `health.week` and `health.lastWeek` hold: seven daily totals each, oldest first. */
+export const HEALTH_WEEK_FIELDS = ["steps", "distance", "activeEnergy", "exerciseMinutes", "sleepMinutes", "workouts", "restingHeartRate", "hrv"];
+export const CALENDAR_FIELDS = ["events", "upcoming", "next", "todayCount", "status", "hasAccess"];
 export const REMINDERS_FIELDS = ["openCount", "dueTodayCount", "overdueCount", "dueToday", "overdue", "status", "hasAccess"];
 export const SUN_FIELDS = ["sunrise", "sunset", "sunriseLabel", "sunsetLabel", "isDay", "progress", "sunsetInMinutes", "sunriseInMinutes", "dayLengthMinutes"];
 export const LOCATION_FIELDS = ["latitude", "longitude", "place", "accuracyMeters", "speedMetersPerSecond", "altitudeMeters", "courseDegrees", "timestamp", "ageMinutes"];
@@ -1168,7 +1317,7 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
       const arity = FUNCTION_ARITY[node.name];
       if (arity === undefined) {
         issues.push({ code: "expr-unknown-function", message: `Unknown function "${node.name}". Known: ${Object.keys(FUNCTION_ARITY).join(", ")}.` });
-      } else if (node.args.length !== arity) {
+      } else if (node.args.length < arity || node.args.length > arity + (EXTRA_ARGS[node.name] ?? 0)) {
         issues.push({ code: "expr-arity", message: `${node.name} takes ${arity} argument${arity === 1 ? "" : "s"}, got ${node.args.length}.` });
       }
       if (node.name === "format" && node.args.length === 2) {
@@ -1177,7 +1326,11 @@ function walkStatic(node: ExprNode, scope: Scope, issues: StaticIssue[]): void {
           issues.push({ code: "expr-bad-pattern", message: `Unknown format pattern "${p.value}". Known: ${FORMAT_PATTERNS.map((x) => `"${x}"`).join(", ")}.` });
         }
       }
-      if (node.name === "dateFormat" && node.args.length === 2) {
+      if (node.name === "dateFormat" && node.args.length >= 2) {
+        const zone = node.args[2];
+        if (zone?.kind === "literal" && !(typeof zone.value === "string" && isZoneName(zone.value))) {
+          issues.push({ code: "expr-bad-pattern", message: `Unknown time zone "${String(zone.value)}". Use a city name such as "Asia/Tokyo" or "America/New_York".` });
+        }
         const p = node.args[1];
         if (p.kind === "literal" && typeof p.value === "string" && !isValidDateFormatPattern(p.value)) {
           issues.push({ code: "expr-bad-pattern", message: `Unknown date pattern "${p.value}". Use tokens EEE, MMM, MMMM, d, HH, mm, h, a.` });

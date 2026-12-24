@@ -11,6 +11,20 @@ final class RemoteGenerationTests: XCTestCase {
         XCTAssertEqual(parse(#"{"type":"delta","text":"hello"}"#), .delta("hello"))
     }
 
+    func testPictureNeedsAnHTTPSLink() throws {
+        let url = try XCTUnwrap(URL(string: "https://x.org/a.jpg"))
+        XCTAssertEqual(parse(#"{"type":"picture","url":"https://x.org/a.jpg","credit":"Ana, CC BY 2.0"}"#), .picture(url: url, credit: "Ana, CC BY 2.0"))
+        XCTAssertNil(parse(#"{"type":"picture","url":"http://x.org/a.jpg"}"#))
+    }
+
+    func testCreditIsNamedOnlyWhenThePictureIsUsed() throws {
+        let used = #"{"version":1,"name":"Mars","layouts":{"small":{"type":"image","ref":"attached","contentMode":"fill"}}}"#
+        let unused = #"{"version":1,"name":"Mars","layouts":{"small":{"type":"text","value":"Mars","font":{"size":20,"design":"futura"}}}}"#
+        let decode = { try JSONDecoder().decode(WidgetDesign.self, from: Data($0.utf8)) }
+        XCTAssertTrue(BuildReply.text(design: try decode(used), isEdit: false, pictureCredit: "NASA").contains("Picture: NASA."))
+        XCTAssertFalse(BuildReply.text(design: try decode(unused), isEdit: false, pictureCredit: "NASA").contains("NASA"))
+    }
+
     func testCheckedReadsTheOkFlag() {
         XCTAssertEqual(parse(#"{"type":"checked","result":{"ok":true,"errors":[]}}"#), .checked(true))
         XCTAssertEqual(parse(#"{"type":"checked","result":{"ok":false}}"#), .checked(false))
@@ -18,14 +32,26 @@ final class RemoteGenerationTests: XCTestCase {
     }
 
     func testRenderRequestCarriesDesignAndSizes() throws {
-        let event = try XCTUnwrap(parse(#"{"type":"render-request","id":"r1","design":{"layouts":{}},"sizes":["small"]}"#))
-        guard case .renderRequest(let id, let design, let sizes) = event else {
+        let event = try XCTUnwrap(parse(#"{"type":"render-request","id":"r1","design":{"layouts":{}},"sizes":["small"],"web":{"price":4}}"#))
+        guard case .renderRequest(let id, let design, let sizes, let web) = event else {
             return XCTFail("expected a render request, got \(event)")
         }
         XCTAssertEqual(id, "r1")
         XCTAssertEqual(sizes, [.small])
+        XCTAssertEqual(web, ["price": .number(4)])
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: design) as? [String: Any])
         XCTAssertNotNil(object["layouts"])
+    }
+
+    func testValuesCarryLiveData() {
+        XCTAssertEqual(parse(#"{"type":"values","web":{"price":4}}"#), .values(["price": .number(4)]))
+        XCTAssertNil(parse(#"{"type":"values"}"#))
+    }
+
+    func testAskCarriesOptions() {
+        XCTAssertEqual(parse(#"{"type":"ask","question":"Which team?","options":["Lakers","Ginebra"]}"#), .ask(question: "Which team?", options: ["Lakers", "Ginebra"]))
+        XCTAssertEqual(parse(#"{"type":"ask","question":"Which flight?"}"#), .ask(question: "Which flight?", options: []))
+        XCTAssertNil(parse(#"{"type":"ask"}"#))
     }
 
     func testDoneAndError() {

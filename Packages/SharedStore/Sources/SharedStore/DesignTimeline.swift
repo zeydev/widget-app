@@ -92,7 +92,7 @@ public enum DesignTimeline {
 
     static func usesMinuteDate(_ data: Data) -> Bool {
         guard let text = String(data: data, encoding: .utf8) else { return false }
-        return text.contains("date.minute")
+        return text.contains("date.minute") || text.contains("minutesUntil(")
     }
 
     static func countdownTarget(_ data: Data, timeZone: TimeZone) -> Date? {

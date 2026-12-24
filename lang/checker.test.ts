@@ -595,7 +595,7 @@ const VARIANTS: Variant[] = [
     mutate: (d) => {
       d.layouts.small.children[0] = {
         type: "path",
-        commands: Array.from({ length: 33 }, () => ({ line: [0.5, 0.5] })),
+        commands: Array.from({ length: 401 }, () => ({ line: [0.5, 0.5] })),
         fill: "accent",
       };
     },
@@ -1178,6 +1178,129 @@ test("contrast lint warns when gradient stops differ widely", () => {
   firstText(d).color = "#000000";
   const result = check(d);
   assert.ok(result.warnings.some((w) => w.code === "contrast-gradient"), JSON.stringify(result.warnings));
+});
+
+test("a state value no button sets is caught", () => {
+  const design = (stateKey: string) => ({
+    version: 1, name: "Timer", layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+      { type: "text", value: "{{ state.seconds == null ? 0 : state.seconds }} {{ dateFormat(state.runningChangedAt, \"h:mm a\") }}", font: { size: 17 }, color: "#111111" },
+      { type: "button", label: "Start", action: "toggle", stateKey: "running" },
+      { type: "button", label: "Add", action: "increment", stateKey },
+    ] } },
+  });
+  const unset = (key: string) => check(design(key)).warnings.filter((w) => w.code === "state-never-set").map((w) => w.message.slice(0, 31));
+  assert.deepEqual(unset("seconds"), []);
+  assert.deepEqual(unset("other"), ["No button sets state.seconds, s"]);
+});
+
+test("fixed widths that add up to more than the widget are caught", () => {
+  const design = (width: number) => ({ version: 1, name: "Wide", layouts: { medium: { type: "hstack", spacing: 20, padding: { horizontal: 20 }, background: "#FFFFFF", children: [
+    { type: "shape", shape: "rect", fill: "#111111", frame: { width: 140, height: 20 } }, { type: "shape", shape: "rect", fill: "#111111", frame: { width, height: 20 } },
+  ] } } });
+  const wide = (width: number) => check(design(width)).warnings.some((w) => w.code === "content-too-wide");
+  assert.deepEqual([wide(164), wide(190)], [false, true]);
+});
+
+test("a daily count that never resets and a wrong zone label are caught", () => {
+  const codes = (value: string, stateKey: string) => check({ version: 1, name: "Water", layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+    { type: "text", value, font: { size: 13 }, color: "#111111" },
+    { type: "button", label: "Add", action: "increment", stateKey },
+  ] } } }).warnings.map((w) => w.code).filter((c) => /state|zone/.test(c));
+  assert.deepEqual(codes("{{ state.water }} today", "water"), ["state-not-daily"]);
+  assert.deepEqual(codes("{{ state.waterToday }} today", "waterToday"), []);
+  assert.deepEqual(codes("{{ state.water }} in total", "water"), []);
+  assert.deepEqual(codes("{{ dateFormat(date.now, \"HH:mm\") }} UTC", "water"), ["zone-label"]);
+});
+
+test("days without hours use calendar days, and symbols can be live", () => {
+  const codes = (child: unknown, more: unknown[] = []) => { const r = check({ version: 1, name: "New Year", bindings: { countdown: { target: "2027-01-01T00:00:00" } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [child, ...more] } } }); return [...r.errors, ...r.warnings].map((i) => i.code).filter((c) => /countdown|expr|symbol|schema/.test(c)); };
+  const text = (value: string) => ({ type: "text", value, font: { size: 13 }, color: "#111111" });
+  const symbol = (name: string) => ({ type: "symbol", name, color: "#111111", fontSize: 20 });
+  assert.deepEqual(codes(text("{{ countdown.days }} days")), ["countdown-days"]);
+  assert.deepEqual(codes(text("{{ countdown.days }}d {{ countdown.hours }}h")), []);
+  assert.deepEqual(codes(text('{{ daysUntil("2027-01-01") }} days')), []);
+  assert.deepEqual(codes(symbol("{{ weather.symbol }}")), []);
+  assert.deepEqual(codes(symbol("{{ weather.icon }}")), ["expr-unknown-field"]);
+  assert.deepEqual(codes(symbol("sun.{{ weather.symbol }}")), ["expr-syntax"]);
+  assert.deepEqual(codes(text('{{ dateFormat(date.now, "HH:mm", "UTC") }} UTC')), []);
+  assert.deepEqual(codes(text('{{ dateFormat(date.now, "HH:mm", "EST") }}')), ["expr-bad-pattern"]);
+});
+
+test("a next-in-line countdown has to move on by itself", () => {
+  const codes = (title: string, ...values: string[]) => check({ version: 1, name: title, bindings: { web: { url: "https://example.com/races", refreshMinutes: 30, mappings: { s1: "s1" } } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: values.map((value) => ({ type: "text", value, font: { size: 13 }, color: "#111111" })) } } }, { web: { s1: [{ name: "Bahrain", date: "2099-03-14" }] } } as never);
+  const hit = (...a: [string, ...string[]]) => codes(...a).warnings.some((w) => w.code === "fixed-next");
+  assert.equal(hit("Next race", '{{ daysUntil("2099-03-14") }} days', "{{ web.s1[0].name }}"), true);
+  assert.equal(hit("Next race", "{{ daysUntil(web.s1.events[4].dateEvent) }} days", "{{ web.s1.events[4].strEvent }}"), true);
+  assert.equal(hit("Top story", "{{ web.s1.events[0].strEvent }}"), false);
+  assert.equal(hit("My trip", '{{ daysUntil("2099-03-14") }} days', "{{ web.s1[0].name }}"), false);
+  const live = codes("Next race", '{{ daysUntil(upcoming(web.s1, "date").date) }} days', '{{ upcoming(web.s1, "date").name }}');
+  assert.deepEqual(live.errors, []);
+  assert.equal(live.warnings.some((w) => w.code === "fixed-next"), false);
+});
+
+test("all-day events and counts without access do not make false claims", () => {
+  const codes = (value: string, guard?: string) => check({ version: 1, name: "Week", bindings: { calendar: { calendarID: "all", lookaheadDays: 7 }, reminders: { listID: "all" } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+    { type: "foreach", items: "calendar.upcoming", child: { type: "text", value, ...(guard ? { if: guard } : {}), font: { size: 13 }, color: "#111111" } },
+  ] } } }).warnings.map((w) => w.code).filter((c) => /all-day|access/.test(c));
+  assert.deepEqual(codes('{{ dateFormat(item.start, "EEE h:mm a") }}'), ["all-day-time"]);
+  assert.deepEqual(codes('{{ dateFormat(item.start, "EEE") }}'), []);
+  assert.deepEqual(codes('{{ dateFormat(item.start, "h:mm a") }}', "!item.isAllDay"), []);
+  assert.deepEqual(codes("{{ reminders.openCount }} open"), ["count-without-access"]);
+  assert.deepEqual(codes("{{ reminders.openCount }} open", "reminders.hasAccess"), []);
+  assert.deepEqual(codes("Nothing due today", "len(reminders.dueToday) == 0"), ["count-without-access"]);
+  assert.deepEqual(codes("{{ len(reminders.dueToday) }} due"), ["count-without-access"]);
+  assert.deepEqual(codes("{{ len(reminders.dueToday) }} due", "len(reminders.dueToday) > 0"), []);
+  assert.deepEqual(codes("Nothing due today", "reminders.hasAccess && len(reminders.dueToday) == 0"), []);
+});
+
+test("allowed but empty is planned for", () => {
+  const codes = (value: string, guard?: string) => check({ version: 1, name: "Next", bindings: { contacts: { contactIDs: [], limit: 5 }, music: { mode: "recent" } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+    { type: "text", value, ...(guard ? { if: guard } : {}), font: { size: 13 }, color: "#111111" },
+  ] } } }).warnings.map((w) => w.code).filter((c) => /empty|access/.test(c));
+  assert.deepEqual(codes("in {{ contacts.next.daysUntil }} days", "contacts.hasAccess"), ["empty-not-handled"]);
+  assert.deepEqual(codes("in {{ contacts.next.daysUntil }} days", "contacts.next != null"), ["empty-not-handled"], "next is never null, only its fields are");
+  assert.deepEqual(codes("in {{ contacts.next.daysUntil }} days", "contacts.next.name != null"), []);
+  assert.deepEqual(codes("in {{ contacts.next.daysUntil }} days", "len(contacts.birthdays) > 0"), []);
+  assert.deepEqual(codes('{{ contacts.next.name == null ? "No birthdays saved" : contacts.next.name }}'), []);
+  assert.deepEqual(codes('{{ music.status == "ok" ? music.latest.title : "Nothing played yet" }}', "len(music.items) > 0"), ["count-without-access"]);
+});
+
+test("a named weekday read from a fixed forecast position is caught", () => {
+  const codes = (mappings: Record<string, string>, value: string) => check({ version: 1, name: "Forecast", bindings: { web: { url: "https://api.open-meteo.com/v1/forecast", refreshMinutes: 60, mappings } }, layouts: { small: { type: "vstack", background: "#FFFFFF", children: [
+    { type: "text", value, font: { size: 13 }, color: "#111111" },
+  ] } } }).warnings.map((w) => w.code).filter((c) => c === "fixed-day");
+  assert.deepEqual(codes({ high: "daily.temperature_2m_max[3]" }, "This weekend {{ web.high }}"), ["fixed-day"]);
+  assert.deepEqual(codes({ satMax: "daily.temperature_2m_max[3]" }, "{{ web.satMax }}"), ["fixed-day"]);
+  assert.deepEqual(codes({ highs: "daily.temperature_2m_max" }, "Saturday {{ web.highs[3] }}"), ["fixed-day"]);
+  assert.deepEqual(codes({ highs: "daily.temperature_2m_max", times: "daily.time" }, "Saturday {{ web.highs[(14 - date.weekday) % 7 - daysUntil(web.times[0])] }}"), []);
+  assert.deepEqual(codes({ sunrise: "daily.sunrise[1]" }, "Tomorrow {{ web.sunrise }}"), []);
+  assert.deepEqual(codes({ high: "daily.temperature_2m_max" }, "Weekend {{ len(web.high) }}"), []);
+});
+
+test("one icon per condition leaves room for the text beside it", () => {
+  const icon = (n: number) => ({ type: "symbol", name: "sun.max.fill", if: `date.hour == ${n}`, color: "#111111", fontSize: 20, frame: { width: 40, height: 40 } });
+  const result = check({ version: 1, name: "Weather", layouts: { small: { type: "hstack", spacing: 8, background: "#FFFFFF", children: [
+    { type: "text", value: "26", font: { size: 30 }, lineLimit: 1, color: "#111111" }, ...[1, 2, 3, 4, 5].map(icon),
+  ] } } });
+  assert.deepEqual(result.warnings.filter((w) => w.code === "text-overflow"), []);
+});
+
+test("a list that only fits while empty is caught with its live rows", () => {
+  const row = { type: "vstack", spacing: 6, if: "index < 3", children: [1, 2, 3].map(() => ({ type: "text", value: "{{ item.name }}", font: { size: 17 }, color: "#111111", lineLimit: 1, frame: { height: 28 } })) };
+  const design = (max: string) => ({
+    version: 1, name: "Games", bindings: { web: { url: "https://example.com/a", refreshMinutes: 30, mappings: { games: "g" } } },
+    layouts: { large: { type: "vstack", spacing: 10, padding: 20, background: "#FFFFFF", children: [
+      { type: "text", value: "Games", font: { size: 30 }, color: "#111111", frame: { height: 40 } },
+      { type: "foreach", items: "web.games", child: { ...row, if: max } },
+      { type: "spacer" },
+    ] } },
+  });
+  const tall = (max: string, games: { name: string }[]): boolean => check(design(max), { web: { games } }).warnings.some((w) => w.code === "content-too-tall");
+  const games = Array.from({ length: 30 }, (_, i) => ({ name: `Game ${i}` }));
+  assert.equal(tall("index < 4", games), true);
+  assert.equal(tall("index < 2", games), false);
+  assert.equal(tall("index < 4", []), false);
+  assert.deepEqual(check(design("index < 4"), { web: { games } }).errors, []);
 });
 
 test("overflow lint warns when text exceeds its line limit", () => {
@@ -1778,6 +1901,21 @@ test("arc node with a sun.progress marker passes", () => {
   assert.ok(result.ok, JSON.stringify(result.errors));
 });
 
+test("weather that follows the user needs the location binding", () => {
+  const codes = (bindings: object) => check({ ...validDesign(), bindings: { ...(validDesign() as any).bindings, ...bindings } }).errors.map((e) => e.code);
+  const weather = { place: "Manila", latitude: 14.6, longitude: 121, units: "metric", followsLocation: true };
+  assert.deepEqual(codes({ weather, location: {} }), []);
+  assert.deepEqual(codes({ weather }), ["location-missing-binding"]);
+  assert.deepEqual(codes({ weather: { ...weather, followsLocation: "yes" } }), ["schema-wrong-type"]);
+});
+
+test("a sun path has both ends on the horizon", () => {
+  const lopsided = (start: number, end: number) => check(arcDesign({ start, end })).warnings.some((w) => w.code === "arc-lopsided");
+  assert.ok(lopsided(248, 338));
+  assert.equal(lopsided(180, 360), false);
+  assert.equal(lopsided(228, 312), false);
+});
+
 test("arc marker expression without a sun binding errors", () => {
   const result = check(arcDesign({}, false));
   assert.ok(!result.ok);
@@ -1834,4 +1972,176 @@ test("formatIssues numbers the errors", () => {
   const text = formatIssues(result);
   assert.match(text, /^1\. /);
   assert.equal(formatIssues(check(validDesign())), "No errors.");
+});
+
+test("a button with no fill of its own warns when its label is hard to read", () => {
+  const warned = (background?: string) => {
+    const d = validDesign();
+    d.state = { glasses: { type: "number", default: 0 } };
+    d.layouts.small.background = "#10243A";
+    d.layouts.small.children[0] = { type: "button", label: "Add", action: "increment", stateKey: "glasses", ...(background ? { background } : {}) };
+    return check(d).warnings.some((w) => w.code === "contrast-low" && w.message.includes("button label"));
+  };
+  assert.equal(warned(), true);
+  assert.equal(warned("#EAF2F8"), false);
+});
+
+test("an album cover needs the music binding and its own mode", () => {
+  const cover = (ref: string, bindings?: unknown) => {
+    const d = validDesign();
+    if (bindings) d.bindings = bindings;
+    d.layouts.small.children[0] = { type: "image", ref };
+    return check(d).errors.map((e) => e.code);
+  };
+  assert.deepEqual(cover("music-recent", { music: { mode: "recent" } }), []);
+  assert.deepEqual(cover("music-heavyRotation", { music: { mode: "heavyRotation" } }), []);
+  assert.deepEqual(cover("music-recent", { music: { mode: "heavyRotation" } }), ["music-cover"]);
+  assert.deepEqual(cover("music-recent"), ["music-cover"]);
+});
+
+test("a crescent beside the moon phase is reported, a phase drawing or plain night icon is not", () => {
+  const warned = (name: string, text: string) => check({
+    version: 1, name: "Night", palette: { ground: "#0B1020", ink: "#FFFFFF" },
+    layouts: { small: { type: "vstack", background: "ground", children: [
+      { type: "symbol", name, color: "ink", fontSize: 40 },
+      { type: "text", value: text, font: { size: 16, weight: "bold" }, color: "ink" },
+    ] } },
+  }).warnings.some((w) => w.code === "moon-fixed");
+  assert.equal(warned("moon.fill", "Moon phase"), true);
+  assert.equal(warned("moonphase.full.moon", "Moon phase"), false);
+  assert.equal(warned("moon.fill", "Sleep"), false);
+});
+
+test("a mapping may take one column of a list", () => {
+  const errors = (path: string) => check({
+    version: 1, name: "Rate", palette: { ground: "#FFFFFF", ink: "#111111" },
+    bindings: { web: { url: "https://example.com/a.json", refreshMinutes: 30, mappings: { usd: path } } },
+    layouts: { small: { type: "vstack", children: [{ type: "bars", values: "web.usd", style: "line", color: "ink", frame: { height: 40 } }] } },
+  }).errors.filter((e) => e.path.includes("mappings"));
+  assert.deepEqual(errors("s1.rates[].USD"), []);
+  assert.equal(errors("s1.rates[.USD").length, 1);
+});
+
+test("buttons and capitals count when a widget is measured", () => {
+  const small = (children: unknown[]) => check({ version: 1, name: "T", palette: { ground: "#FFFFFF", ink: "#000000" }, layouts: { small: { type: "vstack", background: "ground", padding: 12, children } } }).warnings.map((w) => w.code);
+  const button = { type: "button", label: "Tap", action: "increment", stateKey: "n", amount: 1, padding: 12, background: "#DDDDDD" };
+  assert.ok(small([button, button, button, button, button]).includes("content-too-tall"));
+  assert.ok(!small([button, button]).includes("content-too-tall"));
+  const name = (value: string) => small([{ type: "text", value, uppercase: true, font: { size: 13, weight: "semibold" }, tracking: 0.1, lineLimit: 1, color: "ink", frame: { width: 48 } }]);
+  assert.ok(name("Mochi").includes("text-overflow"));
+  assert.ok(!name("Mo").includes("text-overflow"));
+  // It fits only by shrinking to a size nobody can read.
+  const tiny = (value: string) => small([{ type: "text", value, font: { size: 9 }, lineLimit: 1, minimumScaleFactor: 0.6, color: "ink", frame: { width: 138 } }]);
+  assert.ok(tiny("Dec 27 \u00b7 Falcon 9 Block 5 | Starlink 15-21").includes("text-overflow"));
+  assert.ok(!tiny("Dec 27 \u00b7 Falcon 9").includes("text-overflow"));
+  // No line limit, but a frame one line high.
+  const boxed = (value: string, height: number) => small([{ type: "text", value, uppercase: true, font: { size: 10, weight: "bold", design: "serif" }, tracking: 0.12, color: "ink", frame: { width: 84, height } }]);
+  assert.ok(boxed("USD · Late prices", 14).includes("text-overflow"));
+  assert.ok(!boxed("USD · Late prices", 40).includes("text-overflow"));
+  assert.ok(!boxed("Prices", 14).includes("text-overflow"));
+});
+
+test("Korean, Chinese and Japanese text is measured at its real width", () => {
+  const codes = (value: string, web?: Record<string, unknown>) => check({ version: 1, name: "T", palette: { ground: "#FFFFFF", ink: "#000000" }, bindings: { web: { url: "https://a.com/x", mappings: { t: "t" } } }, layouts: { small: { type: "vstack", background: "ground", children: [{ type: "text", value, font: { size: 11 }, lineLimit: 1, color: "ink", frame: { width: 138 } }] } } }, web ? { web: web as never } : {}).warnings.map((w) => w.code);
+  assert.ok(codes("2028학년도 대학수학능력시험").includes("text-overflow"));
+  assert.ok(!codes("다음 수능").includes("text-overflow"));
+  assert.ok(codes('{{ web.t == null ? "--" : web.t }}', { t: "A live title that is far too long for one line" }).includes("text-overflow"));
+});
+
+test("a needle turns about the centre of its arc", () => {
+  const off = (arc: object, needle: object) => {
+    const d: any = validDesign();
+    d.layouts.small.children[0] = {
+      type: "zstack", frame: { width: 120, height: 120 }, children: [
+        { type: "arc", center: { x: 0.5, y: 0.5 }, radius: 0.4, start: 180, end: 360, stroke: "#111111", strokeWidth: 6, frame: { width: 120, height: 120 }, ...arc },
+        { type: "vstack", rotation: "date.minute * 3 - 90", frame: { width: 120, height: 120, alignment: "top" }, children: [{ type: "shape", shape: "capsule", fill: "#111111", frame: { width: 4, height: 58 } }], ...needle },
+      ],
+    };
+    return check(d).warnings.some((w) => w.code === "needle-off-centre");
+  };
+  assert.equal(off({}, {}), false);
+  assert.ok(off({ center: { x: 0.5, y: 1 }, frame: { width: 120, height: 60 } }, {}));
+  assert.ok(off({ frame: { width: 120, height: 60 } }, {}));
+  assert.ok(off({}, { offset: { x: 0, y: 15 } }));
+  assert.ok(off({}, { children: [{ type: "shape", shape: "capsule", fill: "#111111", frame: { width: 4, height: 40 } }] }), "it stops short of the hub");
+});
+
+test("a ring in a zstack takes its height", () => {
+  const tall = (size: number) => {
+    const d: any = validDesign();
+    d.layouts.small = { type: "vstack", spacing: 6, padding: 10, background: "ground", frame: { maxWidth: "infinity", maxHeight: "infinity" }, children: [
+      { type: "text", value: "12,500", font: { size: 40 }, color: "#111111", lineLimit: 1, frame: { height: 48 } },
+      { type: "zstack", children: [{ type: "ring", progress: "0.25", lineWidth: 7, color: "#111111", frame: { width: size, height: size } }, { type: "text", value: "25%", font: { size: 13 }, color: "#111111", lineLimit: 1 }] },
+      { type: "text", value: "to go", font: { size: 12 }, color: "#111111", lineLimit: 1, frame: { height: 24 } },
+    ] };
+    return check(d).warnings.some((w) => w.code === "content-too-tall");
+  };
+  assert.equal(tall(50), false);
+  assert.ok(tall(80));
+});
+
+test("a number typed behind a live condition is caught", () => {
+  const typed = (value: string) => {
+    const d: any = validDesign();
+    d.layouts.small.children[0] = { type: "text", value, font: { size: 17 }, color: "#111111" };
+    return check(d).warnings.some((w) => w.code === "typed-live");
+  };
+  assert.ok(typed('{{ web.s1 == null ? "--" : "8.14" }}'));
+  assert.equal(typed('{{ web.s1 == null ? "--" : web.s1 }}'), false);
+  assert.equal(typed('{{ web.s1 == null ? "No" : "Yes" }}'), false);
+});
+
+test("short text in a list row is measured with its own value", () => {
+  const cut = (width: number, content: string) => {
+    const d: any = validDesign();
+    d.bindings = { web: { url: "https://a.com/x.json", mappings: { tasks: "tasks" }, refreshMinutes: 30 } };
+    d.layouts.medium = { type: "vstack", background: "ground", children: [{ type: "vstack", frame: { width }, children: [{ type: "foreach", items: "web.tasks", child: { type: "hstack", spacing: 6, children: [
+      { type: "text", value: "P1", font: { size: 11 }, color: "#111111", frame: { width: 26 } },
+      { type: "text", value: "{{ item.content }}", font: { size: 14 }, color: "#111111", lineLimit: 1, minimumScaleFactor: 0.6 },
+      { type: "spacer", minLength: 6 },
+      { type: "text", value: "{{ item.due }}", font: { size: 12 }, color: "#111111" },
+    ] } }] }] };
+    return check(d, { web: { tasks: [{ content, due: "Today" }] } }).warnings.some((w) => w.code === "text-overflow");
+  };
+  assert.ok(cut(160, "Call the dentist"));
+  assert.equal(cut(300, "Call the dentist"), false);
+  assert.equal(cut(300, "A very long task that nobody would expect to fit on one line of a widget"), false);
+});
+
+test("a calendar entry's room is counted", () => {
+  const tall = (size: number) => {
+    const d: any = validDesign();
+    d.bindings = { calendar: { calendarID: "all", lookaheadDays: 7 } };
+    const line = { type: "text", value: "{{ calendar.next.title }}", font: { size: 13 }, color: "#111111", lineLimit: 1, frame: { height: 18 }, if: "calendar.next.title != null" };
+    d.layouts.small = { type: "vstack", spacing: 6, padding: 16, background: "ground", children: [{ ...line, font: { size }, lineLimit: 3, frame: undefined }, line, line, line] };
+    delete d.layouts.small.children[0].frame;
+    return check(d).warnings.some((w) => w.code === "content-too-tall");
+  };
+  assert.ok(tall(40));
+  assert.equal(tall(16), false);
+});
+
+test("the fixed widths of a list row are counted", () => {
+  const wide = (width: number) => {
+    const d: any = validDesign();
+    d.data = { rows: [{ on: true }] };
+    const dot = (when: string) => ({ type: "shape", shape: "circle", fill: "#111111", frame: { width: 9, height: 9 }, if: when });
+    d.layouts.small = { type: "vstack", padding: 16, background: "ground", children: [{ type: "foreach", items: "data.rows", child: { type: "hstack", spacing: 6, children: [
+      dot("item.on"), dot("!item.on"), { type: "text", value: "A", font: { size: 12 }, color: "#111111", frame: { width } },
+    ] } }] };
+    return check(d).warnings.some((w) => w.code === "content-too-wide");
+  };
+  assert.ok(wide(130));
+  assert.equal(wide(110), false);
+});
+
+test("a row wider than its own column is caught", () => {
+  const spills = (width: number) => {
+    const d: any = validDesign();
+    const text = (w: number) => ({ type: "text", value: "A", font: { size: 12 }, color: "#111111", frame: { width: w } });
+    d.layouts.medium = { type: "hstack", background: "ground", children: [text(60), { type: "vstack", frame: { width }, children: [{ type: "hstack", spacing: 6, children: [text(118), text(58)] }] }] };
+    return check(d).warnings.some((w) => w.code === "content-too-wide");
+  };
+  assert.ok(spills(160));
+  assert.equal(spills(182), false);
 });

@@ -10,8 +10,8 @@
 
 import { isPrivateLiteralHostname } from "../../lang/checker.ts";
 
-export const FETCH_TIMEOUT_MS = 15_000;
-export const MAX_BODY_BYTES = 2_000_000;
+export const FETCH_TIMEOUT_MS = 10_000;
+export const MAX_BODY_BYTES = 4_000_000;
 const MAX_HOPS = 4;
 const CACHE_MS = 60_000;
 const USER_AGENT = "Mozilla/5.0 (compatible; WidgetDataFetcher/1.0)";
@@ -19,6 +19,7 @@ const USER_AGENT = "Mozilla/5.0 (compatible; WidgetDataFetcher/1.0)";
 /** All A and AAAA addresses for a host name. */
 export type Resolve = (host: string) => Promise<string[]>;
 export type Fetched = { url: string; contentType: string; text: string };
+export type FetchedBytes = { url: string; contentType: string; bytes: Uint8Array };
 export type FetchOptions = { resolve: Resolve; fetchImpl?: typeof fetch; now?: () => number };
 
 export async function assertPublicUrl(raw: string, resolve: Resolve): Promise<URL> {
@@ -50,7 +51,7 @@ export async function assertPublicUrl(raw: string, resolve: Resolve): Promise<UR
   return url;
 }
 
-async function readCapped(response: Response): Promise<Uint8Array> {
+async function readCapped(response: Response, most = MAX_BODY_BYTES): Promise<Uint8Array> {
   if (response.body === null) return new Uint8Array();
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -59,7 +60,7 @@ async function readCapped(response: Response): Promise<Uint8Array> {
     const { value, done } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > MAX_BODY_BYTES) {
+    if (size > most) {
       await reader.cancel().catch(() => undefined);
       throw new Error("The response is too large. Ask the source for less data.");
     }
@@ -85,13 +86,10 @@ function decode(bytes: Uint8Array, contentType: string): string {
 
 export type PublicFetch = (url: string, signal?: AbortSignal) => Promise<Fetched>;
 
-/** A fetcher that reuses each successful response for a minute. */
-export function createPublicFetch(options: FetchOptions): PublicFetch {
+/** One guarded download, as it arrives. */
+export function createBytesFetch(options: FetchOptions, most = MAX_BODY_BYTES): (url: string, signal?: AbortSignal) => Promise<FetchedBytes> {
   const doFetch = options.fetchImpl ?? fetch;
-  const now = options.now ?? Date.now;
-  const cache = new Map<string, { at: number; value: Promise<Fetched> }>();
-
-  async function load(raw: string, signal?: AbortSignal): Promise<Fetched> {
+  return async (raw, signal) => {
     const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
     let target = raw;
@@ -113,9 +111,26 @@ export function createPublicFetch(options: FetchOptions): PublicFetch {
         throw new Error(`${url.hostname} answered ${response.status}.`);
       }
       const contentType = response.headers.get("content-type") ?? "";
-      return { url: url.toString(), contentType, text: decode(await readCapped(response), contentType) };
+      return { url: url.toString(), contentType, bytes: await readCapped(response, most) };
     }
     throw new Error("Too many redirects.");
+  };
+}
+
+/** A fetcher that reuses each successful response for a minute. */
+export function createPublicFetch(options: FetchOptions): PublicFetch {
+  const get = createBytesFetch(options);
+  const now = options.now ?? Date.now;
+  const cache = new Map<string, { at: number; value: Promise<Fetched> }>();
+
+  async function load(raw: string, signal?: AbortSignal): Promise<Fetched> {
+    // A busy server often answers the second time.
+    const { url, contentType, bytes } = await get(raw, signal).catch(async (error: unknown) => {
+      const passing = error instanceof TypeError || (error as { name?: unknown } | null)?.name === "TimeoutError" || /answered 5\d\d\./.test(String(error));
+      if (!passing || signal?.aborted) throw error;
+      return await get(raw, signal);
+    });
+    return { url, contentType, text: decode(bytes, contentType) };
   }
 
   return (url, signal) => {

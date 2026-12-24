@@ -35,8 +35,8 @@ export const MAX_PALETTE_COLORS = 16;
 /** Largest number of gradient stops. */
 export const MAX_GRADIENT_STOPS = 6;
 
-/** Largest number of commands in one path node. */
-export const MAX_PATH_COMMANDS = 32;
+/** Largest number of commands in one path node. A designer is told 32. Real logos, drawn by ai/logo.ts, need more. */
+export const MAX_PATH_COMMANDS = 400;
 
 /** Largest pre-rendered image reference size in bytes. The widget extension has about 30MB total. */
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;

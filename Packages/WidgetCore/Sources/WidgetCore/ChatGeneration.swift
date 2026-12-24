@@ -32,6 +32,8 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public let prompt: String
     public var reply: String?
+    /// The address the finished widget reads, so "the first source" can be found again.
+    public var source: String?
 
     public init(prompt: String) {
         id = UUID()
@@ -42,6 +44,65 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
         self.id = id
         self.prompt = prompt
         self.reply = reply
+    }
+}
+
+/// What the user said to a question from Sill.
+public struct ChatAnswer: Equatable, Sendable {
+    public let question: String
+    public let answer: String
+
+    public init(question: String, answer: String) {
+        self.question = question
+        self.answer = answer
+    }
+}
+
+/// A question Sill asks when it is not sure what the user means. The service
+/// throws it, because the build ends without a design.
+public struct ChatQuestion: Error, Equatable, Sendable {
+    public let text: String
+    /// Likely answers to tap. Empty when only the user can know.
+    public let options: [String]
+
+    public init(text: String, options: [String]) {
+        self.text = text
+        self.options = options
+    }
+}
+
+/// An attached picture as the generator learns about it: its main colors
+/// and its shape. The picture itself stays on the phone. No colors means a
+/// file Sill could not open.
+public struct ChatPicture: Equatable, Sendable {
+    public let colors: [String]
+    public let shape: String
+
+    public init(colors: [String], shape: String) {
+        self.colors = colors
+        self.shape = shape
+    }
+}
+
+/// One request to the generator: the sentence and what was answered since.
+public struct ChatRequest: Equatable, Sendable {
+    public let prompt: String
+    public let answers: [ChatAnswer]
+    /// What was asked before in this chat, oldest first, so an edit
+    /// understands "both" or "like before".
+    public let earlier: [String]
+    /// What the phone tells about an attached picture.
+    public var picture: ChatPicture?
+
+    public init(prompt: String, answers: [ChatAnswer], earlier: [String] = []) {
+        self.prompt = prompt
+        self.answers = answers
+        self.earlier = earlier
+    }
+
+    /// The whole request as one sentence, to send it again later.
+    public var sentence: String {
+        ([prompt] + answers.map(\.answer)).joined(separator: ", ")
     }
 }
 
@@ -62,6 +123,20 @@ public struct WidgetChatState {
     public private(set) var isGenerating = false
     public private(set) var errorMessage: String?
     public private(set) var inFlightTurnID: UUID?
+    /// The open question. It stays while its answer is being worked on, so
+    /// a retry sends the same thing, and goes away once a design lands.
+    public private(set) var question: ChatQuestion?
+    /// The request that led to the question, with earlier answers.
+    private var asked: ChatRequest?
+    /// The request behind the newest turn.
+    public private(set) var lastRequest: ChatRequest?
+    /// Steps of the newest build. They stay after it ends.
+    public private(set) var progress = BuildProgress()
+    /// The last finished design. Partials are drawn over it, and a failed or
+    /// stopped build goes back to it, so a half-built one is never kept.
+    private var settledDesign: WidgetDesign?
+    /// Finished designs before the current one, newest last.
+    private var earlier: [WidgetDesign] = []
     public let original: WidgetDesign?
 
     public init(
@@ -70,11 +145,16 @@ public struct WidgetChatState {
     ) {
         self.original = original
         self.design = design ?? original
+        settledDesign = design ?? original
         self.turns = turns
     }
 
     public var hasChanges: Bool { design != nil && design != original }
     public var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
+    /// Leaving the chat now would lose something, so it has to stay reachable.
+    public var isUnfinished: Bool {
+        isGenerating || hasChanges || errorMessage != nil || question != nil
+    }
     public var completedTurns: [WidgetChatTurn] {
         turns.filter { $0.reply != nil && $0.id != inFlightTurnID }
     }
@@ -89,11 +169,77 @@ public struct WidgetChatState {
         return turn
     }
 
+    public var canUndo: Bool { !earlier.isEmpty && !isGenerating }
+
+    /// Whether a message only asks to go back. "Undo the green" is an edit.
+    public static func isUndo(_ prompt: String) -> Bool {
+        let words = prompt.lowercased()
+            .components(separatedBy: CharacterSet.letters.inverted)
+            .filter { !$0.isEmpty && $0 != "please" }
+            .joined(separator: " ")
+        return [
+            "undo", "undo that", "undo it", "undo this", "undo last change", "undo the last change",
+            "go back", "revert", "revert that", "revert it", "change it back", "put it back",
+        ].contains(words)
+    }
+
+    /// Puts the previous design back at once, with no generation. Returns
+    /// false when the message is not an undo or there is nothing to undo.
+    public mutating func undo(_ prompt: String) -> Bool {
+        guard canUndo, Self.isUndo(prompt), var turn = send(prompt) else { return false }
+        turn.reply = "Done. This is the version before your last change."
+        turns[turns.count - 1] = turn
+        design = earlier.removeLast()
+        settledDesign = design
+        errorMessage = nil
+        question = nil
+        asked = nil
+        progress = BuildProgress()
+        return true
+    }
+
     public mutating func begin(_ turn: WidgetChatTurn) {
         guard turns.last?.id == turn.id else { return }
         inFlightTurnID = turn.id
+        lastRequest = request(for: turn)
         isGenerating = true
         errorMessage = nil
+        progress = BuildProgress()
+    }
+
+    public mutating func note(_ event: RemoteGenerationEvent) {
+        guard isGenerating else { return }
+        progress.apply(event)
+    }
+
+    /// What to send for a turn. An answer goes along with the first sentence.
+    private func request(for turn: WidgetChatTurn) -> ChatRequest {
+        guard let question, let asked else {
+            return ChatRequest(
+                prompt: turn.prompt, answers: [],
+                earlier: turns.filter { $0.id != turn.id && $0.reply != nil }.suffix(10).map { turn in
+                    turn.source.map { "\(turn.prompt) (this read \($0))" } ?? turn.prompt
+                }
+            )
+        }
+        return ChatRequest(
+            prompt: asked.prompt,
+            answers: asked.answers + [ChatAnswer(question: question.text, answer: turn.prompt)],
+            earlier: asked.earlier
+        )
+    }
+
+    /// Ends a build with a question instead of a design.
+    public mutating func ask(_ turnID: UUID, _ question: ChatQuestion) {
+        guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
+        asked = lastRequest
+        self.question = question
+        turns[turns.count - 1].reply = question.text
+        design = settledDesign
+        isGenerating = false
+        inFlightTurnID = nil
+        errorMessage = nil
+        progress = BuildProgress()
     }
 
     @discardableResult
@@ -117,6 +263,7 @@ public struct WidgetChatState {
     public mutating func stop() -> String? {
         guard isGenerating else { return nil }
         isGenerating = false
+        design = settledDesign
         return removeUnfinishedTurn()
     }
 
@@ -139,8 +286,13 @@ public struct WidgetChatState {
         // duplicate or late callback is a no-op and cannot overwrite the
         // reply and design or clear a later error.
         guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
+        if let settledDesign { earlier.append(settledDesign) }
         design = result.design
+        settledDesign = result.design
+        question = nil
+        asked = nil
         turns[turns.count - 1].reply = result.reply
+        turns[turns.count - 1].source = result.design.bindings?.web?.url
         isGenerating = false
         inFlightTurnID = nil
         errorMessage = nil
@@ -151,6 +303,8 @@ public struct WidgetChatState {
         // unfinished turn. `complete` and `removeUnfinishedTurn` clear it.
         errorMessage = message
         isGenerating = false
+        design = settledDesign
+        progress.apply(.error(message))
     }
 
     @discardableResult
@@ -177,8 +331,9 @@ public protocol WidgetGenerating: Sendable {
 /// Async generation for live services. The chat session drives it so it can
 /// stream replies and answer vision render requests while the model works.
 public protocol AsyncWidgetGenerating: Sendable {
+    /// Throws `ChatQuestion` when the request is not clear enough to build.
     func generate(
-        prompt: String, sizes: [WidgetSize], existing: WidgetDesign?,
+        request: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?,
         onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
     ) async throws -> SampleWidgetGeneration.Result
 }
@@ -187,7 +342,9 @@ public protocol AsyncWidgetGenerating: Sendable {
 /// renders each design the bridge asks about with the injected renderer,
 /// and posts the PNGs back. DEBUG-only config gates it in the app target.
 public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
-    public typealias RenderHandler = @Sendable (_ design: Data, _ sizes: [WidgetSize]) async -> [RemoteRenderImage]
+    public typealias RenderHandler = @Sendable (
+        _ design: Data, _ sizes: [WidgetSize], _ web: [String: JSONValue]?
+    ) async -> [RemoteRenderImage]
 
     private let baseURL: URL
     private let token: String
@@ -205,11 +362,23 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
     }
 
     public func generate(
-        prompt: String, sizes: [WidgetSize], existing: WidgetDesign?,
+        request: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?,
+        onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
+    ) async throws -> SampleWidgetGeneration.Result {
+        do {
+            return try await stream(asking: request, sizes: sizes, existing: existing, onEvent: onEvent)
+        } catch let error as URLError {
+            if error.code == .cancelled { throw CancellationError() }
+            throw BridgeGenerationError.unreachable
+        }
+    }
+
+    private func stream(
+        asking chat: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?,
         onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
     ) async throws -> SampleWidgetGeneration.Result {
         let mode = existing == nil ? "create" : "edit"
-        let payload = try encodeBody(mode: mode, prompt: prompt, sizes: sizes, existing: existing)
+        let payload = try encodeBody(mode: mode, chat: chat, sizes: sizes, existing: existing)
         var request = URLRequest(url: baseURL.appendingPathComponent("api/generate"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -232,21 +401,29 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         var splitter = SSEEventSplitter()
         var finalDesign: WidgetDesign?
         var failure: Error?
+        var progress = BuildProgress()
+        var credit: String?
 
         for try await chunk in bytes {
             try Task.checkCancellation()
             let payloads = splitter.append(Data([chunk]))
             for text in payloads {
                 guard let event = RemoteGenerationEvent.parse(text) else { continue }
+                progress.apply(event)
                 switch event {
-                case .renderRequest(let id, let designData, let renderSizes):
+                case .renderRequest(let id, let designData, let renderSizes, let web):
                     await onEvent(event)
-                    let images = await renderHandler(designData, renderSizes)
+                    let images = await renderHandler(designData, renderSizes, web)
                     try await postRenderBack(id: id, images: images)
+                    continue
                 case .done(let designData, let ok):
                     if ok, let design = try? decoder.decode(WidgetDesign.self, from: designData) {
                         finalDesign = design
                     }
+                case .picture(_, let by):
+                    credit = by
+                case .ask(let question, let options):
+                    failure = ChatQuestion(text: question, options: options)
                 case .error(let message):
                     failure = BridgeGenerationError.remote(message)
                 default:
@@ -262,27 +439,31 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         }
         return SampleWidgetGeneration.Result(
             design: design,
-            reply: reply(for: existing)
+            reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing, note: progress.note, pictureCredit: credit)
         )
     }
 
-    private func reply(for existing: WidgetDesign?) -> String {
-        existing == nil
-            ? "Here's your widget, built from your sentence."
-            : "Done — your widget has been updated."
-    }
-
     private func encodeBody(
-        mode: String, prompt: String, sizes: [WidgetSize], existing: WidgetDesign?
+        mode: String, chat: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?
     ) throws -> Data {
         var object: [String: Any] = [
             "mode": mode,
-            "prompt": prompt,
+            "prompt": chat.prompt,
+            "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
+            "canAsk": true,
+            // What this build understands, so an older one never gets it.
+            "supports": ["fonts", "pictures"],
             "sizes": sizes.map(\.rawValue),
+            // "Today" in a request means the user's day, not the server's.
+            "timeZone": TimeZone.current.identifier,
         ]
         if let model, !model.isEmpty { object["model"] = model }
+        if let picture = chat.picture {
+            object["picture"] = ["colors": picture.colors, "shape": picture.shape] as [String: Any]
+        }
         if let existing {
             let data = try JSONEncoder().encode(existing)
+            object["earlier"] = chat.earlier
             object["current"] = try JSONSerialization.jsonObject(with: data)
         }
         return try JSONSerialization.data(withJSONObject: object)
@@ -306,6 +487,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
 
 public enum BridgeGenerationError: Error, LocalizedError, Equatable, Sendable {
     case badResponse
+    case unreachable
     case httpStatus(Int)
     case remote(String)
     case missingDesign
@@ -315,8 +497,14 @@ public enum BridgeGenerationError: Error, LocalizedError, Equatable, Sendable {
         switch self {
         case .badResponse:
             return "The bridge did not answer. Is it running?"
+        case .unreachable:
+            return "Sill lost the connection to your PC. Check that the PC and Tailscale are on, then try again."
+        case .httpStatus(401):
+            return "The bridge code is missing or wrong. Enter the current one in Settings, Developer."
+        case .httpStatus(409):
+            return "Another widget is still being built. Try again when it is done."
         case .httpStatus(let status):
-            return "The bridge returned an error (\(status))."
+            return "The bridge returned an error (\(status)). Try again."
         case .remote(let message):
             return message
         case .missingDesign:

@@ -1,11 +1,12 @@
 // Generation core tests. No network.
 
+import { tableRows } from "./web/tools.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { check } from "../lang/checker.ts";
 import type { CheckResult } from "../lang/checker.ts";
-import { buildRequest, extractJsonObject, generateWidget, normalizeSizes, sizeIssues } from "./generate.ts";
+import { alignFrames, buildRequest, buildVisionRevisionRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues, softStrips, wholeDays } from "./generate.ts";
 import type { GenerateEvent, Provider, StreamRequest } from "./generate.ts";
 
 const EXAMPLES = new URL("../lang/examples/", import.meta.url);
@@ -232,7 +233,7 @@ test("generateWidget reports a model that never returns JSON", async () => {
   });
 
   assert.equal(result.ok, false);
-  assert.equal(result.attempts, 4);
+  assert.equal(result.attempts, 5);
   assert.ok(events.some((event) => event.type === "repair"));
   const last = events.at(-1);
   assert.equal(last?.type, "error");
@@ -284,6 +285,14 @@ test("generateWidget retries a truncated reply from scratch without quoting it b
   assert.match(retryText, /compact/);
 });
 
+test("a broken or failed vision revision keeps the design that passed", async () => {
+  const good = JSON.parse(readFileSync(new URL("../lang/examples/note.json", import.meta.url), "utf8"));
+  good.layouts = { small: good.layouts.small };
+  const run = (provider: Provider) => generateWidget({ provider, mode: "create", prompt: "a note", sizes: ["small"], visionRevise: true, renderForReview: async () => [{ size: "small", dataUrl: "data:image/png;base64,AA==" }] as never });
+  const broken = await run(fakeProvider([JSON.stringify(good), '{"layouts":']));
+  assert.deepEqual([broken.ok, broken.design], [true, good]);
+});
+
 test("generateWidget recovers when the repair reply is truncated", async () => {
   const valid = smallDesign();
   const invalid = { ...smallDesign(), version: 2 };
@@ -328,9 +337,9 @@ test("generateWidget gives a fresh restart after truncation its one checker repa
   assert.equal(result.attempts, 3);
 });
 
-test("generateWidget stops after one repair when the design still fails", async () => {
+test("generateWidget stops after four repairs when the design still fails", async () => {
   const invalid = { ...smallDesign(), version: 2 };
-  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid)]);
+  const provider = fakeProvider([JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid), JSON.stringify(invalid)]);
   const { events, onEvent } = collect();
 
   const result = await generateWidget({
@@ -343,10 +352,19 @@ test("generateWidget stops after one repair when the design still fails", async 
   });
 
   assert.equal(result.ok, false);
-  assert.equal(result.attempts, 2);
-  assert.equal(provider.calls, 2);
+  assert.equal(result.attempts, 5);
+  assert.equal(provider.calls, 5);
   const checked = events.filter((event) => event.type === "checked");
-  assert.equal(checked.length, 2);
+  assert.equal(checked.length, 5);
+});
+
+test("a detail that stays missing does not cost the user the whole widget, an invented one does", async () => {
+  const run = (code: string) => generateWidget({
+    provider: fakeProvider(Array(5).fill(JSON.stringify(smallDesign()))), mode: "create", prompt: "a countdown", sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"), extraCheck: () => [{ path: "$", code, message: "x" }],
+  });
+  assert.equal((await run("dropped-fact")).ok, true);
+  assert.equal((await run("invented-fact")).ok, false);
 });
 
 test("vision revision sends renders and accepts a clean revision", async () => {
@@ -451,6 +469,37 @@ test("judge select picks among versions by renders", async () => {
   assert.equal(parts.filter((p) => p.type === "image").length, 2);
 });
 
+test("a draft refused for being cut off is never picked again for its looks", async () => {
+  const tall = smallDesign() as { layouts: { small: { children: unknown[] } } };
+  tall.layouts.small.children.push({ type: "text", value: "Kyoto", font: { size: 150 }, color: "ink", lineLimit: 1, minimumScaleFactor: 0.3 });
+  const fixed = smallDesign();
+  const provider = fakeProvider([JSON.stringify(tall), JSON.stringify(fixed), JSON.stringify({ keep: true }), JSON.stringify({ scores: [9, 1] })]);
+  const events: GenerateEvent[] = [];
+  const result = await generateWidget({
+    provider, mode: "create", prompt: "a countdown to Kyoto", sizes: ["small"], now: new Date("2026-12-10T09:30:00Z"), onEvent: (event) => events.push(event),
+    visionRevise: true, judgeSelect: true, renderForReview: () => [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }],
+  });
+  assert.ok(events.some((event) => event.type === "repair"));
+  assert.deepEqual(result.design, fixed);
+});
+
+test("a row is found in whichever table of the page has it", () => {
+  const head = ["Teams", "W"], tables = [[head, ["NLEX", "17"]], [head, ["GINEBRA", "8"]]];
+  assert.deepEqual(tableRows(tables, head, "ginebra", 5), [{ Teams: "GINEBRA", W: 8 }]);
+  assert.deepEqual(tableRows(tables, head, "", 5), [{ Teams: "NLEX", W: 17 }]);
+  assert.throws(() => tableRows(tables, head, "nobody", 5), /mention "nobody"/);
+  assert.deepEqual(tableRows(tables, head, "", 5, 2), [{ Teams: "GINEBRA", W: 8 }]);
+  assert.throws(() => tableRows(tables, head, "", 5, 3), /Only 2 tables/);
+  assert.throws(() => tableRows(tables, ["Goals"], "x", 5), /No table/);
+});
+
+test("a photo does not rename the widget", async () => {
+  const current = { ...smallDesign(), name: "Steps today" };
+  const run = async (prompt: string) => (await generateWidget({ provider: fakeProvider([JSON.stringify({ ...current, name: "Mountain trail photo" })]), mode: "edit", current, prompt, sizes: ["small"], now: new Date("2026-12-10T09:30:00Z") })).design as { name: string };
+  assert.equal((await run("photo of a mountain trail")).name, "Steps today");
+  assert.equal((await run("sleep instead")).name, "Mountain trail photo");
+});
+
 test("judge ensemble sums scores across rounds", async () => {
   const first = smallDesign();
   const revised = structuredClone(first) as { palette: { [key: string]: unknown } };
@@ -504,4 +553,80 @@ test("judge select falls back to latest version on a bad pick", async () => {
 test("the reference countdown example passes the checker", () => {
   const result = check(readExample("countdown.json"));
   assert.equal(result.ok, true);
+});
+
+test("labels lose their dashes, data and quotes keep theirs", () => {
+  const text = (value: string) => ({ type: "text", value });
+  const out = plainDashes({ name: "Desk \u2014 today", data: { q: "a \u2014 b" }, layouts: { small: { type: "vstack", children: [text("NEWS \u2014 TOP"), text("\u2014 Seneca")] } } });
+  assert.deepEqual(out, { name: "Desk \u00B7 today", data: { q: "a \u2014 b" }, layouts: { small: { type: "vstack", children: [text("NEWS \u00B7 TOP"), text("\u2014 Seneca")] } } });
+});
+
+test("a finished reply with miscounted brackets is read wherever they are, a cut off one is not", () => {
+  const text = (value: string) => ({ type: "text", value });
+  const good = { version: 1, layouts: { medium: { type: "vstack", children: [
+    { type: "hstack", children: [{ type: "foreach", items: "a", child: { type: "zstack", children: [text("x ] } , { y")] } }, text("b")] }, text("c"), text("d"),
+  ] } } };
+  const json = JSON.stringify(good);
+  // Take out or double each closing bracket in turn. Every one must still give a widget with every text on it.
+  let exact = 0, total = 0;
+  for (let i = 0, quoted = false; i < json.length; i++) {
+    if (json[i] === '"') quoted = !quoted;
+    if (quoted || !/[}\]]/.test(json[i])) continue;
+    for (const broken of [json.slice(0, i) + json.slice(i + 1), json.slice(0, i) + json[i] + json.slice(i)]) {
+      total++;
+      const got = extractJsonObject(broken) as typeof good | undefined;
+      assert.ok(got, broken);
+      for (const value of ["x ] } , { y", "b", "c", "d"]) assert.ok(JSON.stringify(got).includes(JSON.stringify(value)), broken);
+      if (JSON.stringify(got) === json) exact++;
+    }
+  }
+  assert.ok(exact / total > 0.5, `${exact} of ${total}`);
+  assert.equal(extractJsonObject(json.slice(0, 60)), undefined);
+});
+
+test("a text with a width keeps to the side of its stack", () => {
+  const text = (extra: object) => ({ type: "text", value: "x", frame: { width: 100 }, ...extra });
+  const out = alignFrames({ layouts: { small: { type: "vstack", alignment: "leading", children: [text({}), text({ align: "center" }), text({ frame: { width: 9, alignment: "center" } }), { type: "foreach", items: "data.l", child: text({}) }, { type: "vstack", children: [text({})] }] } } }) as any;
+  const [plain, centered, chosen, loop, middle] = out.layouts.small.children;
+  assert.deepEqual([plain, centered, chosen, loop.child, middle.children[0]].map((node) => node.frame.alignment), ["leading", undefined, "center", "leading", undefined]);
+  const own = alignFrames({ layouts: { small: { type: "hstack", children: [text({ align: "leading" }), { type: "zstack", alignment: "topLeading", frame: { width: 9, height: 9 }, children: [text({})] }] } } }) as any;
+  assert.deepEqual(own.layouts.small.children.map((node: any) => node.frame.alignment), ["leading", "topLeading"], "a part says its own side");
+});
+
+test("the picture review knows what the user asked for", () => {
+  const request = buildVisionRevisionRequest({ prompt: "black background with gold text", sizes: ["small"], current: smallDesign(), images: [] });
+  assert.match(JSON.stringify(request.messages), /What the user asked for: black background with gold text/);
+});
+
+test("the dark strip on a picture gets a soft edge once, and other stacks stay", () => {
+  const strip = { type: "hstack", background: "#000000B8", frame: { maxWidth: "infinity" }, children: [{ type: "text", value: "Mars", font: { size: 20 }, color: "#FFFFFF" }] };
+  const design = (first: object) => ({ version: 1, name: "x", layouts: { small: { type: "zstack", alignment: "bottom", children: [first, strip] } } });
+  const once = softStrips(design({ type: "image", ref: "attached", contentMode: "fill" })) as any;
+  const [fade, kept] = once.layouts.small.children[1].children;
+  assert.equal(fade.type, "gradient");
+  assert.deepEqual(kept, strip);
+  assert.deepEqual(softStrips(once), once);
+  assert.deepEqual(check(once).errors, []);
+  const plain = design({ type: "shape", shape: "rect", fill: "#112233" });
+  assert.deepEqual(softStrips(plain), plain);
+});
+
+test("the edge is soft too with a stand-in under the picture and a strip of fixed width", () => {
+  const out = softStrips({ layouts: { small: { type: "zstack", alignment: "bottom", children: [{ type: "symbol", name: "pawprint.fill" }, { type: "image", ref: "a-1" }, { type: "hstack", background: "#000000B8", frame: { width: 170 }, children: [] }] } } }) as any;
+  assert.equal(out.layouts.small.children.length, 3);
+  assert.equal(out.layouts.small.children[2].children[0].type, "gradient");
+});
+
+test("a strip colour from the palette fades too, unless dark mode changes it", () => {
+  const design = (paletteDark: object) => ({ palette: { strip: "#101820C0" }, paletteDark, layouts: { small: { type: "zstack", alignment: "bottom", children: [{ type: "image", ref: "attached" }, { type: "hstack", background: "strip", frame: { maxWidth: "infinity" }, children: [] }] } } });
+  assert.equal((softStrips(design({})) as any).layouts.small.children[1].children[0].gradient.stops[0].color, "#10182000");
+  assert.deepEqual(softStrips(design({ strip: "#FFFFFFC0" })), design({ strip: "#FFFFFFC0" }));
+});
+
+test("days alone count calendar days, and stay as they are beside hours", () => {
+  const design = (value: string) => ({ bindings: { countdown: { target: "2027-06-01T00:00:00" } }, layouts: { small: { type: "text", value } } });
+  assert.equal((wholeDays(design("{{ countdown.days }} days"), new Date("2026-12-24")) as any).layouts.small.value, '{{ max(0, daysUntil("2027-06-01")) }} days');
+  assert.equal((wholeDays(design("{{ countdown.days }} days"), new Date("2028-01-01")) as any).layouts.small.value, '{{ (0 - daysUntil("2027-06-01")) }} days');
+  const both = design("{{ countdown.days }}d {{ countdown.hours }}h");
+  assert.deepEqual(wholeDays(both), both);
 });

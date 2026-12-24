@@ -70,6 +70,12 @@ public struct WeatherData: Sendable, Equatable {
         self.hourly = hourly
     }
 
+    /// Not loaded yet. Numbers and text draw as nothing, so a placed widget
+    /// never passes the sample below off as real weather.
+    public static let missing = WeatherData(
+        place: "", temp: .nan, high: .nan, low: .nan, condition: "", symbol: "cloud", hourly: []
+    )
+
     /// Fixed sample used by dev renderers until real weather ships.
     /// The hourly list starts at the next whole hour in the context time
     /// zone and carries the temps from the spec: 21, 22, 23, 22, 20, 18.
@@ -105,9 +111,9 @@ public struct WeatherData: Sendable, Equatable {
 
     public var evalValue: EvalValue {
         .object([
-            "temp": .number(temp),
-            "high": .number(high),
-            "low": .number(low),
+            "temp": temp.isNaN ? .null : .number(temp),
+            "high": high.isNaN ? .null : .number(high),
+            "low": low.isNaN ? .null : .number(low),
             "condition": .string(condition),
             "symbol": .string(symbol),
             "place": .string(place),
@@ -201,6 +207,9 @@ public struct HealthData: Sendable, Equatable {
     public var stepLength: Double?
     public var bodyMassIndex: Double?
     public var latestWorkoutMinutesAgo: Double?
+    public var latestWorkoutMinutes: Double?
+    public var latestWorkoutEnergy: Double?
+    public var latestWorkoutName: String?
     public var deepSleepMinutes: Double?
     public var remSleepMinutes: Double?
     public var coreSleepMinutes: Double?
@@ -210,6 +219,8 @@ public struct HealthData: Sendable, Equatable {
     public var moveGoal: Double?
     public var exerciseGoal: Double?
     public var standGoal: Double?
+    /// Totals per day by field name, oldest first, today last, up to 14.
+    public var daily: [String: [Double]]?
 
     public init(
         steps: Double? = nil,
@@ -242,7 +253,11 @@ public struct HealthData: Sendable, Equatable {
         mindfulMinutes: Double? = nil,
         moveGoal: Double? = nil,
         exerciseGoal: Double? = nil,
-        standGoal: Double? = nil
+        standGoal: Double? = nil,
+        latestWorkoutMinutes: Double? = nil,
+        latestWorkoutEnergy: Double? = nil,
+        latestWorkoutName: String? = nil,
+        daily: [String: [Double]]? = nil
     ) {
         self.steps = steps
         self.distance = distance
@@ -266,6 +281,9 @@ public struct HealthData: Sendable, Equatable {
         self.stepLength = stepLength
         self.bodyMassIndex = bodyMassIndex
         self.latestWorkoutMinutesAgo = latestWorkoutMinutesAgo
+        self.latestWorkoutMinutes = latestWorkoutMinutes
+        self.latestWorkoutEnergy = latestWorkoutEnergy
+        self.latestWorkoutName = latestWorkoutName
         self.deepSleepMinutes = deepSleepMinutes
         self.remSleepMinutes = remSleepMinutes
         self.coreSleepMinutes = coreSleepMinutes
@@ -275,6 +293,7 @@ public struct HealthData: Sendable, Equatable {
         self.moveGoal = moveGoal
         self.exerciseGoal = exerciseGoal
         self.standGoal = standGoal
+        self.daily = daily
     }
 
     /// Nil fields are omitted, never coerced to 0, so a missing metric
@@ -347,6 +366,15 @@ public struct HealthData: Sendable, Equatable {
         if let latestWorkoutMinutesAgo {
             fields["latestWorkoutMinutesAgo"] = .number(latestWorkoutMinutesAgo)
         }
+        if let latestWorkoutMinutes {
+            fields["latestWorkoutMinutes"] = .number(latestWorkoutMinutes)
+        }
+        if let latestWorkoutEnergy {
+            fields["latestWorkoutEnergy"] = .number(latestWorkoutEnergy)
+        }
+        if let latestWorkoutName {
+            fields["latestWorkoutName"] = .string(latestWorkoutName)
+        }
         if let deepSleepMinutes {
             fields["deepSleepMinutes"] = .number(deepSleepMinutes)
         }
@@ -373,6 +401,13 @@ public struct HealthData: Sendable, Equatable {
         }
         if let standGoal {
             fields["standGoal"] = .number(standGoal)
+        }
+        if let daily {
+            let numbers = { (days: ArraySlice<Double>) in EvalValue.array(days.map { .number($0) }) }
+            fields["week"] = .object(daily.mapValues { numbers($0.suffix(7)) })
+            fields["lastWeek"] = .object(daily.filter { $0.value.count >= 14 }.mapValues {
+                numbers($0.dropLast(7).suffix(7))
+            })
         }
         return .object(fields)
     }
@@ -792,14 +827,16 @@ public struct WidgetContext: Sendable {
         } else {
             values["data"] = .object([:])
         }
-        values["state"] = state?.evalObject ?? .object([:])
+        var localCalendar = Calendar(identifier: .gregorian)
+        localCalendar.timeZone = timeZone
+        values["state"] = state?.current(at: now, calendar: localCalendar).evalObject ?? .object([:])
         if let targetText = design.bindings?.countdown?.target,
            let target = parseISODate(targetText, timeZone: timeZone) {
             values["countdown"] = countdownFields(
                 target: target, now: now, timeZone: timeZone
             )
         }
-        if design.bindings?.calendar != nil {
+        if let binding = design.bindings?.calendar {
             let status = calendarData?.calendarStatus ?? "unavailable"
             // Without access the namespace is empty even if the input still
             // carries events: never show data the OS no longer grants.
@@ -808,6 +845,10 @@ public struct WidgetContext: Sendable {
             let next = nextEvent(events: events, now: now, timeZone: timeZone)
             values["calendar"] = .object([
                 "events": .array(today.map(\.evalValue)),
+                "upcoming": .array(
+                    upcomingEvents(
+                        events: events, days: binding.lookaheadDays, now: now, timeZone: timeZone
+                    ).map(\.evalValue)),
                 "next": next?.evalValue ?? .object([
                     "title": .null,
                     "start": .null,
@@ -838,6 +879,14 @@ public struct WidgetContext: Sendable {
             // Only fields whose metric the binding asks for reach the
             // context: a steps-only widget never sees sleep values.
             var filtered = health
+            let metricOfField: [String: HealthMetric] = [
+                "steps": .steps, "distance": .distance, "sleepMinutes": .sleep,
+                "activeEnergy": .activeEnergy, "exerciseMinutes": .exerciseMinutes,
+                "workouts": .workouts, "restingHeartRate": .restingHeartRate, "hrv": .hrv,
+            ]
+            filtered.daily = health.daily?.filter { field, _ in
+                metricOfField[field].map(binding.metrics.contains) ?? false
+            }
             if !binding.metrics.contains(.steps) {
                 filtered.steps = nil
             }
@@ -903,6 +952,9 @@ public struct WidgetContext: Sendable {
             }
             if !binding.metrics.contains(.workouts) {
                 filtered.latestWorkoutMinutesAgo = nil
+                filtered.latestWorkoutMinutes = nil
+                filtered.latestWorkoutEnergy = nil
+                filtered.latestWorkoutName = nil
             }
             if !binding.metrics.contains(.water) {
                 filtered.waterLiters = nil
@@ -929,7 +981,11 @@ public struct WidgetContext: Sendable {
             values["web"] = .object(filtered)
         }
         if let sun = design.bindings?.sun {
-            values["sun"] = sunFields(lat: sun.lat, lon: sun.lon, now: now, timeZone: timeZone)
+            // With the location binding, sun follows the user. lat/lon are the fallback.
+            let here = design.bindings?.location == nil ? nil : location
+            values["sun"] = sunFields(
+                lat: here?.latitude ?? sun.lat, lon: here?.longitude ?? sun.lon, now: now, timeZone: timeZone
+            )
         }
         if design.bindings?.location != nil, let location {
             values["location"] = location.evalValue(at: now)
@@ -1106,6 +1162,26 @@ public struct WidgetContext: Sendable {
             .sorted {
                 eventLess($0, $1, timeZone: timeZone)
             }
+    }
+
+    /// Events that have not ended yet, soonest first, capped at the 20 items
+    /// a `foreach` can show. The window is `days` whole days counting today, so
+    /// 7 days never shows one weekday twice. The app fetches a day more.
+    static func upcomingEvents(
+        events: [CalendarEventData], days: Int, now: Date, timeZone: TimeZone
+    ) -> [CalendarEventData] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let last = calendar.date(
+            byAdding: .day, value: days, to: calendar.startOfDay(for: now)) ?? .distantFuture
+        return Array(
+            events
+                .filter {
+                    let window = normalizedInterval(for: $0, timeZone: timeZone)
+                    return window.end > now && window.start < last
+                }
+                .sorted { eventLess($0, $1, timeZone: timeZone) }
+                .prefix(20))
     }
 
     /// The soonest event whose normalized start is at or after `now`.

@@ -25,6 +25,7 @@ struct TemplateApp: App {
     private let focusFetcher: FocusFetcher?
     private let musicFetcher: MusicFetcher?
     private let homeFetcher: HomeFetcher?
+    private let allowance: BuildAllowanceController
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -69,6 +70,10 @@ struct TemplateApp: App {
 
         let appGroup = testOptions.enabled ? nil : Bundle.main.appGroupID
         library = store.map { WidgetLibrary(store: $0, appGroup: appGroup) }
+        // Allowance usage follows the local store's owner id (docs/LESSONS.md:
+        // local data is tagged by owner). Sill currently keeps local data under
+        // LocalStore.localOwner until accounts are wired.
+        allowance = BuildAllowanceController(ownerId: store?.ownerId ?? LocalStore.localOwner)
 
         if !testOptions.enabled {
             // Foreground presentation per NotifyKit README; the center holds
@@ -101,13 +106,7 @@ struct TemplateApp: App {
                 library?.onPublish = { [weak lib] in
                     Task {
                         var refreshed = false
-                        if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
-                            refreshed = true
-                        }
                         if let report = await healthFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
-                            refreshed = true
-                        }
-                        if let report = await webFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
                         if let report = await calFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
@@ -134,6 +133,14 @@ struct TemplateApp: App {
                         // HomeKit reads only in the foreground, so home rides
                         // publish and foreground, never the BG task.
                         if await homeFetcher.refreshAll() == true {
+                            refreshed = true
+                        }
+                        // Last: a slow network must not hold up what the
+                        // phone knows. A new widget starts with draft values.
+                        if let report = await fetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
+                            refreshed = true
+                        }
+                        if let report = await webFetcher.refreshAll(), !report.succeededWidgetIDs.isEmpty {
                             refreshed = true
                         }
                         if refreshed {
@@ -212,11 +219,12 @@ struct TemplateApp: App {
                     .onChange(of: scenePhase) { _, phase in
                         if phase == .active {
                             Task {
+                                // Location first: weather may follow it.
+                                await locationFetcher?.refreshAll()
                                 await weatherFetcher?.refreshAll()
                                 await healthFetcher?.refreshAll()
                                 await webFetcher?.refreshAll()
                                 await calendarFetcher?.refreshAll()
-                                await locationFetcher?.refreshAll()
                                 await contactsFetcher?.refreshAll()
                                 await photoFetcher?.refreshAll()
                                 await motionFetcher?.refreshAll()
@@ -225,6 +233,26 @@ struct TemplateApp: App {
                                 await homeFetcher?.refreshAll()
                                 _ = BatteryReader.refresh(appGroup: Bundle.main.appGroupID)
                             }
+                        }
+                    }
+                    .onChange(of: account?.userId, initial: true) { _, userId in
+                        Task { @MainActor in _ = await billing?.identify(userId: userId) }
+                    }
+                    .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
+                        shareAccess(status)
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
+                        Task { @MainActor in
+                            await healthFetcher?.refreshAll()
+                            await calendarFetcher?.refreshAll()
+                            await locationFetcher?.refreshAll()
+                            await weatherFetcher?.refreshAll()
+                            await contactsFetcher?.refreshAll()
+                            await photoFetcher?.refreshAll()
+                            await focusFetcher?.refreshAll()
+                            await musicFetcher?.refreshAll()
+                            await homeFetcher?.refreshAll()
+                            library.refreshPublishedPreviews()
                         }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillHealthRefreshRequested)) { _ in
@@ -258,6 +286,7 @@ struct TemplateApp: App {
                 config: loadedConfig,
                 account: account,
                 billing: billing ?? BillingService(apiKey: ""),
+                allowance: allowance,
                 store: library?.store,
                 sync: nil,
                 router: router,
@@ -288,6 +317,7 @@ struct TemplateApp: App {
             config: fallback,
             account: fallbackAccount,
             billing: billing ?? BillingService(apiKey: ""),
+            allowance: allowance,
             store: library?.store,
             sync: nil,
             router: router,
@@ -326,11 +356,24 @@ struct TemplateApp: App {
         switch route {
         case let .widget(id):
             pendingWidgetID = id
+        case let .paused(id):
+            // The paywall will answer this. Until then Sill just opens.
+            router.pausedWidgetID = id
         case let .feed(widgetID):
             handleFeedURL(url, widgetID: widgetID)
         case .library, .paywall:
             break
         }
+    }
+
+    /// Tells the placed widgets what RevenueCat said. Nil means unknown, and
+    /// unknown leaves the last answer alone.
+    private func shareAccess(_ status: EntitlementStatus?) {
+        guard let status, let store = WidgetAccessStore(appGroup: Bundle.main.appGroupID) else { return }
+        let changed = try? store.save(WidgetAccessRecord(
+            isActive: status.isActive, expiresAt: status.expiresAt, checkedAt: status.checkedAt
+        ))
+        if changed == true { WidgetBridge.reload() }
     }
 
     /// Appends one Shortcut-pushed item to a widget's feed snapshot.

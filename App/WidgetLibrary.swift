@@ -48,6 +48,9 @@ final class WidgetLibrary {
     /// this to reconcile widget notifications with the newly published designs.
     var onPublishNotifications: (() -> Void)?
 
+    /// Photos of chats that are not saved yet. No stored design names them.
+    var draftAssetIDs: Set<String> = []
+
     private var suppressPublishHook = false
 
     private var designStore: DesignStore? {
@@ -84,6 +87,12 @@ final class WidgetLibrary {
         try store.fetchAll(SavedWidget.self).first { $0.id == id }
     }
 
+    /// Two widgets with one name can't be told apart in the Home Screen's
+    /// Design list, so a repeat gets a number.
+    func freeName(_ name: String) throws -> String {
+        PublishedDesignSummary.freeName(name, taken: try savedWidgets().map(\.name))
+    }
+
     /// Newest first, so the debug screen can offer the previous one directly.
     func versions(id: String) -> [WidgetVersion] {
         let all = (try? store.fetchAll(WidgetVersion.self)) ?? []
@@ -93,7 +102,7 @@ final class WidgetLibrary {
     // MARK: Writes
 
     @discardableResult
-    func save(design: String, name: String, chat: [WidgetChatTurn]? = nil) throws -> SavedWidget {
+    func save(design: String, name: String, chat: [WidgetChatTurn]? = nil, live: DraftLiveValues? = nil) throws -> SavedWidget {
         let now = Date.now
         let widget = SavedWidget(
             id: UUID().uuidString.lowercased(),
@@ -109,6 +118,7 @@ final class WidgetLibrary {
             createdAt: now,
             note: "Saved"
         ))
+        live?.seed(id: widget.id, appGroup: appGroup)
         publish()
         return widget
     }
@@ -116,7 +126,8 @@ final class WidgetLibrary {
     /// The edit path. The previous design stays in the version list, so undo does
     /// not need a copy of the widget.
     func update(
-        id: String, design: String, note: String, name: String? = nil, chat: [WidgetChatTurn]? = nil
+        id: String, design: String, note: String, name: String? = nil, chat: [WidgetChatTurn]? = nil,
+        live: DraftLiveValues? = nil
     ) throws {
         guard var widget = try self.widget(id: id) else { throw LibraryError.widgetMissing }
         let oldDesignJSON = widget.designJSON
@@ -134,7 +145,7 @@ final class WidgetLibrary {
         ))
         // Binding-change clearing lives here, after a successful save and
         // before publish, so every edit path (chat save, settings save,
-        // revert) clears a stale calendar/health snapshot the same way,
+        // revert) clears a stale snapshot the same way,
         // and a failed update never loses the last-good data.
         func bindings(of json: String) -> Bindings? {
             (try? JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8)))?.bindings
@@ -148,6 +159,14 @@ final class WidgetLibrary {
         if oldBindings?.health != newBindings?.health {
             HealthSnapshotStore(appGroup: appGroup)?.remove(id: id)
         }
+        if oldBindings?.weather != newBindings?.weather {
+            WeatherSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        }
+        // A new refresh interval alone still reads the same values.
+        if oldBindings?.web?.url != newBindings?.web?.url || oldBindings?.web?.mappings != newBindings?.web?.mappings {
+            WebSnapshotStore(appGroup: appGroup)?.remove(id: id)
+        }
+        live?.seed(id: id, appGroup: appGroup)
         publish()
     }
 
@@ -201,7 +220,8 @@ final class WidgetLibrary {
         let fireHook = !suppressPublishHook
         suppressPublishHook = false
         guard let designStore else { return }
-        guard let widgets = try? store.fetchAll(SavedWidget.self) else { return }
+        // Newest first: the widget gallery offers the first one by default.
+        guard let widgets = try? savedWidgets() else { return }
         var summaries: [PublishedDesignSummary] = []
         var keptIDs: Set<String> = []
         var referencedAssetIDs: Set<String> = []
@@ -229,7 +249,7 @@ final class WidgetLibrary {
                 sizes: sizes,
                 updatedAt: widget.updatedAt
             ))
-            let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData
+            let weatherData = WeatherSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.weatherData ?? WeatherData.missing
             let healthData = HealthSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.healthData(at: .now, calendar: .current)
             let webData = WebSnapshotStore(appGroup: appGroup)?.read(id: widget.id)?.values?.widgetCoreFields
             let state = WidgetStateStore(appGroup: appGroup)?.read(id: widget.id)
@@ -259,6 +279,10 @@ final class WidgetLibrary {
         // PhotoFetcher writes `photo-<component(widgetID)>` per photos-bound
         // widget. Keep exactly those ids alive across the asset sweep, so a
         // publish right after a rotation can never delete the live photo.
+        // An open draft and the sheet after saving still draw the draft's copy.
+        referencedAssetIDs.insert(PhoneValues.draftPhotoID)
+        referencedAssetIDs.formUnion(MusicCover.assetIDs)
+        referencedAssetIDs.formUnion(draftAssetIDs)
         let photoStore = PhotoSnapshotStore(appGroup: appGroup)
         for widget in widgets {
             if let snapshot = photoStore?.read(id: widget.id),
@@ -280,7 +304,8 @@ final class WidgetLibrary {
         }
 
         let index = PublishedDesignIndex(
-            designs: summaries.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            // Newest first: the first one is what a widget added to the Home Screen starts with.
+            designs: summaries.sorted { $0.updatedAt > $1.updatedAt }
         )
         try? designStore.writeIndex(index)
         designStore.removeOrphans(keeping: keptIDs)

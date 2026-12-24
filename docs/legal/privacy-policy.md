@@ -35,11 +35,13 @@ The App is being tested and is not publicly available yet. This section describe
 
 **Place names.** To show the name of a place for your location or for a photo, the App asks Apple's geocoding service, so Apple receives those coordinates.
 
-**Weather.** If a widget shows weather, the App sends the place you typed, and that place's coordinates, to Open-Meteo, a weather service. Open-Meteo also receives your IP address. The App does not send Open-Meteo your iPhone's location.
+**Pictures from the web.** When a widget uses a picture that Sill found for it, your iPhone downloads that picture once from the site that hosts it, such as a public web page, Wikimedia or NASA, and keeps a copy. That site receives your IP address. The words used to search for the picture go to a web search, Wikimedia, NASA and Openverse from our server, without anything that identifies you.
+
+**Weather.** If a widget shows weather, the App sends the place you typed, and that place's coordinates, to Open-Meteo, a weather service. Open-Meteo also receives your IP address. The App does not send Open-Meteo your iPhone's location unless you ask for weather that follows you. For such a widget, it sends your location rounded to about one kilometer. You can stop this by choosing a place for the widget, removing location from it, or turning off location access in iPhone Settings.
 
 **Web data.** A widget can load information from a web address in its design. Your iPhone contacts that address directly, so the site that runs it receives your IP address and standard request information.
 
-**AI generation.** AI generation is currently limited to test builds. In those builds, your request, the design you are changing and preview pictures of the draft go to a computer we operate, which passes them to an AI model provider. A design can include text you added, a weather place and its coordinates, internal identifiers for a chosen calendar or contact, and the private web address of its connected data. If you connected a service, the AI can also read information from it to build your widget.
+**AI generation.** AI generation is currently limited to test builds. In those builds, your request, the design you are changing and preview pictures of the draft go to a computer we operate, which passes them to an AI model provider. If you attach a picture, its main colors and shape go along, but the picture itself stays on your iPhone. A design can include text you added, a weather place and its coordinates, internal identifiers for a chosen calendar or contact, and the private web address of its connected data. If you connected a service, the AI can also read information from it to build your widget.
 
 The model chosen in the test build decides which provider receives this. Providers can include Anthropic, OpenAI, Meta, DeepSeek, Z.ai (GLM) and Moonshot AI (Kimi), and some requests pass through OpenCode. They handle information under their own terms. Please do not put sensitive information in a request. Before we open AI generation to the public, we will update this section.
 
@@ -83,7 +85,7 @@ We do not sell or rent personal information, and we do not use it for advertisin
 | **Vercel** | Website hosting | IP address and request information; your waitlist email as it passes through to Supabase |
 | **Google (Gmail)** | Our email inbox | Messages you send us, our replies, and your email address when we send a waitlist message |
 | **Apple** | iOS services, TestFlight and place names | Coordinates for place names, your email address if we invite you to TestFlight by email, and information Apple handles under its own privacy policy |
-| **Open-Meteo** | Weather and place search | The place you typed, its coordinates, IP address |
+| **Open-Meteo** | Weather and place search | The place you typed, its coordinates, your approximate location if you ask for weather that follows you, IP address |
 | **AI model providers** | Making and changing widgets in test builds | The information described under "AI generation" |
 | **Services you connect** | Reading the information you chose | Requests made with the access you granted |
 

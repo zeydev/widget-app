@@ -42,7 +42,7 @@ struct SettingsScreen: View {
                     }
                     .accessibilityIdentifier("settings-connected-apps")
                 } footer: {
-                    Text("Let your widgets read from apps like Notion, Todoist and Linear.")
+                    sectionNote(Text("Let your widgets read from apps like Notion, Todoist and Linear."))
                 }
 
                 Section {
@@ -52,9 +52,10 @@ struct SettingsScreen: View {
                         row("iPhone permissions", symbol: "hand.raised")
                     }
                 } footer: {
-                    Text("Choose what Sill can read, such as Calendar, Health or Photos. Opens iPhone Settings.")
+                    sectionNote(Text("Choose what Sill can read, such as Calendar, Health or Photos. Opens iPhone Settings."))
                 }
 
+                usageSection
                 privacySection
                 aboutSection
             }
@@ -73,6 +74,8 @@ struct SettingsScreen: View {
         }
         // A dismissed sheet would hide the result of a deletion in flight.
         .interactiveDismissDisabled(deleting)
+        .onAppear { refreshAllowance() }
+        .onChange(of: allowanceSignature) { _, _ in refreshAllowance() }
         #if DEBUG || SILL_TESTFLIGHT
         .sheet(item: $sheet) { which in
             if let environment {
@@ -90,6 +93,46 @@ struct SettingsScreen: View {
             }
         }
         #endif
+    }
+
+    // MARK: Account usage
+
+    @ViewBuilder private var usageSection: some View {
+        if let environment, environment.billing.isPremium,
+           let status = environment.allowance.status {
+            Section("Account") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(status.usageText)
+                        .font(theme.body(size: 15))
+                        .foregroundStyle(theme.text)
+                    Text("Resets on \(status.resetDateText)")
+                        .font(theme.body(size: 12))
+                        .foregroundStyle(theme.textMuted)
+                    if status.isAtLimit {
+                        Text(status.limitMessage)
+                            .font(theme.body(size: 12))
+                            .foregroundStyle(theme.warning)
+                    } else if status.shouldWarn {
+                        Text(status.warningText)
+                            .font(theme.body(size: 12))
+                            .foregroundStyle(theme.warning)
+                    }
+                }
+                .padding(.vertical, 2)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("settings-build-usage")
+            }
+        }
+    }
+
+    private var allowanceSignature: String {
+        guard let environment else { return "none" }
+        return "\(environment.billing.isPremium)-\(environment.billing.premiumPhase.rawValue)"
+    }
+
+    private func refreshAllowance() {
+        guard let environment else { return }
+        environment.allowance.refresh(billing: environment.billing)
     }
 
     // MARK: Privacy
@@ -124,12 +167,12 @@ struct SettingsScreen: View {
                 }
             }
         } header: {
-            Text("Privacy")
+            sectionNote(Text("Privacy"))
         } footer: {
             if let deletionMessage {
-                Text(deletionMessage)
+                sectionNote(Text(deletionMessage))
             } else {
-                Text("Your widgets and chats are saved on this iPhone.")
+                sectionNote(Text("Your widgets and chats are saved on this iPhone."))
             }
         }
     }
@@ -157,7 +200,7 @@ struct SettingsScreen: View {
     // MARK: About
 
     private var aboutSection: some View {
-        Section("About") {
+        Section {
             if let url = URL(string: "mailto:\(Self.supportEmail)?subject=Sill%20support") {
                 Link(destination: url) { row("Contact support", symbol: "envelope") }
             }
@@ -168,10 +211,17 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("open-developer")
             }
             #endif
+        } header: {
+            sectionNote(Text("About"))
         }
     }
 
     // MARK: Helpers
+
+    /// Quieter than the rows, so the rows read first.
+    private func sectionNote(_ text: Text) -> some View {
+        text.font(theme.body(size: 13)).foregroundStyle(theme.textMuted)
+    }
 
     private func row(_ title: LocalizedStringKey, symbol: String) -> some View {
         Label {

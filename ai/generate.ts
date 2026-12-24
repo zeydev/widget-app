@@ -3,7 +3,10 @@
 // This module must run in Deno and Node. It imports only the language
 // checker and the generated prompt bundle, never Node built-ins.
 
-import { check, formatIssues } from "../lang/checker.ts";
+import { onlyAdds } from "./invented.ts";
+import { basicFonts } from "../lang/fonts.ts";
+import { blankLogos, drawLogos, foldLogos } from "./logo.ts";
+import { check } from "../lang/checker.ts";
 import type { CheckResult, Issue } from "../lang/checker.ts";
 import { EDIT_MD, EXAMPLES, JUDGE_MD, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
 import type { PromptExample } from "./prompts.gen.ts";
@@ -51,10 +54,13 @@ export type BuiltRequest = {
 };
 
 export type GenerateEvent =
+  | { type: "ask"; question: string; options: string[] }
   | { type: "delta"; text: string }
   | { type: "partial"; design: unknown }
   | { type: "checked"; result: CheckResult }
   | { type: "repair"; errors: Issue[] }
+  /** What the step really does, in plain words. */
+  | { type: "step"; id: string; label: string; state: "running" | "done" | "failed" }
   | { type: "revise"; images: number }
   | { type: "judge"; pick: number; count: number }
   | { type: "done"; design: unknown; attempts: number; ok: boolean }
@@ -69,7 +75,11 @@ export type GenerateOptions = {
   /** Extra request text, such as connector data from gatherData. */
   context?: string;
   /** Extra errors beyond the language checker, such as an unverified data URL. */
-  extraCheck?: (design: unknown) => Issue[];
+  extraCheck?: (design: unknown) => Issue[] | Promise<Issue[]>;
+  /** The live values a design maps, so its real rows are measured. */
+  liveValues?: (design: unknown) => Record<string, unknown> | undefined;
+  /** The app that asked knows the named typefaces. Without it they become the closest basic one. */
+  fonts?: boolean;
   signal?: AbortSignal;
   now?: Date;
   onEvent?: (event: GenerateEvent) => void;
@@ -102,6 +112,134 @@ export type GenerateOptions = {
    */
   judgeRounds?: number;
 };
+
+/** Checker warnings a new design must fix: each one makes the widget say something untrue. */
+const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "arc-lopsided", "moon-fixed", "needle-off-centre", "typed-live"];
+
+const REPAIR_WORDS: [RegExp, string][] = [
+  [/^output-not-json/, "Starting the design again, the last one was cut off"],
+  [/^leftover/, "Taking out what you removed"],
+  [/^(invented-fact|dropped-fact|live-data-unverified)/, "Replacing facts that have no real source"],
+  [/^(live-|fact-unused|data-|stuck-value|expr-|.*missing-binding|count-without-access|empty-not-handled|music-cover)/, "Fixing how live values are read"],
+  [/^(fixed-place|follow-)/, "Fixing which place it uses"],
+  [/^(fixed-|countdown-days|all-day-time|zone-label|state-)/, "Fixing something that would be wrong tomorrow"],
+  [/^(text-overflow|text-too-small)/, "Fixing text that does not fit"],
+  [/^content-too/, "Making everything fit the widget"],
+  [/^(contrast|symbol-contrast|appearance)/, "Making faint text easier to read"],
+  [/^(arc-|moon-|scene-|path-|shape-)/, "Fixing the drawing"],
+];
+
+/** Names the problems being fixed, the most serious first. */
+export function repairLabel(errors: Issue[]): string {
+  return REPAIR_WORDS.find(([code]) => errors.some((error) => code.test(error.code)))?.[1] ?? "Fixing a mistake in the design";
+}
+
+/** Labels use a middle dot, not a dash between two parts. Quotes and list data keep theirs. */
+export function plainDashes(design: unknown): unknown {
+  if (!isObject(design)) return design;
+  const fix = (text: string): string => text.replace(/(\S) [\u2013\u2014] (?=\S)/g, "$1 \u00B7 ");
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (!isObject(node)) return node;
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "value" && node["type"] === "text" && typeof value === "string" ? fix(value) : walk(value)]));
+  };
+  return { ...design, ...(typeof design["name"] === "string" ? { name: fix(design["name"]) } : {}), ...(design["layouts"] === undefined ? {} : { layouts: walk(design["layouts"]) }) };
+}
+
+/**
+ * A frame centers what it holds unless told otherwise, so a text with a width
+ * drifts to the middle of a stack that lines up on the left. Give the frame
+ * the stack's own side.
+ */
+export function alignFrames(design: unknown): unknown {
+  if (!isObject(design) || design["layouts"] === undefined) return design;
+  const walk = (node: unknown, side?: string): unknown => {
+    if (Array.isArray(node)) return node.map((item) => walk(item, side));
+    if (!isObject(node)) return node;
+    const inner = node["type"] === "vstack" && (node["alignment"] === "leading" || node["alignment"] === "trailing") ? node["alignment"] : undefined;
+    const out = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" || key === "child" ? walk(value, node["type"] === "foreach" ? side : inner) : value]));
+    const frame = node["frame"];
+    // A text says its own side with align, a zstack with its alignment. Both are lost when the frame centers.
+    const own = node["type"] === "text" ? node["align"] : node["type"] === "zstack" || node["type"] === "vstack" ? node["alignment"] : undefined;
+    const sized = isObject(frame) && ["width", "height", "maxWidth", "maxHeight"].some((key) => frame[key] !== undefined);
+    if (isObject(frame) && sized && frame["alignment"] === undefined && typeof own === "string" && own !== "center") return { ...out, frame: { ...frame, alignment: own } };
+    if (side === undefined || !isObject(frame) || frame["alignment"] !== undefined || (frame["width"] === undefined && frame["maxWidth"] === undefined)) return out;
+    if (!["text", "hstack", "vstack"].includes(String(node["type"])) || node["align"] === "center") return out;
+    return { ...out, frame: { ...frame, alignment: side } };
+  };
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"] as object).map(([size, root]) => [size, walk(root)])) };
+}
+
+/** A saved picture is found by its ref. A changed one shows an empty box, so an unknown ref becomes the one the widget had. */
+export function keepRefs<T>(design: T, current: unknown): T {
+  const refs = [...(JSON.stringify(current) ?? "").matchAll(/"type":"image"[^{}]*?"ref":"([^"]+)"/g)].map((match) => match[1]);
+  const kept = refs.find((ref) => !ref.startsWith("music-"));
+  if (kept === undefined) return design;
+  const walk = (node: unknown): unknown => Array.isArray(node) ? node.map(walk) : !isObject(node) ? node
+    : Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "ref" && node["type"] === "image" && typeof value === "string" && value !== "attached" && !value.startsWith("music-") && !refs.includes(value) ? kept : walk(value)]));
+  return walk(design) as T;
+}
+
+/** countdown.days counts spans of 24 hours, so alone it is one less than people count. It stays at 0 after the date, so for a date in the past the days since then are meant. */
+export function wholeDays(design: unknown, now = new Date()): unknown {
+  if (!isObject(design) || !isObject(design["layouts"])) return design;
+  const bindings = design["bindings"];
+  const countdown = isObject(bindings) ? bindings["countdown"] : undefined;
+  const day = isObject(countdown) ? /^\d{4}-\d{2}-\d{2}/.exec(String(countdown["target"]))?.[0] : undefined;
+  if (day === undefined) return design;
+  const count = Date.parse(day) < now.getTime() - 86_400_000 ? `(0 - daysUntil("${day}"))` : `max(0, daysUntil("${day}"))`;
+  const fix = (node: unknown): unknown => typeof node === "string" ? node.replace(/\bcountdown\.days\b/g, count)
+    : Array.isArray(node) ? node.map(fix) : isObject(node) ? Object.fromEntries(Object.entries(node).map(([key, value]) => [key, fix(value)])) : node;
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, /countdown\.(hours|totalHours|minutes)\b/.test(JSON.stringify(root)) ? root : fix(root)])) };
+}
+
+const STRIP = /^#[0-9A-F]{8}$/i;
+
+/** The dark strip under text on a picture starts with a soft fade instead of a hard edge. */
+export function softStrips(design: unknown): unknown {
+  if (!isObject(design) || !isObject(design["layouts"])) return design;
+  const palette = isObject(design["palette"]) ? design["palette"] : {}, dark = isObject(design["paletteDark"]) ? design["paletteDark"] : {};
+  /** The strip's own colour, when it is see-through and the same in light and dark. */
+  const tint = (color: unknown): string | undefined => {
+    if (typeof color !== "string") return undefined;
+    const found = palette[color] ?? color;
+    return typeof found === "string" && STRIP.test(found) && !/ff$/i.test(found) && (dark[color] ?? found) === found ? found : undefined;
+  };
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (!isObject(node)) return node;
+    const out = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" ? walk(value) : value]));
+    const kids = out["children"];
+    if (out["type"] !== "zstack" || !String(out["alignment"]).startsWith("bottom") || !Array.isArray(kids) || kids.length < 2) return out;
+    const strip = kids.at(-1), under = kids.slice(0, -1);
+    if (!isObject(strip) || !under.some((kid) => isObject(kid) && kid["type"] === "image" && typeof kid["ref"] === "string")) return out;
+    const color = tint(strip["background"]);
+    if (color === undefined || !isObject(strip["frame"]) || (strip["frame"]["maxWidth"] !== "infinity" && Number(strip["frame"]["width"]) < 170) || strip["frame"]["maxHeight"] !== undefined || strip["frame"]["height"] !== undefined) return out;
+    if (strip["frame"]["maxWidth"] !== "infinity" && strip["frame"]["width"] === undefined) return out;
+    const fade = { type: "gradient", gradient: { kind: "linear", angle: 90, stops: [{ color: `${color.slice(0, 7)}00`, at: 0 }, { color, at: 1 }] }, frame: { maxWidth: "infinity", height: 28 } };
+    return { ...out, children: [...under, { type: "vstack", spacing: 0, children: [fade, strip] }] };
+  };
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root)])) };
+}
+
+/** A button without its own fill is labelled black in light mode, which cannot be seen on a dark strip. It gets a fill of its own there. */
+export function buttonFills(design: unknown): unknown {
+  if (!isObject(design) || !isObject(design["layouts"])) return design;
+  const palette = isObject(design["palette"]) ? design["palette"] : {};
+  const isDark = (fill: unknown): boolean | undefined => {
+    const hex = typeof fill === "string" ? palette[fill] ?? fill : undefined;
+    if (typeof hex !== "string" || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hex) || parseInt(hex.slice(7) || "ff", 16) < 128) return undefined;
+    return [1, 3, 5].reduce((sum, at, i) => sum + parseInt(hex.slice(at, at + 2), 16) * [0.3, 0.59, 0.11][i], 0) < 90;
+  };
+  const walk = (node: unknown, onDark: boolean): unknown => {
+    if (Array.isArray(node)) return node.map((item) => walk(item, onDark));
+    if (!isObject(node)) return node;
+    if (node["type"] === "button") return onDark && node["background"] === undefined ? { cornerRadius: 12, ...node, background: "#000000A6" } : node;
+    const here = isDark(node["background"]) ?? onDark;
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" || key === "child" ? walk(value, here) : value]));
+  };
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root, false)])) };
+}
 
 export type GenerateResult = {
   design: unknown;
@@ -190,7 +328,7 @@ export function buildRequest(input: {
         content: [
           "Current design:",
           "```json",
-          JSON.stringify(input.current, null, 2),
+          JSON.stringify(foldLogos(input.current), null, 2),
           "```",
           "",
           `Change request: ${trimmed}`,
@@ -238,7 +376,7 @@ export function buildRepairRequest(input: {
       content: [
         "The previous design:",
         "```json",
-        JSON.stringify(input.current, null, 2),
+        JSON.stringify(foldLogos(input.current), null, 2),
         "```",
         "",
         "Checker errors:",
@@ -255,10 +393,13 @@ export function buildRepairRequest(input: {
 }
 
 export function buildVisionRevisionRequest(input: {
+  /** What the user asked for, so the review never undoes it. */
+  prompt?: string;
   sizes: Size[];
   current: unknown;
   images: ReviewImage[];
   now?: Date;
+  context?: string;
 }): BuiltRequest {
   const sizes = normalizeSizes(input.sizes);
   const now = input.now ?? new Date();
@@ -267,15 +408,17 @@ export function buildVisionRevisionRequest(input: {
     {
       type: "text",
       text: [
+        ...(input.prompt?.trim() ? [`What the user asked for: ${input.prompt.trim()}`, ""] : []),
         "The current design passed the checker. It is rendered below in light and dark for every requested size.",
         "",
         "Current design:",
         "```json",
-        JSON.stringify(input.current, null, 2),
+        JSON.stringify(foldLogos(input.current), null, 2),
         "```",
         "",
         `Requested sizes: ${sizeList(sizes)}.`,
         `Today is ${isoDay(now)}.`,
+        ...(input.context?.trim() ? ["", input.context.trim(), ""] : []),
         "Revise the design for visible defects in the renders and return the full corrected design as one JSON object.",
       ].join("\n"),
     },
@@ -331,6 +474,18 @@ export function buildJudgeRequest(input: {
 
 // Extracts the first complete JSON object from model text. Tolerates
 // markdown fences and prose before or after the object.
+const tooTall = (result: CheckResult): boolean => result.warnings.some((issue) => issue.code === "content-too-tall");
+
+/** Where a reply stopped being JSON, for the log. */
+function jsonProblem(text: string): string {
+  try {
+    JSON.parse(text.trim());
+    return "";
+  } catch (error) {
+    return `(${text.length} characters, ${error instanceof Error ? error.message.slice(0, 160) : "not JSON"})`;
+  }
+}
+
 export function extractJsonObject(text: string): unknown | undefined {
   const trimmed = text.trim();
   if (trimmed.startsWith("{")) {
@@ -361,12 +516,78 @@ export function extractJsonObject(text: string): unknown | undefined {
         try {
           return JSON.parse(text.slice(start, i + 1));
         } catch {
-          return undefined;
+          return parseBalanced(text.slice(start));
         }
       }
     }
   }
-  return undefined;
+  return parseBalanced(text.slice(start));
+}
+
+/** Every node sits in a list of children, or is a child or a layout. A wrong guess about a bracket breaks this. */
+function wellNested(design: unknown): boolean {
+  const node = (value: unknown): boolean => isObject(value) && typeof value["type"] === "string" &&
+    Object.entries(value).every(([key, inner]) => key === "children" ? Array.isArray(inner) && inner.every(node) : key === "child" ? node(inner) : key !== "layouts" && key !== "palette");
+  return isObject(design) && isObject(design["layouts"]) && Object.values(design["layouts"]).every(node);
+}
+
+/**
+ * Reads a finished reply with miscounted closing brackets. The model does
+ * this in deep designs, in the middle as often as at the end, and starting
+ * over costs up to a minute. At each bracket that cannot be right it tries
+ * each reading, one missing or one too many, and keeps the first result
+ * that nests like a widget. A reply that was cut off stays undefined.
+ */
+function parseBalanced(source: string): unknown | undefined {
+  const text = source.replace(/\s*(```[\s\S]*)?$/, "");
+  if (!/[}\]]$/.test(text)) return undefined;
+  const tokens = text.match(/"(?:[^"\\]|\\.)*"|[{}[\],:]|[^\s{}[\],:"]+/g) ?? [];
+  const closer = (open: string): string => open === "{" ? "}" : "]";
+  const lastContent = tokens.findLastIndex((token) => token !== "}" && token !== "]");
+  let tries = 0;
+  const walk = (from: number, open: string[], out: string[]): unknown | undefined => {
+    for (let i = from; i < tokens.length; i++) {
+      const token = tokens[i];
+      if (token === "{" || token === "[") open.push(token);
+      else if (token === "," ) {
+        const next = tokens[i + 1];
+        if (next === "}" || next === "]" || next === undefined) continue;
+        // A key belongs in an object and a bare value in a list, so close up to one.
+        const wanted = tokens[i + 2] === ":" ? "{" : "[";
+        if (open.at(-1) !== wanted) {
+          // Either the last few brackets closed too much, or too few are there.
+          const undone = out.slice(), reopened = open.slice();
+          while (reopened.at(-1) !== wanted && /^[}\]]$/.test(undone.at(-1) ?? "")) reopened.push(undone.pop() === "}" ? "{" : "[");
+          if (reopened.at(-1) === wanted && ++tries < 200) {
+            const found = walk(i, reopened, undone);
+            if (found !== undefined) return found;
+          }
+          if (!open.includes(wanted)) return undefined;
+          while (open.at(-1) !== wanted) out.push(closer(open.pop()!));
+        }
+      } else if (token === "}" || token === "]") {
+        const fits = open.length > 0 && closer(open.at(-1)!) === token && !(open.length === 1 && lastContent > i);
+        if (!fits) {
+          const missing = open.lastIndexOf(token === "}" ? "{" : "[");
+          if (missing > 0 && ++tries < 200) {
+            const added = open.slice(missing + 1).reverse().map(closer);
+            const found = walk(i + 1, open.slice(0, missing), [...out, ...added, token]);
+            if (found !== undefined) return found;
+          }
+          continue;
+        }
+        open.pop();
+      }
+      out.push(token);
+    }
+    try {
+      const value: unknown = JSON.parse([...out, ...open.slice().reverse().map(closer)].join(" "));
+      return wellNested(value) ? value : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  return walk(0, [], []);
 }
 
 export function sizeIssues(design: unknown, sizes: Size[]): Issue[] {
@@ -481,6 +702,10 @@ async function judgeAmongVersions(
   }
 }
 
+const MAX_ATTEMPTS = 5;
+/** Wishes the widget misses. An invented fact is not one of them: that never ships. */
+const SOFT_CODES = ["dropped-fact", "leftover", "stuck-value", "unfinished-text"];
+
 export async function generateWidget(options: GenerateOptions): Promise<GenerateResult> {
   const emit = (event: GenerateEvent): void => {
     options.onEvent?.(event);
@@ -507,15 +732,25 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let attempts = 0;
   let design: unknown;
   let checked: CheckResult | undefined;
+  // A photo or bigger text does not make it another widget, so it keeps its name.
+  const oldName = options.mode === "edit" && onlyAdds(options.prompt) && /\b(photo|picture|bigger|larger)/i.test(options.prompt) ? (options.current as { name?: unknown } | undefined)?.name : undefined;
+  const known = <T>(design: T): T => {
+    const named = keepRefs(typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } as T : design, options.current);
+    return options.fonts ? named : basicFonts(named);
+  };
   let lastText = "";
-  let checkerRepairSpent = false;
-  let fitRepairSpent = false;
+  let checkerRepairs = 0;
+  let fitRepairs = 0;
   let visionRoundsDone = 0;
+  const startedMs = Date.now();
   let fallback: { design: unknown; check: CheckResult } | undefined;
+  /** The best design so far that works but misses a wish. Better than an error once the attempts are spent. */
+  let spare: { design: unknown; check: CheckResult } | undefined;
+  let spareIssues = Infinity;
   const versions: unknown[] = [];
 
   try {
-    for (let attempt = 1; attempt <= 4; attempt++) {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       attempts = attempt;
       let emittedLength = 0;
       let streaming = "";
@@ -530,25 +765,31 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
             const length = JSON.stringify(partial).length;
             if (length > emittedLength) {
               emittedLength = length;
-              emit({ type: "partial", design: partial });
+              emit({ type: "partial", design: known(blankLogos(partial)) });
             }
           }
         },
         options.signal,
       );
 
-      const parsed = extractJsonObject(lastText);
+      const parsed = known(await drawLogos(alignFrames(buttonFills(softStrips(wholeDays(plainDashes(extractJsonObject(lastText))))))));
+      // A broken revision never costs the user the design that already passed.
+      if (parsed === undefined && fallback !== undefined) {
+        emit({ type: "done", design: fallback.design, attempts, ok: true });
+        return { design: fallback.design, attempts, ok: true, check: fallback.check };
+      }
       if (parsed === undefined) {
         const message = "The model did not return a complete JSON object.";
         // Extra attempts are spent only while the latest reply produced no
         // complete JSON object. A truncated repair reply restarts fresh
         // below instead of ending the generation, even when an earlier
         // attempt parsed. The four-attempt loop bound still applies.
-        if (attempt < 4 && lastText.trim().length > 0) {
+        if (attempt < MAX_ATTEMPTS && lastText.trim().length > 0) {
           const repairErrors: Issue[] = [
-            { path: "$", code: "output-not-json", message: "Return exactly one complete JSON object with no prose or fences." },
+            { path: "$", code: "output-not-json", message: `Return exactly one complete JSON object with no prose or fences. ${jsonProblem(lastText)}` },
           ];
           emit({ type: "repair", errors: repairErrors });
+          emit({ type: "step", id: "repair", label: repairLabel(repairErrors), state: "running" });
           // A truncated reply carries no design to repair, and quoting it back
           // invites the model to repeat the same over-long output. Restart
           // from the original request with a compactness instruction instead.
@@ -568,13 +809,22 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           request = fresh;
           continue;
         }
+        if (spare !== undefined) break;
         emit({ type: "error", message });
         return { design: undefined, attempts, ok: false, error: message };
       }
 
       design = parsed;
-      checked = withSizeIssues(check(parsed, { now }), sizes, parsed);
-      const extra = options.extraCheck?.(parsed) ?? [];
+      checked = withSizeIssues(check(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
+      const extra = checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [];
+      if (extra.length > 0 && extra.every((issue) => SOFT_CODES.includes(issue.code)) && extra.length <= spareIssues) {
+        spare = { design: parsed, check: checked };
+        spareIssues = extra.length;
+      }
+      // Harmless in a saved design, but a new one would show a dead value.
+      const faults = checked.warnings.filter((issue) => REPAIR_CODES.includes(issue.code));
+      // Worth a repair, but once the repairs are spent a valid widget beats an error.
+      if (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)) extra.push(...faults);
       if (extra.length > 0) checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };
       emit({ type: "checked", result: checked });
 
@@ -586,24 +836,39 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       if (checked.ok) {
-        const serialized = JSON.stringify(parsed);
-        if (!versions.some((v) => JSON.stringify(v) === serialized)) versions.push(parsed);
         const fitIssues = checked.warnings.filter(
-          (issue) => issue.code === "text-overflow" || issue.code.startsWith("contrast"),
+          (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code === "content-too-wide" || issue.code.startsWith("contrast"),
         );
         // The fit repair may land on attempt two when attempt one was spent
-        // repairing checker errors. One fit repair per generation.
-        if (!fitRepairSpent && attempt < 4 && fitIssues.length > 0) {
-          fitRepairSpent = true;
+        // repairing checker errors. One fit repair per generation, or up to
+        // three while the content is still cut off and two while a word is.
+        const cutOff = tooTall(checked);
+        const cutWord = checked.warnings.some((issue) => issue.code === "text-overflow");
+        const serialized = JSON.stringify(parsed);
+        // The judge goes by looks and would take back a draft that was refused for being cut off.
+        if (!cutOff && !cutWord && !versions.some((v) => JSON.stringify(v) === serialized)) versions.push(parsed);
+        if ((fitRepairs === 0 || (fitRepairs === 1 && cutWord) || (fitRepairs < 3 && cutOff)) && attempt < (cutOff ? MAX_ATTEMPTS : 4) && fitIssues.length > 0) {
+          fitRepairs++;
+          // It works, if tightly. A repair that comes back broken must not lose it.
+          spare = { design: parsed, check: checked };
+          spareIssues = 0;
           emit({ type: "repair", errors: fitIssues });
+          emit({ type: "step", id: "repair", label: repairLabel(fitIssues), state: "running" });
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now, context: options.context });
           continue;
+        }
+        // A revision that no longer fits is worse than the one it replaced.
+        if (fallback !== undefined && tooTall(checked) && !tooTall(fallback.check)) {
+          emit({ type: "done", design: fallback.design, attempts, ok: true });
+          return { design: fallback.design, attempts, ok: true, check: fallback.check };
         }
         const maxVisionRounds = Math.max(0, Math.floor(options.visionRounds ?? 1));
         if (
           options.visionRevise &&
           options.renderForReview &&
           visionRoundsDone < maxVisionRounds &&
+          // A second look is worth the wait only while the build is still quick.
+          (visionRoundsDone === 0 || Date.now() - startedMs < 40_000) &&
           attempt < 4
         ) {
           visionRoundsDone++;
@@ -616,11 +881,12 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           if (images.length > 0) {
             fallback = { design: parsed, check: checked };
             emit({ type: "revise", images: images.length });
-            request = buildVisionRevisionRequest({ sizes, current: parsed, images, now });
+            request = buildVisionRevisionRequest({ prompt: options.prompt, sizes, current: parsed, images, now, context: options.context });
             continue;
           }
         }
-        if (options.judgeSelect && options.renderForReview && versions.length > 1) {
+        // Judging took up to 30 s. The last version already answers the review.
+        if (options.judgeSelect && options.renderForReview && versions.length > 1 && Date.now() - startedMs < 40_000) {
           const picked = await judgeAmongVersions(options, versions, sizes, now);
           if (picked !== undefined) {
             emit({ type: "judge", pick: picked.index, count: versions.length });
@@ -632,21 +898,31 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         return { design: parsed, attempts, ok: true, check: checked };
       }
 
-      if (!checkerRepairSpent && attempt < 4) {
-        checkerRepairSpent = true;
+      if (checkerRepairs < 4 && attempt < MAX_ATTEMPTS) {
+        checkerRepairs++;
         emit({ type: "repair", errors: checked.errors });
+        emit({ type: "step", id: "repair", label: repairLabel(checked.errors), state: "running" });
         request = buildRepairRequest({ sizes, current: parsed, errors: checked.errors, now, context: options.context });
         continue;
       }
       break;
     }
   } catch (error) {
+    if (fallback !== undefined && !options.signal?.aborted) {
+      emit({ type: "done", design: fallback.design, attempts, ok: true });
+      return { design: fallback.design, attempts, ok: true, check: fallback.check };
+    }
     const message = error instanceof Error ? error.message : String(error);
     emit({ type: "error", message });
     return { design, attempts, ok: false, check: checked, error: message };
   }
 
-  const message = checked ? `The design still fails the checker after one repair.\n${formatIssues(checked)}` : "Generation failed.";
+  if (spare !== undefined) {
+    emit({ type: "done", design: spare.design, attempts, ok: true });
+    return { design: spare.design, attempts, ok: true, check: spare.check };
+  }
+  // The person reads this. The checker's own words are in the repair events and in check.
+  const message = "The design kept failing Sill's checks. Try again, or describe it a different way.";
   emit({ type: "error", message });
   return { design, attempts, ok: false, check: checked, error: message };
 }

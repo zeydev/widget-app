@@ -220,11 +220,13 @@ test("data step: tool results become aliases; errors and unknown tools go back t
     },
   });
   assert.deepEqual(calls.map((c) => [c.alias, c.args]), [["s1", { filter: "today" }]]);
-  assert.deepEqual(model.seen, [1, 1, 1]);
+  assert.deepEqual(model.seen, [2, 2, 2, 2], "the tool and finish_data every turn, plus one reminder to finish");
   const looping = scripted(Array.from({ length: MAX_STEPS }, (_, i) => ({ text: "", calls: [{ callId: String(i), name: "todoist_find", arguments: "{}" }] })));
-  await gatherData({ model: looping, tools: [tool], prompt: "x", call: async () => 1 });
-  assert.equal(looping.seen.length, MAX_STEPS);
-  assert.equal(looping.seen.at(-1), 0, "tools are off on the last step");
+  let ran = 0;
+  await gatherData({ model: looping, tools: [tool], prompt: "x", call: async () => ++ran });
+  assert.deepEqual(looping.seen.slice(-2), [2, 1], "past the last step only finish_data is left");
+  assert.equal(looping.seen.length, MAX_STEPS + 1);
+  assert.equal(ran, 1, "the same lookup never runs twice");
 });
 
 test("data step is skipped without tools and survives a model failure", async () => {
@@ -303,10 +305,18 @@ test("formatted text answers become lists a widget can loop over", async () => {
   const { textRecords } = await import("./service.ts");
   assert.deepEqual(textRecords("## My Channels (1 of 1)\n\n### #general\n- **ID:** C1\n- **Archived:** No\n"), [{ title: "#general", ID: "C1", Archived: "No" }]);
   assert.deepEqual(
-    textRecords("Channel: #x (C1)\n\n=== Message from Ann (U1) \nMessage TS: 1700000000.000000\n> <@U1|Ann> joined\nsecond line"),
-    [{ title: "Message from Ann (U1)", Message_TS: "2023-11-14T22:13:20.000Z", text: "> Ann joined second line" }],
+    textRecords("Channel: #x (C1)\n\n=== Message from Ann Lee <ann@example.com> (U1) at 2023-11-14 22:13:20 CST\nMessage TS: 1700000000.000000\n> <@U1|Ann> joined\nsecond line"),
+    [{ from: "Ann Lee", Message_TS: "2023-11-14T22:13:20.000Z", text: "Ann joined second line" }],
   );
   assert.deepEqual(textRecords("### Result 1 of 1\nFrom: Ann\nText:\nHello there"), [{ title: "Result 1 of 1", From: "Ann", Text: "Hello there" }]);
   assert.equal(textRecords("# Search Results for: x\n\nNo results found."), "# Search Results for: x\n\nNo results found.");
   assert.equal(textRecords("Just a sentence: with a colon."), "Just a sentence: with a colon.");
+});
+
+test("data step: fixed values an edited widget already shows count as read", async () => {
+  const facts = [{ need: "hours", from: "page", ref: "09:30 to 23:00 Europe/Paris" }];
+  const finish = () => scripted([{ text: "", calls: [{ callId: "1", name: "finish_data", arguments: JSON.stringify({ facts }) }] }]);
+  const run = (known?: string) => gatherData({ model: finish(), tools: [tool], prompt: "is it open now", known, call: async () => 1 });
+  assert.deepEqual((await run('{"open":"9:30","close":"23:00"}')).facts, facts);
+  assert.notDeepEqual((await run()).facts, facts, "nobody read these hours");
 });

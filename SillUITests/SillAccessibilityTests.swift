@@ -45,7 +45,7 @@ final class SillAccessibilityTests: XCTestCase {
         )
         for prompt in [
             "A countdown to the weekend", "The moon tonight",
-            "My next class", "Tide at Bolinas",
+            "My next class", "My steps today",
         ] {
             _ = sillWaitForButton(app, "Create a widget: \(prompt)")
         }
@@ -77,7 +77,7 @@ final class SillAccessibilityTests: XCTestCase {
             app, SillID.composerPlus, expected: "Attach a photo or file",
             screen: "chat prompt"
         )
-        for chip in ["A sunrise forecast for Mount Tam", "Tide at Bolinas", "My steps"] {
+        for chip in ["The moon tonight", "Bitcoin price right now", "My steps today"] {
             _ = sillWaitForButton(app, chip)
         }
         auditTappableLabels(

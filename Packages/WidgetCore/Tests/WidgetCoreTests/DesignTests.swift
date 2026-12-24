@@ -90,6 +90,18 @@ final class DesignTests: XCTestCase {
         return Data(json.utf8)
     }
 
+    func testWeatherFollowsTheUserOnlyWhenTheDesignSaysSo() throws {
+        func follows(_ extra: String) throws -> Bool? {
+            let data = designDataWithWeather(
+                #"{"place":"Oslo","latitude":59.91,"longitude":10.75,"units":"metric"\#(extra)}"#
+            )
+            return try JSONDecoder().decode(WidgetDesign.self, from: data).bindings?.weather?.followsLocation
+        }
+        XCTAssertNil(try follows(""))
+        XCTAssertEqual(try follows(#","followsLocation":true"#), true)
+        XCTAssertThrowsError(try follows(#","followsLocation":"yes""#))
+    }
+
     func testWeatherBindingDecodes() throws {
         let data = designDataWithWeather(
             #"{"place":"Oslo","latitude":59.91,"longitude":10.75,"units":"metric"}"#
@@ -910,5 +922,35 @@ final class DesignTests: XCTestCase {
             mappings: ["price": "data.price"],
             refreshMinutes: 14
         ), "Web refresh interval must be at least 15 minutes.")
+    }
+
+    func testLeastWidthAddsFixedFramesGapsAndPadding() throws {
+        let json = #"{"type":"hstack","spacing":20,"padding":{"horizontal":20},"children":[{"type":"vstack","children":[{"type":"shape","shape":"rect","fill":"ink","frame":{"width":140}}]},{"type":"spacer","minLength":8},{"type":"shape","shape":"rect","fill":"ink","frame":{"width":170}}]}"#
+        let node = try JSONDecoder().decode(Node.self, from: Data(json.utf8))
+        XCTAssertEqual(node.leastWidth, 398)
+    }
+
+    func testFixedFrameSizesAreExactAndWinOverLimits() {
+        let fixed = FrameValue(width: 38, height: 20, minWidth: 10, maxWidth: .infinity)
+        XCTAssertEqual(fixed.widthRange.min, 38)
+        XCTAssertEqual(fixed.widthRange.max, 38)
+        XCTAssertEqual(fixed.heightRange.min, 20)
+        XCTAssertEqual(fixed.heightRange.max, 20)
+        let flexible = FrameValue(minWidth: 10, maxWidth: .infinity)
+        XCTAssertEqual(flexible.widthRange.min, 10)
+        XCTAssertEqual(flexible.widthRange.max, .infinity)
+        XCTAssertNil(flexible.heightRange.max)
+    }
+
+    func testRotationIsANumberOrAnExpression() throws {
+        func decode(_ rotation: String) throws -> Modifiers {
+            try JSONDecoder().decode(Modifiers.self, from: Data(#"{"rotation":\#(rotation)}"#.utf8))
+        }
+        XCTAssertEqual(try decode("45").rotation, 45)
+        let hand = try decode(#""date.minute * 6""#)
+        XCTAssertNil(hand.rotation)
+        XCTAssertEqual(hand.rotationExpr, "date.minute * 6")
+        XCTAssertEqual(try JSONDecoder().decode(Modifiers.self, from: JSONEncoder().encode(hand)), hand)
+        XCTAssertThrowsError(try decode("true"))
     }
 }

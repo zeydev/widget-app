@@ -68,7 +68,7 @@
         },
         {
           "type": "text",
-          "value": "{{ countdown.days }}",
+          "value": "{{ daysUntil(\"2027-05-18\") }}",
           "font": {
             "size": 62,
             "weight": "regular"
@@ -79,7 +79,7 @@
         },
         {
           "type": "text",
-          "value": "{{ plural(countdown.days, \"day\", \"days\") }} to go",
+          "value": "{{ plural(daysUntil(\"2027-05-18\"), \"day\", \"days\") }} to go",
           "font": {
             "size": 13,
             "weight": "regular"
@@ -94,7 +94,7 @@
             "weight": "regular"
           },
           "color": "muted",
-          "if": "countdown.days < 30"
+          "if": "daysUntil(\"2027-05-18\") < 30"
         }
       ]
     },

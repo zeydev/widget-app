@@ -1,3 +1,4 @@
+import AccountKit
 import DesignKit
 import PhotosUI
 import SharedStore
@@ -23,6 +24,7 @@ import WidgetCore
 /// `save-widget`.
 struct SillChatScreen: View {
     @Bindable var session: SillChatSession
+    var account: AccountService? = nil
     let onPreview: () -> Void
     let onSave: () -> Void
 
@@ -30,7 +32,10 @@ struct SillChatScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.colorScheme) private var systemAppearance
     @FocusState private var composerFocused: Bool
+    /// Light or dark for the widget only. Nil follows the phone.
+    @State private var widgetAppearance: ColorScheme?
 
     // Attach flow. The plus button toggles a glass pop-up with Camera,
     // Photos, and Files. A picked item becomes a chip above the composer;
@@ -54,16 +59,19 @@ struct SillChatScreen: View {
 
     /// Shown on an empty create chat, from the approved mockup.
     private static let createStarters = [
-        "A sunrise forecast for Mount Tam",
-        "Tide at Bolinas",
-        "My steps",
+        "The moon tonight",
+        "Bitcoin price right now",
+        "My steps today",
     ]
+
+    /// Goes back one version at once, so it is sent on tap.
+    private static let undoStarter = "Undo that"
 
     /// Shown after a first build, as follow-up edits.
     private static let editStarters = [
-        "Warmer sky",
-        "Make it darker",
-        "Make the accent blue",
+        "Make it simpler",
+        "Make the text bigger",
+        "Try different colors",
     ]
 
     private var titleText: String {
@@ -77,31 +85,24 @@ struct SillChatScreen: View {
 
     /// Live snapshot weather for the widget being edited, if any.
     private var sessionWeather: WeatherData? {
-        guard let id = session.widgetID else { return nil }
-        return WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values?.weatherData
+        session.shownWeather
     }
 
     /// Live snapshot health for the widget being edited, if any.
     private var sessionHealth: HealthData? {
-        guard let id = session.widgetID else { return nil }
-        return HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.healthData(at: .now, calendar: .current)
+        session.shownHealth
     }
 
     /// Live snapshot web values for the widget being edited, if any.
     private var sessionWeb: [String: JSONValue]? {
-        guard let id = session.widgetID else { return nil }
-        return WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.values?.widgetCoreFields
+        session.shownWeb
     }
-    /// Live snapshot calendar data for the widget being edited, if any.
-    private var sessionCalendar: CalendarContextData? {
-        guard let id = session.widgetID else { return nil }
-        return CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: id)?.contextData
-    }
+    /// Calendar, music and the other phone values for this design.
+    private var sessionPhone: PhoneValues { session.phoneValues }
 
     /// Live button interaction state for the widget being edited, if any.
     private var sessionState: WidgetInteractionState? {
-        guard let id = session.widgetID else { return nil }
-        return WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: id)
+        session.shownState
     }
 
     /// Chat fill and placeholder greys are `SillTheme` tokens (`chatFill` /
@@ -118,6 +119,7 @@ struct SillChatScreen: View {
     }
 
     private var placeholderText: String {
+        if session.question != nil { return "Type your answer" }
         if session.isEditing || session.design != nil {
             return "Describe a change"
         }
@@ -132,10 +134,12 @@ struct SillChatScreen: View {
     }
 
     private var suggestions: [String] {
-        if session.isEditing || session.isGenerating || session.errorMessage != nil {
+        if session.isEditing || session.isGenerating || session.errorMessage != nil || session.question != nil {
             return []
         }
-        if session.design != nil { return Self.editStarters }
+        if session.design != nil {
+            return (session.canUndo ? [Self.undoStarter] : []) + Self.editStarters
+        }
         if session.turns.isEmpty { return Self.createStarters }
         return []
     }
@@ -154,6 +158,16 @@ struct SillChatScreen: View {
             chatContent
         }
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear { session.refreshAllowance() }
+        .onChange(of: session.entitlementSignature) { _, _ in
+            session.refreshAllowance()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            session.refreshAllowance()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            session.refreshAllowance()
+        }
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
@@ -255,7 +269,8 @@ struct SillChatScreen: View {
                 .font(theme.body(size: 17).weight(.semibold))
                 .foregroundStyle(theme.text)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.85)
             Text(sizeLabelText)
                 .font(theme.body(size: 12))
                 .foregroundStyle(theme.textMuted)
@@ -325,14 +340,20 @@ struct SillChatScreen: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     composerArea
                 }
-                .onAppear {
+                .task {
                     guard !session.turns.isEmpty else { return }
+                    scrollProxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+                    // Once more when the widget has its real height.
+                    try? await Task.sleep(for: .milliseconds(150))
                     scrollProxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
                 }
                 .onChange(of: session.turns.count) { _, _ in
                     scrollToBottom(scrollProxy)
                 }
                 .onChange(of: session.isGenerating) { _, _ in
+                    scrollToBottom(scrollProxy)
+                }
+                .onChange(of: session.steps.count) { _, _ in
                     scrollToBottom(scrollProxy)
                 }
                 .onChange(of: session.errorMessage) { _, _ in
@@ -345,9 +366,13 @@ struct SillChatScreen: View {
         }
     }
 
+    private var isBeforeFirstEdit: Bool { session.isEditing && session.turns.isEmpty }
+
     private func transcript(proxyHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            if session.isEditing, let design = session.design {
+            // The widget to change comes first. After that the newest one sits
+            // under the newest reply, like in a new chat.
+            if isBeforeFirstEdit, let design = session.design {
                 pinnedDesignCard(design)
             }
 
@@ -360,8 +385,19 @@ struct SillChatScreen: View {
                 turnView(turn)
             }
 
-            if !session.isEditing {
+            if !isBeforeFirstEdit {
                 if let design = session.design {
+                    // Above the widget, so a tall one cannot push it off screen.
+                    if !session.isGenerating, session.question == nil {
+                        SillAccessCard(bindings: design.bindings) { session.reloadLive() }
+                        if session.missing != nil, let last = session.lastSentence {
+                            SillConnectCard(prompt: last, account: account) {
+                                guard session.prompt.isEmpty else { return }
+                                session.prompt = last
+                                session.send()
+                            }
+                        }
+                    }
                     buildCard(design: design)
                 } else if session.isGenerating {
                     buildingCard
@@ -370,13 +406,6 @@ struct SillChatScreen: View {
 
             if session.errorMessage != nil {
                 errorCard
-            }
-
-            // Cards carry their own progress (center spinner on a first
-            // build, header spinner while refining). The row is only for
-            // edits, where the pinned card shows no spinner.
-            if session.isGenerating && session.isEditing {
-                loadingRow
             }
 
             Color.clear
@@ -420,12 +449,29 @@ struct SillChatScreen: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 0) {
                 Spacer(minLength: 56)
-                Text(turn.prompt)
-                    .font(theme.body(size: 17))
-                    .foregroundStyle(theme.text)
-                    .padding(.horizontal, 15)
-                    .padding(.vertical, 10)
-                    .background(fillColor, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                VStack(alignment: .trailing, spacing: 6) {
+                    if let picture = session.pictures[turn.id] {
+                        Image(uiImage: picture)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 112, height: 112)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .accessibilityLabel("Attached picture")
+                    }
+                    Text(turn.prompt)
+                        .font(theme.body(size: 17))
+                        .foregroundStyle(theme.text)
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 10)
+                        .background(fillColor, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+            }
+
+            if turn.id == session.turns.last?.id, !session.steps.isEmpty {
+                SillBuildSteps(
+                    steps: session.steps, isBuilding: session.isGenerating,
+                    started: session.buildStarted, seconds: session.buildSeconds
+                )
             }
 
             if let reply = turn.reply {
@@ -434,9 +480,40 @@ struct SillChatScreen: View {
                     .foregroundStyle(theme.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            if turn.id == session.turns.last?.id, let question = session.question, !question.options.isEmpty {
+                answerOptions(question)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .id(turn.id)
+    }
+
+    /// Likely answers to a question from Sill. One tap sends it. Typing
+    /// another answer always works.
+    private func answerOptions(_ question: ChatQuestion) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(question.options, id: \.self) { option in
+                Button {
+                    composerFocused = false
+                    session.prompt = option
+                    session.send()
+                } label: {
+                    Text(option)
+                        .font(theme.body(size: 17).weight(.medium))
+                        .foregroundStyle(theme.text)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .background(fillColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(PressButtonStyle())
+                .accessibilityHint("Sends this answer.")
+            }
+        }
+        .padding(.top, 2)
     }
 
     // MARK: Build cards
@@ -459,7 +536,27 @@ struct SillChatScreen: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Open preview, \(designName(design))")
             .accessibilityIdentifier("open-preview")
+            // Beside the button, not in it, so a tap here never opens the preview.
+            .overlay(alignment: .topTrailing) { appearanceToggle }
         }
+    }
+
+    /// Shows the widget as it looks in the other mode. The app stays as it is.
+    private var appearanceToggle: some View {
+        let isDark = (widgetAppearance ?? systemAppearance) == .dark
+        return Button {
+            widgetAppearance = isDark ? .light : .dark
+        } label: {
+            Image(systemName: isDark ? "sun.max" : "moon")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(theme.accent)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 4)
+        .accessibilityLabel(isDark ? "Show widget in light mode" : "Show widget in dark mode")
+        .accessibilityIdentifier("widget-appearance")
     }
 
     private func buildCardContent(design: WidgetDesign, building: Bool) -> some View {
@@ -481,16 +578,20 @@ struct SillChatScreen: View {
                     Text(sizeLabelText)
                         .font(theme.body(size: 13))
                         .foregroundStyle(theme.textMuted)
+                        // Room for the light and dark button.
+                        .padding(.trailing, 36)
                 }
             }
             .padding(.horizontal, 4)
             .padding(.top, 2)
             .padding(.bottom, 10)
 
-            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth, web: sessionWeb, calendar: sessionCalendar, state: sessionState)
+            SillWidgetTile(design: design, size: session.size, appearance: widgetAppearance, weather: sessionWeather, health: sessionHealth, web: sessionWeb, phone: sessionPhone, state: sessionState)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
                 .opacity(building ? 0.55 : 1)
                 .saturation(building ? 0.6 : 1)
+
+            exampleNote(design)
 
             if !building {
                 HStack(spacing: 6) {
@@ -510,6 +611,28 @@ struct SillChatScreen: View {
         }
         .padding(12)
         .sillCardChrome()
+    }
+
+    /// Without live weather the renderer draws example weather. Say so.
+    @ViewBuilder private func exampleNote(_ design: WidgetDesign) -> some View {
+        if design.bindings?.weather != nil, sessionWeather == nil {
+            Text(session.isLoadingLive ? "Loading live weather" : "Example weather. The live weather could not load.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+                .padding(.top, 8)
+        }
+        // Allowed, but nothing there: dashes alone look like a fault.
+        if design.bindings?.music != nil, !session.isLoadingLive, !session.isGenerating,
+           let music = sessionPhone.music, music.status == "ok", music.items.isEmpty {
+            Text("Apple Music has no recent songs on this iPhone. Sill can't see what you play in Spotify or other apps.")
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+                .padding(.top, 8)
+        }
     }
 
     /// First build, before any design exists. The header and outline match
@@ -538,37 +661,29 @@ struct SillChatScreen: View {
         }
         .padding(12)
         // The loading identifier lives here during a first build, on the
-        // build card while refining, and on the loading row during an
-        // edit. They never show at the same time.
+        // build card while refining. They never show at the same time.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Building your widget")
         .accessibilityIdentifier("generation-loading")
         .sillCardChrome()
     }
 
-    /// Live design at the top of an edit chat. While an edit generates, the
-    /// card is not a button, so a stale design cannot be previewed mid-build.
-    @ViewBuilder
+    /// The widget to change, at the top of an edit chat.
     private func pinnedDesignCard(_ design: WidgetDesign) -> some View {
-        if session.isGenerating {
+        Button { onPreview() } label: {
             pinnedDesignContent(design)
-                .opacity(0.55)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(designName(design)) preview unavailable while updating")
-        } else {
-            Button { onPreview() } label: {
-                pinnedDesignContent(design)
-            }
-            .buttonStyle(PressButtonStyle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Preview \(designName(design))")
-            .accessibilityIdentifier("open-preview")
         }
+        .buttonStyle(PressButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview \(designName(design))")
+        .accessibilityIdentifier("open-preview")
+        // In front of the name, clear of the widget above.
+        .overlay(alignment: .bottomLeading) { appearanceToggle.offset(y: 4) }
     }
 
     private func pinnedDesignContent(_ design: WidgetDesign) -> some View {
         VStack(spacing: 0) {
-            SillWidgetTile(design: design, size: session.size, weather: sessionWeather, health: sessionHealth, web: sessionWeb, calendar: sessionCalendar, state: sessionState)
+            SillWidgetTile(design: design, size: session.size, appearance: widgetAppearance, weather: sessionWeather, health: sessionHealth, web: sessionWeb, phone: sessionPhone, state: sessionState)
                 .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
 
             HStack(spacing: 6) {
@@ -576,13 +691,15 @@ struct SillChatScreen: View {
                     .font(theme.body(size: 13))
                     .foregroundStyle(theme.textMuted)
                     .lineLimit(1)
+                    // Room for the light and dark button.
+                    .padding(.leading, 28)
                 Spacer(minLength: 8)
-                Text(session.isGenerating ? "Updating" : "Preview")
+                Text("Preview")
                     .font(theme.body(size: 13).weight(.medium))
-                    .foregroundStyle(session.isGenerating ? theme.textMuted : theme.accent)
+                    .foregroundStyle(theme.accent)
                 Image(systemName: "chevron.right")
                     .font(theme.body(size: 11).weight(.semibold))
-                    .foregroundStyle(session.isGenerating ? theme.textMuted : theme.accent)
+                    .foregroundStyle(theme.accent)
                     .accessibilityHidden(true)
             }
             .padding(.top, 10)
@@ -594,21 +711,6 @@ struct SillChatScreen: View {
     }
 
     // MARK: Loading and error
-
-    private var loadingRow: some View {
-        HStack(spacing: 10) {
-            ProgressView()
-                .tint(theme.accent)
-            Text("\(buildingStatusText)…")
-                .font(theme.body(size: 15))
-                .foregroundStyle(theme.textMuted)
-            Spacer(minLength: 8)
-        }
-        .padding(.horizontal, 4)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(buildingStatusText)
-        .accessibilityIdentifier("generation-loading")
-    }
 
     private var errorCard: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -681,6 +783,11 @@ struct SillChatScreen: View {
                 attachmentChip(attachmentName)
                     .transition(.opacity)
             }
+            if let blocked = session.allowanceBlockMessage {
+                allowanceNotice(blocked, blocked: true)
+            } else if let warning = session.allowanceWarningText {
+                allowanceNotice(warning, blocked: false)
+            }
             composerRow
                 .padding(.horizontal, 16)
         }
@@ -699,6 +806,23 @@ struct SillChatScreen: View {
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
             value: showAttachMenu
         )
+    }
+
+    private func allowanceNotice(_ text: String, blocked: Bool) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: blocked ? "exclamationmark.circle" : "info.circle")
+                .font(theme.body(size: 13).weight(.semibold))
+                .foregroundStyle(theme.warning)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(theme.body(size: 13))
+                .foregroundStyle(blocked ? theme.text : theme.warning)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(blocked ? "allowance-blocked" : "allowance-warning")
     }
 
     /// Runs a downsample off the main actor, then applies the result on
@@ -816,7 +940,11 @@ struct SillChatScreen: View {
                 ForEach(suggestions, id: \.self) { suggestion in
                     Button {
                         session.prompt = suggestion
-                        composerFocused = true
+                        if suggestion == Self.undoStarter {
+                            session.send()
+                        } else {
+                            composerFocused = true
+                        }
                     } label: {
                         Text(suggestion)
                             .font(theme.body(size: 15))
@@ -827,7 +955,9 @@ struct SillChatScreen: View {
                             .contentShape(Capsule())
                     }
                     .buttonStyle(PressButtonStyle())
-                    .accessibilityHint("Fills the message box. Nothing is sent yet.")
+                    .accessibilityHint(suggestion == Self.undoStarter
+                        ? "Goes back to the version before your last change."
+                        : "Fills the message box. Nothing is sent yet.")
                 }
             }
             .padding(.horizontal, 16)
@@ -1006,10 +1136,12 @@ struct SillChatScreen: View {
                     do {
                         try assetStore.writeAsset(id: attachmentAssetID, jpeg: attachmentJPEG)
                         session.featuredAssetID = attachmentAssetID
+                        session.attachedThumbnail = attachmentThumbnail
                     } catch {
                         // Text-only send: nothing was stored, nothing is featured.
                     }
                 }
+                if attachmentName != nil { session.attachedUnreadable = attachmentAssetID == nil }
                 // Sending consumes the chip; cancel any load still in
                 // flight so it cannot bring the chip back afterwards.
                 removeAttachment()
@@ -1026,6 +1158,102 @@ struct SillChatScreen: View {
             .buttonStyle(PressButtonStyle())
             .accessibilityLabel("Send prompt")
             .accessibilityIdentifier("send-prompt")
+        }
+    }
+}
+
+// MARK: - Build steps
+
+/// What Sill is doing, as it does it. Collapses to one line when finished.
+private struct SillBuildSteps: View {
+    let steps: [BuildStep]
+    let isBuilding: Bool
+    let started: Date?
+    let seconds: Int?
+
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isExpanded = false
+
+    private var visible: [BuildStep] {
+        if isBuilding { return Array(steps.suffix(5)) }
+        return isExpanded ? steps : []
+    }
+
+    private var summary: String {
+        let count = steps.count == 1 ? "1 step" : "\(steps.count) steps"
+        guard let seconds else { return count }
+        let time = seconds < 60 ? "\(seconds)s" : "\(seconds / 60)m \(seconds % 60)s"
+        return "\(count) in \(time)"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if isBuilding {
+                HStack(spacing: 6) {
+                    Text("Working")
+                    if let started { Text(started, style: .timer).monospacedDigit() }
+                }
+                .font(theme.body(size: 13).weight(.semibold))
+                .foregroundStyle(theme.textMuted)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Working")
+            } else {
+                Button {
+                    withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
+                        isExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(summary)
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 11, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                    .font(theme.body(size: 13).weight(.semibold))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(isExpanded ? "Hides the build steps" : "Shows the build steps")
+                .accessibilityIdentifier("build-steps")
+            }
+            ForEach(visible) { step in
+                HStack(alignment: .top, spacing: 8) {
+                    // As tall as the first line, so spinners and checks line up.
+                    Text(verbatim: " ").font(theme.body(size: 15)).frame(width: 16)
+                        .overlay { icon(step.status) }
+                    Text(step.label)
+                        .font(theme.body(size: 15))
+                        .foregroundStyle(step.status == .running ? theme.text : theme.textMuted)
+                        .lineLimit(2)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(accessibilityText(step))
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: steps)
+    }
+
+    @ViewBuilder private func icon(_ status: BuildStep.Status) -> some View {
+        switch status {
+        case .running:
+            ProgressView().controlSize(.mini).tint(theme.accent)
+        case .done:
+            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.accent)
+        case .failed:
+            Image(systemName: "minus").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.textMuted)
+        }
+    }
+
+    private func accessibilityText(_ step: BuildStep) -> String {
+        switch step.status {
+        case .running: "\(step.label), in progress"
+        case .done: "\(step.label), done"
+        case .failed: "\(step.label), no result"
         }
     }
 }

@@ -232,7 +232,7 @@ final class WebJSONPathTests: XCTestCase {
     func testParseRejectsInvalidPaths() {
         let invalid = [
             "", ".a", "a.", "a..b", "data..price", "1a", "[0]", "a.[0]", "a[-1]",
-            "a[", "a[]", "a[1", "a[1]b", "a b", "a. b", " a", "a ", "a.b.c.d.e.f.g.h.i",
+            "a[", "a[1", "a[1]b", "a b", "a. b", " a", "a ", "a.b.c.d.e.f.g.h.i",
             String(repeating: "a", count: 201),
         ]
         for path in invalid {
@@ -248,6 +248,17 @@ final class WebJSONPathTests: XCTestCase {
     func testExtractArrayIndexField() {
         XCTAssertEqual(WebJSONPath.extract(sampleRoot(), path: "items[0].bid"), .number(1))
         XCTAssertEqual(WebJSONPath.extract(sampleRoot(), path: "items[1].bid"), .number(2))
+    }
+
+    func testExtractOneColumnOfEveryRow() {
+        let root = WebJSONValue.object(["rates": .array([
+            .object(["date": .string("2026-12-21"), "USD": .number(1)]),
+            .object(["USD": .number(2)]),
+            .object(["USD": .null]),
+        ])])
+        XCTAssertEqual(WebJSONPath.parse("rates[].USD"), [.field("rates"), .each, .field("USD")])
+        XCTAssertEqual(WebJSONPath.extract(root, path: "rates[].USD"), .array([.number(1), .number(2)]))
+        XCTAssertNil(WebJSONPath.extract(sampleRoot(), path: "price[].x"))
     }
 
     func testExtractRootField() {

@@ -64,19 +64,36 @@ public struct WidgetInteractionState: Codable, Equatable, Sendable {
 
     public static let empty = WidgetInteractionState()
 
+    /// The state as it counts on the day of `now`. A key ending in `Today`
+    /// belongs to one local day, so a value from an earlier day is gone.
+    public func current(at now: Date, calendar: Calendar = .current) -> WidgetInteractionState {
+        let stale = changedAt.filter { key, date in
+            key.hasSuffix("Today") && date < calendar.startOfDay(for: now)
+        }.keys
+        guard !stale.isEmpty else { return self }
+        var next = self
+        for key in stale {
+            next.values[key] = nil
+            next.changedAt[key] = nil
+        }
+        return next
+    }
+
     /// Applies one button action and stamps the key with `now`. Total by
     /// design: a key holding the wrong kind reads as its zero value, and a
     /// `set` with no value changes nothing, so a stale design cannot crash
     /// a tap.
     public func applying(_ action: InteractionAction, at now: Date) -> WidgetInteractionState {
-        var next = self
+        // Yesterday's count must not carry into today's first tap.
+        let today = current(at: now)
+        var next = today
         switch action.kind {
         case .increment:
-            next.values[action.stateKey] = .number(number(at: action.stateKey) + (action.amount ?? 1))
+            next.values[action.stateKey] = .number(today.number(at: action.stateKey) + (action.amount ?? 1))
         case .decrement:
-            next.values[action.stateKey] = .number(number(at: action.stateKey) - (action.amount ?? 1))
+            next.values[action.stateKey] = .number(today.number(at: action.stateKey) - (action.amount ?? 1))
         case .toggle:
-            next.values[action.stateKey] = .bool(!bool(at: action.stateKey))
+            next.values[action.stateKey] = .bool(!today.bool(at: action.stateKey))
         case .set:
             guard let value = action.value else { return self }
             next.values[action.stateKey] = value

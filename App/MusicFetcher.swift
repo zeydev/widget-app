@@ -1,7 +1,9 @@
 import DataKit
 import Foundation
+import MediaPlayer
 import MusicKit
 import SharedStore
+import UIKit
 import WidgetCore
 
 extension Notification.Name {
@@ -34,6 +36,7 @@ struct MusicKitClient: MusicClient {
         case .authorized:
             break
         case .denied, .restricted:
+            await MusicCover.save(for: nil, mode: mode)
             return MusicSnapshotValues(mode: mode, status: MusicStatusValue.denied)
         case .notDetermined:
             return MusicSnapshotValues(mode: mode, status: MusicStatusValue.unavailable)
@@ -52,10 +55,16 @@ struct MusicKitClient: MusicClient {
         default:
             var request = MusicRecentlyPlayedRequest<Song>()
             request.limit = MusicSnapshotValues.maxItems
-            let response = try await request.response()
-            songs = Array(response.items)
+            // The Apple Music API needs a subscription and the app service.
+            // The library on this iPhone also knows when a song last played.
+            if let response = try? await request.response(), !response.items.isEmpty {
+                songs = Array(response.items)
+            } else {
+                songs = try await Self.lastPlayedInLibrary()
+            }
         }
 
+        await MusicCover.save(for: songs.first, mode: mode)
         let items = songs.prefix(MusicSnapshotValues.maxItems).map { song in
             MusicSnapshotItem(
                 title: song.title,
@@ -64,6 +73,60 @@ struct MusicKitClient: MusicClient {
             )
         }
         return MusicSnapshotValues(mode: mode, items: Array(items), status: MusicStatusValue.ok)
+    }
+
+    private static func lastPlayedInLibrary() async throws -> [Song] {
+        var request = MusicLibraryRequest<Song>()
+        request.limit = MusicSnapshotValues.maxItems
+        request.sort(by: \.lastPlayedDate, ascending: false)
+        return try await request.response().items.filter { $0.lastPlayedDate != nil }
+    }
+}
+
+/// The album cover of the first song, stored where designs read images.
+/// A design shows it with an image ref of `music-recent` or
+/// `music-heavyRotation`. No cover means no file, so an older song's cover
+/// never stands beside a new title.
+enum MusicCover {
+    static let assetIDs: Set<String> = ["music-recent", "music-heavyRotation"]
+    private static let side = 600
+
+    static func save(for song: Song?, mode: String) async {
+        guard let assets = AssetStore(appGroup: Bundle.main.appGroupID) else { return }
+        let assetID = "music-\(mode)"
+        let savedKey = "sill.musicCover.\(mode)"
+        guard let song else {
+            assets.removeAsset(id: assetID)
+            UserDefaults.standard.removeObject(forKey: savedKey)
+            return
+        }
+        // The same song keeps its cover, also when there is no network now.
+        if UserDefaults.standard.string(forKey: savedKey) == song.id.rawValue, assets.readAsset(id: assetID) != nil { return }
+        guard let data = await imageData(for: song),
+              let jpeg = PhotoEncoding.downsampledJPEG(from: data, maxSide: side),
+              (try? assets.writeAsset(id: assetID, jpeg: jpeg)) != nil
+        else {
+            assets.removeAsset(id: assetID)
+            UserDefaults.standard.removeObject(forKey: savedKey)
+            return
+        }
+        UserDefaults.standard.set(song.id.rawValue, forKey: savedKey)
+    }
+
+    // VERIFY: catalog songs give an https artwork URL. Library songs give a
+    // musicKit:// one that URLSession cannot load, so the media library is asked.
+    private static func imageData(for song: Song) async -> Data? {
+        if let url = song.artwork?.url(width: side, height: side), url.scheme == "https",
+           let (data, response) = try? await URLSession.shared.data(from: url),
+           (response as? HTTPURLResponse)?.statusCode == 200 {
+            return data
+        }
+        guard MPMediaLibrary.authorizationStatus() == .authorized else { return nil }
+        let query = MPMediaQuery.songs()
+        query.addFilterPredicate(MPMediaPropertyPredicate(value: song.title, forProperty: MPMediaItemPropertyTitle))
+        query.addFilterPredicate(MPMediaPropertyPredicate(value: song.artistName, forProperty: MPMediaItemPropertyArtist))
+        let artwork = query.items?.lazy.compactMap(\.artwork).first
+        return artwork?.image(at: CGSize(width: side, height: side))?.jpegData(compressionQuality: 0.9)
     }
 }
 

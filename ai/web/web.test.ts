@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { assertPublicUrl, createPublicFetch, MAX_BODY_BYTES, robotsAllows } from "./fetch.ts";
 import { extractFields, extractRows, parseFeed, parseNumber, parsePage } from "./page.ts";
-import { createWebTools, expandDates, pathSafe, readPath } from "./tools.ts";
-import { prepareLiveData } from "../live-data.ts";
+import { datedRows, leagueTables, teamGames, createWebTools, expandDates, pathSafe, readPath, relativeDates } from "./tools.ts";
+import { mappedValues, prepareLiveData } from "../live-data.ts";
 import { dropBlanks, parseOutcome, truncate, type DataTool } from "../agent.ts";
 import type { ToolModel, ToolTurn } from "../providers/muse.ts";
 import type { SourceRecord } from "../connectors/sources.ts";
@@ -108,6 +108,9 @@ test("paths, dates and key names", () => {
   assert.equal(readPath({ a: [{ b: 1 }] }, "a[0].b"), 1);
   assert.equal(readPath([{ b: 0 }], "[0].b"), 0);
   assert.equal(readPath({}, "constructor"), undefined);
+  assert.deepEqual(readPath({ rates: [{ date: "2026-12-21", USD: 1 }, { USD: 2 }, {}] }, "rates[].USD"), [1, 2]);
+  assert.equal(readPath({ rates: 1 }, "rates[].USD"), undefined);
+  assert.equal(readPath({ a: [{ b: 1 }] }, "a[0].b"), 1);
   assert.deepEqual(pathSafe({ "1. open": [{ "a-b": 1 }] }), { _1_open: [{ a_b: 1 }] });
   assert.equal(expandDates("/{today}/{today+10}/{yyyy}/{mm}/{dd}", new Date("2026-12-25T01:00:00Z")), "/2026-12-25/2027-01-04/2026/12/25");
 });
@@ -152,16 +155,29 @@ async function run(turns: ToolTurn[], extra: Partial<Parameters<typeof prepareLi
   return { live, saved, model };
 }
 
+test("values keyed by date become a list", () => {
+  assert.deepEqual(datedRows({ base: "PHP", rates: { "2026-12-22": { JPY: 2.7 }, "2026-12-21": { JPY: 2.6 } } }), { base: "PHP", rates: [{ date: "2026-12-21", JPY: 2.6 }, { date: "2026-12-22", JPY: 2.7 }] });
+  assert.deepEqual(datedRows({ series: { "2026-12-21": 1, "2026-12-22": 2 } }), { series: [{ date: "2026-12-21", value: 1 }, { date: "2026-12-22", value: 2 }] });
+  assert.deepEqual(datedRows({ "2026-12-21": 1, name: "x" }), { "2026-12-21": 1, name: "x" });
+});
+
 test("one plain JSON source is bound directly and every path is checked", async () => {
   const { live, saved } = await run([ask("fetch_source", { url: "https://api.com/p" }), { text: "use: s1", calls: [] }]);
   assert.match(live.context, /url "https:\/\/api\.com\/p" exactly/);
   const good = design({ url: "https://api.com/p", mappings: { p: "price", n: "list[0].n" }, refreshMinutes: 30 });
-  assert.deepEqual(live.check(good), []);
-  assert.equal(live.check(design({ url: "https://api.com/p", mappings: { p: "cost" } }))[0].code, "live-data-path");
-  assert.equal(live.check(design({ url: "https://other.com/", mappings: {} }))[0].code, "live-data-unverified");
-  assert.equal(live.check(design())[0].code, "live-data-unused");
+  assert.deepEqual((await live.check(good)), []);
+  assert.equal((await live.check(design({ url: "https://api.com/p", mappings: { p: "cost" } })))[0].code, "live-data-path");
+  assert.equal((await live.check(design({ url: "https://other.com/", mappings: {} })))[0].code, "live-data-unverified");
+  assert.equal((await live.check(design()))[0].code, "live-data-unused");
   await live.finalize(good);
   assert.equal(saved.length, 0, "the phone reads it, so the server keeps nothing");
+});
+
+test("a part of a source is never bound to the whole address, also when both were fetched", async () => {
+  const { live } = await run([ask("fetch_source", { url: "https://api.com/p" }), ask("fetch_source", { url: "https://api.com/p", path: "list" }), { text: "use: s2", calls: [] }]);
+  const url = /url "([^"]+)"/.exec(live.context)![1];
+  assert.match(url, /^https:\/\/src\.example\/source\//);
+  assert.deepEqual(await live.check(design({ url, mappings: { rows: "s2" }, refreshMinutes: 30 })), []);
 });
 
 test("page values go through the snapshot URL and are saved for refresh", async () => {
@@ -170,7 +186,7 @@ test("page values go through the snapshot URL and are saved for refresh", async 
   const url = /url "([^"]+)"/.exec(live.context)![1];
   assert.match(url, /^https:\/\/src\.example\/source\/[\w-]{32,}$/);
   const done = design({ url, mappings: { g: "s1.gold", at: "updatedAt" }, refreshMinutes: 60 });
-  assert.deepEqual(live.check(done), []);
+  assert.deepEqual((await live.check(done)), []);
   await live.finalize(done);
   assert.deepEqual([saved[0].calls[0].connectionId, saved[0].calls[0].args, saved[0].refreshMinutes], ["web", args, 60]);
   const keys = await run([ask("fetch_source", { url: "https://api.com/k" }), { text: "use: s1", calls: [] }]);
@@ -180,7 +196,7 @@ test("page values go through the snapshot URL and are saved for refresh", async 
 test("without a public server, page values are shown once with their time", async () => {
   const { live } = await run([ask("fetch_source", { url: "https://a.com/p", columns: ["Club", "Pts"] }), { text: "use: s1", calls: [] }], { sourceBase: undefined });
   assert.match(live.context, /data\.asOf/);
-  assert.equal(live.check(design({ url: "https://a.com/p", mappings: {} }))[0].code, "live-data-unverified");
+  assert.equal((await live.check(design({ url: "https://a.com/p", mappings: {} })))[0].code, "live-data-unverified");
 });
 
 test("no source means the design is told not to invent one", async () => {
@@ -189,7 +205,7 @@ test("no source means the design is told not to invent one", async () => {
   assert.match(live.context, /Never show an invented number/);
   const plain = await run([{ text: "none", calls: [] }]);
   assert.equal(plain.live.context, "");
-  assert.deepEqual(plain.live.check(design()), []);
+  assert.deepEqual((await plain.live.check(design())), []);
 });
 
 test("public lookups stop once private data was read", async () => {
@@ -201,7 +217,7 @@ test("public lookups stop once private data was read", async () => {
 test("an edit keeps the source the widget already had", async () => {
   const current = design({ url: "https://src.example/source/old", mappings: { a: "s1" }, refreshMinutes: 30 });
   const { live } = await run([{ text: "none", calls: [] }], { current });
-  assert.deepEqual(live.check(current), []);
+  assert.deepEqual((await live.check(current)), []);
 });
 
 test("blank optional arguments are dropped, required ones stay", () => {
@@ -212,4 +228,129 @@ test("the data step knows today's date, so it can tell an old season apart", asy
   let asked = "";
   await run([], { now: () => Date.parse("2026-12-22T05:00:00Z"), model: { respond: async (request) => { asked = JSON.stringify(request.input); return { text: "none", calls: [] }; } } });
   assert.match(asked, /Today is 2026-12-22/);
+});
+
+test("review renders get the live values a design maps, and nothing it does not", () => {
+  const design = { bindings: { web: { mappings: { price: "quote.last", gone: "quote.nope" } } } };
+  assert.deepEqual(mappedValues(design, { quote: { last: 4 } }), { price: 4 });
+  assert.equal(mappedValues({}, { quote: { last: 4 } }), undefined);
+});
+
+test("match finds a row far down a list and says when there is none", async () => {
+  const rows = Array.from({ length: 60 }, (_, i) => ({ to: i === 50 ? "Tokyo" : "Cebu", n: i }));
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://api.com/list": JSON.stringify({ rows }) }) });
+  assert.deepEqual(await web.call("fetch_source", { url: "https://api.com/list", path: "rows", match: "tokyo" }), [{ to: "Tokyo", n: 50 }]);
+  await assert.rejects(web.call("fetch_source", { url: "https://api.com/list", path: "rows", match: "Oslo" }), /None of the 60 rows/);
+});
+
+test("today is the user's day, and stays so when the saved source refreshes", () => {
+  const night = new Date("2026-12-22T18:46:00Z"); // 2:46 on the 23rd in Manila
+  const saved = relativeDates("/day?d=2026-12-23&w={today+6}&y={yyyy}", night, "Asia/Manila");
+  assert.equal(saved, "/day?d={today@Asia/Manila}&w={today+6@Asia/Manila}&y={yyyy@Asia/Manila}");
+  assert.equal(expandDates(saved, night), "/day?d=2026-12-23&w=2026-12-29&y=2026");
+  assert.equal(expandDates(saved, new Date("2026-12-23T10:00:00Z")), "/day?d=2026-12-23&w=2026-12-29&y=2026");
+  assert.equal(relativeDates(saved, night, "Asia/Manila"), saved);
+  assert.equal(expandDates("{today@Not/AZone}", night), "2026-12-22");
+});
+
+test("TheSportsDB times are marked as UTC, other sites are left alone", async () => {
+  const body = '{"events":[{"strTimestamp":"2026-12-23T00:30:00"}]}';
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://www.thesportsdb.com/a": body, "https://b.com/a": body }) });
+  assert.deepEqual(await web.call("fetch_source", { url: "https://www.thesportsdb.com/a" }), { events: [{ strTimestamp: "2026-12-23T00:30:00Z" }] });
+  assert.equal(web.phoneReadable("https://www.thesportsdb.com/a"), false);
+  await web.call("fetch_source", { url: "https://b.com/a" });
+  assert.equal(web.phoneReadable("https://b.com/a"), true);
+});
+
+test("a spelled-out date near today becomes a placeholder, any other date stays", () => {
+  const now = new Date("2026-12-23T18:00:00Z");
+  assert.equal(relativeDates("/day?d=2026-12-23&next=2026-12-24&prev=2026-12-22", now), "/day?d={today}&next={today+1}&prev={today-1}");
+  assert.equal(relativeDates("/day?d=2027-02-14", now), "/day?d=2027-02-14");
+  for (const prompt of ["NBA games on Christmas Day", "games on Dec 24", "the 24th of December games"]) {
+    assert.equal(relativeDates("/day?d=2026-12-24&w={today}", now, "Asia/Manila", prompt), "/day?d=2026-12-24&w={today@Asia/Manila}");
+  }
+  assert.equal(relativeDates("/day?d=2026-12-24", now, "UTC", "tomorrow's games, maybe 3"), "/day?d={today+1}");
+  assert.equal(relativeDates("/day?d=2026-12-23", now, "UTC", "NBA scores today and a countdown to Christmas"), "/day?d={today}");
+});
+
+test("league standings become plain rows with names, best first", () => {
+  const entry = (name: string, seed: string, wins: string) => ({ team: { displayName: name, shortDisplayName: name, abbreviation: "X" }, stats: [{ abbreviation: "SEED", displayValue: seed }, { abbreviation: "W", displayValue: wins }, { abbreviation: "PCT", displayValue: ".700" }, { displayValue: "4-12" }] });
+  const got = leagueTables({ children: [{ name: "East", standings: { entries: [entry("Nets", "2", "9"), entry("Celtics", "1", "20")] } }] });
+  assert.deepEqual(got, { tables: [{ name: "East", rows: [
+    { rank: 1, team: "Celtics", short: "Celtics", code: "X", SEED: 1, W: 20, PCT: ".700" },
+    { rank: 2, team: "Nets", short: "Nets", code: "X", SEED: 2, W: 9, PCT: ".700" },
+  ] }] });
+  assert.deepEqual(leagueTables({ children: [{ a: 1 }] }), { children: [{ a: 1 }] });
+});
+
+test("a season schedule becomes the team's next and last games", () => {
+  const game = (date: string, state: string, us?: number, them?: number) => ({ date, competitions: [{
+    status: { type: { state, completed: state === "post", shortDetail: state === "post" ? "Final" : "7:30 PM", description: state === "post" ? "Final" : "Scheduled" } }, venue: { fullName: "Chase Center" },
+    competitors: [{ homeAway: "away", winner: us !== undefined && them! > us, score: them === undefined ? undefined : { value: them }, team: { id: "6", displayName: "Dallas Mavericks", shortDisplayName: "Mavericks" } },
+      { homeAway: "home", winner: us !== undefined && us > them!, score: us === undefined ? undefined : { value: us }, team: { id: "9", displayName: "Golden State Warriors" } }],
+  }] });
+  const got = teamGames({ requestedSeason: {}, team: { id: 9, displayName: "Golden State Warriors" }, events: [
+    game("2026-12-20T03:30Z", "post", 110, 100), game("2026-12-23T03:30Z", "post", 118, 128), game("2026-11-01T03:30Z", "pre"), game("2026-12-24T03:30Z", "pre"),
+  ] }, new Date("2026-12-23T17:00:00Z")) as any;
+  assert.equal(got.next.date, "2026-12-24T03:30:00Z");
+  assert.equal(got.next.status, "Scheduled", "the short text is a clock time in US Eastern time");
+  assert.deepEqual([got.last.score, got.last.opponentScore, got.last.result, got.last.place], [118, 128, "Loss", "Home"]);
+  assert.equal(got.upcoming.length, 1);
+  assert.equal(got.live, undefined);
+  assert.deepEqual(teamGames({ events: [] }, new Date()), { events: [] });
+});
+
+test("a CSV file reads as rows, and long lists can be cut from the end", async () => {
+  const csv = "# made freely available\nyear,mean,Place Name\n2023,421.08,\"Hilo, HI\"\n2024,424.61,Hilo\n2025,427.35,Hilo\n";
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://a.com/d.csv": csv, "https://a.com/l": JSON.stringify({ list: [1, 2, 3, 4] }), "https://a.com/t.txt": "Hello there, friend\nThis is text\nand more" }) });
+  const all = await web.call("fetch_source", { url: "https://a.com/d.csv" }) as { rows: Record<string, unknown>[] };
+  assert.equal(all.rows.length, 3);
+  assert.equal(all.rows[0]["mean"], 421.08);
+  assert.ok(Object.values(all.rows[0]).includes("Hilo, HI"));
+  assert.deepEqual((await web.call("fetch_source", { url: "https://a.com/d.csv", last: 1 }) as { rows: { year: number }[] }).rows.map((r) => r.year), [2025]);
+  assert.deepEqual(await web.call("fetch_source", { url: "https://a.com/l", path: "list", last: 2 }), [3, 4]);
+  assert.deepEqual(await web.call("fetch_source", { url: "https://a.com/l", path: "list", limit: 2 }), [1, 2, 3, 4], "a chart keeps its points");
+  await assert.rejects(web.call("fetch_source", { url: "https://a.com/t.txt" }), /web page/);
+});
+
+test("hourly sea level becomes high and low tides", async () => {
+  const time = Array.from({ length: 30 }, (_, h) => new Date(Date.UTC(2026, 11, 24, h)).toISOString().slice(0, 16));
+  const level = time.map((_, h) => Math.round(Math.cos((h - 8.5) / 12.4 * 2 * Math.PI) * 100) / 100);
+  const web = createWebTools({ resolve: publicDns, now: () => Date.UTC(2026, 11, 23, 23), fetchImpl: site({ "https://sea.com/x": JSON.stringify({ utc_offset_seconds: 39600, hourly: { time, sea_level_height_msl: level } }) }) });
+  const got = await web.call("fetch_source", { url: "https://sea.com/x" }) as { nextHigh: { time: string; height: number }; all: { type: string }[] };
+  // 08:30 local on the 24th is over at 23:00 UTC, so the next one is 12.4 hours later.
+  assert.ok(Math.abs(Date.parse(got.nextHigh.time) - Date.UTC(2026, 11, 24, 9, 54)) < 10 * 60_000, got.nextHigh.time);
+  assert.deepEqual(got.all.map((t) => t.type), ["Low", "High", "Low", "High", "Low"].slice(0, got.all.length));
+});
+
+test("a tied row without its own rank is kept, an empty one is not", () => {
+  const rows = extractRows([[["RK", "Name", "G"], ["1", "Ana", "9"], ["", "Ben", "9"], ["", "", ""]]], ["RK", "Name", "G"], 10);
+  assert.deepEqual(rows.map((r) => r["Name"]), ["Ana", "Ben"]);
+});
+
+test("a page that leads on to a closed one is not read", async () => {
+  const moved = () => { const r = new Response(null, { status: 301, headers: { location: "https://b.com/chart" } }); return r; };
+  const routes = { "https://a.com/chart": moved, "https://b.com/chart": PAGE, "https://b.com/robots.txt": "User-agent: *\nDisallow: /" };
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site(routes) });
+  await assert.rejects(web.call("fetch_source", { url: "https://a.com/chart", columns: ["Club"] }), /b\.com asks programs/);
+  const open = createWebTools({ resolve: publicDns, fetchImpl: site({ ...routes, "https://b.com/robots.txt": "User-agent: *\nAllow: /" }) });
+  await open.call("fetch_source", { url: "https://a.com/chart", columns: ["Club"] });
+});
+
+test("a mixed season list gives the next races, soonest first", async () => {
+  const events = [["Bahrain Grand Prix Practice 1", "2027-03-12", "Bahrain"], ["Old Grand Prix", "2026-03-01", "Italy"], ["Monza Grand Prix", "2027-09-05", "Italy"], ["Bahrain Grand Prix", "2027-03-14", "Bahrain"], ["Spanish Grand Prix", "2027-06-13", "Spain"]].map(([name, date, country]) => ({ name, date, country }));
+  const web = createWebTools({ resolve: publicDns, now: () => Date.parse("2026-12-24T13:00:00Z"), fetchImpl: site({ "https://a.com/season": JSON.stringify({ events }) }) });
+  const names = async (args: object) => ((await web.call("fetch_source", { url: "https://a.com/season", path: "events", skip: "practice, qualifying", upcoming: "date", ...args })) as { name: string }[]).map((row) => row.name);
+  assert.deepEqual(await names({}), ["Bahrain Grand Prix", "Spanish Grand Prix", "Monza Grand Prix"]);
+  assert.deepEqual(await names({ match: "Italy | Spain" }), ["Spanish Grand Prix", "Monza Grand Prix"]);
+  assert.deepEqual(await names({ limit: 1 }), ["Bahrain Grand Prix"]);
+  await assert.rejects(names({ upcoming: "when" }), /No row has a date/);
+});
+
+test("a busy server is asked once more", async () => {
+  let asked = 0;
+  const busy = () => ++asked === 1 ? new Response("busy", { status: 503 }) : new Response('{"a":1}');
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://a.com/x": busy }) });
+  assert.deepEqual(await web.call("fetch_source", { url: "https://a.com/x" }), { a: 1 });
+  assert.equal(asked, 2);
 });

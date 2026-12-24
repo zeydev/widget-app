@@ -86,21 +86,21 @@ Example of `foreach` over design data:
 |---|---|---|
 | `text` | `value`, `font`, `color`, `tracking`, `lineLimit`, `align`, `uppercase`, `minimumScaleFactor`, `monospacedDigits` | Draws one text run. See the text section. |
 | `image` | `asset` or `ref`, `contentMode` (`fit`, `fill`) | Exactly one of `asset` and `ref` is required. See below. |
-| `symbol` | `name`, `color`, `fontSize` | An SF Symbol. See the symbol section. |
+| `symbol` | `name`, `color`, `fontSize` | An SF Symbol. `name` is a symbol name, or one live `{{ expression }}` that gives one, such as `{{ weather.symbol }}`. See the symbol section. |
 | `shape` | `shape`, `fill`, `stroke`, `strokeWidth`, `radius` | `shape` is `rect`, `roundedRect`, `capsule`, or `circle`. `radius` applies to `roundedRect`. |
 | `path` | `commands`, `fill`, `stroke`, `strokeWidth` | A restricted path in unit coordinates. See below. |
 | `arc` | `center`, `radius`, `start`, `end`, `stroke`, `strokeWidth`, `marker` | An elliptical sun-path arc with a marker seated on the curve by construction. See below. |
 | `gradient` | `gradient` | A linear or radial gradient fill that fills its frame. |
 | `spacer` | `minLength` | Pushes siblings apart in a stack. |
 | `ring` | `progress` (expression 0 to 1), `lineWidth`, `color`, `track` | A circular progress ring. `track` is the background arc color. |
-| `bars` | `values` (array expression), `color`, `highlightIndex`, `gap`, `radius` | A row of vertical bars, one per value. `highlightIndex` is a number or an expression string. |
+| `bars` | `values` (array expression), `style`, `color`, `highlightIndex`, `gap`, `radius` | One bar per value. Values may be numbers, numeric strings or `[time, value]` pairs. `style` is `bars` (default, starts at zero) or `line` (runs from the lowest value to the highest). `highlightIndex` is a number or an expression string. On a line it marks that point. |
 | `divider` | `color` | A hairline rule aligned to the stack axis. |
 | `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` | A tappable control that writes `state.<stateKey>`. See below. |
 | `scene` | `sky`, `sun`, `ridges`, `water`, `subjects` | Declarative landscape in frame fractions (0 to 1), needs a numeric frame. `sky` is a Fill. `sun` is `{x, y, r, color}` with r a fraction of frame height. `ridges` holds up to 6 `{color, points}` smoothed landmasses reaching the frame bottom. `water` is `{y, color, reflectSun}`. `subjects` holds up to 8 seated figures drawn last: `boat` (hull bottom at baseY, mast from hull centre), `plant` (staked vine with attached leaves and hanging fruit), `tree` (grounded trunk, canopy cluster, fruit seated on the canopy), `mound` (shaded ground dome on baseY), `lantern` (grounded post with glowing head), `bush` (short trunk with a varied canopy-lobe cluster and fruit seated on the canopy, for tomato and berry gardens), `vine` (trellis posts and rails, a stem wired to the rails with leaves at the nodes and fruit hanging in clusters below them, for tomato vines). Fruit dots in a tree canopy read as orchard apples, so vine crops use `vine` or `bush`, never a fruiting `tree`, and a scene carries at most one background tree before it reads as an orchard row. Seating is by construction, so nothing floats. |
 
 #### Text
 
-`value` is a string with `{{ expr }}` interpolation. Text outside the braces is literal. `font` is required and holds `size` in points, `weight` (`ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black`), and `design` (`default`, `rounded`, `serif`, `monospaced`). `tracking` is in em. `align` is `leading`, `center`, or `trailing`. `lineLimit` truncates after that many lines. `uppercase` uppercases the rendered string. `minimumScaleFactor` (0 to 1) lets the renderer shrink text to fit. `monospacedDigits` aligns digits in a row of numbers. Number formatting lives in the expression language, not on text. Use `format`, `pad`, and `plural` instead of a format field.
+`value` is a string with `{{ expr }}` interpolation. Text outside the braces is literal. `font` is required and holds `size` in points, `weight` (`ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black`), and `design` (`default`, `rounded`, `serif`, `monospaced`, or a typeface that comes with iOS: `avenir`, `futura`, `condensed`, `didot`, `slab`, `typewriter`, `engraved`, `script`, `marker`, `chalk`). The list is `lang/fonts.ts`. App builds from before these typefaces refuse them, so the server sends the closest basic one unless the app says it supports `fonts`. `tracking` is in em. `align` is `leading`, `center`, or `trailing`. `lineLimit` truncates after that many lines. `uppercase` uppercases the rendered string. `minimumScaleFactor` (0 to 1) lets the renderer shrink text to fit. `monospacedDigits` aligns digits in a row of numbers. Number formatting lives in the expression language, not on text. Use `format`, `pad`, and `plural` instead of a format field.
 
 ```json
 {
@@ -152,7 +152,7 @@ Example of `foreach` over design data:
   "type": "arc",
   "center": { "x": 0.5, "y": 0.95 },
   "radius": 0.66,
-  "start": 240,
+  "start": 228,
   "end": 312,
   "stroke": { "kind": "linear", "stops": [{ "color": "#6FA8D8", "at": 0 }, { "color": "#F59A3C", "at": 1 }] },
   "strokeWidth": 3.5,
@@ -200,7 +200,7 @@ Modifiers are flat optional properties on every node. Renderers apply them in th
 | `padding` | number or object | Object keys are `top`, `leading`, `bottom`, `trailing`, `horizontal`, `vertical`. Each value is 0 to `MAX_PADDING`. |
 | `frame` | object | `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `alignment`. `maxWidth` and `maxHeight` accept the string `"infinity"`. |
 | `offset` | object | `x` and `y` in points. |
-| `rotation` | number | Degrees, clockwise. |
+| `rotation` | number or expression | Degrees, clockwise. An expression such as `date.minute * 6` turns a clock hand. |
 | `opacity` | number | 0 to 1. |
 | `blur` | number | Radius in points, 0 to `MAX_BLUR`. |
 | `cornerRadius` | number | 0 to `MAX_CORNER_RADIUS`. |
@@ -251,12 +251,18 @@ Only these pure functions exist. Each one is bounded and has no side effect.
 | `min(a, b)` | numbers | The smaller value. |
 | `max(a, b)` | numbers | The larger value. |
 | `abs(n)` | number | Absolute value. |
+| `num(s)` | number | A number that arrives as text, such as `"1,234.50"`. Other text is null. |
+| `sum(list)` | number | Adds a list of numbers, also ones that arrive as text. Null when the list is empty or holds anything else. |
+| `sum(a, b, c)` | up to 12 numbers | Adds them. A null counts as 0. Null when one is other text. |
 | `upper(s)` | string | Uppercases. |
 | `lower(s)` | string | Lowercases. |
 | `len(v)` | string or array | Length. |
+| `reverse(list)` | array | The list in the opposite order, for a chart of a source that lists the newest first. |
 | `count(array, field)` | array, string | Counts items where `field` is truthy. For habits done counts. |
-| `dateFormat(date, pattern)` | date value, string | Formats a date. Patterns below. |
+| `count(list, sign, value)` | array, string, any | Counts the values of a plain list that compare true. `sign` is `"=="`, `"!="`, `"<"`, `"<="`, `">"` or `">="`. Numbers that arrive as text compare as numbers. |
+| `dateFormat(date, pattern, zone)` | date value, string, optional string | Formats a date. Patterns below. `zone` is a city time zone name such as `"Asia/Tokyo"`, or `"UTC"`. Without it the time is the user's local time. |
 | `daysUntil(isoDate)` | string | Whole days from today to that ISO date. Negative when past. |
+| `minutesUntil(when)` | date value, string, number | Minutes from now to an ISO date, a Unix time, or a clock time today such as `"18:03"` or `"6:03 PM"`. Rounded up, negative once over. |
 | `plural(n, singular, plural)` | number, string, string | Returns `singular` when `n` is 1, else `plural`. |
 
 Allowed `dateFormat` patterns are a small fixed set: `"EEE"` (short weekday), `"MMM d"` (short month and day), `"MMMM d"` (long month and day), `"HH:mm"` (24 hour clock), `"h:mm a"` (12 hour clock with marker), and `"EEE, MMM d"` (short weekday, month, and day). An unknown pattern is a checker error.
@@ -289,7 +295,7 @@ The TypeScript engine in `lang/expr.ts` fixes the points the grammar above leave
 - String literals support the escapes `\"`, `\\`, `\n`, `\t`, `\r`, `\/`, and `\uXXXX`. Any other escape is a syntax error.
 - Each visited syntax node counts one evaluation step. Past `MAX_EXPR_STEPS` the whole result is `null`.
 - In interpolation, numbers render with no trailing `.0` for integers, booleans render as `true` or `false`, and `null`, arrays, objects, and dates render as empty strings. An unclosed `{{` renders as literal text and an empty `{{ }}` renders as empty.
-- `format` accepts the patterns `"0"`, `"0.0"`, `"0.00"`, `"#,##0"`, and `"#,##0.0"`. Rounding is half away from zero and the comma patterns group thousands.
+- `format` accepts the patterns `"0"`, `"0.0"`, `"0.00"`, `"#,##0"`, `"#,##0.0"`, and `"#,##0.00"`. Rounding is half away from zero and the comma patterns group thousands.
 - `round` is half away from zero, so `round(-2.5)` is `-3`.
 - `pad` truncates its number toward zero to an integer, then left pads with zeros. A negative number keeps its sign first and the width counts the sign, so `pad(-5, 3)` is `"-05"` and `pad(-5, 2)` is `"-5"`. Width must be an integer from 0 to 100.
 - `len` on a string counts UTF-16 code units in TypeScript. The Swift port counts UTF-16 code units too so the two agree on emoji.
@@ -308,7 +314,7 @@ Checker lint defaults that the spec leaves open:
 - A text node with no `color` is treated as `#000000` and a missing background as `#FFFFFF` for contrast.
 - Palette resolution reads `palette` first, then `paletteDark`. Contrast lint runs on the light palette only.
 - A gradient background warns when the contrast ratio between its first and last stops is over 3 to 1.
-- The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, and 0.62 em for monospaced and serif designs, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
+- The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, 0.62 em for monospaced and serif designs, and its own estimate for each named typeface, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
 - Rule 10 checks that `ref` matches the per-user photo asset id form (see Image) and that `asset` appears in `KNOWN_ASSETS`, which is empty until the bundled asset catalog lands. Photo size caps are enforced by the app at store time, not by the checker.
 
 ## Data bindings
@@ -337,7 +343,7 @@ Bindings are filled each time the widget refreshes. The expression context is bu
 
 | Field | Type | Notes |
 |---|---|---|
-| `countdown.days` | number | Whole days left. Zero or negative once past. |
+| `countdown.days` | number | Whole 24 hour days left, for use beside `countdown.hours`. For "N days to go" on its own use `daysUntil`, which counts calendar days (warning `countdown-days`). |
 | `countdown.hours` | number | Hours left in the current day, 0 to 23. |
 | `countdown.minutes` | number | Minutes left in the current hour, 0 to 59. |
 | `countdown.totalHours` | number | Whole hours left in total. |
@@ -362,7 +368,7 @@ Bindings are filled each time the widget refreshes. The expression context is bu
 
 ### Weather
 
-Live weather is a snapshot the app fetches from Open-Meteo (no API key) and writes to the App Group. The widget extension never fetches. Weather is place based: the user picks a place in the app. Live GPS is not used.
+Live weather is a snapshot the app fetches from Open-Meteo (no API key) and writes to the App Group. The widget extension also fetches weather and web values when they are due, so a widget stays live while the app is closed. Weather is place based. Only when the person asks, `bindings.weather.followsLocation: true` with `bindings.location` makes it follow the phone, and the position goes to Open-Meteo rounded to about a kilometer. With `bindings.location`, `sun.*` follows the phone, because it is worked out on the device.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -392,6 +398,7 @@ Calendar data stays on the device. The app reads the bound calendar on-device an
 | Field | Type | Notes |
 |---|---|---|
 | `calendar.events` | array | Events overlapping local today in the context time zone, sorted by normalized start, then normalized end, then title. Items have `title`, `start`, `end`, `location` (string or null), and `isAllDay`. |
+| `calendar.upcoming` | array | Events that have not ended and start within `lookaheadDays` days counting today (1 is today only), same order and items, at most 20. |
 | `calendar.next` | object | The next upcoming event, or an object whose fields are all null when there is none. |
 | `calendar.todayCount` | number | Count of `calendar.events`. |
 | `calendar.status` | string | One of `ok`, `notDetermined`, `denied`, or `unavailable`. |
@@ -456,11 +463,16 @@ Health is the user's own HealthKit data, read by the app and handed to the rende
 | `health.stepLength` | number | Latest average step length, in meters. |
 | `health.bodyMassIndex` | number | Latest body mass index, in kg/m². |
 | `health.latestWorkoutMinutesAgo` | number | Minutes since the most recent workout ended, in minutes. |
+| `health.latestWorkoutMinutes` | number | Length of that workout, in minutes. |
+| `health.latestWorkoutEnergy` | number | Active energy of that workout, in kilocalories. |
+| `health.latestWorkoutName` | string | Its kind, such as "Run". "Workout" when unnamed. |
 | `health.waterLiters` | number | Water logged today, in liters. |
 | `health.mindfulMinutes` | number | Mindful session minutes today (sum of session durations), in minutes. |
 | `health.moveGoal` | number | Today's Move ring goal, in kilocalories. |
 | `health.exerciseGoal` | number | Today's Exercise ring goal, in minutes. |
 | `health.standGoal` | number | Today's Stand ring goal, in hours. |
+| `health.week` | object of lists | Seven daily totals each for `steps`, `distance`, `activeEnergy`, `exerciseMinutes` and `sleepMinutes`, oldest first, today last. A day without data is 0. Also `workouts` (how many per day), and `restingHeartRate` and `hrv` (daily averages; days without a reading are left out). |
+| `health.lastWeek` | object of lists | The seven days before `health.week`, without `sleepMinutes`, `restingHeartRate` and `hrv`. |
 
 `health.*` requires a health binding. The binding is the per widget config, and the strict decoder and the TypeScript checker accept exactly this shape:
 
@@ -468,7 +480,7 @@ Health is the user's own HealthKit data, read by the app and handed to the rende
 |---|---|---|
 | `bindings.health.metrics` | array | Required, non-empty, no duplicates. Each item is one of `steps`, `distance`, `sleep`, `heartRate`, `restingHeartRate`, `hrv`, `spo2`, `respiratoryRate`, `vo2Max`, `activeEnergy`, `basalEnergy`, `exerciseMinutes`, `standHours`, `weight`, `height`, `flightsClimbed`, `walkingSpeed`, `stepLength`, `bodyMassIndex`, `workouts`, `water`, `mindful`, `rings`. |
 
-Only the fields whose metric the binding asks for reach the context: a `steps`-only widget never sees sleep or heart values. The sleep stage fields (`health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes`) ride the `sleep` metric. `latestWorkoutMinutesAgo` rides the `workouts` metric. `waterLiters` rides `water`, `mindfulMinutes` rides `mindful`, and the ring goals (`moveGoal`, `exerciseGoal`, `standGoal`, from today's Activity summary) ride `rings`. The ring values themselves are `activeEnergy`, `exerciseMinutes`, and `standHours`, so a rings widget asks for those metrics as well. Today metrics (including water, mindful minutes, and the ring goals) are dropped at day rollover until the next refresh.
+Only the fields whose metric the binding asks for reach the context: a `steps`-only widget never sees sleep or heart values. The sleep stage fields (`health.deepSleepMinutes`, `health.remSleepMinutes`, `health.coreSleepMinutes`, `health.awakeMinutes`) ride the `sleep` metric. The `latestWorkout` fields ride the `workouts` metric. `waterLiters` rides `water`, `mindfulMinutes` rides `mindful`, and the ring goals (`moveGoal`, `exerciseGoal`, `standGoal`, from today's Activity summary) ride `rings`. The ring values themselves are `activeEnergy`, `exerciseMinutes`, and `standHours`, so a rings widget asks for those metrics as well. Today metrics (including water, mindful minutes, and the ring goals) are dropped at day rollover until the next refresh.
 
 Without `bindings.health.metrics` the fields above are `null` and the checker errors with `health-missing-binding`. With no health data (permission denied, or no sample for a metric) the `health` namespace is omitted entirely, never filled with a sample or zeros, so expressions read as `null` and render as empty text. When permission is denied the widget shows its empty state.
 
@@ -630,7 +642,7 @@ There is no `battery-missing-binding` error: the namespace is always available w
 
 ### Web
 
-A web binding points a widget at one JSON endpoint. The app fetches the endpoint, extracts the mapped fields, and hands them to the renderer as the `web` namespace, so any JSON API can feed a widget with no per-provider code and no custom code of any kind. The widget extension never fetches.
+A web binding points a widget at one JSON endpoint. The app or the widget fetches the endpoint, extracts the mapped fields, and hands them to the renderer as the `web` namespace, so any JSON API can feed a widget with no per-provider code and no custom code of any kind. The widget fetches when the refresh interval has passed, even with the app closed.
 
 `web.*` requires a web binding. The binding is the per widget config, edited in widget detail (URL, mappings, refresh interval, with a test-fetch before saving), and the strict decoder and the TypeScript checker accept exactly this shape:
 
@@ -640,7 +652,7 @@ A web binding points a widget at one JSON endpoint. The app fetches the endpoint
 | `bindings.web.mappings` | object | Required, 1 to `MAX_WEB_MAPPINGS` entries. Each key is an alias, each value a JSON path. |
 | `bindings.web.refreshMinutes` | integer | Minutes between fetches. At least `WEB_MIN_REFRESH_MINUTES` (15). |
 
-An alias is a letter followed by up to 31 letters, digits, or underscores. It becomes a field you can read, for example `web.price`. A JSON path is dot-separated object fields with optional array indexes: `price`, `data.price`, `items[0].bid`, `a[0][1].b`. Paths are at most `MAX_WEB_PATH_LENGTH` characters and `MAX_WEB_PATH_SEGMENTS` segments, with no whitespace. Extraction is a fixed lookup, never code: a missing key, a wrong-type step, a `null` in the middle, or an out-of-range index makes only that alias read as `null`, and the other aliases keep their values.
+An alias is a letter followed by up to 31 letters, digits, or underscores. It becomes a field you can read, for example `web.price`. A JSON path is dot-separated object fields with optional array indexes: `price`, `data.price`, `items[0].bid`, `a[0][1].b`. An empty bracket takes that value from every row, so `rates[].USD` is a plain list for a chart. Paths are at most `MAX_WEB_PATH_LENGTH` characters and `MAX_WEB_PATH_SEGMENTS` segments, with no whitespace. Extraction is a fixed lookup, never code: a missing key, a wrong-type step, a `null` in the middle, or an out-of-range index makes only that alias read as `null`, and the other aliases keep their values.
 
 The decoder and the checker enforce the URL shape (no leading or trailing whitespace, no whitespace or backslash anywhere, an explicit `https://` prefix, no "@" in the authority, and port 443 only), the alias and path grammar, and the refresh minimum. A private or reserved IP literal in the URL is rejected by the checker and by settings validation when the binding is saved, and again by the fetcher at fetch time. Names that resolve to private addresses are rejected by the fetcher, which stays authoritative for DNS.
 
@@ -698,6 +710,8 @@ Fetches coalesce by URL and mappings: widgets bound to the same endpoint with th
 
 `state.*` reads values that buttons wrote for the saved design. State is per saved design, not per placed widget: every placed instance of the same design reads and writes the same keys. Keys are design-defined and need no declaration; any key a button writes can be read. `state.<key>` is the current value for that key. `state.<key>ChangedAt` is the date of the last write to that key.
 
+A key that ends in `Today` (such as `waterToday`) belongs to one local day. Once that day is over it reads as `null`, its `ChangedAt` does too, and the next tap counts from zero.
+
 A key no button has written yet reads as `null`. In text `null` renders empty, and arithmetic or `format` on `null` gives `null`, so guard state reads with the ternary before use: `{{ state.glasses == null ? 0 : state.glasses }}` shows `0` until the first tap. There is no coalesce operator; `== null` plus the ternary is the fallback idiom.
 
 Button writes are read-modify-write serialized under an advisory file lock when the lock is taken. If the lock cannot be taken within a short bound, the write proceeds unlocked and whole-file last-write-wins may lose a tap silently. Reset and tap resolve in lock-acquisition order: a tap that locks after a reset recreates its single key. `changedAt` has whole-second precision.
@@ -735,7 +749,7 @@ All limits live in `lang/limits.ts`. The checker in A2 enforces them. The Swift 
 | `MAX_EXPR_STEPS` | 100 | Steps per evaluation. A hard stop for runaway math. |
 | `MAX_PALETTE_COLORS` | 16 | Entries per palette. More colors mean no system. |
 | `MAX_GRADIENT_STOPS` | 6 | Stops per gradient. |
-| `MAX_PATH_COMMANDS` | 32 | Commands per path. |
+| `MAX_PATH_COMMANDS` | 400 | Commands per path. |
 | `MAX_IMAGE_BYTES` | 2097152 | Bytes per stored photo JPEG. The extension has about 30 MB total, shared across widgets. |
 | `MAX_IMAGE_DIMENSION` | 1600 | Pixels on the longest side of a stored photo JPEG. |
 | `MAX_BLUR` | 24 | Points. Large blur is costly on the extension. |
@@ -880,7 +894,7 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `hstack` | `HStack(spacing:alignment:)` |
 | `zstack` | `ZStack(alignment:)` |
 | `foreach` | `ForEach`, with `item` and `index` bound per row |
-| `text` | `Text` with a `Font.system(size:weight:design:)` and `tracking`, `lineLimit`, `multilineTextAlignment`, `textCase`, `minimumScaleFactor`, and monospaced digits |
+| `text` | `Text` with a `Font.system(size:weight:design:)`, or `Font.custom(_:fixedSize:)` for a named typeface, and `tracking`, `lineLimit`, `multilineTextAlignment`, `textCase`, `minimumScaleFactor`, and monospaced digits |
 | `image` | `Image` from the asset catalog or a pre-rendered `UIImage`, with `resizable` and `scaledToFit` or `scaledToFill` |
 | `symbol` | `Image(systemName:)` |
 | `shape` | `Rectangle`, `RoundedRectangle`, `Capsule`, or `Circle`, with `fill`, `strokeBorder`, and `lineWidth` |

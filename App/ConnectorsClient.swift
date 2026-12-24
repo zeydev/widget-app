@@ -69,7 +69,8 @@ enum ConnectorsError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .badResponse: return "The server did not answer. Is the bridge running?"
-        case .httpStatus(let status): return "The server returned an error (\(status))."
+        case .httpStatus(401): return "The bridge code is missing or wrong. Enter the current one in Settings, Developer."
+        case .httpStatus(let status): return "The server returned an error (\(status)). Try again."
         case .server(let message): return message
         case .invalidCallback: return "The sign-in page returned an unexpected link."
         }

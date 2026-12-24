@@ -30,6 +30,7 @@ struct DeveloperMenu: View {
 
     @State private var widgetSummary = "None"
     @State private var publishedSummary = "Not loaded yet"
+    @State private var simulatesPause = false
     @State private var note: String?
 
     private var config: AppConfig { environment.config }
@@ -110,6 +111,42 @@ struct DeveloperMenu: View {
                     }
                 }
 
+                Section {
+                    Toggle("Show widgets as paused", isOn: Binding(
+                        get: { simulatesPause }, set: { setSimulatesPause($0) }
+                    ))
+                    .accessibilityIdentifier("simulate-paused-widgets")
+                    LabeledContent("Pause when access ends", value: WidgetAccessRule.isEnforced ? "On" : "Off")
+                } header: {
+                    Text("Paused widgets")
+                } footer: {
+                    Text("Your Home Screen widgets show the paused card and stop refreshing. Turn it off to bring them back.")
+                }
+
+                Section {
+                    if let status = environment.allowance.status {
+                        LabeledContent("Used this month", value: "\(status.used) of \(status.limit)")
+                        LabeledContent("Resets", value: status.resetDateText)
+                        LabeledContent("Enforced", value: status.isEnforced ? "Yes" : "No (Premium only)")
+                    } else if let error = environment.allowance.errorMessage {
+                        Text(error)
+                            .font(theme.body(size: 12))
+                            .foregroundStyle(theme.danger)
+                    }
+                    Button("Reset this month's usage") {
+                        environment.allowance.resetCurrentPeriod(billing: billing)
+                        note = "Builds and changes reset for this month."
+                    }
+                    Button("Simulate at limit") {
+                        environment.allowance.simulateAtLimit(billing: billing)
+                        note = "Builds and changes set to the 100 limit for this month."
+                    }
+                } header: {
+                    Text("Builds and changes")
+                } footer: {
+                    Text("Reset clears this month's paid usage. Simulate at limit blocks AI builds and changes until reset.")
+                }
+
                 Section("Paywall") {
                     Button("Open paywall", action: openPaywall)
                     LabeledContent("Premium", value: billing.isPremium ? "Active" : "Free")
@@ -148,7 +185,10 @@ struct DeveloperMenu: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .onAppear(perform: refreshWidget)
+            .onAppear {
+                refreshWidget()
+                environment.allowance.refresh(billing: billing)
+            }
             .task { await refreshModels() }
         }
     }
@@ -190,7 +230,21 @@ struct DeveloperMenu: View {
         }
     }
 
+    private func setSimulatesPause(_ on: Bool) {
+        do {
+            guard let store = WidgetAccessStore(appGroup: config.appGroupID) else {
+                throw SharedStoreError.missingAppGroup
+            }
+            try store.setSimulatesPause(on)
+            simulatesPause = on
+            WidgetBridge.reload()
+        } catch {
+            note = "Could not change the widgets: \(error.localizedDescription)"
+        }
+    }
+
     private func refreshWidget() {
+        simulatesPause = WidgetAccessStore(appGroup: config.appGroupID)?.simulatesPause ?? false
         let snapshot = SharedStore(appGroup: config.appGroupID)?.read()
         widgetSummary = snapshot.map { "\($0.title), \($0.rows.count) row(s)" } ?? "None"
         publishedSummary = Self.publishedSummaryText(appGroup: config.appGroupID)

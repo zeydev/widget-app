@@ -309,6 +309,42 @@ const allDay = (title: string, start: string, end: string): CalendarEventSample 
   title, start: new Date(start), end: new Date(end), location: null, isAllDay: true,
 });
 
+test("a Today key empties at local midnight, other keys stay", () => {
+  const state = { values: { waterToday: 3, total: 9 }, changedAt: { waterToday: new Date("2026-12-22T15:59:00Z"), total: new Date("2026-12-22T15:59:00Z") } };
+  const at = (iso: string) => buildContext(BASE_DESIGN, { now: new Date(iso), timeZone: "Asia/Manila", state });
+  assert.equal(evaluate("state.waterToday", at("2026-12-22T15:59:30Z")), 3);
+  assert.equal(evaluate("state.waterToday", at("2026-12-22T16:00:00Z")), null);
+  assert.equal(evaluate("state.total", at("2026-12-22T16:00:00Z")), 9);
+});
+
+test("calendar upcoming runs past today and drops events that ended", () => {
+  const event = (title: string, start: string, end: string) => ({ title, start: new Date(start), end: new Date(end), location: null, isAllDay: false });
+  const ctx = buildContext(BASE_DESIGN, { now: new Date("2026-12-10T09:30:00Z"), calendar: { calendarStatus: "ok", events: [
+    event("Later", "2026-12-14T08:00:00Z", "2026-12-14T09:00:00Z"),
+    event("Ended", "2026-12-10T08:00:00Z", "2026-12-10T09:00:00Z"),
+    event("Now", "2026-12-10T09:00:00Z", "2026-12-10T10:00:00Z"),
+    event("Past the window", "2026-12-17T00:00:00Z", "2026-12-17T01:00:00Z"),
+  ] } });
+  assert.deepEqual((evaluate("calendar.upcoming", ctx) as { title: string }[]).map((e) => e.title), ["Now", "Later"]);
+});
+
+test("a weekday's place in a daily list holds on every day, even before a refresh", () => {
+  const week = (start: number) => Array.from({ length: 8 }, (_, i) => new Date(Date.UTC(2026, 11, start + i)).toISOString().slice(0, 10));
+  for (let day = 20; day < 27; day++) for (const late of [0, 1]) {
+    const ctx = { ...buildContext(BASE_DESIGN, { now: new Date(`2026-12-${day}T09:30:00Z`), timeZone: "UTC" }), web: { times: week(day - late) } };
+    assert.equal(evaluate('dateFormat(web.times[(14 - date.weekday) % 7 - daysUntil(web.times[0])], "EEE")', ctx), "Sat");
+    assert.equal(evaluate('dateFormat(web.times[(15 - date.weekday) % 7 - daysUntil(web.times[0])], "EEE")', ctx), "Sun");
+  }
+});
+
+test("dates without a zone read the same in every time zone", () => {
+  for (const timeZone of ["America/Los_Angeles", "UTC", "Asia/Manila"]) {
+    const ctx = buildContext(BASE_DESIGN, { now: new Date("2026-12-10T09:30:00Z"), timeZone });
+    assert.equal(evaluate('dateFormat("2026-12-26", "EEE, MMM d")', ctx), "Sat, Dec 26");
+    assert.equal(evaluate('dateFormat("2026-12-26T06:16", "h:mm a")', ctx), "6:16 AM");
+  }
+});
+
 test("calendar next includes an event starting exactly now", () => {
   const ctx = calendarCtx([timed("Now", "2026-12-10T09:30:00Z", "2026-12-10T10:00:00Z")]);
   assert.equal(evaluate("calendar.todayCount", ctx), 1);
@@ -427,6 +463,17 @@ test("calendar splits survive the 25-hour fall-back day in New York", () => {
   assert.equal(evaluate("calendar.events[1].title", ctx), "Second 1:30");
 });
 
+test("sun follows the phone when the design binds location", () => {
+  const options = { now: new Date("2026-12-10T09:30:00Z"), timeZone: "Europe/Oslo" };
+  const design = (bindings: object, extra = {}) => evaluate("sun.sunsetLabel", buildContext({ version: 1, name: "Sun", bindings, layouts: {} }, { ...options, ...extra }));
+  const bergen = { lat: 60.39, lon: 5.32 };
+  const here = { location: { latitude: 14.6, longitude: 121, timestamp: options.now } };
+  const manila = design({ sun: { lat: 14.6, lon: 121 } });
+  assert.equal(design({ sun: bergen, location: {} }, here), manila);
+  assert.notEqual(design({ sun: bergen }, here), manila);
+  assert.equal(design({ sun: bergen, location: {} }), design({ sun: bergen }));
+});
+
 test("context builder computes sun times for a bound place", () => {
   const design = {
     version: 1,
@@ -446,4 +493,11 @@ test("context builder computes sun times for a bound place", () => {
   assert.equal(evaluate("sun.isDay", night), false);
   assert.equal(evaluate("sun.progress", night), 1);
   assert.ok((evaluate("sun.sunsetInMinutes", night) as number) < 0);
+});
+
+test("dateFormat shows nothing for a day or time that does not exist", () => {
+  const ctx = buildContext({ version: 1, name: "t", layouts: {} } as never, { now: new Date("2026-12-10T09:30:00Z"), timeZone: "Asia/Manila" });
+  assert.equal(evaluate('dateFormat("2026-02-30", "MMM d")', ctx), null);
+  assert.equal(evaluate('dateFormat("2026-12-24 24:00", "HH:mm")', ctx), null);
+  assert.equal(evaluate('dateFormat("2026-12-24 20:00", "EEE HH:mm", "Asia/Tokyo")', ctx), "Thu 21:00");
 });

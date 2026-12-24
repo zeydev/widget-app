@@ -13,13 +13,19 @@ import WidgetCore
 
 struct SillLibraryScreen: View {
     let widgets: [SavedWidget]
+    /// Chats left before saving.
+    var drafts: [SillChatSession] = []
     let problem: String?
+    /// Changes when new live values are stored. The tiles read them from disk.
+    var valuesVersion = 0
     /// True only before the first widget is ever saved. After the last
     /// widget is deleted the empty library shows its own copy instead.
     var isFirstRun: Bool = true
     let onReload: () -> Void
     let onCreate: (String?) -> Void
     let onOpen: (String) -> Void
+    var onResume: (SillChatSession) -> Void = { _ in }
+    var onDiscard: (SillChatSession) -> Void = { _ in }
     /// Receives the raw bytes of a picked `.json` file. The parent validates
     /// and saves; this view only reads the file.
     var onImport: (Data) -> Void = { _ in }
@@ -34,7 +40,7 @@ struct SillLibraryScreen: View {
         "A countdown to the weekend",
         "The moon tonight",
         "My next class",
-        "Tide at Bolinas",
+        "My steps today",
     ]
 
     var body: some View {
@@ -45,11 +51,19 @@ struct SillLibraryScreen: View {
                     problemCard(problem)
                         .padding(.top, 16)
                 }
+                if !drafts.isEmpty {
+                    VStack(alignment: .leading, spacing: 28) {
+                        ForEach(drafts, id: \.draftID) { draft in
+                            SillDraftCell(draft: draft, onResume: { onResume(draft) }, onDiscard: { onDiscard(draft) })
+                        }
+                    }
+                    .padding(.top, 20)
+                }
                 if widgets.isEmpty {
                     emptyContent
                 } else {
                     populatedContent
-                        .padding(.top, 20)
+                        .padding(.top, drafts.isEmpty ? 20 : 28)
                 }
             }
             .padding(.horizontal, 16)
@@ -58,6 +72,10 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(theme.background.ignoresSafeArea())
+        // Keeps scrolled widgets from running under the clock.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(theme.background)
+        }
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if widgets.isEmpty {
@@ -226,26 +244,19 @@ struct SillLibraryScreen: View {
         case full(SavedWidget)
     }
 
-    /// Small-only widgets pair up in order. Medium and large widgets, and any
+    /// Small-only widgets pair up. Medium and large widgets, and any
     /// design that does not decode, take a full width row on their own.
     private var rows: [LibraryRow] {
         var result: [LibraryRow] = []
-        var index = widgets.startIndex
-        while index < widgets.endIndex {
-            let widget = widgets[index]
-            if displaySize(for: widget) == .small {
-                let next = widgets.index(after: index)
-                if next < widgets.endIndex, displaySize(for: widgets[next]) == .small {
-                    result.append(.pair(widget, widgets[next]))
-                    index = widgets.index(next, offsetBy: 1)
-                } else {
-                    result.append(.pair(widget, nil))
-                    index = next
-                }
-            } else {
+        var rest = widgets[...]
+        while let widget = rest.popFirst() {
+            guard displaySize(for: widget) == .small else {
                 result.append(.full(widget))
-                index = widgets.index(after: index)
+                continue
             }
+            // The next small one moves up to fill the row.
+            let partner = rest.firstIndex { displaySize(for: $0) == .small }
+            result.append(.pair(widget, partner.map { rest.remove(at: $0) }))
         }
         return result
     }
@@ -255,7 +266,7 @@ struct SillLibraryScreen: View {
         Button { onOpen(widget.id) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 if let design = designsByID[widget.id], let size = displaySize(for: widget) {
-                    SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, calendar: CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.contextData, location: LocationSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.locationData(at: .now), contacts: ContactsSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.contextData, state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
+                    SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
                 } else {
                     // The design did not decode. Keep the row tappable so the
                     // detail screen can say what is wrong.

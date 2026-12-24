@@ -1,6 +1,11 @@
 import AppIntents
 import Foundation
 
+extension Notification.Name {
+    /// A widget button was tapped in this process, so the app's own preview redraws.
+    public static let sillWidgetStateDidChange = Notification.Name("sill.widgetStateDidChange")
+}
+
 /// The tap behind an interactive widget button.
 ///
 /// It only rewrites the widget's state file. It never opens the app, never
@@ -74,6 +79,7 @@ public struct WidgetButtonIntent: AppIntent {
             return .result()
         }
         perform(store: store, now: .now)
+        await MainActor.run { NotificationCenter.default.post(name: .sillWidgetStateDidChange, object: designID) }
         return .result()
     }
 

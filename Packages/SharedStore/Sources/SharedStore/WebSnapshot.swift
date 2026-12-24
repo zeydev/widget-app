@@ -213,13 +213,10 @@ public enum WebFetchDue {
         snapshot: WidgetWebSnapshot?, refreshMinutes: Int, now: Date
     ) -> Bool {
         guard let snapshot else { return true }
-        if snapshot.lastAttemptSucceeded == false,
-           let lastAttemptAt = snapshot.lastAttemptAt,
-           now.timeIntervalSince(lastAttemptAt) < 300 {
-            return false
-        }
-        guard let fetchedAt = snapshot.fetchedAt else { return true }
-        return now.timeIntervalSince(fetchedAt) >= TimeInterval(refreshMinutes) * 60
+        return LiveFetchRule.isDue(
+            fetchedAt: snapshot.fetchedAt, lastAttemptAt: snapshot.lastAttemptAt,
+            lastAttemptSucceeded: snapshot.lastAttemptSucceeded, minutes: refreshMinutes, now: now
+        )
     }
 }
 

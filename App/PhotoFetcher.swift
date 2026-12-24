@@ -49,7 +49,7 @@ struct PhotosLibraryClient: PhotoClient {
         switch mode {
         case "favourite":
             options.predicate = NSPredicate(format: "isFavorite == true")
-            assets = PHAsset.fetchAssets(with: options)
+            assets = PHAsset.fetchAssets(with: .image, options: options)
         case "onThisDay":
             // Month/day window around today, any year. The predicate is
             // expressed on creationDate via a calendar range is not
@@ -65,6 +65,8 @@ struct PhotosLibraryClient: PhotoClient {
         guard assets.count > 0 else { return nil }
         let candidates = (0..<assets.count).compactMap { index -> String? in
             let asset = assets.object(at: index)
+            // A screenshot is not a photo someone wants on the Home Screen, unless they made it a favourite.
+            if mode != "favourite", asset.mediaSubtypes.contains(.photoScreenshot) { return nil }
             return excludeIDs.contains(asset.localIdentifier) ? nil : asset.localIdentifier
         }
         guard !candidates.isEmpty else { return nil }
@@ -87,6 +89,7 @@ struct PhotosLibraryClient: PhotoClient {
             guard let created = asset.creationDate else { return }
             let parts = calendar.dateComponents([.month, .day], from: created)
             if parts.month == month && parts.day == day,
+               !asset.mediaSubtypes.contains(.photoScreenshot),
                !excludeIDs.contains(asset.localIdentifier) {
                 candidates.append(asset.localIdentifier)
             }
@@ -130,6 +133,34 @@ struct PhotosLibraryClient: PhotoClient {
         let fetched = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil)
         guard let asset = fetched.firstObject, let location = asset.location else { return nil }
         return location.coordinate
+    }
+
+    /// Picks a photo for a mode and stores a small copy under `assetID`.
+    static func copy(mode: String, to assetID: String, in assetStore: AssetStore) async throws -> PhotoSnapshotValues {
+        let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        guard status == .authorized || status == .limited else { throw PhotoFetchError.denied }
+        guard let localID = pickAssetID(mode: mode, excludeIDs: []) else { throw PhotoFetchError.noPhoto }
+        guard let jpeg = await jpegData(forLocalIdentifier: localID) else { throw PhotoFetchError.encodeFailed }
+        // A cancelled load must not replace a newer photo.
+        try Task.checkCancellation()
+        try assetStore.writeAsset(id: assetID, jpeg: jpeg)
+        let (takenAt, _) = creationDateAndPlace(forLocalIdentifier: localID)
+        var place: String?
+        if let coordinate = location(forLocalIdentifier: localID) {
+            place = await reversePlaceName(coordinate)
+        }
+        return PhotoSnapshotValues(assetID: assetID, mode: mode, takenAt: takenAt, place: place)
+    }
+
+    private static func reversePlaceName(_ coordinate: CLLocationCoordinate2D) async -> String? {
+        // VERIFY: CLGeocoder.reverseGeocodeLocation async API iOS 12+.
+        let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        guard let placemarks = try? await CLGeocoder().reverseGeocodeLocation(location),
+              let first = placemarks.first
+        else { return nil }
+        if let locality = first.locality, !locality.isEmpty { return locality }
+        if let subLocality = first.subLocality, !subLocality.isEmpty { return subLocality }
+        return first.administrativeArea
     }
 }
 
@@ -228,10 +259,6 @@ final class PhotoFetcher {
         snapshotStore: PhotoSnapshotStore,
         assetStore: AssetStore
     ) async throws -> PhotoSnapshotValues {
-        let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-        guard status == .authorized || status == .limited else {
-            throw PhotoFetchError.denied
-        }
         // Rotation exclusion needs the previous LIBRARY id, but the
         // snapshot's assetID is our own App Group id (`photo-<widget>`),
         // which never matches a library localIdentifier: excluding by
@@ -240,37 +267,13 @@ final class PhotoFetcher {
         // is not stored, so exclusion is not possible from the snapshot
         // alone; the picker picks freely and rotation relies on the
         // library being large (a repeat is possible, never wrong).
-        guard let localID = PhotosLibraryClient.pickAssetID(mode: mode, excludeIDs: []) else {
-            throw PhotoFetchError.noPhoto
-        }
-        guard let jpeg = await PhotosLibraryClient.jpegData(forLocalIdentifier: localID) else {
-            throw PhotoFetchError.encodeFailed
-        }
-        let assetID = "photo-\(DesignStore.component(widgetID))"
-        try assetStore.writeAsset(id: assetID, jpeg: jpeg)
-        let (takenAt, _) = PhotosLibraryClient.creationDateAndPlace(forLocalIdentifier: localID)
-        var place: String?
-        if let coordinate = PhotosLibraryClient.location(forLocalIdentifier: localID) {
-            place = await reversePlaceName(coordinate)
-        }
-        let values = PhotoSnapshotValues(
-            assetID: assetID, mode: mode, takenAt: takenAt, place: place
+        let values = try await PhotosLibraryClient.copy(
+            mode: mode, to: "photo-\(DesignStore.component(widgetID))", in: assetStore
         )
         _ = try snapshotStore.recordSuccess(
             id: widgetID, values: values, at: .now, source: "photos"
         )
         return values
-    }
-
-    private func reversePlaceName(_ coordinate: CLLocationCoordinate2D) async -> String? {
-        // VERIFY: CLGeocoder.reverseGeocodeLocation async API iOS 12+.
-        let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
-        guard let placemarks = try? await CLGeocoder().reverseGeocodeLocation(location),
-              let first = placemarks.first
-        else { return nil }
-        if let locality = first.locality, !locality.isEmpty { return locality }
-        if let subLocality = first.subLocality, !subLocality.isEmpty { return subLocality }
-        return first.administrativeArea
     }
 }
 

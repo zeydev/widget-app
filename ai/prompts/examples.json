@@ -72,7 +72,7 @@
             },
             {
               "type": "text",
-              "value": "{{ countdown.days }}",
+              "value": "{{ daysUntil(\"2027-03-14\") }}",
               "font": {
                 "size": 64,
                 "weight": "regular"
@@ -83,7 +83,7 @@
             },
             {
               "type": "text",
-              "value": "{{ plural(countdown.days, \"day\", \"days\") }} to go",
+              "value": "{{ plural(daysUntil(\"2027-03-14\"), \"day\", \"days\") }} to go",
               "font": {
                 "size": 13,
                 "weight": "regular"
@@ -98,7 +98,7 @@
                 "weight": "regular"
               },
               "color": "muted",
-              "if": "countdown.days < 30"
+              "if": "daysUntil(\"2027-03-14\") < 30"
             }
           ]
         },
@@ -883,7 +883,7 @@
             "done": true
           },
           {
-            "name": "Stretch for five minutes",
+            "name": "Stretch 5 minutes",
             "done": false
           },
           {
@@ -2022,8 +2022,8 @@
                 "y": 0.82
               },
               "radius": 0.62,
-              "start": 232,
-              "end": 322,
+              "start": 225,
+              "end": 315,
               "stroke": {
                 "kind": "linear",
                 "stops": [
@@ -4090,7 +4090,7 @@
                 "y": 0.95
               },
               "radius": 0.66,
-              "start": 240,
+              "start": 228,
               "end": 312,
               "stroke": {
                 "kind": "linear",

@@ -1,7 +1,10 @@
 import AppConfigKit
+import BillingKit
 import Foundation
 import Observation
+import SharedStore
 import SwiftUI
+import UIKit
 import WidgetCore
 
 /// Observable wrapper around `WidgetChatState`. This class owns the prompt
@@ -11,21 +14,60 @@ import WidgetCore
 @MainActor
 @Observable
 final class SillChatSession {
+    let draftID = UUID()
     let widgetID: String?
     let size: WidgetSize
     private let sizes: [WidgetSize]
     private let testOptions: SillUITestOptions
     private let generator: any WidgetGenerating
     private let asyncGenerator: (any AsyncWidgetGenerating)?
+    private let billing: BillingService?
+    private let allowance: BuildAllowanceController?
     @ObservationIgnored private var shouldFailOnce: Bool
     @ObservationIgnored private var generation: Task<Void, Never>?
-    /// Asset id of the photo attached at send time; applied to the next
-    /// completed generation via `featuringPhoto`. Retained across
+    @ObservationIgnored private var pendingReservation: PendingReservation?
+    @ObservationIgnored private var turnBaseline: TurnBaseline?
+    private(set) var allowanceStatus: BuildAllowanceStatus?
+    private(set) var allowanceBlockMessage: String?
+    /// Asset id of the photo attached at send time. The generator decides
+    /// where it goes, or only borrows its colors; without a live generator
+    /// it sits behind the sample (`featuringPhoto`). Retained across
     /// failure/retry; cleared when applied or on stop. Nil means text-only
     /// (unchanged behavior).
     @ObservationIgnored var featuredAssetID: String?
+    /// The attached file was no picture Sill can open.
+    @ObservationIgnored var attachedUnreadable = false
+    /// Asset id of a picture the generator found on the web for this turn.
+    @ObservationIgnored private var webPictureID: String?
+    /// The same picture for the review renders. A photo the user attached never goes there.
+    @MainActor private static var webPicture: UIImage?
+    /// Small copy of the attached photo, for the sent message.
+    @ObservationIgnored var attachedThumbnail: UIImage?
+    /// What was attached to which message.
+    private(set) var pictures: [UUID: UIImage] = [:]
+    @ObservationIgnored private var liveBindings: Bindings?
+    @ObservationIgnored private var liveTask: Task<Void, Never>?
+    /// Live values the server sent along for the review pictures. The design's
+    /// own link only answers once the build is done.
+    @ObservationIgnored private var draftWeb: [String: JSONValue]?
     private var state: WidgetChatState
+    /// Real values for the design on screen. See `DraftLiveValues`.
+    private(set) var live = DraftLiveValues()
+    /// The values that belonged to the design before the running build.
+    @ObservationIgnored private var settledLive = DraftLiveValues()
+    private(set) var isLoadingLive = false
+    private(set) var buildStarted: Date?
+    private(set) var buildSeconds: Int?
 
+    var steps: [BuildStep] { state.progress.steps }
+    /// What the last build found no live source for.
+    var missing: String? { state.progress.missing }
+    /// The question Sill waits on, once it can be answered.
+    var question: ChatQuestion? {
+        state.isGenerating || state.errorMessage != nil ? nil : state.question
+    }
+    /// The newest request in full, including answers to questions.
+    var lastSentence: String? { state.lastRequest?.sentence }
     var prompt: String
     var turns: [WidgetChatTurn] { state.turns }
     var design: WidgetDesign? { state.design }
@@ -38,11 +80,37 @@ final class SillChatSession {
     var hasChanges: Bool { state.hasChanges }
     var canSave: Bool { state.canSave }
     var completedTurns: [WidgetChatTurn] { state.completedTurns }
+    /// Set once the design is in the library.
+    @ObservationIgnored var isSaved = false
+    /// True while leaving would lose work. The library then keeps this chat.
+    var isUnfinished: Bool { !isSaved && state.isUnfinished }
+    /// A finished new widget whose values are in. Once its chat is closed the
+    /// library saves it without asking. Edits to a saved one still ask.
+    var isReadyToKeep: Bool {
+        !isSaved && !isEditing && canSave && state.question == nil && !isLoadingLive
+    }
+    /// Photos only this chat uses. The asset sweep must leave them alone.
+    var assetIDs: Set<String> {
+        (design?.referencedAssetIDs ?? []).union([featuredAssetID, webPictureID].compactMap { $0 })
+    }
+    var allowanceWarningText: String? {
+        guard let status = allowanceStatus, status.shouldWarn, !status.isAtLimit else {
+            return nil
+        }
+        return status.warningText
+    }
+    /// Observable signature so the chat screen refreshes its warning/limit
+    /// message when RevenueCat's entitlement or trial/paid phase changes.
+    var entitlementSignature: String {
+        "\(billing?.isPremium ?? false)-\(billing?.premiumPhase.rawValue ?? PremiumPhase.none.rawValue)"
+    }
 
     init(
         choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions,
         generator: (any WidgetGenerating)? = nil,
-        asyncGenerator: (any AsyncWidgetGenerating)? = nil
+        asyncGenerator: (any AsyncWidgetGenerating)? = nil,
+        billing: BillingService? = nil,
+        allowance: BuildAllowanceController? = nil
     ) {
         widgetID = nil
         size = choice.initialSize
@@ -53,13 +121,17 @@ final class SillChatSession {
         shouldFailOnce = testOptions.failOnce
         self.generator = generator ?? Self.sampleGenerator()
         self.asyncGenerator = asyncGenerator ?? Self.bridgeGenerator(testOptions: testOptions)
+        self.billing = billing
+        self.allowance = allowance
     }
 
     init(
         widget: SavedWidget, design: WidgetDesign, size: WidgetSize,
         testOptions: SillUITestOptions,
         generator: (any WidgetGenerating)? = nil,
-        asyncGenerator: (any AsyncWidgetGenerating)? = nil
+        asyncGenerator: (any AsyncWidgetGenerating)? = nil,
+        billing: BillingService? = nil,
+        allowance: BuildAllowanceController? = nil
     ) {
         widgetID = widget.id
         state = WidgetChatState(original: design, turns: widget.chat ?? [])
@@ -70,6 +142,8 @@ final class SillChatSession {
         shouldFailOnce = testOptions.failOnce
         self.generator = generator ?? Self.sampleGenerator()
         self.asyncGenerator = asyncGenerator ?? Self.bridgeGenerator(testOptions: testOptions)
+        self.billing = billing
+        self.allowance = allowance
     }
 
     private static func sampleGenerator() -> SampleGenerationService {
@@ -92,8 +166,8 @@ final class SillChatSession {
             baseURL: baseURL,
             token: BridgeSettings.effectiveToken(configured: configuredToken),
             model: BridgeSettings.model
-        ) { designData, renderSizes in
-            await renderForReview(designData: designData, sizes: renderSizes)
+        ) { designData, renderSizes, web in
+            await renderForReview(designData: designData, sizes: renderSizes, web: web)
         }
         #else
         return nil
@@ -104,17 +178,27 @@ final class SillChatSession {
     /// same snapshot the library previews use, so vision revision sees the
     /// real SwiftUI output.
     @MainActor
-    private static func renderForReview(designData: Data, sizes: [WidgetSize]) async -> [RemoteRenderImage] {
+    private static func renderForReview(
+        designData: Data, sizes: [WidgetSize], web: [String: JSONValue]?
+    ) async -> [RemoteRenderImage] {
         guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: designData) else { return [] }
+        // These pictures leave the phone: public data and examples only.
+        let live = await DraftLiveValues.loadPublic(design.bindings)
+        let picture = webPicture
         var images: [RemoteRenderImage] = []
         for widgetSize in sizes where design.layout(for: widgetSize) != nil {
             for dark in [false, true] {
                 let view = WidgetView(
                     design: design,
                     size: widgetSize,
-                    now: .now,
-                    timeZone: .current,
-                    colorScheme: dark ? .dark : .light
+                    weather: live.weather,
+                    health: PhoneValues.exampleHealth,
+                    web: web ?? live.web,
+                    phone: PhoneValues.example(),
+                    colorScheme: dark ? .dark : .light,
+                    imageResolver: { ref in
+                        ref == WidgetDesign.attachedRef ? picture.map { Image(uiImage: $0) } : nil
+                    }
                 )
                 .frame(width: widgetSize.referenceWidth, height: widgetSize.referenceHeight)
                 let renderer = ImageRenderer(content: view)
@@ -126,14 +210,53 @@ final class SillChatSession {
         return images
     }
 
+    var canUndo: Bool { state.canUndo }
+
     func send() {
-        guard let turn = state.send(prompt) else { return }
+        if state.undo(prompt) {
+            prompt = ""
+            buildSeconds = nil
+            restoreLive(DraftLiveValues())
+            return
+        }
+        guard !state.isGenerating, pendingReservation == nil else { return }
+        let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let reservation: BuildAllowanceReservation?
+        switch reserveAllowance(for: isEditing ? .change : .create) {
+        case .blocked:
+            return
+        case .allowed(let value):
+            reservation = value
+        }
+        guard let turn = state.send(prompt) else {
+            refundOrphan(reservation)
+            return
+        }
         prompt = ""
+        if let reservation {
+            pendingReservation = PendingReservation(turnID: turn.id, reservation: reservation)
+        }
         generate(turn)
     }
 
     func retry() {
-        guard let turn = state.retry() else { return }
+        guard !state.isGenerating, pendingReservation == nil,
+              state.errorMessage != nil, state.inFlightTurnID != nil else { return }
+        let reservation: BuildAllowanceReservation?
+        switch reserveAllowance(for: isEditing ? .change : .create) {
+        case .blocked:
+            return
+        case .allowed(let value):
+            reservation = value
+        }
+        guard let turn = state.retry() else {
+            refundOrphan(reservation)
+            return
+        }
+        if let reservation {
+            pendingReservation = PendingReservation(turnID: turn.id, reservation: reservation)
+        }
         generate(turn)
     }
 
@@ -141,21 +264,153 @@ final class SillChatSession {
         // Edit-and-resend is text-only unless the photo is re-attached, so
         // the retained photo id does not carry into the resent prompt.
         featuredAssetID = nil
+        attachedUnreadable = false
         if let sentence = state.editFailedPrompt() { prompt = sentence }
     }
 
     func stop() {
         featuredAssetID = nil
+        attachedUnreadable = false
         guard state.isGenerating else { return }
         generation?.cancel()
         generation = nil
+        settleAnyRefund()
+        turnBaseline = nil
         if let sentence = state.stop() { prompt = sentence }
+        restoreLive(settledLive)
+    }
+
+    private func fail(_ message: String) {
+        state.fail(message)
+        restoreLive(settledLive)
+    }
+
+    /// Stop, failure, a question and undo bring an earlier design back. The
+    /// values on hand belong to the one that went away, so they may not stay
+    /// or be saved. `values` are the earlier design's own, if still known.
+    private func restoreLive(_ values: DraftLiveValues) {
+        liveTask?.cancel()
+        draftWeb = nil
+        liveBindings = design?.bindings
+        live = values
+        isLoadingLive = false
+        reloadLive()
+    }
+
+    // MARK: Builds and changes allowance
+
+    private struct PendingReservation {
+        let turnID: UUID
+        let reservation: BuildAllowanceReservation
+    }
+
+    private struct TurnBaseline {
+        let turnID: UUID
+        let design: WidgetDesign?
+    }
+
+    private enum AllowanceStart {
+        case allowed(BuildAllowanceReservation?)
+        case blocked
+    }
+
+    /// Refresh the quiet usage/warning state shown in the composer. Free
+    /// accounts are reported as not enforced, so their flow is unchanged.
+    func refreshAllowance() {
+        guard let allowance, let billing else { return }
+        allowance.refresh(billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func reserveAllowance(for action: BuildAllowanceAction) -> AllowanceStart {
+        guard let allowance, let billing else { return .allowed(nil) }
+        guard let decision = allowance.reserve(action: action, billing: billing) else {
+            adoptAllowanceStatus()
+            if allowanceBlockMessage == nil {
+                allowanceBlockMessage = allowance.errorMessage
+                    ?? "Couldn't check your builds and changes right now. Try again."
+            }
+            return .blocked
+        }
+        switch decision {
+        case .allowed(let reservation):
+            adoptAllowanceStatus()
+            return .allowed(reservation)
+        case .denied, .throttled:
+            adoptAllowanceStatus()
+            if allowanceBlockMessage == nil, let status = allowance.status {
+                allowanceBlockMessage = status.limitMessage
+            }
+            return .blocked
+        }
+    }
+
+    private func adoptAllowanceStatus() {
+        guard let allowance else {
+            allowanceStatus = nil
+            allowanceBlockMessage = nil
+            return
+        }
+        allowanceStatus = allowance.status
+        if let error = allowance.errorMessage {
+            allowanceBlockMessage = error
+        } else if let status = allowance.status, status.isAtLimit {
+            allowanceBlockMessage = status.limitMessage
+        } else {
+            allowanceBlockMessage = nil
+        }
+    }
+
+    private func refundOrphan(_ reservation: BuildAllowanceReservation?) {
+        guard let reservation, let allowance, let billing else { return }
+        allowance.refund(reservation, billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func settleCommit(for turnID: UUID) {
+        guard let pending = pendingReservation, pending.turnID == turnID else { return }
+        pendingReservation = nil
+        guard let allowance, let billing else { return }
+        allowance.commit(pending.reservation, billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func settleRefund(for turnID: UUID) {
+        guard let pending = pendingReservation, pending.turnID == turnID else { return }
+        pendingReservation = nil
+        guard let allowance, let billing else { return }
+        allowance.refund(pending.reservation, billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func settleAnyRefund() {
+        guard let pending = pendingReservation else { return }
+        pendingReservation = nil
+        guard let allowance, let billing else { return }
+        allowance.refund(pending.reservation, billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func appliedChange(for turnID: UUID, result: WidgetDesign) -> Bool {
+        guard let baseline = turnBaseline, baseline.turnID == turnID else { return true }
+        return baseline.design != result
     }
 
     private func generate(_ turn: WidgetChatTurn) {
+        settledLive = live
+        if let attachedThumbnail { pictures[turn.id] = attachedThumbnail }
+        attachedThumbnail = nil
+        if turnBaseline?.turnID != turn.id {
+            turnBaseline = TurnBaseline(turnID: turn.id, design: state.design)
+        }
         state.begin(turn)
+        buildStarted = .now
+        buildSeconds = nil
+        draftWeb = nil
         let delay: Duration = testOptions.slowGeneration ? .seconds(5) : .milliseconds(700)
         generation = Task { [weak self] in
+            let awake = BuildStayAwake()
+            defer { awake.end() }
             guard let self else { return }
             do {
                 try await Task.sleep(for: delay)
@@ -165,7 +420,9 @@ final class SillChatSession {
                 } else {
                     await deliver(turn)
                 }
-            } catch {}
+            } catch {
+                settleRefund(for: turn.id)
+            }
         }
     }
 
@@ -176,45 +433,170 @@ final class SillChatSession {
         guard state.inFlightTurnID == turn.id else { return }
         if shouldFailOnce {
             shouldFailOnce = false
-            state.fail(ChatCompletion.interruptedMessage)
+            fail(ChatCompletion.interruptedMessage)
+            settleRefund(for: turn.id)
             generation = nil
             return
         }
 
-        let prompt = turn.prompt
+        guard var request = state.lastRequest else { return }
+        webPictureID = nil
+        Self.webPicture = nil
+        request.picture = attachedPicture()
         let existing = state.design
         let requestedSizes = sizes
         do {
             let result = try await service.generate(
-                prompt: prompt, sizes: requestedSizes, existing: existing
+                request: request, sizes: requestedSizes, existing: existing
             ) { [weak self] event in
+                if case .picture(let url, _) = event {
+                    await self?.keepWebPicture(url, for: turn.id)
+                    return
+                }
                 // The bridge calls this from its URLSession task; state is
                 // main-actor isolated, so hop before touching it.
                 await MainActor.run { [weak self] in
                     guard let self else { return }
+                    guard self.state.inFlightTurnID == turn.id else { return }
+                    self.state.note(event)
                     switch event {
-                    case .delta(let text):
-                        self.state.setStreamingReply(text, to: turn.id)
                     case .partial(let data):
-                        if let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
+                        if var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
+                            if let id = self.pictureID { design = design.placingAttachment(assetID: id) }
                             self.state.setPartialDesign(design)
+                            self.refreshLive(for: design)
                         }
+                    case .renderRequest(_, _, _, let web?), .values(let web):
+                        self.draftWeb = web
+                        self.live.web = web
                     case .error(let message):
-                        self.state.fail(message)
+                        self.fail(message)
                     default:
                         break
                     }
                 }
             }
-            guard state.inFlightTurnID == turn.id else { return }
-            state.complete(turn.id, result: result)
+            guard state.inFlightTurnID == turn.id else {
+                settleRefund(for: turn.id)
+                turnBaseline = nil
+                return
+            }
+            var design = result.design
+            if let id = pictureID { design = design.placingAttachment(assetID: id) }
+            featuredAssetID = nil
+            attachedUnreadable = false
+            buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
+            let applied = appliedChange(for: turn.id, result: design)
+            state.complete(turn.id, result: .init(design: design, reply: result.reply))
+            webPictureID = nil
+            refreshLive(for: design, force: true)
+            if applied {
+                settleCommit(for: turn.id)
+            } else {
+                settleRefund(for: turn.id)
+            }
+            turnBaseline = nil
+            generation = nil
+        } catch let question as ChatQuestion {
+            settleRefund(for: turn.id)
+            turnBaseline = nil
+            state.ask(turn.id, question)
+            restoreLive(settledLive)
             generation = nil
         } catch is CancellationError {
+            settleRefund(for: turn.id)
             return
         } catch {
+            settleRefund(for: turn.id)
             guard state.inFlightTurnID == turn.id else { return }
-            state.fail(error.localizedDescription)
+            fail(error.localizedDescription)
             generation = nil
+        }
+    }
+
+    /// What goes where the design says "attached".
+    private var pictureID: String? { webPictureID ?? featuredAssetID }
+
+    /// Downloads a picture once and keeps it like an attached photo, so the
+    /// widget never needs the network to show it.
+    private func keepWebPicture(_ url: URL, for turnID: UUID) async {
+        var request = URLRequest(url: url, timeoutInterval: 20)
+        request.setValue("Mozilla/5.0 (compatible; widget-client/1.0)", forHTTPHeaderField: "User-Agent")
+        guard let (file, response) = try? await URLSession.shared.download(for: request) else { return }
+        defer { try? FileManager.default.removeItem(at: file) }
+        let bytes = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? .max
+        guard (response as? HTTPURLResponse)?.statusCode == 200, bytes <= 12_000_000,
+              let jpeg = await Task.detached(operation: { PhotoEncoding.downsampledJPEG(fromURL: file, maxSide: 1200) }).value,
+              state.inFlightTurnID == turnID
+        else { return }
+        let id = UUID().uuidString.lowercased()
+        guard (try? AssetStore(appGroup: Bundle.main.appGroupID)?.writeAsset(id: id, jpeg: jpeg)) != nil else { return }
+        webPictureID = id
+        Self.webPicture = UIImage(data: jpeg)
+    }
+
+    /// Colors and shape only: the photo stays on the phone.
+    private func attachedPicture() -> ChatPicture? {
+        if let featuredAssetID,
+           let jpeg = AssetStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: featuredAssetID),
+           let found = PhotoColors.main(of: jpeg) {
+            return ChatPicture(colors: found.colors, shape: found.shape)
+        }
+        return attachedUnreadable ? ChatPicture(colors: [], shape: "") : nil
+    }
+
+    /// What the phone knows for this design: read just now, or last saved.
+    var phoneValues: PhoneValues {
+        live.phone ?? widgetID.map { PhoneValues.saved(id: $0) } ?? PhoneValues()
+    }
+
+    /// Live values, or what the widget being edited last stored.
+    var shownWeather: WeatherData? {
+        live.weather ?? widgetID.flatMap {
+            WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.values?.weatherData
+        }
+    }
+    var shownHealth: HealthData? {
+        live.health ?? widgetID.flatMap {
+            HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.healthData(at: .now, calendar: .current)
+        }
+    }
+    var shownWeb: [String: JSONValue]? {
+        live.web ?? widgetID.flatMap {
+            WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.values?.widgetCoreFields
+        }
+    }
+    var shownState: WidgetInteractionState? {
+        widgetID.flatMap { WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: $0) }
+    }
+
+    /// Reads the sources again, for example after access was allowed.
+    func reloadLive() {
+        guard let design else { return }
+        refreshLive(for: design, force: true)
+    }
+
+    /// Loads real values when the design's sources change. `force` also
+    /// retries a source that was not ready while the design was streaming.
+    private func refreshLive(for design: WidgetDesign, force: Bool = false) {
+        guard force || design.bindings != liveBindings else { return }
+        let sameSource = design.bindings == liveBindings
+        liveBindings = design.bindings
+        liveTask?.cancel()
+        if !sameSource { live = DraftLiveValues(web: draftWeb) }
+        guard design.bindings != nil else {
+            isLoadingLive = false
+            return
+        }
+        isLoadingLive = true
+        liveTask = Task { [weak self] in
+            let loaded = await DraftLiveValues.load(design.bindings)
+            guard let self, !Task.isCancelled else { return }
+            live = DraftLiveValues(
+                weather: loaded.weather ?? live.weather, web: loaded.web ?? live.web,
+                health: loaded.health ?? live.health, phone: loaded.phone
+            )
+            isLoadingLive = false
         }
     }
 
@@ -225,7 +607,8 @@ final class SillChatSession {
         guard state.inFlightTurnID == turn.id else { return }
         if shouldFailOnce {
             shouldFailOnce = false
-            state.fail(ChatCompletion.interruptedMessage)
+            fail(ChatCompletion.interruptedMessage)
+            settleRefund(for: turn.id)
             generation = nil
             return
         }
@@ -234,7 +617,8 @@ final class SillChatSession {
             prompt: turn.prompt, sizes: sizes, existing: state.design,
             now: .now, calendar: .current
         ) else {
-            state.fail(ChatCompletion.missingSampleMessage)
+            fail(ChatCompletion.missingSampleMessage)
+            settleRefund(for: turn.id)
             generation = nil
             return
         }
@@ -254,18 +638,32 @@ final class SillChatSession {
         var streamed = ""
         for word in result.reply.split(separator: " ") {
             streamed = streamed.isEmpty ? String(word) : "\(streamed) \(word)"
-            guard state.inFlightTurnID == turn.id else { return }
+            guard state.inFlightTurnID == turn.id else {
+                settleRefund(for: turn.id)
+                return
+            }
             state.setStreamingReply(streamed, to: turn.id)
             do {
                 try await Task.sleep(for: .milliseconds(35))
                 try Task.checkCancellation()
             } catch {
+                settleRefund(for: turn.id)
                 return
             }
         }
 
-        guard state.inFlightTurnID == turn.id else { return }
+        guard state.inFlightTurnID == turn.id else {
+            settleRefund(for: turn.id)
+            return
+        }
+        let applied = appliedChange(for: turn.id, result: result.design)
         state.complete(turn.id, result: result)
+        if applied {
+            settleCommit(for: turn.id)
+        } else {
+            settleRefund(for: turn.id)
+        }
+        turnBaseline = nil
         if featuredAssetID == pendingAssetID {
             featuredAssetID = nil
         }
@@ -324,5 +722,36 @@ struct AccessibilityOverrides: ViewModifier {
 #else
         content
 #endif
+    }
+}
+
+/// A locked phone suspends Sill, which drops the reply and loses the build.
+/// The screen stays on while one runs, and leaving Sill gets the extra time
+/// iOS allows.
+// ponytail: about 30 seconds in the background. Fetch the finished design
+// from the server afterwards when longer absences have to survive.
+@MainActor
+private final class BuildStayAwake {
+    private static var running = 0
+    private var background = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        Self.running += 1
+        UIApplication.shared.isIdleTimerDisabled = true
+        background = UIApplication.shared.beginBackgroundTask(withName: "Widget build") { [weak self] in
+            self?.endBackground()
+        }
+    }
+
+    func end() {
+        Self.running -= 1
+        if Self.running == 0 { UIApplication.shared.isIdleTimerDisabled = false }
+        endBackground()
+    }
+
+    private func endBackground() {
+        guard background != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(background)
+        background = .invalid
     }
 }

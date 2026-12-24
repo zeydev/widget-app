@@ -56,19 +56,18 @@ struct SillWidgetDetail: View {
     @State private var countdownDraft = Date.now
     @State private var revertTargetID: String?
     @State private var showRevertConfirmation = false
-    @State private var shareItem: ShareFile?
     @State private var placeText = ""
     @State private var unitsIsImperial = false
     @State private var weatherSnapshot: WidgetWeatherSnapshot?
     @State private var widgetState: WidgetInteractionState?
     @State private var healthSnapshot: WidgetHealthSnapshot?
     @State private var healthStatuses: [HealthPermissionMetric: PermissionAuthorization] = [:]
-    @State private var showHealthPrimer = false
     @State private var isSavingWeather = false
     @State private var weatherSaveError: String?
     @State private var seededWidgetID: String?
     @State private var webSnapshot: WidgetWebSnapshot?
     @State private var webURLText = ""
+    @State private var showsWebDetails = false
     @State private var webRefreshMinutes = 30
     @State private var webRefreshUpperBound = 10080
     @State private var webMappingRows: [WebMappingRow] = []
@@ -254,17 +253,6 @@ struct SillWidgetDetail: View {
         (healthBinding?.metrics ?? []).map(\.rawValue)
     }
 
-    /// True when the connect flow should be offered: snapshot values are
-    /// missing (nil or no metric) or any binding metric is not yet
-    /// authorized. Not yet loaded statuses count as not authorized, so the
-    /// button appears before the status task lands and settles after.
-    private var needsHealthConnection: Bool {
-        guard showsHealthSettings, !bindingMetricSet.isEmpty else { return false }
-        let valuesMissing = healthSnapshot?.values?.hasAnyMetric != true
-        let statusesIncomplete = bindingMetricSet.contains { healthStatuses[$0] != .authorized }
-        return valuesMissing || statusesIncomplete
-    }
-
     private var availableSizes: [WidgetSize] {
         guard let design else { return [] }
         return SillWidgetSizes.available(in: design)
@@ -290,9 +278,14 @@ struct SillWidgetDetail: View {
                     sizePicker
                         .padding(.top, 16)
                 }
+                SillAccessCard(bindings: design?.bindings) {
+                    reloadPermissionStatuses()
+                    reloadDesign()
+                }
+                .padding(.top, 20)
                 actions
-                    .padding(.top, 20)
-                Text("Edits reach your Home Screen after you save.")
+                    .padding(.top, 12)
+                Text("Placed widgets update when you save a change.")
                     .font(theme.body(size: 13))
                     .foregroundStyle(theme.textMuted)
                     .padding(.top, 10)
@@ -302,10 +295,6 @@ struct SillWidgetDetail: View {
                 }
                 metaCard
                     .padding(.top, 16)
-                if needsHealthConnection {
-                    healthCard
-                        .padding(.top, 16)
-                }
                 if showsWeatherSettings {
                     weatherCard
                         .padding(.top, 16)
@@ -371,30 +360,13 @@ struct SillWidgetDetail: View {
         .navigationTitle(widget.name)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { reloadDesign() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillWeatherDidRefresh)) { _ in reloadDesign() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillCalendarDidRefresh)) { _ in reloadDesign() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillHealthDidRefresh)) { _ in reloadDesign() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillWebDidRefresh)) { _ in reloadDesign() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillLocationDidRefresh)) { _ in reloadDesign() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillContactsDidRefresh)) { _ in reloadDesign() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillMusicDidRefresh)) { _ in reloadDesign() }
-        .onReceive(NotificationCenter.default.publisher(for: .sillHomeDidRefresh)) { _ in reloadDesign() }
+        .onReceive(SillRootScreen.valuesDidChange) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
             selectedSize = nil
             reloadDesign()
         }
         .onChange(of: widget.designJSON) { _, _ in
             reloadDesign()
-        }
-        .sheet(isPresented: $showHealthPrimer) {
-            PermissionPrimer(kind: .health, healthMetrics: bindingMetricSet) { result in
-                showHealthPrimer = false
-                if result == .authorized || result == .limited {
-                    NotificationCenter.default.post(name: .sillHealthRefreshRequested, object: nil)
-                    reloadDesign()
-                }
-            }
-            .background(theme.background)
         }
         .alert(
             "Delete \(widget.name)?",
@@ -501,12 +473,18 @@ struct SillWidgetDetail: View {
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
-            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, calendar: calendarSnapshot?.contextData, location: locationSnapshot?.locationData(at: .now), contacts: contactsSnapshot?.contextData, state: widgetState)
-                .frame(maxWidth: .infinity, alignment: .center)
+            SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), designID: widget.id, state: widgetState)
                 .frame(maxWidth: size == .small ? 220 : .infinity)
+                .frame(maxWidth: .infinity, alignment: .center)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
-                .accessibilityElement(children: .ignore)
+                .accessibilityElement(children: design.containsButton ? .contain : .ignore)
                 .accessibilityLabel("\(widget.name) preview, \(size.title)")
+                // The buttons work here too, and the placed widget follows.
+                .onReceive(NotificationCenter.default.publisher(for: .sillWidgetStateDidChange)) { note in
+                    guard note.object as? String == widget.id else { return }
+                    widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+                    WidgetBridge.reload()
+                }
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 Text("This widget could not be drawn.")
@@ -553,7 +531,7 @@ struct SillWidgetDetail: View {
     private var actions: some View {
         VStack(spacing: 0) {
             actionRow(
-                symbol: "pencil",
+                symbol: "bubble.left",
                 title: "Edit in chat",
                 identifier: "edit-widget"
             ) { onEdit(size) }
@@ -582,7 +560,7 @@ struct SillWidgetDetail: View {
             }
             divider
             actionRow(
-                symbol: "pencil.line",
+                symbol: "pencil",
                 title: "Rename",
                 identifier: "rename-widget"
             ) {
@@ -595,20 +573,12 @@ struct SillWidgetDetail: View {
                 title: "Duplicate",
                 identifier: "duplicate-widget"
             ) { onDuplicate() }
-            divider
-            actionRow(
-                symbol: "square.and.arrow.up",
-                title: "Share widget file",
-                identifier: "share-widget"
-            ) { prepareShare() }
         }
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(theme.rule, lineWidth: 1)
         }
-        // One alert and one sheet per view: SwiftUI can drop competing
-        // presentations stacked on the same view.
         .alert("Rename widget", isPresented: $showRenameAlert) {
             TextField("Name", text: $renameDraft)
             Button("Cancel", role: .cancel) {}
@@ -617,10 +587,6 @@ struct SillWidgetDetail: View {
                 if !name.isEmpty { onRename(String(name.prefix(60))) }
             }
             .disabled(renameDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-        .sheet(item: $shareItem) { item in
-            ShareSheetView(url: item.url)
-                .presentationDetents([.medium, .large])
         }
     }
 
@@ -855,7 +821,9 @@ struct SillWidgetDetail: View {
             Text("Weather")
                 .font(theme.body(size: 16).weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("Pick a place to show its weather. The place and its coordinates are sent to Open-Meteo to fetch conditions, and saved with this widget. Your location is never used.")
+            Text(design?.bindings?.weather?.followsLocation == true
+                ? "This widget shows the weather where you are. The place below is used when your location is not available. Coordinates are sent to Open-Meteo to fetch conditions."
+                : "Pick a place to show its weather. The place and its coordinates are sent to Open-Meteo to fetch conditions, and saved with this widget. Your location is not used.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
             TextField("Place", text: $placeText)
@@ -954,7 +922,42 @@ struct SillWidgetDetail: View {
             Text("Web data")
                 .font(theme.body(size: 16).weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("The app fetches this HTTPS address and reads the JSON fields you map below. No sign-in or token is sent. If a fetch fails, the last values stay on the widget.")
+            Text(webSummary)
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+            DisclosureGroup(isExpanded: $showsWebDetails) {
+                webDetails.padding(.top, 12)
+            } label: {
+                Text("Advanced")
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.text)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .tint(theme.accent)
+            .accessibilityIdentifier("web-advanced")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(theme.rule, lineWidth: 1)
+        }
+    }
+
+    private var webSummary: String {
+        let kept = "If a refresh fails, the last values stay on the widget."
+        guard let url = webBinding.flatMap({ URL(string: $0.url) }), let host = url.host else { return kept }
+        // A /source/ link is Sill's own server reading the real sources.
+        return url.path.contains("/source/")
+            ? "Sill keeps the live values up to date for you. \(kept)"
+            : "Live values come from \(host). \(kept)"
+    }
+
+    /// The raw address and field mappings, for people who want to change them.
+    private var webDetails: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Sill reads this HTTPS address and the JSON fields below. No sign-in or token is sent.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
             TextField("URL", text: $webURLText)
@@ -1038,13 +1041,6 @@ struct SillWidgetDetail: View {
                     .accessibilityIdentifier("save-web-data")
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(theme.rule, lineWidth: 1)
-        }
     }
 
     private var calendarCard: some View {
@@ -1052,7 +1048,7 @@ struct SillWidgetDetail: View {
             Text("Calendar")
                 .font(theme.body(size: 16).weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("Events stay on this device in the app group snapshot. Only the calendar you pick here is read.")
+            Text("Events stay on this device in the app group snapshot. Pick one calendar here, or read them all.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
             calendarPermissionArea
@@ -1072,43 +1068,6 @@ struct SillWidgetDetail: View {
                     .font(theme.body(size: 16))
                     .foregroundStyle(theme.accent)
                     .accessibilityIdentifier("open-settings-reminders")
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(theme.rule, lineWidth: 1)
-        }
-    }
-
-    /// Connect flow, shown only while data is missing or a binding metric
-    /// is not authorized. The primer is the only place that prompts; the
-    /// guidance lines come from the same freshness text as the meta row.
-    private var healthCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Health data")
-                .font(theme.body(size: 16).weight(.semibold))
-                .foregroundStyle(theme.text)
-            Text(healthFreshnessText)
-                .font(theme.body(size: 13))
-                .foregroundStyle(theme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 16) {
-                Button("Connect health data") { showHealthPrimer = true }
-                    .font(theme.body(size: 16))
-                    .foregroundStyle(theme.accent)
-                    .accessibilityIdentifier("connect-health-data")
-                // Mirrors the Settings permission rows: once the system
-                // answer is known only iOS Settings can change it.
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                }
-                .font(theme.body(size: 16))
-                .foregroundStyle(theme.accent)
-                .accessibilityIdentifier("open-health-settings")
-                Spacer(minLength: 8)
             }
         }
         .padding(16)
@@ -1199,9 +1158,11 @@ struct SillWidgetDetail: View {
     }
 
     private func loadCalendars() {
-        var list = EKCalendarDataClient.listCalendars()
+        var list = [(id: "all", title: "All calendars")] + EKCalendarDataClient.listCalendars()
         missingBoundCalendar = false
-        if let boundID = calendarBinding?.calendarID,
+        if let boundID = calendarBinding?.calendarID, EKCalendarDataClient.readsEveryCalendar(boundID) {
+            selectedCalendarID = "all"
+        } else if let boundID = calendarBinding?.calendarID,
            !list.contains(where: { $0.id == boundID }) {
             // The bound calendar is gone (deleted or no longer shared).
             // Show a synthetic row so the selection stays visible instead
@@ -1242,7 +1203,7 @@ struct SillWidgetDetail: View {
             Text("Location")
                 .font(theme.body(size: 16).weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("Your current place, read on this device. Only this widget's snapshot is written to the app group.")
+            Text("Your location is used only for this widget. Apple looks up the place name. Weather that follows you sends your approximate location to Open-Meteo.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
             locationPermissionArea
@@ -1873,6 +1834,7 @@ struct SillWidgetDetail: View {
                 .multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, 16)
+        .padding(.vertical, 12)
         .frame(minHeight: 52)
         .accessibilityElement(children: .combine)
     }
@@ -1932,23 +1894,6 @@ struct SillWidgetDetail: View {
         return "\(monthDay(date)), \(time(date))"
     }
 
-    private func prepareShare() {
-        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
-        var base = widget.name
-            .components(separatedBy: allowed.inverted)
-            .filter { !$0.isEmpty }
-            .joined(separator: "-")
-        if base.isEmpty { base = "widget" }
-        let url = FileManager.default.temporaryDirectory
-            .appending(path: "\(base).json")
-        do {
-            try Data(widget.designJSON.utf8).write(to: url, options: .atomic)
-        } catch {
-            return
-        }
-        shareItem = ShareFile(url: url)
-    }
-
     private var weatherFreshnessText: String {
         guard let snap = weatherSnapshot else { return "Not fetched yet" }
         switch snap.freshness(at: .now) {
@@ -2005,7 +1950,8 @@ struct SillWidgetDetail: View {
         HealthDisplayText.freshnessText(
             snapshot: healthSnapshot,
             metricNames: healthMetricNames,
-            now: .now
+            now: .now,
+            accessAnswered: !healthStatuses.isEmpty && healthStatuses.values.allSatisfy { $0 == .authorized }
         )
     }
 
@@ -2245,22 +2191,4 @@ struct SillWidgetDetail: View {
             self.selectedSize = nil
         }
     }
-}
-
-// MARK: - Share sheet
-
-private struct ShareFile: Identifiable {
-    let id = UUID()
-    let url: URL
-}
-
-/// Presents the system share sheet for one exported design file.
-private struct ShareSheetView: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

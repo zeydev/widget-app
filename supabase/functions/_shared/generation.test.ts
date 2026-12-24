@@ -137,8 +137,12 @@ function parseSse(text: string): SseEvent[] {
  * SSE event name mirroring each payload type, and the field names of
  * every event and nested checked/repair shape in the fixture.
  */
-function assertStreamContract(events: SseEvent[], expected: GenerateEvent[]): void {
-  assert.deepEqual(events.map((item) => item.data), expected);
+function assertStreamContract(all: SseEvent[], expected: GenerateEvent[]): void {
+  // Steps describe the work in words. The app shows them and never depends on them.
+  const events = all.filter((item) => (item.event as string) !== "step");
+  // The reason in brackets after "no prose or fences." is the JSON parser's own wording.
+  const fixed = JSON.parse(JSON.stringify(events.map((item) => item.data)).replace(/(no prose or fences\.) \((?:[^"\\]|\\.)*\)"/g, '$1"'));
+  assert.deepEqual(fixed, expected);
   assert.deepEqual(events.map((item) => item.event), expected.map((item) => item.type));
 
   for (const { event, data } of events) {
@@ -290,6 +294,31 @@ Deno.test("refunds the credit when generation fails before any output", async ()
   assert.deepEqual(store.usageMarks, [{ usageId: 1, ok: false }]);
 });
 
+Deno.test("a question ends the stream, costs nothing, and its answer builds the widget", async () => {
+  const store = new FakeStore();
+  const inputs: string[] = [];
+  const provider = {
+    ...recordingProvider(JSON.stringify(fakeDesign(["small"]))),
+    respond: async (request: { input: unknown; tools: { name: string }[] }) => {
+      inputs.push(JSON.stringify(request.input));
+      const canAsk = request.tools.some((tool) => tool.name === "ask_user");
+      return canAsk && !inputs.at(-1)!.includes("Lakers")
+        ? { text: "", calls: [{ callId: "c", name: "ask_user", arguments: JSON.stringify({ question: "Which team?", options: ["Lakers", "Ginebra"] }) }] }
+        : { text: "none", calls: [] };
+    },
+  } as unknown as Provider;
+  const handler = createGenerationHandler("generate", { store, provider, connectors: null });
+  const body = { prompt: "my team", sizes: ["small"], canAsk: true };
+
+  const asked = parseSse(await (await handler(makeRequest(body))).text());
+  assert.deepEqual(asked.at(-1)?.data, { type: "ask", question: "Which team?", options: ["Lakers", "Ginebra"] });
+  assert.deepEqual(store.refunds, [USER_ID]);
+
+  const built = parseSse(await (await handler(makeRequest({ ...body, answers: [{ question: "Which team?", answer: "Lakers" }] }))).text());
+  assert.equal(built.at(-1)?.event, "done");
+  assert.equal(store.refunds.length, 1);
+});
+
 Deno.test("edit mode sends the current design to the provider", async () => {
   const current = fakeDesign(["small"]);
   const provider = recordingProvider(JSON.stringify(current));
@@ -383,7 +412,10 @@ Deno.test("stream contract: non-JSON output ends in error after repair attempts"
 
   const events = parseSse(await response.text());
   assertStreamContract(events, contract.sequences.error);
-  assert.deepEqual(events.map((item) => item.event), [
+  // Steps only describe the work in words, so they are not part of the order.
+  assert.deepEqual(events.map((item) => item.event).filter((name) => name !== "step"), [
+    "delta",
+    "repair",
     "delta",
     "repair",
     "delta",

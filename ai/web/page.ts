@@ -167,6 +167,9 @@ export function extractFields(text: string, fields: Field[]): Record<string, str
     } else {
       if (rest.length === 0) throw new Error(`${field.name} is empty.`);
       out[field.name] = rest.slice(0, 300);
+      // "$3.3592" stays as text to show, and its number comes along to count with.
+      const number = /\p{Sc}/u.test(rest) ? parseNumber(rest.replace(/\p{Sc}/gu, "")) : undefined;
+      if (number !== undefined) out[`${field.name}_number`] = number;
     }
   }
   return out;
@@ -186,12 +189,16 @@ export function extractRows(tables: string[][][], columns: string[], limit: numb
       const at = columns.map((column) => header.indexOf(norm(column)));
       if (at.some((i) => i < 0)) continue;
       return table.slice(h + 1)
-        .filter((row) => at.every((i) => (row[i] ?? "").length > 0))
+        // A tied player has no rank of its own, so one empty cell keeps the row.
+        .filter((row) => at.length === 1 ? (row[at[0]] ?? "").length > 0 : at.filter((i) => (row[i] ?? "").length === 0).length <= 1)
         .slice(0, limit)
-        .map((row) => Object.fromEntries(columns.map((column, i) => {
-          const cell = row[at[i]];
-          const number = /^[-+\u2212$\u20ac\u00a3\u00a5\d][\d.,\s]*%?$/.test(cell) ? parseNumber(cell) : undefined;
-          return [keyName(column), number ?? cell.slice(0, 200)];
+        .map((row) => Object.fromEntries(columns.flatMap((column, i) => {
+          const cell = row[at[i]] ?? "";
+          // "₹11,560 (+20)" stays as text to show, and its number comes along for a chart.
+          const [, plain, extra] = /^([-+\u2212\p{Sc}\d][-+\u2212\p{Sc}\d.,\s]*%?)(\s*\([^()]*\))?$/u.exec(cell) ?? [];
+          const number = plain === undefined ? undefined : parseNumber(plain.replace(/\p{Sc}/gu, ""));
+          if (number !== undefined && extra !== undefined) return [[keyName(column), cell.slice(0, 200)], [`${keyName(column)}_number`, number]];
+          return [[keyName(column), number ?? cell.slice(0, 200)]];
         })));
     }
   }

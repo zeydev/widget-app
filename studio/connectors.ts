@@ -145,6 +145,11 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
   async function dataStep(input: {
     prompt: string;
     current?: unknown;
+    earlier?: string[];
+    timeZone?: string;
+    canAsk?: boolean;
+    pictures?: boolean;
+    sizes?: string[];
     signal?: AbortSignal;
     onEvent?: (event: DataStepEvent) => void;
   }): Promise<LiveData> {
@@ -157,6 +162,9 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
       sourceBase: options.sourceBase,
       userId: BRIDGE_USER,
       saveSource: (source) => store.putSource(source),
+      readSource: (token) => store.source(token),
+      // Older apps send no zone. The bridge PC sits next to the phone.
+      timeZone: input.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   }
 

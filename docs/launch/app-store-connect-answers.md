@@ -68,8 +68,8 @@ Top-level answers with template defaults:
 |---|---|
 | Data used to track you | None. No ATT prompt, no IDFA. |
 | Data linked to you | Contact Info (Email Address, Name), User Content, Identifiers (User ID), Purchases (Purchase History), and only when analytics is on: Usage Data, Diagnostics |
-| Data not linked to you | None |
-| Data not collected | Precise and coarse location, contacts, photos or videos, audio, browsing history, search history, advertising data, sensitive info, health, financial info (Apple processes payments) |
+| Data not linked to you | Coarse Location, for App Functionality: sent to Open-Meteo only when the user asks for weather that follows them |
+| Data not collected | Precise location, contacts, photos or videos, audio, browsing history, search history, advertising data, sensitive info, health, financial info (Apple processes payments) |
 
 Per data type:
 

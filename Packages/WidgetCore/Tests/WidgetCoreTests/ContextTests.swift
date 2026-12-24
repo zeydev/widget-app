@@ -52,6 +52,23 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(objectField(countdown, "targetLabel"), .string("Dec 12, 2026"))
     }
 
+    func testSunFollowsThePhoneWithTheLocationBinding() throws {
+        var design = try sampleDesign()
+        let here = LocationData(latitude: 14.6, longitude: 121, timestamp: now)
+        func sunset(_ bindings: Bindings, _ location: LocationData?) throws -> EvalValue? {
+            design.bindings = bindings
+            let context = WidgetContext.make(design: design, now: now, timeZone: utc, location: location)
+            return objectField(try XCTUnwrap(context.values["sun"]), "sunset")
+        }
+        let bergen = SunBinding(lat: 60.39, lon: 5.32)
+        let manila = try sunset(Bindings(sun: SunBinding(lat: 14.6, lon: 121)), nil)
+        XCTAssertEqual(try sunset(Bindings(sun: bergen, location: LocationBinding()), here), manila)
+        XCTAssertNotEqual(try sunset(Bindings(sun: bergen), here), manila)
+        XCTAssertEqual(
+            try sunset(Bindings(sun: bergen, location: LocationBinding()), nil),
+            try sunset(Bindings(sun: bergen), nil))
+    }
+
     func testCountdownOmittedWithoutBinding() throws {
         var design = try sampleDesign()
         design.bindings = nil
@@ -596,5 +613,19 @@ final class ContextTests: XCTestCase {
         XCTAssertNil(objectField(values, "bid"))
         let engine = ExpressionEngine()
         XCTAssertEqual(engine.evaluate("web.bid", context: context), .null)
+    }
+
+    func testHealthWeeksSplitTheDailyTotals() {
+        let health = HealthData(steps: 14, daily: [
+            "steps": (1...14).map(Double.init), "sleepMinutes": [1, 2, 3, 4, 5, 6, 7],
+        ])
+        guard case let .object(fields) = health.evalValue,
+              case let .object(week)? = fields["week"],
+              case let .object(before)? = fields["lastWeek"]
+        else { return XCTFail("The weeks are missing.") }
+        XCTAssertEqual(week["steps"], .array((8...14).map { .number(Double($0)) }))
+        XCTAssertEqual(before["steps"], .array((1...7).map { .number(Double($0)) }))
+        XCTAssertEqual(week["sleepMinutes"], .array((1...7).map { .number(Double($0)) }))
+        XCTAssertNil(before["sleepMinutes"])
     }
 }

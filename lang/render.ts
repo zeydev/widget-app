@@ -15,20 +15,16 @@
 // The renderer never throws. A node that fails or has an unknown type becomes a
 // small red outline so the studio and the gallery keep rendering.
 
+import { contrastRatio, parseHex } from "./checker.ts";
+import type { Rgb } from "./checker.ts";
 import { evaluate, interpolate, isTruthy } from "./expr.ts";
 import type { Ctx } from "./expr.ts";
 import { MAX_LIST_ITEMS } from "./limits.ts";
+import { FONTS, fontFace, fontWidth } from "./fonts.ts";
 import { symbolSvg } from "./symbols.ts";
 import type { WidgetSize } from "./types.ts";
 
-const DEFAULT_FONT =
-  '-apple-system, "SF Pro Text", "SF Pro Display", Inter, system-ui, sans-serif';
-const ROUNDED_FONT =
-  'ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, system-ui, sans-serif';
-const SERIF_FONT =
-  '"New York", ui-serif, Georgia, "Times New Roman", serif';
-const MONO_FONT =
-  'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace';
+const DEFAULT_FONT = FONTS["default"].css;
 
 export const CANVAS: Record<WidgetSize, { w: number; h: number }> = {
   small: { w: 170, h: 170 },
@@ -92,7 +88,7 @@ function escapeHtml(text: string): string {
 
 function cssName(key: string): string {
   if (key.startsWith("Webkit")) {
-    return "-webkit-" + key.slice(6).replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
+    return "-webkit" + key.slice(6).replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
   }
   return key.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 }
@@ -296,13 +292,6 @@ function alignFrom(value: unknown): string {
 
 // ---------- text estimate ----------
 
-function advanceFactor(font: Record<string, unknown>): number {
-  if (font["design"] === "monospaced") return 0.62;
-  const weight = font["weight"];
-  if (weight === "semibold" || weight === "bold" || weight === "heavy" || weight === "black") return 0.6;
-  return 0.55;
-}
-
 function estimatedLineCount(
   text: string,
   size: number,
@@ -376,6 +365,9 @@ function baseZStack(node: Node, ctx: Ctx, state: RenderState, availW: number | n
   const boxes = expandChildren(node, "none", innerW, state, ctx);
   const html = boxes.map((b) => {
     b.style["gridArea"] = "1 / 1";
+    // A see-through layer would otherwise cover the ones after it.
+    b.style["position"] ??= "relative";
+    b.style["zIndex"] ??= 0;
     return div(b);
   }).join("");
   return {
@@ -417,7 +409,7 @@ function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | nul
   // width the renderer leaves the font alone, which is the documented skip.
   const textAvail = contentWidth(node, availW);
   if (lineLimit !== null && minScale !== null && textAvail !== null && textAvail > 0) {
-    const factor = advanceFactor(font);
+    const factor = fontWidth(font);
     const lines = estimatedLineCount(text, size, factor, tracking, textAvail);
     if (lines > lineLimit) {
       const charW = size * factor + tracking * size;
@@ -428,10 +420,13 @@ function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | nul
   }
 
   const style: Style = {
-    fontFamily: design === "rounded" ? ROUNDED_FONT : design === "serif" ? SERIF_FONT : design === "monospaced" ? MONO_FONT : DEFAULT_FONT,
+    fontFamily: fontFace(design).css,
     fontSize: `${Number(size.toFixed(2))}px`,
     fontWeight: weight,
-    lineHeight: 1.35,
+    // The line height of San Francisco. The padding keeps descenders from being clipped and takes no room.
+    lineHeight: 1.2,
+    paddingBottom: "0.15em",
+    marginBottom: "-0.15em",
     letterSpacing: `${tracking}em`,
     color: resolveColor(state, node["color"]),
     textAlign: node["align"] === "center" ? "center" : node["align"] === "trailing" ? "right" : "left",
@@ -470,10 +465,10 @@ function weightNumber(name: string): number {
   }
 }
 
-function baseSymbol(node: Node, state: RenderState): Box {
+function baseSymbol(node: Node, ctx: Ctx, state: RenderState): Box {
   const size = clamp(numOr(node["fontSize"], 16), 1, 200);
   const color = resolveColor(state, node["color"]);
-  const inner = symbolSvg(node["name"]);
+  const inner = symbolSvg(typeof node["name"] === "string" ? interpolate(node["name"], ctx).trim() : null);
   const html = inner === null
     ? `<div style="width:${(size * 0.78).toFixed(2)}px;height:${(size * 0.78).toFixed(2)}px;border-radius:24%;background:currentColor;opacity:.4"></div>`
     : `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${inner}</svg>`;
@@ -979,19 +974,57 @@ function baseRing(node: Node, ctx: Ctx, state: RenderState): Box {
   };
 }
 
+/** A number, a numeric string, or the value of a [time, value] pair. */
+function chartValue(item: unknown): number | null {
+  let v = Array.isArray(item) ? item[item.length - 1] : item;
+  // A row such as { date, USD } has one number, so there is only one thing to draw.
+  if (isObj(v)) {
+    const numbers = Object.values(v).filter(isNum);
+    v = numbers.length === 1 ? numbers[0] : null;
+  }
+  if (isNum(v)) return v;
+  return typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
+}
+
+function highlightOf(node: Node, ctx: Ctx): number | null {
+  const raw = node["highlightIndex"];
+  const value = typeof raw === "string" ? evaluate(raw, ctx) : raw;
+  return isNum(value) ? Math.round(value) : null;
+}
+
+/** Lowest to highest value, so small moves in a large number still show. */
+function chartLine(node: Node, ctx: Ctx, state: RenderState, values: (number | null)[]): Box | null {
+  const known = values.filter((v): v is number => v !== null);
+  if (known.length === 0) return null;
+  const low = Math.min(...known);
+  const span = Math.max(...known) - low;
+  const color = resolveColor(state, node["color"]);
+  const spots = values.flatMap((v, i) => v === null ? [] : [{
+    i, x: values.length > 1 ? (i / (values.length - 1)) * 100 : 50, y: span > 0 ? 94 - ((v - low) / span) * 88 : 50,
+  }]);
+  const line = spots.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+  const marked = spots.find((p) => p.i === highlightOf(node, ctx));
+  const dot = marked === undefined ? "" :
+    `<div style="position:absolute;left:${marked.x.toFixed(2)}%;top:${marked.y.toFixed(2)}%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background-color:${color}"></div>`;
+  return {
+    style: { position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0 },
+    html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style="display:block;overflow:visible" aria-hidden="true">` +
+      `<polygon points="${spots[0].x.toFixed(2)},100 ${line} ${spots[spots.length - 1].x.toFixed(2)},100" fill="${color}" opacity="0.15"/>` +
+      `<polyline points="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${dot}`,
+  };
+}
+
 function baseBars(node: Node, ctx: Ctx, state: RenderState): Box | null {
   const raw = evaluate(typeof node["values"] === "string" ? node["values"] : "", ctx);
   if (!Array.isArray(raw) || raw.length === 0) return null;
-  const values = raw.map((v) => (isNum(v) ? Math.max(0, v) : 0));
+  const points = raw.map(chartValue);
+  if (node["style"] === "line") return chartLine(node, ctx, state, points);
+  const values = points.map((v) => Math.max(0, v ?? 0));
   const max = Math.max(0, ...values);
   const gap = Math.max(0, numOr(node["gap"], 4));
   const radius = clamp(numOr(node["radius"], 2), 0, 60);
   const color = resolveColor(state, node["color"]);
-  let highlight: number | null = isNum(node["highlightIndex"]) ? Math.round(node["highlightIndex"] as number) : null;
-  if (highlight === null && typeof node["highlightIndex"] === "string") {
-    const value = evaluate(node["highlightIndex"] as string, ctx);
-    if (isNum(value)) highlight = Math.round(value);
-  }
+  const highlight = highlightOf(node, ctx);
   const bars = values.map((value, index) => {
     const height = max > 0 ? (value / max) * 100 : 0;
     const opacity = highlight !== null && index !== highlight ? 0.35 : 1;
@@ -1011,6 +1044,19 @@ function baseDivider(node: Node, state: RenderState, axis: Axis): Box {
   return { style: { height: "1px", alignSelf: "stretch", backgroundColor: color, flexShrink: 0 }, html: "" };
 }
 
+// White in dark mode and black in light mode, unless the button's own fill
+// makes that hard to read. Matches buttonLabelIsWhite in WidgetView.swift.
+function buttonLabelColor(state: RenderState, fill: unknown): string {
+  const preferred = state.dark ? "#FFFFFF" : "#000000";
+  const other = state.dark ? "#000000" : "#FFFFFF";
+  const specs = typeof fill === "string" ? [fill]
+    : isObj(fill) && Array.isArray(fill["stops"]) ? fill["stops"].map((s) => (isObj(s) ? s["color"] : null)) : [];
+  const fills = specs.map((s) => parseHex(resolveColor(state, s))).filter((c): c is Rgb => c !== null && c.a >= 0.5);
+  if (fills.length === 0) return preferred;
+  const worst = (label: string): number => Math.min(...fills.map((c) => contrastRatio(parseHex(label)!, c)));
+  return worst(preferred) >= 4.5 || worst(preferred) >= worst(other) ? preferred : other;
+}
+
 function baseButton(node: Node, ctx: Ctx, state: RenderState): Box {
   const parts: string[] = [];
   if (typeof node["symbol"] === "string") {
@@ -1023,21 +1069,17 @@ function baseButton(node: Node, ctx: Ctx, state: RenderState): Box {
   if (typeof node["label"] === "string") {
     parts.push(`<span>${escapeHtml(interpolate(node["label"] as string, ctx))}</span>`);
   }
-  // Buttons carry no color field, so node["color"] is always absent here.
-  // Fall back to the adaptive primary the Swift button label uses.
-  const buttonColor = typeof node["color"] === "string"
-    ? resolveColor(state, node["color"])
-    : (state.dark ? "#FFFFFF" : "#000000");
   return {
     style: {
       display: "inline-flex",
       alignItems: "center",
+      justifyContent: "center",
       gap: "4px",
       fontFamily: DEFAULT_FONT,
       fontSize: "13px",
       fontWeight: 600,
       lineHeight: 1.2,
-      color: buttonColor,
+      color: buttonLabelColor(state, node["background"]),
     },
     html: parts.join(""),
   };
@@ -1055,10 +1097,13 @@ function baseImage(node: Node, state: RenderState): Box {
   }
   if (typeof url === "string" && url.length > 0) {
     return {
-      style: { width: "100%", height: "100%", overflow: "hidden" },
-      html: `<img src="${escapeHtml(url)}" alt="" style="width:100%;height:100%;object-fit:${fit};display:block"/>`,
+      style: { width: "100%", height: "100%", overflow: "hidden", position: "relative" },
+      // A filling picture never makes its place larger, as in the app.
+      html: `<img src="${escapeHtml(url)}" alt="" style="${fit === "cover" ? "position:absolute;inset:0;" : ""}width:100%;height:100%;object-fit:${fit};display:block"/>`,
     };
   }
+  // No album cover: leave the design's own stand-in under it visible.
+  if (typeof node["ref"] === "string" && node["ref"].startsWith("music-")) return { style: { width: "100%", height: "100%" }, html: "" };
   const icon = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m6 17 4.5-5 3.2 3.4 2.7-2.7 3.6 4.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.6" cy="9" r="1.5"/></svg>`;
   return {
     style: {
@@ -1090,7 +1135,7 @@ function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | n
     case "hstack": return baseStack(node, "row", ctx, state, availW);
     case "zstack": return baseZStack(node, ctx, state, availW);
     case "text": return baseText(node, ctx, state, availW);
-    case "symbol": return baseSymbol(node, state);
+    case "symbol": return baseSymbol(node, ctx, state);
     case "shape": return baseShape(node, state);
     case "path": return basePath(node, state);
     case "arc": return baseArc(node, ctx, state);
@@ -1113,7 +1158,10 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
 
   const padding = paddingOf(node);
   if (padding.t > 0 || padding.r > 0 || padding.b > 0 || padding.l > 0) {
+    const { width, height } = out.style;
     out = wrap(out, {
+      // A chart or shape fills its frame; the padding must not undo that.
+      ...(width === "100%" ? { width } : {}), ...(height === "100%" ? { height } : {}),
       padding: `${padding.t}px ${padding.r}px ${padding.b}px ${padding.l}px`,
     });
   }
@@ -1122,10 +1170,12 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
   if (frame !== null) {
     const child = { style: { ...out.style }, html: out.html };
     // Symbols keep their intrinsic width inside a flexible alignment frame.
-    if (fillsWidth(node) || (node["type"] !== "symbol" && frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) {
+    // The size is on the frame around it, so what matters is whether the content itself would stretch.
+    const { frame: _, ...bare } = node;
+    if (fillsWidth(bare) || (node["type"] !== "symbol" && frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) {
       child.style["width"] = "100%";
     }
-    if (fillsHeight(node)) child.style["height"] = "100%";
+    if (fillsHeight(bare)) child.style["height"] = "100%";
     const style: Style = {
       display: "flex",
       justifyContent: alignmentParts(frame["alignment"]).h,
@@ -1151,8 +1201,9 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
     });
   }
 
-  if (isNum(node["rotation"]) && node["rotation"] !== 0) {
-    out = wrap(out, { transform: `rotate(${node["rotation"]}deg)` });
+  const turn = typeof node["rotation"] === "string" ? evaluate(node["rotation"], ctx) : node["rotation"];
+  if (isNum(turn) && turn !== 0) {
+    out = wrap(out, { transform: `rotate(${turn}deg)` });
   }
 
   if (isNum(node["opacity"]) && node["opacity"] !== 1) {
@@ -1355,7 +1406,7 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
     overflow: "hidden",
     boxSizing: "border-box",
     fontFamily: DEFAULT_FONT,
-    lineHeight: 1.35,
+    lineHeight: 1.2,
     color: "#000000",
     ...rootFill,
   };

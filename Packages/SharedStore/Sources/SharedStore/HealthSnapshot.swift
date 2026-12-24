@@ -79,6 +79,10 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
     public var stepLength: Double?
     public var bodyMassIndex: Double?
     public var latestWorkoutMinutesAgo: Double?
+    /// Length, active kilocalories and kind of that same workout.
+    public var latestWorkoutMinutes: Double?
+    public var latestWorkoutEnergy: Double?
+    public var latestWorkoutName: String?
     public var deepSleepMinutes: Double?
     public var remSleepMinutes: Double?
     public var coreSleepMinutes: Double?
@@ -88,6 +92,9 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
     public var moveGoal: Double?
     public var exerciseGoal: Double?
     public var standGoal: Double?
+    /// Totals per day by field name, oldest first, today last. Up to 14 days,
+    /// 7 for sleep. Only metrics with at least one day of data are here.
+    public var daily: [String: [Double]]?
 
     public init(
         steps: Double? = nil,
@@ -120,7 +127,11 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
         mindfulMinutes: Double? = nil,
         moveGoal: Double? = nil,
         exerciseGoal: Double? = nil,
-        standGoal: Double? = nil
+        standGoal: Double? = nil,
+        latestWorkoutMinutes: Double? = nil,
+        latestWorkoutEnergy: Double? = nil,
+        latestWorkoutName: String? = nil,
+        daily: [String: [Double]]? = nil
     ) {
         self.steps = steps
         self.distance = distance
@@ -144,6 +155,9 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
         self.stepLength = stepLength
         self.bodyMassIndex = bodyMassIndex
         self.latestWorkoutMinutesAgo = latestWorkoutMinutesAgo
+        self.latestWorkoutMinutes = latestWorkoutMinutes
+        self.latestWorkoutEnergy = latestWorkoutEnergy
+        self.latestWorkoutName = latestWorkoutName
         self.deepSleepMinutes = deepSleepMinutes
         self.remSleepMinutes = remSleepMinutes
         self.coreSleepMinutes = coreSleepMinutes
@@ -153,6 +167,7 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
         self.moveGoal = moveGoal
         self.exerciseGoal = exerciseGoal
         self.standGoal = standGoal
+        self.daily = daily
     }
 
     /// True when at least one display metric is present.
@@ -188,6 +203,7 @@ public struct HealthSnapshotValues: Codable, Equatable, Sendable {
             || moveGoal != nil
             || exerciseGoal != nil
             || standGoal != nil
+            || daily?.isEmpty == false
     }
 }
 
@@ -306,6 +322,8 @@ public struct WidgetHealthSnapshot: Codable, Equatable, Sendable {
         copy.moveGoal = nil
         copy.exerciseGoal = nil
         copy.standGoal = nil
+        // The last entry means today, so an older fetch would be off by a day.
+        copy.daily = nil
         return copy.hasAnyMetric ? copy : nil
     }
 
@@ -513,15 +531,19 @@ public enum HealthSleep {
         public var minutes: Double?
         public var averageMinutes: Double?
         public var label: String?
+        /// Minutes for each of the seven nights, oldest first. 0 has no data.
+        public var nights: [Double]
 
         public init(
             minutes: Double? = nil,
             averageMinutes: Double? = nil,
-            label: String? = nil
+            label: String? = nil,
+            nights: [Double] = []
         ) {
             self.minutes = minutes
             self.averageMinutes = averageMinutes
             self.label = label
+            self.nights = nights
         }
     }
 
@@ -645,10 +667,13 @@ public enum HealthSleep {
         }
 
         let nights = windows.filter { $0.minutes > 0 }
-        guard let lastNight = nights.first else {
+        guard !nights.isEmpty else {
             return HealthSleepStages(minutes: 0, averageMinutes: 0, label: nil)
         }
         let averageMinutes = nights.reduce(0.0) { $0 + $1.minutes } / Double(nights.count)
+        guard let lastNight = nights.first(where: { isLastNight(endingOn: $0.day, now: now, calendar: calendar) }) else {
+            return HealthSleepStages(minutes: 0, averageMinutes: averageMinutes, label: nil)
+        }
         var label: String? = nil
         if let previousDay = calendar.date(byAdding: .day, value: -1, to: lastNight.day) {
             let formatter = DateFormatter()
@@ -668,6 +693,16 @@ public enum HealthSleep {
         )
     }
 
+    /// Widgets call this value "last night", so an older night must not stand
+    /// in for it. Before noon the night ending yesterday still counts, because
+    /// the current one may not be over.
+    static func isLastNight(endingOn day: Date, now: Date, calendar: Calendar) -> Bool {
+        let today = calendar.startOfDay(for: now)
+        if day == today { return true }
+        return calendar.component(.hour, from: now) < 12
+            && day == calendar.date(byAdding: .day, value: -1, to: today)
+    }
+
     /// Summarises sleep over the seven night windows ending today and the six
     /// days before it.
     ///
@@ -677,9 +712,9 @@ public enum HealthSleep {
     /// transition still starts and ends at local noon. Minutes per window are
     /// the union of the asleep samples clipped to the window: overlapping
     /// samples merge before durations are summed, so duplicate or overlapping
-    /// asleep samples never double-count. The summary reports the most recent
-    /// window with minutes over zero, and the mean over every window with
-    /// minutes over zero. The label names the window dates, not the samples.
+    /// asleep samples never double-count. The summary reports last night only
+    /// (see `isLastNight`), and the mean over every window with minutes over
+    /// zero. The label names the window dates, not the samples.
     public static func summarize(
         samples: [HealthSleepSample],
         now: Date,
@@ -744,16 +779,21 @@ public enum HealthSleep {
         }
 
         let nights = windows.filter { $0.minutes > 0 }
-        guard let lastNight = nights.first else {
+        guard !nights.isEmpty else {
             return Summary()
         }
+        let perNight = Array(windows.map(\.minutes).reversed())
         let averageMinutes = nights.reduce(0.0) { $0 + $1.minutes } / Double(nights.count)
+        guard let lastNight = nights.first(where: { isLastNight(endingOn: $0.day, now: now, calendar: calendar) }) else {
+            return Summary(minutes: nil, averageMinutes: averageMinutes, label: nil, nights: perNight)
+        }
 
         guard let previousDay = calendar.date(byAdding: .day, value: -1, to: lastNight.day) else {
             return Summary(
                 minutes: lastNight.minutes,
                 averageMinutes: averageMinutes,
-                label: nil
+                label: nil,
+                nights: perNight
             )
         }
         let formatter = DateFormatter()
@@ -764,7 +804,8 @@ public enum HealthSleep {
         return Summary(
             minutes: lastNight.minutes,
             averageMinutes: averageMinutes,
-            label: label
+            label: label,
+            nights: perNight
         )
     }
 }
@@ -780,8 +821,14 @@ public enum HealthDisplayText {
     public static func freshnessText(
         snapshot: WidgetHealthSnapshot?,
         metricNames: [String],
-        now: Date
+        now: Date,
+        accessAnswered: Bool = false
     ) -> String {
+        // iOS never says that reading was refused, so once the question was
+        // answered an empty result is described as what it is.
+        if accessAnswered, !metricNames.isEmpty, snapshot?.values?.hasAnyMetric != true {
+            return "No data for \(joinedNames(metricNames)) yet"
+        }
         guard let snapshot else {
             return withGuidance("Not fetched yet", metricNames: metricNames)
         }

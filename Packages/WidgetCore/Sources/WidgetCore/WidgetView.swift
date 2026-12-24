@@ -13,24 +13,62 @@ struct ColorResolver {
     let colorScheme: ColorScheme
 
     func color(_ spec: String) -> Color {
+        hex(spec).flatMap(parseHex) ?? .primary
+    }
+
+    /// Follows palette names to a hex value.
+    private func hex(_ spec: String) -> String? {
         var seen = spec
         for _ in 0..<4 {
-            if seen.hasPrefix("#") {
-                return parseHex(seen) ?? .primary
-            }
+            if seen.hasPrefix("#") { return seen }
             var next: String?
             if colorScheme == .dark, let dark = design.paletteDark?[seen] {
                 next = dark
             } else if let light = design.palette?[seen] {
                 next = light
             }
-            guard let next else { return .primary }
+            guard let next else { return nil }
             seen = next
         }
-        return .primary
+        return nil
+    }
+
+    /// Buttons carry no color of their own. The label is white in dark mode
+    /// and black in light mode, unless the button's own fill makes that hard
+    /// to read. Matches buttonLabelColor in lang/render.ts.
+    func buttonLabelIsWhite(on fill: Fill?) -> Bool {
+        let specs: [String] = switch fill {
+        case let .color(spec): [spec]
+        case let .gradient(.linear(stops, _)): stops.map(\.color)
+        case let .gradient(.radial(stops, _, _)): stops.map(\.color)
+        case nil: []
+        }
+        let fills = specs.compactMap { hex($0).flatMap(rgba) }.filter { $0.alpha >= 0.5 }
+        let prefersWhite = colorScheme == .dark
+        guard !fills.isEmpty else { return prefersWhite }
+        func worst(_ white: Bool) -> Double {
+            fills.map { fill in
+                func channel(_ v: Double) -> Double {
+                    v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+                }
+                let luminance = 0.2126 * channel(fill.red) + 0.7152 * channel(fill.green)
+                    + 0.0722 * channel(fill.blue)
+                return white ? 1.05 / (luminance + 0.05) : (luminance + 0.05) / 0.05
+            }.min() ?? 0
+        }
+        if worst(prefersWhite) >= 4.5 { return prefersWhite }
+        return worst(!prefersWhite) > worst(prefersWhite) ? !prefersWhite : prefersWhite
     }
 
     func parseHex(_ text: String) -> Color? {
+        rgba(text).map {
+            Color(.sRGB, red: $0.red, green: $0.green, blue: $0.blue, opacity: $0.alpha)
+        }
+    }
+
+    private func rgba(
+        _ text: String
+    ) -> (red: Double, green: Double, blue: Double, alpha: Double)? {
         let hex = String(text.dropFirst())
         guard hex.count == 6 || hex.count == 8,
               let value = UInt64(hex, radix: 16) else { return nil }
@@ -46,7 +84,7 @@ struct ColorResolver {
             blue = Double((value >> 8) & 0xFF) / 255
             alpha = Double(value & 0xFF) / 255
         }
-        return Color(.sRGB, red: red, green: green, blue: blue, opacity: alpha)
+        return (red, green, blue, alpha)
     }
 
     func gradientStops(_ stops: [GradientStop]) -> [Gradient.Stop] {
@@ -206,11 +244,16 @@ public struct WidgetView: View {
     @ViewBuilder
     func content(size: WidgetSize) -> some View {
         if let root = design.layout(for: size) {
+            // Fixed widths that add up to more than the widget would be cut
+            // off on both sides, so the whole layout shrinks a little instead.
+            let fit = max(1, root.leastWidth / size.referenceWidth)
             NodeView(
                 node: root, context: context, design: design, engine: engine,
                 colorScheme: colorScheme, imageResolver: imageResolver,
                 designID: designID, rootBackground: root.modifiers.background
             )
+            .frame(width: CGFloat(size.referenceWidth * fit), height: CGFloat(size.referenceHeight * fit))
+            .scaleEffect(CGFloat(1 / fit))
         } else {
             Text("Not available at this size")
                 .font(.system(size: 12))
@@ -259,14 +302,12 @@ struct NodeView: View {
             }
         }
         if let frame = mods.frame {
+            let width = frame.widthRange
+            let height = frame.heightRange
             view = AnyView(view.frame(
-                minWidth: frame.minWidth.map { CGFloat($0) },
-                idealWidth: frame.width.map { CGFloat($0) },
-                maxWidth: frame.maxWidth.map { CGFloat($0.value) },
-                minHeight: frame.minHeight.map { CGFloat($0) },
-                idealHeight: frame.height.map { CGFloat($0) },
-                maxHeight: frame.maxHeight.map { CGFloat($0.value) },
-                alignment: frame.alignment.map(Self.alignmentValue) ?? .center
+                minWidth: width.min, maxWidth: width.max,
+                minHeight: height.min, maxHeight: height.max,
+                alignment: frame.alignment.map(Self.alignmentValue) ?? defaultFrameAlignment
             ))
         }
         if let offset = mods.offset {
@@ -274,7 +315,12 @@ struct NodeView: View {
                 x: CGFloat(offset.x ?? 0), y: CGFloat(offset.y ?? 0)
             ))
         }
-        if let rotation = mods.rotation {
+        var turn = mods.rotation
+        if let source = mods.rotationExpr,
+           case let .number(value) = engine.evaluate(source, context: context) {
+            turn = value
+        }
+        if let rotation = turn {
             view = AnyView(view.rotationEffect(.degrees(rotation)))
         }
         if let opacity = mods.opacity {
@@ -302,7 +348,17 @@ struct NodeView: View {
         if mods.clip == true {
             view = AnyView(view.clipped())
         }
+        // Wrapped last, so the padding and fill count as part of the button.
+        if case let .button(fields, _) = node {
+            view = tappable(view, fields)
+        }
         return view
+    }
+
+    /// Text sits in its frame the way its `align` says, as in lang/render.ts.
+    private var defaultFrameAlignment: Alignment {
+        guard case let .text(fields, _) = node else { return .center }
+        return Alignment(horizontal: Self.horizontalAlignment(fields.align ?? .leading), vertical: .center)
     }
 
     static func alignmentValue(_ alignment: WidgetAlignment) -> Alignment {
@@ -326,38 +382,20 @@ struct NodeView: View {
                 alignment: Self.horizontalAlignment(fields.alignment),
                 spacing: CGFloat(fields.spacing ?? 0)
             ) {
-                ForEach(fields.children.indices, id: \.self) { index in
-                    NodeView(
-                        node: fields.children[index], context: context, design: design,
-                        engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        designID: designID, rootBackground: rootBackground
-                    )
-                }
+                childViews(fields.children)
             })
         case let .hstack(fields, _):
             return AnyView(HStack(
                 alignment: Self.verticalAlignment(fields.alignment),
                 spacing: CGFloat(fields.spacing ?? 0)
             ) {
-                ForEach(fields.children.indices, id: \.self) { index in
-                    NodeView(
-                        node: fields.children[index], context: context, design: design,
-                        engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        designID: designID, rootBackground: rootBackground
-                    )
-                }
+                childViews(fields.children)
             })
         case let .zstack(fields, _):
             return AnyView(ZStack(
                 alignment: fields.alignment.map(Self.alignmentValue) ?? .center
             ) {
-                ForEach(fields.children.indices, id: \.self) { index in
-                    NodeView(
-                        node: fields.children[index], context: context, design: design,
-                        engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
-                        designID: designID, rootBackground: rootBackground
-                    )
-                }
+                childViews(fields.children)
             })
         case let .foreach(fields, _):
             let items = foreachItems(fields.items)
@@ -424,6 +462,44 @@ struct NodeView: View {
         }
     }
 
+    struct ChildSlot {
+        let node: Node
+        let context: WidgetContext
+    }
+
+    /// A foreach adds its items to the stack it sits in, so items in a row go
+    /// across. Its own modifiers apply to each item. Matches expandChildren
+    /// in lang/render.ts.
+    func childSlots(_ children: [Node]) -> [ChildSlot] {
+        children.flatMap { child -> [ChildSlot] in
+            guard case let .foreach(fields, modifiers) = child else {
+                return [ChildSlot(node: child, context: context)]
+            }
+            if let condition = modifiers.ifExpr,
+               !engine.evaluate(condition, context: context).isTruthy {
+                return []
+            }
+            var own = modifiers
+            own.ifExpr = nil
+            let node = own == Modifiers()
+                ? fields.child : Node.zstack(ZStackFields(children: [fields.child]), own)
+            return foreachItems(fields.items).enumerated().map { index, item in
+                ChildSlot(node: node, context: context.adding(item: item, index: index))
+            }
+        }
+    }
+
+    func childViews(_ children: [Node]) -> some View {
+        let slots = childSlots(children)
+        return ForEach(slots.indices, id: \.self) { index in
+            NodeView(
+                node: slots[index].node, context: slots[index].context, design: design,
+                engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
+                designID: designID, rootBackground: rootBackground
+            )
+        }
+    }
+
     func foreachItems(_ source: String) -> [EvalValue] {
         guard case let .array(items) = engine.evaluate(source, context: context) else {
             return []
@@ -436,11 +512,7 @@ struct NodeView: View {
         if fields.uppercase == true {
             rendered = rendered.uppercased()
         }
-        let font = Font.system(
-            size: CGFloat(fields.font.size),
-            weight: Self.fontWeight(fields.font.weight),
-            design: Self.fontDesign(fields.font.design)
-        )
+        let font = Self.font(fields.font)
         var view = AnyView(Text(rendered).font(font))
         if let colorSpec = fields.color {
             view = AnyView(view.foregroundStyle(resolver.color(colorSpec)))
@@ -474,6 +546,16 @@ struct NodeView: View {
         }
     }
 
+    // VERIFY: `weight` picks the nearest member of a named family on iOS 17.
+    static func font(_ value: FontValue) -> Font {
+        let size = CGFloat(value.size)
+        let weight = fontWeight(value.weight)
+        if let family = value.design?.family {
+            return Font.custom(family, fixedSize: size).weight(weight)
+        }
+        return Font.system(size: size, weight: weight, design: fontDesign(value.design))
+    }
+
     static func fontWeight(_ value: FontWeight?) -> Font.Weight {
         switch value {
         case .ultraLight: .ultraLight
@@ -493,7 +575,7 @@ struct NodeView: View {
         case .rounded: .rounded
         case .serif: .serif
         case .monospaced: .monospaced
-        case .default, nil: .default
+        default: .default
         }
     }
 
@@ -505,6 +587,8 @@ struct NodeView: View {
             base = image
         }
         guard let base else {
+            // No album cover: leave the design's own stand-in under it visible.
+            if fields.ref?.hasPrefix("music-") == true { return AnyView(Color.clear) }
             if let rootBackground {
                 switch rootBackground {
                 case let .color(spec):
@@ -517,19 +601,22 @@ struct NodeView: View {
             }
             return AnyView(EmptyView())
         }
-        var view = AnyView(base.resizable())
         switch fields.contentMode {
         case .fill:
-            view = AnyView(view.scaledToFill().clipped())
+            // As an overlay the picture fills its place without growing it.
+            // A tall photo used to stretch the whole widget, which pushed
+            // text at the bottom edge out of sight.
+            return AnyView(Color.clear.overlay { base.resizable().scaledToFill() }.clipped())
         case .fit, nil:
-            view = AnyView(view.scaledToFit())
+            return AnyView(base.resizable().scaledToFit())
         }
-        return view
     }
 
     func symbolView(_ fields: SymbolFields) -> AnyView {
         var view = AnyView(
-            Image(systemName: fields.name)
+            // The name can be live, such as {{ weather.symbol }}.
+            Image(systemName: engine.interpolate(fields.name, context: context)
+                .trimmingCharacters(in: .whitespaces))
                 .font(.system(size: CGFloat(fields.fontSize ?? 17)))
         )
         if let spec = fields.color {
@@ -540,7 +627,7 @@ struct NodeView: View {
 
     func buttonView(_ fields: ButtonFields) -> AnyView {
         // Modifiers carry no font or color, so the label uses this default.
-        let content = HStack(spacing: 4) {
+        AnyView(HStack(spacing: 4) {
             if let symbol = fields.symbol {
                 Image(systemName: symbol)
                     .accessibilityHidden(true)
@@ -550,7 +637,13 @@ struct NodeView: View {
             }
         }
         .font(.system(size: 13, weight: .semibold))
-        guard let designID else { return AnyView(content) }
+        .foregroundStyle(
+            resolver.buttonLabelIsWhite(on: node.modifiers.background) ? Color.white : .black
+        ))
+    }
+
+    func tappable(_ content: AnyView, _ fields: ButtonFields) -> AnyView {
+        guard let designID else { return content }
         var numberValue = 0.0
         var boolValue = false
         var textValue = ""
@@ -568,8 +661,6 @@ struct NodeView: View {
         case nil:
             break
         }
-        // VERIFY: Button(intent:) in a widget runs WidgetButtonIntent without
-        // opening the app; confirm on device that designID reaches perform().
         return AnyView(Button(intent: WidgetButtonIntent(
             designID: designID,
             stateKey: fields.stateKey,
@@ -580,8 +671,10 @@ struct NodeView: View {
             textValue: textValue,
             valueKind: valueKind
         )) {
-            content
-        })
+            content.contentShape(Rectangle())
+        }
+        // The default style adds its own gray plate in widgets.
+        .buttonStyle(.plain))
     }
 
     func shapeView(_ fields: ShapeFields) -> AnyView {
@@ -816,16 +909,64 @@ struct NodeView: View {
         })
     }
 
-    func barsView(_ fields: BarsFields) -> AnyView {
-        var values: [Double] = []
-        if case let .array(items) = engine.evaluate(fields.values, context: context) {
-            values = items.map { item in
-                if case let .number(value) = item { return value }
-                return 0
+    /// Numbers, numeric strings, or the value of each [time, value] pair.
+    func chartValues(_ source: String) -> [Double?] {
+        guard case let .array(items) = engine.evaluate(source, context: context) else {
+            return []
+        }
+        return items.map { item in
+            var item = item
+            if case let .array(pair) = item, let last = pair.last { item = last }
+            // A row such as { date, USD } has one number, so there is only one thing to draw.
+            if case let .object(row) = item {
+                let numbers = row.values.filter { if case .number = $0 { return true } else { return false } }
+                if numbers.count == 1, let only = numbers.first { item = only }
+            }
+            switch item {
+            case let .number(value): return value
+            case let .string(text): return Double(text).flatMap { $0.isFinite ? $0 : nil }
+            default: return nil
             }
         }
+    }
+
+    /// Lowest to highest value, so small moves in a large number still show.
+    func lineView(_ values: [Double?], color: Color, highlight: Int?) -> AnyView {
+        let known = values.compactMap { $0 }
+        guard let low = known.min(), let high = known.max() else { return AnyView(Color.clear) }
+        return AnyView(GeometryReader { proxy in
+            let size = proxy.size
+            let spots: [(index: Int, point: CGPoint)] = values.enumerated().compactMap { index, value in
+                guard let value else { return nil }
+                let x = values.count > 1 ? Double(index) / Double(values.count - 1) : 0.5
+                let y = high > low ? 0.94 - (value - low) / (high - low) * 0.88 : 0.5
+                return (index, CGPoint(x: x * size.width, y: y * size.height))
+            }
+            let line = Path { path in path.addLines(spots.map { $0.point }) }
+            let area = Path { path in
+                guard let first = spots.first, let last = spots.last else { return }
+                path.addLines([CGPoint(x: first.point.x, y: size.height)] + spots.map { $0.point }
+                    + [CGPoint(x: last.point.x, y: size.height)])
+                path.closeSubpath()
+            }
+            ZStack(alignment: .topLeading) {
+                area.fill(color.opacity(0.15))
+                line.stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                if let spot = spots.first(where: { $0.index == highlight }) {
+                    Circle().fill(color).frame(width: 7, height: 7).position(spot.point)
+                }
+            }
+        })
+    }
+
+    func barsView(_ fields: BarsFields) -> AnyView {
+        let points = chartValues(fields.values)
         let highlight = highlightIndex(fields.highlightIndex)
         let baseColor = fields.color.map { resolver.color($0) } ?? .primary
+        if fields.style == .line {
+            return lineView(points, color: baseColor, highlight: highlight)
+        }
+        let values = points.map { $0 ?? 0 }
         let gap = CGFloat(fields.gap ?? 4)
         let radius = CGFloat(fields.radius ?? 2)
         let peak = values.max() ?? 0

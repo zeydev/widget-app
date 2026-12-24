@@ -270,7 +270,7 @@ test("text line-height leaves room for descenders under overflow hidden", () => 
     ],
   });
   const html = render(design, "small");
-  assert.ok(html.includes("line-height:1.35"), html);
+  assert.ok(html.includes("line-height:1.2;padding-bottom:0.15em;margin-bottom:-0.15em"), html);
 });
 
 test("button tracker renders state glasses count", () => {
@@ -296,7 +296,7 @@ test("a button label uses adaptive primary in dark mode", () => {
         action: "increment",
         stateKey: "glasses",
         amount: 1,
-        background: "accent",
+        background: "#767676", // Black and white are both easy to read on it.
         cornerRadius: 10,
         padding: { horizontal: 12, vertical: 8 },
       },
@@ -471,4 +471,79 @@ test("widgetCss returns shared scoped styles", () => {
   const css = widgetCss();
   assert.ok(css.includes(".sill-widget"));
   assert.ok(css.includes("box-sizing:border-box"));
+});
+
+test("a button label turns dark on a pale fill in dark mode, and light on a deep fill in light mode", () => {
+  const button = (background: unknown) => minimal({ type: "vstack", background: "ground", children: [
+    { type: "button", label: "Add glass", action: "increment", stateKey: "glasses", background },
+  ] });
+  assert.ok(render(button("#EAF2F8"), "small", true).includes("line-height:1.2;color:#000000"));
+  assert.ok(render(button("#10243A"), "small", false).includes("line-height:1.2;color:#FFFFFF"));
+  // A see-through fill says nothing about what is behind it.
+  assert.ok(render(button("#EAF2F822"), "small", true).includes("line-height:1.2;color:#FFFFFF"));
+});
+
+test("a line chart reads time and price pairs, and a repeated list in a row goes across", () => {
+  const design = minimal({ type: "vstack", padding: 16, children: [
+    { type: "bars", style: "line", values: "data.history", color: "accent", highlightIndex: 2, frame: { height: 60, maxWidth: "infinity" } },
+    { type: "bars", values: "data.history", color: "accent", frame: { height: 60, maxWidth: "infinity" } },
+  ] });
+  (design as { data?: unknown }).data = { history: [[1, 44000], [2, "46000"], [3, 45000]] };
+  const html = render(design, "small");
+  // Lowest at the bottom, highest at the top, the middle halfway.
+  assert.ok(html.includes('points="0.00,94.00 50.00,6.00 100.00,50.00"'), html);
+  assert.ok(html.includes("left:100.00%;top:50.00%"), html);
+  assert.ok(html.includes("height:95.65%"), html);
+});
+
+test("padding inside a chart does not undo the height of its frame", () => {
+  const design = minimal({ type: "vstack", children: [{ type: "bars", style: "line", values: "data.history", color: "accent", padding: 4, frame: { height: 60, maxWidth: "infinity" } }] });
+  (design as { data?: unknown }).data = { history: [1, 2] };
+  assert.match(render(design, "small"), /height:60px;[^"]*"><div style="width:100%;height:100%;padding:4px/);
+});
+
+test("a missing album cover leaves the stand-in visible, a missing photo keeps its placeholder", () => {
+  const design = (ref: string) => ({
+    version: 1, name: "Song", bindings: { music: { mode: "recent" } },
+    layouts: { small: { type: "zstack", children: [{ type: "symbol", name: "music.note" }, { type: "image", ref }] } },
+  });
+  assert.ok(!render(design("music-recent"), "small").includes("#E7E7EA"));
+  assert.ok(render(design("photo-1"), "small").includes("#E7E7EA"));
+});
+
+test("a chart draws dated rows that hold one number, and not rows that hold two", () => {
+  const draw = (rows: unknown[]) => renderWidget({
+    schemaVersion: 1, name: "Rate", appearance: "auto", sizes: ["medium"], palette: { accent: { light: "#112233", dark: "#ddeeff" } },
+    bindings: { web: { url: "https://x.test/a", refreshMinutes: 30, mappings: { rates: "rates" } } },
+    layouts: { medium: { type: "bars", style: "line", values: "web.rates", color: "accent", frame: { width: 200, height: 40 } } },
+  }, "medium", { ctx: { web: { rates: rows } } as never });
+  assert.match(draw([{ date: "2026-12-21", USD: 1 }, { date: "2026-12-22", USD: 2 }]), /polyline/);
+  assert.doesNotMatch(draw([{ USD: 1, EUR: 2 }, { USD: 2, EUR: 3 }]), /polyline/);
+});
+
+test("a clock hand turns with the time", () => {
+  const html = renderWidget({
+    version: 1, name: "Clock", palette: { ink: "#112233" },
+    layouts: { small: { type: "shape", shape: "capsule", fill: "ink", rotation: 'date.minute * 6 + num("1,0")', frame: { width: 4, height: 40 } } },
+  }, "small", { ctx: { date: { minute: 15 } } as never });
+  assert.match(html, /rotate\(100deg\)/);
+});
+
+test("a line limit above one is written as CSS the browser knows", () => {
+  const html = render(minimal({ type: "text", value: "A long headline that wraps", lineLimit: 2 }), "small");
+  assert.match(html, /;-webkit-box-orient:vertical;-webkit-line-clamp:2;/);
+});
+
+test("a filling picture leaves the layers after it in place", () => {
+  const design = { version: 1, name: "x", layouts: { small: { type: "zstack", alignment: "bottom", children: [
+    { type: "image", ref: "p", contentMode: "fill" }, { type: "shape", shape: "rect", fill: "#000000", opacity: 0.5 }, { type: "text", value: "Hi", font: { size: 20 }, color: "#FFFFFF" },
+  ] } } };
+  const html = renderWidget(design, "small", { ctx: {}, dark: false, scale: 1, imageResolver: () => "data:image/png;base64,AA" } as any);
+  assert.match(html, /<img[^>]*position:absolute;inset:0/);
+  assert.ok((html.match(/z-index:\s*0/g) ?? []).length >= 3);
+});
+
+test("a button label takes the colour that reads better on a mid-tone fill", () => {
+  const html = render(minimal({ type: "button", label: "Done", action: "toggle", stateKey: "done", background: "#3E7A2E" }), "small");
+  assert.match(html, /color:\s*#FFFFFF[^>]*>\s*<span>Done/i);
 });

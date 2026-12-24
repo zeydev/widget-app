@@ -7,6 +7,7 @@
 // no bindings.web.mappings or no web values are provided: never a
 // sample, never a default.
 
+import { MAX_LIST_ITEMS } from "./limits.ts";
 import type { Ctx, Value } from "./expr.ts";
 import type { WidgetStateInput } from "./types.ts";
 
@@ -50,6 +51,9 @@ export type HealthSample = {
   stepLength?: number;
   bodyMassIndex?: number;
   latestWorkoutMinutesAgo?: number;
+  latestWorkoutMinutes?: number;
+  latestWorkoutEnergy?: number;
+  latestWorkoutName?: string;
   deepSleepMinutes?: number;
   remSleepMinutes?: number;
   coreSleepMinutes?: number;
@@ -59,6 +63,9 @@ export type HealthSample = {
   moveGoal?: number;
   exerciseGoal?: number;
   standGoal?: number;
+  /** Seven daily totals per field, oldest first, today last. */
+  week?: { [field: string]: number[] };
+  lastWeek?: { [field: string]: number[] };
 };
 
 export type LocationSample = {
@@ -336,6 +343,11 @@ export function buildContext(
       if (typeof lat === "number" && typeof lon === "number") {
         sunLat = lat;
         sunLon = lon;
+        // With the location binding, sun follows the user. lat/lon are the fallback.
+        if (hasLocationBinding && opts.location) {
+          sunLat = opts.location.latitude;
+          sunLon = opts.location.longitude;
+        }
       }
     }
   }
@@ -414,6 +426,11 @@ export function buildContext(
         if (typeof v === "number" && Number.isFinite(v)) healthObj[key] = v;
       }
     }
+    if (bound("workouts") && sample.latestWorkoutName) healthObj["latestWorkoutName"] = sample.latestWorkoutName;
+    for (const key of ["week", "lastWeek"] as const) {
+      const days = Object.entries(sample[key] ?? {}).filter(([field]) => bound(field === "sleepMinutes" ? "sleep" : field));
+      if (days.length > 0) healthObj[key] = Object.fromEntries(days);
+    }
     // One-metric fields: binding metric name maps to sample field name.
     const single: Array<[string, keyof HealthSample]> = [
       ["heartRate", "heartRate"],
@@ -433,6 +450,8 @@ export function buildContext(
       ["stepLength", "stepLength"],
       ["bodyMassIndex", "bodyMassIndex"],
       ["workouts", "latestWorkoutMinutesAgo"],
+      ["workouts", "latestWorkoutMinutes"],
+      ["workouts", "latestWorkoutEnergy"],
       ["water", "waterLiters"],
       ["mindful", "mindfulMinutes"],
       ["rings", "moveGoal"],
@@ -495,8 +514,13 @@ export function buildContext(
         location: e.location,
         isAllDay: e.isAllDay,
       });
+      // The window is whole days counting today, so 7 days never shows one weekday twice.
+      const binding = (design as { bindings: { calendar: { lookaheadDays?: unknown } } }).bindings.calendar;
+      const days = typeof binding.lookaheadDays === "number" ? binding.lookaheadDays : 7;
+      const lastMs = startOfDayInTz(new Date(todayStartMs + (days + 0.5) * 86400000), tz).getTime();
       ctx["calendar"] = {
         events: today.map(toValue),
+        upcoming: decorated.filter((d) => d.w[1] > nowMs && d.w[0] < lastMs).slice(0, MAX_LIST_ITEMS).map((d) => toValue(d.e)),
         next: nextEvent
           ? toValue(nextEvent)
           : { title: null, start: null, end: null, location: null, isAllDay: null },
@@ -677,11 +701,15 @@ export function buildContext(
 
   const stateObj: { [k: string]: Value } = {};
   if (opts.state) {
-    for (const [k, v] of Object.entries(opts.state.values)) stateObj[k] = v;
+    // A key ending in Today belongs to one local day.
+    const changed = opts.state.changedAt ?? {};
+    const dayStart = startOfDayInTz(now, tz).getTime();
+    const stale = (k: string): boolean => k.endsWith("Today") && changed[k] !== undefined && new Date(changed[k]).getTime() < dayStart;
+    for (const [k, v] of Object.entries(opts.state.values)) if (!stale(k)) stateObj[k] = v;
     // System entries win on collision: a changedAt date overwrites a value
     // stored under the same derived "<key>ChangedAt" name.
-    for (const [k, v] of Object.entries(opts.state.changedAt ?? {})) {
-      stateObj[`${k}ChangedAt`] = v;
+    for (const [k, v] of Object.entries(changed)) {
+      if (!stale(k)) stateObj[`${k}ChangedAt`] = v;
     }
   }
   ctx["state"] = stateObj;

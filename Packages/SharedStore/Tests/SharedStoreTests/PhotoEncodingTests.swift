@@ -180,6 +180,33 @@ final class PhotoEncodingTests: XCTestCase {
     // MARK: Helpers
 
     /// A flat grey RGBA image of the given size, as a CGImage.
+    func testTransparentPixelsBecomeWhiteNotBlack() throws {
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let clear = try XCTUnwrap(CGContext(
+            data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0,
+            space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )?.makeImage())
+        let png = NSMutableData()
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(
+            png as CFMutableData, UTType.png.identifier as CFString, 1, nil
+        ))
+        CGImageDestinationAddImage(destination, clear, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+
+        let jpeg = try XCTUnwrap(PhotoEncoding.downsampledJPEG(from: png as Data))
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(jpeg as CFData, nil))
+        let result = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        var pixel = [UInt8](repeating: 0, count: 4)
+        try pixel.withUnsafeMutableBytes { raw in
+            let one = try XCTUnwrap(CGContext(
+                data: raw.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            one.draw(result, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        XCTAssertGreaterThan(pixel[0], 250)
+    }
+
     private func solidImage(width: Int, height: Int) throws -> CGImage {
         var pixels = [UInt8](repeating: 128, count: width * height * 4)
         for index in stride(from: 3, to: pixels.count, by: 4) {

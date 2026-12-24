@@ -33,7 +33,7 @@ test("the language reference stays under about 2500 words", () => {
   // Cap raised from 2500 as bindings grew (health metrics, location,
   // contacts, photos, motion, feed, battery, focus). It still guards
   // against reference bloat; keep new sections terse.
-  assert.ok(words < 3200, `The language reference is ${words} words. Keep it under 3200.`);
+  assert.ok(words < 3400, `The language reference is ${words} words. Keep it under 3400.`);
 });
 
 test("the few-shot set has fourteen diverse examples, at least one per reference pattern family", () => {

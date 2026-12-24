@@ -37,6 +37,26 @@ extension WidgetDesign {
         return copy
     }
 
+    /// The ref the generator writes for the picture attached to a request.
+    public static let attachedRef = "attached"
+
+    /// Returns a copy with the attached picture wherever the generator put
+    /// it. A design that only borrowed its colors stays as it is.
+    public func placingAttachment(assetID: String) -> WidgetDesign {
+        guard referencedAssetIDs.contains(Self.attachedRef) else { return self }
+        // ponytail: swapped in the JSON, so every kind of node is covered.
+        // Quotes inside a text value are escaped there and never match.
+        guard let data = try? JSONEncoder().encode(self),
+              let copy = try? JSONDecoder().decode(
+                  WidgetDesign.self,
+                  from: Data(String(decoding: data, as: UTF8.self).replacingOccurrences(
+                      of: "\"ref\":\"\(Self.attachedRef)\"", with: "\"ref\":\"\(assetID)\""
+                  ).utf8)
+              )
+        else { return self }
+        return copy
+    }
+
     /// Returns a copy whose first image ref in each layout is replaced by
     /// `assetID`, for designs carrying a `photos` binding. The generator
     /// emits a placeholder ref (for example `photo`); the live render
@@ -44,6 +64,9 @@ extension WidgetDesign {
     /// left untouched (the widget then simply has no photo, and the
     /// placeholder ground shows through honestly).
     public func featuringPhotoData(assetID: String) -> WidgetDesign {
+        // Without the binding the picture is one the user attached, and a
+        // library photo left over from an earlier version may not replace it.
+        guard bindings?.photos != nil else { return self }
         var copy = self
         copy.layouts = layouts.mapValues { $0.replacingFirstImageRef(with: assetID) }
         return copy

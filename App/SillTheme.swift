@@ -6,9 +6,9 @@ import WidgetCore
 
 struct SillTheme: Theme {
     var background: Color { adaptive(0xF2F3F5, 0x000000) }
-    var surface: Color { adaptive(0xFFFFFF, 0x17171A) }
-    var text: Color { adaptive(0x0A0A0B, 0xFAFAFA) }
-    var textMuted: Color { adaptive(0x50535A, 0xB0B2BA) }
+    var surface: Color { adaptive(SillPalette.surface.light, SillPalette.surface.dark) }
+    var text: Color { adaptive(SillPalette.text.light, SillPalette.text.dark) }
+    var textMuted: Color { adaptive(SillPalette.textMuted.light, SillPalette.textMuted.dark) }
     var rule: Color { adaptive(0xE4E5E8, 0x38383C) }
     var accent: Color { adaptive(0x2447F9, 0x5C78FF) }
     var positive: Color { adaptive(0x14804A, 0x54CF8D) }
@@ -242,12 +242,8 @@ struct SillWidgetTile: View {
     var health: HealthData? = nil
     /// Live snapshot web values when available. Nil draws no web values.
     var web: [String: JSONValue]? = nil
-    /// Live snapshot calendar data when available.
-    var calendar: CalendarContextData? = nil
-    /// Live snapshot location when available.
-    var location: LocationData? = nil
-    /// Live snapshot contacts data when available.
-    var contacts: ContactsContextData? = nil
+    /// Calendar, music, location and the other values read from the phone.
+    var phone = PhoneValues()
     var designID: String? = nil
     /// Live button interaction state when available. Nil draws the defaults.
     var state: WidgetInteractionState? = nil
@@ -264,7 +260,7 @@ struct SillWidgetTile: View {
     var body: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
-            WidgetView(design: design, size: size, now: .now, timeZone: .current, weather: weather, health: health, web: web, calendarData: calendar, location: location, contactsData: contacts, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state)
+            WidgetView(design: design, size: size, weather: weather, health: health, web: web, phone: phone, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state)
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {
                     if showsChrome {

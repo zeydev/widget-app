@@ -66,6 +66,58 @@ func finiteNumber(_ value: Double) -> EvalValue {
     value.isFinite ? .number(value == 0 ? 0 : value) : .null
 }
 
+/// Many sources send Unix time, in seconds (2001 to 2286) or milliseconds.
+func unixDate(_ value: Double) -> Date? {
+    if value >= 1e9, value < 1e10 { return Date(timeIntervalSince1970: value.rounded(.towardZero)) }
+    return value >= 1e12 && value < 1e13 ? Date(timeIntervalSince1970: value.rounded(.towardZero) / 1000) : nil
+}
+
+/// The numbers of a list, or nil when it is empty or holds anything else.
+func listNumbers(_ value: EvalValue) -> [Double]? {
+    guard case let .array(items) = value, !items.isEmpty else { return nil }
+    var numbers: [Double] = []
+    for item in items {
+        guard let n = numberIn(item) else { return nil }
+        numbers.append(n)
+    }
+    return numbers
+}
+
+/// A number, also one that arrives as text, such as "1,234.50".
+func numberIn(_ value: EvalValue) -> Double? {
+    if case let .number(n) = value { return n.isFinite ? n : nil }
+    guard case let .string(raw) = value else { return nil }
+    let text = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: "")
+    guard text.range(of: #"^[+-]?[0-9]{1,15}(\.[0-9]+)?$"#, options: .regularExpression) != nil else { return nil }
+    return Double(text)
+}
+
+/// How many items of a plain list pass a comparison, like countWhere in lang/expr.ts.
+func countWhere(_ items: [EvalValue], _ sign: String, _ value: EvalValue) -> Int? {
+    guard ["==", "!=", "<", "<=", ">", ">="].contains(sign) else { return nil }
+    let right = numberIn(value)
+    return items.filter { item in
+        guard let left = numberIn(item), let right else {
+            var same = false
+            switch (item, value) {
+            case let (.string(a), .string(b)): same = a == b
+            case let (.bool(a), .bool(b)): same = a == b
+            case (.null, .null): same = true
+            default: break
+            }
+            return (sign == "==" && same) || (sign == "!=" && !same)
+        }
+        switch sign {
+        case "==": return left == right
+        case "!=": return left != right
+        case "<": return left < right
+        case "<=": return left <= right
+        case ">": return left > right
+        default: return left >= right
+        }
+    }.count
+}
+
 func roundedHalfAwayFromZero(_ value: Double) -> Double {
     let result = value.rounded(.toNearestOrAwayFromZero)
     return result == 0 ? 0 : result
@@ -86,6 +138,8 @@ func formatNumber(_ value: Double, pattern: String) -> String? {
         decimals = 0; grouping = true
     case "#,##0.0":
         decimals = 1; grouping = true
+    case "#,##0.00":
+        decimals = 2; grouping = true
     default:
         return nil
     }
@@ -142,7 +196,7 @@ public func parseISODate(_ text: String, timeZone: TimeZone) -> Date? {
     plain.locale = Locale(identifier: "en_US_POSIX")
     plain.timeZone = timeZone
     plain.isLenient = false
-    for pattern in ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd"] {
+    for pattern in ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd"] {
         plain.dateFormat = pattern
         if let date = plain.date(from: trimmed) {
             return date
@@ -821,11 +875,13 @@ struct Evaluator {
             guard args.count == 1, let n = numberArg(0) else { return .null }
             return finiteNumber(n.rounded(.up))
         case "min":
+            if args.count == 1 { return listNumbers(args[0])?.min().map(finiteNumber) ?? .null }
             guard args.count == 2, let a = numberArg(0), let b = numberArg(1) else {
                 return .null
             }
             return finiteNumber(min(a, b))
         case "max":
+            if args.count == 1 { return listNumbers(args[0])?.max().map(finiteNumber) ?? .null }
             guard args.count == 2, let a = numberArg(0), let b = numberArg(1) else {
                 return .null
             }
@@ -833,6 +889,15 @@ struct Evaluator {
         case "abs":
             guard args.count == 1, let n = numberArg(0) else { return .null }
             return finiteNumber(abs(n))
+        case "num":
+            // A number that arrives as text, such as "1,234.50" or an hour from dateFormat.
+            guard args.count == 1 else { return .null }
+            if let n = numberArg(0) { return .number(n) }
+            guard let text = stringArg(0)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: ",", with: ""),
+                text.range(of: #"^[+-]?[0-9]{1,15}(\.[0-9]+)?$"#, options: .regularExpression) != nil,
+                let n = Double(text) else { return .null }
+            return finiteNumber(n)
         case "upper":
             guard args.count == 1, let s = stringArg(0) else { return .null }
             return .string(s.uppercased())
@@ -846,9 +911,28 @@ struct Evaluator {
             case let .array(items): return .number(Double(items.count))
             default: return .null
             }
+        case "reverse":
+            guard args.count == 1, case let .array(items) = args[0] else { return .null }
+            return .array(items.reversed())
+        case "sum":
+            if args.count > 1, args.count <= 12 {
+                // A counter nobody has tapped yet is null and adds nothing.
+                var total = 0.0
+                for value in args {
+                    if case .null = value { continue }
+                    guard let n = numberIn(value) else { return .null }
+                    total += n
+                }
+                return finiteNumber(total)
+            }
+            guard args.count == 1, let numbers = listNumbers(args[0]) else { return .null }
+            return finiteNumber(numbers.reduce(0, +))
         case "count":
-            guard args.count == 2, case let .array(items) = args[0],
+            guard args.count == 2 || args.count == 3, case let .array(items) = args[0],
                   let field = stringArg(1) else { return .null }
+            if args.count == 3 {
+                return countWhere(items, field, args[2]).map { .number(Double($0)) } ?? .null
+            }
             var total = 0
             for item in items {
                 if case let .object(fields) = item, fields[field]?.isTruthy == true {
@@ -857,10 +941,19 @@ struct Evaluator {
             }
             return .number(Double(total))
         case "dateFormat":
-            guard args.count == 2, let pattern = stringArg(1), let date = dateArg(0) else {
+            guard args.count == 2 || args.count == 3,
+                  let pattern = stringArg(1),
+                  let date = numberArg(0).flatMap(unixDate) ?? dateArg(0) else {
                 return .null
             }
-            guard let text = formatDate(date, pattern: pattern, timeZone: timeZone) else {
+            var zone = timeZone
+            if args.count == 3 {
+                // Same rule as isZoneName in lang/expr.ts: city names and UTC only.
+                guard let name = stringArg(2), name == "UTC" || name.contains("/"),
+                      let named = TimeZone(identifier: name) else { return .null }
+                zone = named
+            }
+            guard let text = formatDate(date, pattern: pattern, timeZone: zone) else {
                 return .null
             }
             return .string(text)
@@ -873,6 +966,67 @@ struct Evaluator {
             let end = calendar.startOfDay(for: target)
             let days = calendar.dateComponents([.day], from: start, to: end).day ?? 0
             return .number(Double(days))
+        case "minutesUntil":
+            // A date, a Unix time, or a clock time today such as "18:03" or "6:03 PM". Same rule as lang/expr.ts.
+            guard args.count == 1 else { return .null }
+            var target = numberArg(0).flatMap(unixDate)
+            if target == nil, let text = stringArg(0)?.trimmingCharacters(in: .whitespaces) {
+                if text.range(of: #"^[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?\s*([aApP][mM])?$"#, options: .regularExpression) != nil {
+                    let half = text.lowercased().hasSuffix("m") ? String(text.lowercased().suffix(2)) : nil
+                    let digits = text.split(separator: ":").map { $0.prefix { $0.isNumber } }.compactMap { Int($0) }
+                    var hour = digits[0]
+                    if let half {
+                        guard (1...12).contains(hour) else { return .null }
+                        hour = hour % 12 + (half == "pm" ? 12 : 0)
+                    }
+                    guard hour < 24, digits[1] < 60 else { return .null }
+                    var calendar = Calendar(identifier: .gregorian)
+                    calendar.timeZone = timeZone
+                    target = calendar.date(bySettingHour: hour, minute: digits[1], second: 0, of: now)
+                } else {
+                    target = parseISODate(text, timeZone: timeZone)
+                }
+            } else if target == nil {
+                target = dateArg(0)
+            }
+            guard let target else { return .null }
+            let minutes = (target.timeIntervalSince(now) / 60).rounded(.up)
+            return finiteNumber(minutes == 0 ? 0 : minutes)
+        case "upcoming":
+            // The soonest item that is not over: a clock time counts until it
+            // passes, a bare date all day. An item with a word from the third
+            // argument in one of its texts is left out. Same rule as lang/expr.ts.
+            guard args.count == 2 || args.count == 3, case let .array(items) = args[0],
+                  let field = stringArg(1),
+                  let skip = args.count == 3 ? stringArg(2) : "" else { return .null }
+            let skipWords = skip.lowercased().split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            let today = calendar.startOfDay(for: now)
+            var best: (at: Date, item: EvalValue)?
+            for item in items {
+                guard case let .object(fields) = item, let when = fields[field] else { continue }
+                let isSkipped = fields.values.contains { value in
+                    guard case let .string(text) = value else { return false }
+                    return skipWords.contains { text.lowercased().contains($0) }
+                }
+                if isSkipped { continue }
+                let at: Date
+                var allDay = false
+                switch when {
+                case let .date(value): at = value
+                case let .string(text):
+                    guard let parsed = parseISODate(text, timeZone: timeZone) else { continue }
+                    at = parsed
+                    allDay = text.trimmingCharacters(in: .whitespaces).count == 10
+                default: continue
+                }
+                guard at >= (allDay ? today : now) else { continue }
+                if let best, at >= best.at { continue }
+                best = (at, item)
+            }
+            return best?.item ?? .null
         case "plural":
             guard args.count == 3, let n = numberArg(0),
                   let singular = stringArg(1), let plural = stringArg(2) else { return .null }

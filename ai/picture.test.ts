@@ -34,6 +34,13 @@ test("a picture is chosen by looking, with its maker, and small ones are left ou
   await assert.rejects(findPicture({ args: { query: "Mayon" }, request: "mayon", model: picker(0), get }), /None of the pictures/);
 });
 
+test("a picture whose subject loses its head in the crop gives way to the next one", async () => {
+  const chooser: ToolModel = { respond: async () => ({ text: "", calls: [{ callId: "1", name: "pick_picture", arguments: JSON.stringify({ number: 1, top: 0.05, next: [{ number: 2, top: 0.4 }], colors: [], shows: "A singer" }) }] }) };
+  const find = (sizes: string[]) => findPicture({ args: { query: "singer" }, sizes, request: "singer", model: chooser, get });
+  assert.match((await find(["small"])).url, /\/a\/thumb/);
+  assert.match((await find(["medium"])).url, /bt\.jpg/);
+});
+
 test("pictures come from ordinary web pages too, unless the site says no", async () => {
   const search = async () => "Try https://blog.example/post. Also https://closed.example/post";
   const guarded = async (url: string) => url === "https://closed.example/robots.txt" ? { url, contentType: "", bytes: new TextEncoder().encode("User-agent: *\nDisallow: /") } : await get(url);

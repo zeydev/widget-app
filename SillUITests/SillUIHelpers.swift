@@ -35,8 +35,16 @@ import XCTest
 ///
 /// Paywall: `paywall`, `paywall-plan-annual`, `paywall-plan-monthly`,
 /// `paywall-plan-lifetime`, `paywall-plan-other`, `paywall-trial`,
-/// `paywall-eligibility-note`, `paywall-purchase`. The close and restore
-/// buttons carry app-side identifiers too, with no `SillID` mirror.
+/// `paywall-eligibility-note`, `paywall-purchase`, `paywall-continue-free`.
+/// The close, restore, and plan price views carry app-side identifiers too,
+/// with no `SillID` mirror.
+///
+/// First-run onboarding (`SillOnboardingFlow`): `first-run-get-started`,
+/// `first-run-build-first`, `first-run-size-continue`,
+/// `first-run-prompt-field`, `first-run-prompt-send`,
+/// `first-run-put-on-home-screen`, `paywall-continue-free`,
+/// `first-run-placed`. The back, skip, size cards, and reminder buttons also
+/// carry app-side identifiers.
 ///
 /// Launch arguments (handled in `TemplateApp` / `SillUITestOptions`):
 /// - `-sill-ui-testing` resets the test-only SQLite store for that launch,
@@ -46,6 +54,8 @@ import XCTest
 ///   `UserDefaults` keys in `TemplateApp` so gate flows start fresh.
 /// - `-sill-ui-fail-once` makes the first generation fail; Retry succeeds.
 /// - `-sill-ui-slow-generation` holds the loading state for about 3 seconds.
+/// - `-sill-ui-onboarding` shows first-run onboarding instead of the library
+///   for that launch. Other UI tests keep landing straight on the library.
 enum SillID {
     static let createWidget = "create-widget"
     static let sizeSmall = "size-small"
@@ -94,6 +104,14 @@ enum SillID {
     static let openSettings = "open-settings"
     static let settingsConnectedApps = "settings-connected-apps"
     static let settingsDone = "settings-done"
+    static let firstRunGetStarted = "first-run-get-started"
+    static let firstRunBuildFirst = "first-run-build-first"
+    static let firstRunSizeContinue = "first-run-size-continue"
+    static let firstRunPromptField = "first-run-prompt-field"
+    static let firstRunPromptSend = "first-run-prompt-send"
+    static let firstRunPutOnHomeScreen = "first-run-put-on-home-screen"
+    static let paywallContinueFree = "paywall-continue-free"
+    static let firstRunPlaced = "first-run-placed"
 }
 
 extension XCTestCase {

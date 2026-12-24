@@ -27,6 +27,15 @@ struct SillChatScreen: View {
     var account: AccountService? = nil
     let onPreview: () -> Void
     let onSave: () -> Void
+    /// Header title before a design names itself. Onboarding uses
+    /// "Your first widget"; the normal chat keeps the default "New widget".
+    var titleWhenEmpty: String? = nil
+    /// The first-run flow advances from the built card's Open preview instead
+    /// of saving from the header.
+    var showsSaveButton: Bool = true
+    /// Replaces the navigation dismiss when the chat is hosted outside a
+    /// navigation stack, as in onboarding.
+    var onExit: (() -> Void)? = nil
 
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -75,8 +84,14 @@ struct SillChatScreen: View {
     ]
 
     private var titleText: String {
+        if let design = session.design, !design.name.isEmpty { return design.name }
+        if let titleWhenEmpty, !titleWhenEmpty.isEmpty { return titleWhenEmpty }
         if !session.title.isEmpty { return session.title }
         return session.isEditing ? "Edit widget" : "New widget"
+    }
+
+    private func exitScreen() {
+        if let onExit { onExit() } else { dismiss() }
     }
 
     private var sizeLabelText: String {
@@ -286,10 +301,10 @@ struct SillChatScreen: View {
                 symbol: session.isEditing ? "chevron.left" : "xmark",
                 label: session.isEditing ? "Back" : "Close"
             ) {
-                dismiss()
+                exitScreen()
             }
             Spacer(minLength: 0)
-            if session.canSave {
+            if showsSaveButton, session.canSave {
                 saveButton
             }
         }

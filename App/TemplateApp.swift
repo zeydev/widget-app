@@ -26,6 +26,7 @@ struct TemplateApp: App {
     private let musicFetcher: MusicFetcher?
     private let homeFetcher: HomeFetcher?
     private let allowance: BuildAllowanceController
+    private let fallbackBilling: BillingService
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -43,17 +44,24 @@ struct TemplateApp: App {
     init() {
         let testOptions = SillUITestOptions()
         self.testOptions = testOptions
+        let fallbackBilling = BillingService(apiKey: "")
+        self.fallbackBilling = fallbackBilling
         if testOptions.enabled,
             ProcessInfo.processInfo.arguments.contains("-sill-ui-reset-gates") {
             // Fresh launch gates for UI-test flow tests. Keys are the
             // exact UserDefaults keys used by ConsentGate
             // ("legalConsentVersion"), WhatsNewGate
-            // ("whatsNewSeenVersion") and the @AppStorage analytics
+            // ("whatsNewSeenVersion"), OnboardingGate
+            // ("sill.onboarding.v1.state") and the @AppStorage analytics
             // choice ("analyticsConsent").
             let defaults = UserDefaults.standard
             defaults.removeObject(forKey: "legalConsentVersion")
             defaults.removeObject(forKey: "whatsNewSeenVersion")
             defaults.removeObject(forKey: "analyticsConsent")
+            defaults.removeObject(forKey: OnboardingGate.key)
+        }
+        if testOptions.forceOnboarding {
+            OnboardingGate().reset()
         }
         let store: LocalStore?
         do {
@@ -285,7 +293,7 @@ struct TemplateApp: App {
             return AppEnvironment(
                 config: loadedConfig,
                 account: account,
-                billing: billing ?? BillingService(apiKey: ""),
+                billing: billing ?? fallbackBilling,
                 allowance: allowance,
                 store: library?.store,
                 sync: nil,
@@ -316,7 +324,7 @@ struct TemplateApp: App {
         return AppEnvironment(
             config: fallback,
             account: fallbackAccount,
-            billing: billing ?? BillingService(apiKey: ""),
+            billing: billing ?? fallbackBilling,
             allowance: allowance,
             store: library?.store,
             sync: nil,
@@ -334,10 +342,22 @@ struct TemplateApp: App {
         if !testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-debug") {
             DebugScreen(library: library)
         } else {
-            SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, settingsEnvironment: settingsEnvironment)
+            SillRootScreen(
+                library: library,
+                testOptions: testOptions,
+                pendingWidgetID: $pendingWidgetID,
+                settingsEnvironment: settingsEnvironment,
+                billing: billing ?? fallbackBilling
+            )
         }
         #else
-        SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, settingsEnvironment: settingsEnvironment)
+        SillRootScreen(
+            library: library,
+            testOptions: testOptions,
+            pendingWidgetID: $pendingWidgetID,
+            settingsEnvironment: settingsEnvironment,
+            billing: billing ?? fallbackBilling
+        )
         #endif
     }
 

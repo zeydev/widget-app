@@ -164,8 +164,8 @@ struct SillPreviewScreen: View {
 }
 
 /// An illustration of the Home Screen. The widget inside it uses the same
-/// renderer as the installed widget.
-private struct SillHomeScreenMock: View {
+/// renderer as the installed widget. Shared with onboarding's preview step.
+struct SillHomeScreenMock: View {
     let design: WidgetDesign
     let size: WidgetSize
     let isDark: Bool

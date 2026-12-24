@@ -682,6 +682,9 @@ struct SillUITestOptions {
     let reduceTransparency: Bool
     /// Force Reduce Motion on for UI tests, same mechanism as above.
     let reduceMotion: Bool
+    /// Present first-run onboarding even under `-sill-ui-testing`. Used by the
+    /// onboarding flow test; every other UI test keeps the old library entry.
+    let forceOnboarding: Bool
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         #if DEBUG
@@ -694,6 +697,7 @@ struct SillUITestOptions {
         slowGeneration = enabled && arguments.contains("-sill-ui-slow-generation")
         reduceTransparency = enabled && arguments.contains("-sill-ui-reduce-transparency")
         reduceMotion = enabled && arguments.contains("-sill-ui-reduce-motion")
+        forceOnboarding = enabled && arguments.contains("-sill-ui-onboarding")
     }
 }
 

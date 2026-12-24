@@ -14,6 +14,7 @@ import SwiftUI
 struct DeveloperMenu: View {
     let environment: AppEnvironment
     let openPaywall: () -> Void
+    let startOnboarding: () -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -39,15 +40,24 @@ struct DeveloperMenu: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("One-time screens") {
-                    Button("Show onboarding again") {
-                        ConsentGate().reset()
+                Section {
+                    Button("Replay onboarding now") {
+                        startOnboarding()
+                    }
+                    .accessibilityIdentifier("replay-onboarding")
+                    Button("Show onboarding on next launch") {
+                        OnboardingGate().reset()
                         note = "Onboarding shows on the next launch."
                     }
+                    .accessibilityIdentifier("reset-onboarding-launch")
                     Button("Show What's New again") {
                         WhatsNewGate.reset()
                         note = "What's New shows on the next launch."
                     }
+                } header: {
+                    Text("One-time screens")
+                } footer: {
+                    Text("Replay closes Developer and starts the first-run flow now. The next-launch button resets only the saved onboarding gate.")
                 }
 
                 Section("Local bridge (debug only)") {

@@ -9,6 +9,9 @@ import UIKit
 /// the rows that need it are hidden then.
 struct SettingsScreen: View {
     let environment: AppEnvironment?
+    /// Developer replay hook owned by the root; defaults to no-op so Settings
+    /// previews stay standalone.
+    var onStartOnboarding: () -> Void = {}
 
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
@@ -81,13 +84,23 @@ struct SettingsScreen: View {
             if let environment {
                 switch which {
                 case .developer:
-                    DeveloperMenu(environment: environment) { sheet = .paywall }
+                    DeveloperMenu(
+                        environment: environment,
+                        openPaywall: { sheet = .paywall },
+                        startOnboarding: onStartOnboarding
+                    )
                 case .paywall:
                     PaywallScreen(
                         billing: environment.billing,
                         privacyURL: environment.config.privacyPolicyURL,
                         termsURL: environment.config.termsOfServiceURL,
-                        onClose: { sheet = nil }
+                        onClose: { sheet = nil },
+                        preparePurchase: {
+                            await SillPurchaseIdentity.prepare(
+                                account: environment.account,
+                                billing: environment.billing
+                            )
+                        }
                     )
                 }
             }

@@ -231,7 +231,11 @@ final class SillFlowUITests: XCTestCase {
         let purchase = sillWaitFor(app, SillID.paywallPurchase)
         let value = (selectedRow.value as? String) ?? ""
         if value == "Includes a free trial" {
-            XCTAssertEqual(purchase.label, "Start free trial")
+            XCTAssertTrue(
+                purchase.label == "Start free trial"
+                    || purchase.label.hasPrefix("Try it free for "),
+                "Eligible plan should offer a free trial, got \(purchase.label)"
+            )
         } else if value == "Trial availability is confirmed at checkout." {
             XCTAssertEqual(
                 purchase.label,

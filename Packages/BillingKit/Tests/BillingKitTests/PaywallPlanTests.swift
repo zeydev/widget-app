@@ -8,13 +8,15 @@ final class PaywallPlanTests: XCTestCase {
     private func makePackage(
         _ identifier: String,
         price: String,
-        trial: TrialEligibility = .unknown
+        trial: TrialEligibility = .unknown,
+        trialPeriod: TrialPeriod? = nil
     ) -> BillingPackage {
         BillingPackage(
             id: identifier,
             productId: "com.zeydev.sill" + identifier.replacingOccurrences(of: "$rc", with: ""),
             localizedPrice: price,
-            trial: trial
+            trial: trial,
+            trialPeriod: trialPeriod
         )
     }
 
@@ -142,5 +144,90 @@ final class PaywallPlanTests: XCTestCase {
         let lifetime = plan.rows[1]
         XCTAssertEqual(lifetime.period, .lifetime)
         XCTAssertNil(lifetime.savingsPercent)
+    }
+
+    // MARK: Monthly equivalent
+
+    func testAnnualMonthlyEquivalentKeepsCurrencyMarkerAndLocalePunctuation() {
+        let us = PaywallPlan(packages: [
+            makePackage("$rc_annual", price: "$29.99", trial: .eligible, trialPeriod: TrialPeriod(value: 1, unit: .week)),
+            makePackage("$rc_monthly", price: "$4.99", trial: .eligible),
+        ])
+        XCTAssertEqual(us.rows[0].monthlyEquivalent, "$2.50")
+        XCTAssertNil(us.rows[1].monthlyEquivalent)
+
+        let euro = PaywallPlan(packages: [
+            makePackage("$rc_annual", price: "29,99 €"),
+        ])
+        XCTAssertEqual(euro.rows[0].monthlyEquivalent, "2,50 €")
+
+        let grouped = PaywallPlan(packages: [
+            makePackage("$rc_annual", price: "US$1,299.00"),
+        ])
+        XCTAssertEqual(grouped.rows[0].monthlyEquivalent, "US$108.25")
+
+        let whole = PaywallPlan(packages: [
+            makePackage("$rc_annual", price: "$1,200"),
+        ])
+        XCTAssertEqual(whole.rows[0].monthlyEquivalent, "$100")
+    }
+
+    func testMonthlyEquivalentIsNilWhenPriceCannotBeParsed() {
+        let plan = PaywallPlan(packages: [
+            makePackage("$rc_annual", price: "Price unavailable"),
+        ])
+        XCTAssertNil(plan.rows[0].monthlyEquivalent)
+    }
+
+    // MARK: Trial period
+
+    func testTrialPeriodIsIncludedOnlyWhenEligible() {
+        let period = TrialPeriod(value: 1, unit: .week)
+        let plan = PaywallPlan(packages: [
+            makePackage("$rc_annual", price: "$29.99", trial: .eligible, trialPeriod: period),
+            makePackage("$rc_monthly", price: "$4.99", trial: .eligible, trialPeriod: period),
+            makePackage("$rc_lifetime", price: "$99.99", trial: .ineligible, trialPeriod: period),
+        ])
+
+        let annual = plan.rows[0]
+        XCTAssertEqual(annual.trialPeriod, period)
+        XCTAssertEqual(annual.trialDurationText, "7 days")
+        XCTAssertEqual(annual.trialBadgeText, "7 days free")
+        XCTAssertEqual(annual.trialActionText, "Try it free for 7 days")
+
+        let monthly = plan.rows[1]
+        XCTAssertEqual(monthly.trialPeriod, period)
+        XCTAssertEqual(monthly.trialBadgeText, "7 days free")
+
+        let lifetime = plan.rows[2]
+        XCTAssertNil(lifetime.trialPeriod)
+        XCTAssertNil(lifetime.trialDurationText)
+        XCTAssertNil(lifetime.trialBadgeText)
+        XCTAssertNil(lifetime.trialActionText)
+    }
+
+    func testEligibleWithoutReadablePeriodKeepsGenericTrialCopy() {
+        let plan = PaywallPlan(packages: [
+            makePackage("$rc_annual", price: "$29.99", trial: .eligible),
+        ])
+        let annual = plan.rows[0]
+        XCTAssertEqual(annual.trialText, PaywallPlan.freeTrialCopy)
+        XCTAssertNil(annual.trialPeriod)
+        XCTAssertEqual(annual.trialBadgeText, "Free trial")
+        XCTAssertEqual(annual.trialActionText, "Start free trial")
+    }
+
+    func testUnknownEligibilityNeverGetsTrialPeriodOrBadge() {
+        let plan = PaywallPlan(packages: [
+            makePackage(
+                "$rc_annual", price: "$29.99", trial: .unknown,
+                trialPeriod: TrialPeriod(value: 1, unit: .week)
+            ),
+        ])
+        let annual = plan.rows[0]
+        XCTAssertNil(annual.trialPeriod)
+        XCTAssertNil(annual.trialBadgeText)
+        XCTAssertNil(annual.trialActionText)
+        XCTAssertEqual(annual.eligibilityNote, PaywallPlan.neutralEligibilityCopy)
     }
 }

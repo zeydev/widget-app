@@ -222,6 +222,25 @@ export function softStrips(design: unknown): unknown {
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root)])) };
 }
 
+/** A button without its own fill is labelled black in light mode, which cannot be seen on a dark strip. It gets a fill of its own there. */
+export function buttonFills(design: unknown): unknown {
+  if (!isObject(design) || !isObject(design["layouts"])) return design;
+  const palette = isObject(design["palette"]) ? design["palette"] : {};
+  const isDark = (fill: unknown): boolean | undefined => {
+    const hex = typeof fill === "string" ? palette[fill] ?? fill : undefined;
+    if (typeof hex !== "string" || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hex) || parseInt(hex.slice(7) || "ff", 16) < 128) return undefined;
+    return [1, 3, 5].reduce((sum, at, i) => sum + parseInt(hex.slice(at, at + 2), 16) * [0.3, 0.59, 0.11][i], 0) < 90;
+  };
+  const walk = (node: unknown, onDark: boolean): unknown => {
+    if (Array.isArray(node)) return node.map((item) => walk(item, onDark));
+    if (!isObject(node)) return node;
+    if (node["type"] === "button") return onDark && node["background"] === undefined ? { cornerRadius: 12, ...node, background: "#000000A6" } : node;
+    const here = isDark(node["background"]) ?? onDark;
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" || key === "child" ? walk(value, here) : value]));
+  };
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root, false)])) };
+}
+
 export type GenerateResult = {
   design: unknown;
   attempts: number;
@@ -753,7 +772,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         options.signal,
       );
 
-      const parsed = known(await drawLogos(alignFrames(softStrips(wholeDays(plainDashes(extractJsonObject(lastText)))))));
+      const parsed = known(await drawLogos(alignFrames(buttonFills(softStrips(wholeDays(plainDashes(extractJsonObject(lastText))))))));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
         emit({ type: "done", design: fallback.design, attempts, ok: true });

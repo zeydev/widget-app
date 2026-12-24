@@ -1,4 +1,4 @@
-import { keepRefs } from "./generate.ts";
+import { buttonFills, keepRefs } from "./generate.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { check } from "../lang/checker.ts";
@@ -121,4 +121,24 @@ test("a saved picture keeps its ref through an edit", () => {
   assert.deepEqual(keepRefs(image("photo"), image("pic-1")), image("pic-1"));
   for (const fine of ["pic-1", "attached", "music-artwork"]) assert.deepEqual(keepRefs(image(fine), image("pic-1")), image(fine));
   assert.deepEqual(keepRefs(image("attached"), undefined), image("attached"));
+});
+
+test("a tick on a dark strip can be seen", () => {
+  const on = (background: string, button: object) => ({ palette: { strip: "#000000B8", ground: "#FFFFFF" }, layouts: { small: { type: "vstack", background, children: [{ type: "foreach", items: "data.x", child: { type: "button", symbol: "circle", ...button } }] } } });
+  const fill = (design: unknown) => /"background":"(#[0-9A-F]+|accent)"/.exec(JSON.stringify((buttonFills(design) as { layouts: unknown }).layouts))?.[1];
+  assert.equal(fill(on("strip", {})), "#000000A6");
+  assert.equal(fill(on("strip", { background: "accent" })), "accent");
+  assert.equal(fill(on("ground", {})), undefined);
+});
+
+test("a sheet of several pictures is left out, unless it was asked for", async () => {
+  const sheet = { results: [{ ...openverse.results[0], title: "Full_cycle of a sunset", url: "https://x.org/caf%E9.jpg" }, openverse.results[2]] };
+  const only = async (url: string) => url.includes("openverse.org/v1") ? { url, contentType: "", bytes: new TextEncoder().encode(JSON.stringify(sheet)) } : await get(url);
+  const shown = async (query: string) => {
+    const seen: string[] = [];
+    await findPicture({ args: { query }, request: query, model: picker(1, seen), get: only });
+    return seen[0].match(/input_image/g)?.length;
+  };
+  assert.equal(await shown("sunset"), 1);
+  assert.equal(await shown("sunset collage"), 2);
 });

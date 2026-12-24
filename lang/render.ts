@@ -253,6 +253,20 @@ function flexH(node: Node): boolean {
   return fillsHeight(node);
 }
 
+/** Whether a stack takes all the width it is offered, or hugs its parts so that its frame can place it. */
+function stackStretches(node: Node, depth = 0): boolean {
+  const type = node["type"];
+  if (depth > 14 || (type !== "vstack" && type !== "hstack" && type !== "zstack" && type !== "foreach")) return true;
+  const parts = type === "foreach" ? [node["child"]].filter(isObj) as Node[] : childList(node);
+  return parts.some((part) => {
+    if (hasFixedWidth(part)) return false;
+    if (flexW(part)) return true;
+    if (part["type"] === "spacer") return type === "hstack";
+    if (part["type"] === "divider") return type !== "hstack";
+    return ["vstack", "hstack", "zstack", "foreach"].includes(String(part["type"])) && stackStretches(part, depth + 1);
+  });
+}
+
 function contentWidth(node: Node, availW: number | null): number | null {
   let w = availW;
   const f = frameOf(node);
@@ -1161,7 +1175,8 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
     // The size is on the frame around it, so what matters is whether the content itself would stretch.
     const { frame: _, ...bare } = node;
     if (fillsWidth(bare) || (node["type"] !== "symbol" && frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) {
-      child.style["width"] = "100%";
+      if (stackStretches(bare)) child.style["width"] = "100%";
+      else child.style["maxWidth"] = "100%";
     }
     if (fillsHeight(bare)) child.style["height"] = "100%";
     const style: Style = {

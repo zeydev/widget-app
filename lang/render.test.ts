@@ -554,3 +554,12 @@ test("text in a row shrinks to the room beside its neighbours", () => {
   const size = Number(/font-size:([\d.]+)px[^>]*>Call the dentist/.exec(renderWidget(design, "small", { ctx: {} as never }))?.[1]);
   assert.ok(size >= 10 && size < 14, String(size));
 });
+
+test("a filling frame places its whole stack, as on the phone", () => {
+  const text = { type: "text", value: "Hello", font: { size: 13 }, color: "#111111" };
+  const html = (children: object[]) => renderWidget(minimal({ type: "vstack", alignment: "leading", frame: { maxWidth: "infinity", maxHeight: "infinity", alignment: "topTrailing" }, children }), "small");
+  const column = (out: string) => /justify-content:flex-end[^>]*><div style="([^"]*)"/.exec(out)![1];
+  assert.doesNotMatch(column(html([text])), /(^|;)\s*width:\s*100%/);
+  // A part that fills the width still stretches the stack.
+  for (const part of [{ type: "divider" }, { type: "hstack", children: [text, { type: "spacer" }, text] }, { ...text, frame: { maxWidth: "infinity" } }]) assert.match(column(html([part])), /(^|;)\s*width:\s*100%/);
+});

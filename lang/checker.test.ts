@@ -2030,6 +2030,10 @@ test("buttons and capitals count when a widget is measured", () => {
   const name = (value: string) => small([{ type: "text", value, uppercase: true, font: { size: 13, weight: "semibold" }, tracking: 0.1, lineLimit: 1, color: "ink", frame: { width: 48 } }]);
   assert.ok(name("Mochi").includes("text-overflow"));
   assert.ok(!name("Mo").includes("text-overflow"));
+  // It fits only by shrinking to a size nobody can read.
+  const tiny = (value: string) => small([{ type: "text", value, font: { size: 9 }, lineLimit: 1, minimumScaleFactor: 0.6, color: "ink", frame: { width: 138 } }]);
+  assert.ok(tiny("Dec 27 \u00b7 Falcon 9 Block 5 | Starlink 15-21").includes("text-overflow"));
+  assert.ok(!tiny("Dec 27 \u00b7 Falcon 9").includes("text-overflow"));
   // No line limit, but a frame one line high.
   const boxed = (value: string, height: number) => small([{ type: "text", value, uppercase: true, font: { size: 10, weight: "bold", design: "serif" }, tracking: 0.12, color: "ink", frame: { width: 84, height } }]);
   assert.ok(boxed("USD · Late prices", 14).includes("text-overflow"));

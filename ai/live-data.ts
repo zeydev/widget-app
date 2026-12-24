@@ -314,6 +314,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     now: new Date(now()),
     timeZone: input.timeZone,
     canAsk: input.canAsk,
+    editing: input.current !== undefined,
     signal: input.signal,
     onEvent: input.onEvent,
     call: (tool, args, signal) => tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),

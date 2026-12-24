@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { earlierText, parseEarlier, parseAnswers, parseQuestion, withAnswers, withPicture, pictureGuard } from "./ask.ts";
+import { needlessQuestion, earlierText, parseEarlier, parseAnswers, parseQuestion, withAnswers, withPicture, pictureGuard } from "./ask.ts";
 import { gatherData, staleNote } from "./agent.ts";
 import { withFallback } from "./providers/muse.ts";
 import { chartIssues, chartOrderIssues, prepareLiveData } from "./live-data.ts";
@@ -157,4 +157,19 @@ test("an attached picture stays on the widget", () => {
   assert.equal(guard({}).length, 1, "a later draft may not lose it");
   assert.equal(pictureGuard(withPicture("a clock in the colours of this", seen))({}).length, 0);
   assert.equal(pictureGuard("a clock")({}).length, 0);
+});
+
+test("a question the widget works without is not asked", () => {
+  assert.ok(needlessQuestion("Where are you camping on January 9?", "camping trip on January 9", false));
+  assert.ok(needlessQuestion("Which 4 items should the widget show?", "only 4 items", true));
+  assert.ok(!needlessQuestion("Where are you camping?", "weather for my camping trip on January 9", false));
+  assert.ok(!needlessQuestion("Which team?", "my team's game on January 9", false));
+  assert.ok(!needlessQuestion("Which 4 people?", "only 4 people I owe a text", false));
+});
+
+test("a new widget with no source for anything becomes a question", async () => {
+  const finish = { text: "", calls: [{ callId: "f", name: "finish_data", arguments: JSON.stringify({ facts: [{ need: "top five movies", from: "missing", ref: "no source" }] }) }] };
+  const run = (editing: boolean) => gatherData({ tools: [tool], prompt: "top 5 movies", canAsk: true, editing, call: async () => 1, model: { respond: async () => finish } });
+  assert.match((await run(false)).ask!.question, /top five movies/);
+  assert.equal((await run(true)).ask, undefined);
 });

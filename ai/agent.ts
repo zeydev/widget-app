@@ -12,7 +12,7 @@
 
 import { emptyNote } from "./web/tools.ts";
 import { CONNECTORS } from "./connectors/catalog.ts";
-import { ASK_RULES, ASK_TOOL, parseQuestion, type Question } from "./ask.ts";
+import { ASK_RULES, ASK_TOOL, needlessQuestion, parseQuestion, type Question } from "./ask.ts";
 import { phoneCatalogText } from "../lang/capabilities.ts";
 import { factProblems, FINISH_TOOL, parseFacts, parseNote, type Fact } from "./facts.ts";
 import { catalogText } from "./web/catalog.ts";
@@ -242,6 +242,8 @@ export async function gatherData(input: {
   timeZone?: string;
   /** The app can show a question, and the user was not asked too often. */
   canAsk?: boolean;
+  /** The request changes a widget that is already there. */
+  editing?: boolean;
   call: (tool: DataTool, args: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
   signal?: AbortSignal;
   onEvent?: (event: DataStepEvent) => void;
@@ -311,7 +313,12 @@ export async function gatherData(input: {
       }
       const asked = input.canAsk ? turn.calls.find((call) => call.name === ASK_TOOL.name) : undefined;
       const ask = asked && parseQuestion(parseArgs(asked.arguments));
-      if (ask) return { calls: [], ask };
+      if (ask && !needlessQuestion(ask.question, input.prompt.split("\n")[0], input.editing === true)) return { calls: [], ask };
+      if (ask) {
+        items.push({ type: "function_call", call_id: asked!.callId, name: asked!.name, arguments: asked!.arguments },
+          { type: "function_call_output", call_id: asked!.callId, output: "Not asked: the widget works without this. Leave it out, or choose sensibly yourself, such as the first or most useful ones of a list. Continue, and call finish_data when done." });
+        continue;
+      }
       const webClosed = readPrivate;
       const parsedCalls = turn.calls.map((call) => parseArgs(call.arguments));
       // The model's own words about this turn. Its reasoning itself is not returned.
@@ -392,6 +399,11 @@ export async function gatherData(input: {
   if (facts !== undefined) {
     const used = new Set(facts.filter((f) => f.from === "live").flatMap((f) => f.ref.match(/\bs\d+/g) ?? []));
     const missing = facts.filter((f) => f.from === "missing").map((f) => plainNeed(f.need)).filter(Boolean).join(", ");
+    // Rows of "--" help nobody, so a new widget with no source for anything becomes a question.
+    if (missing && input.canAsk && !input.editing && nothingToShow(facts) && facts.every((f) => f.from === "missing" || f.from === "user" || f.ref.startsWith("date."))
+      && !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase()))) {
+      return { calls: [], ask: { question: `I couldn't find a live source for ${missing.slice(0, 120)}. What should I show instead?`, options: [] } };
+    }
     return { calls: gathered.filter((call) => used.has(call.alias)), facts, ...(missing ? { missing } : {}), ...(note ? { note } : {}) };
   }
   closing ??= "";

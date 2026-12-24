@@ -3,6 +3,7 @@
 // This module must run in Deno and Node. It imports only the language
 // checker and the generated prompt bundle, never Node built-ins.
 
+import { onlyAdds } from "./invented.ts";
 import { basicFonts } from "../lang/fonts.ts";
 import { blankLogos, drawLogos, foldLogos } from "./logo.ts";
 import { check } from "../lang/checker.ts";
@@ -749,7 +750,12 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let attempts = 0;
   let design: unknown;
   let checked: CheckResult | undefined;
-  const known = <T>(design: T): T => options.fonts ? design : basicFonts(design);
+  // A photo or bigger text does not make it another widget, so it keeps its name.
+  const oldName = options.mode === "edit" && onlyAdds(options.prompt) && /\b(photo|picture|bigger|larger)/i.test(options.prompt) ? (options.current as { name?: unknown } | undefined)?.name : undefined;
+  const known = <T>(design: T): T => {
+    const named = typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } as T : design;
+    return options.fonts ? named : basicFonts(named);
+  };
   let lastText = "";
   let checkerRepairs = 0;
   let fitRepairs = 0;
@@ -875,7 +881,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       // Most designs pass the fact check, so the review does not wait for it.
       const review = canReview ? startReview(parsed) : undefined;
       const same = JSON.stringify(parsed);
-      const candidates = versions.some((v) => JSON.stringify(v) === same) ? versions : [...versions, parsed];
+      // The judge goes by looks and would take back a draft that was refused for being cut off.
+      const candidates = cutOff || cutWord || versions.some((v) => JSON.stringify(v) === same) ? versions : [...versions, parsed];
       const judging = checked.ok && !mustFix && !needsFit && !canReview ? pickBest(candidates) : undefined;
       let extra: Issue[] = [];
       try {

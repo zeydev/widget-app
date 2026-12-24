@@ -123,7 +123,7 @@ struct DeveloperMenu: View {
                     Text("Your Home Screen widgets show the paused card and stop refreshing. Turn it off to bring them back.")
                 }
 
-                Section("Builds and changes") {
+                Section {
                     if let status = environment.allowance.status {
                         LabeledContent("Used this month", value: "\(status.used) of \(status.limit)")
                         LabeledContent("Resets", value: status.resetDateText)
@@ -141,6 +141,8 @@ struct DeveloperMenu: View {
                         environment.allowance.simulateAtLimit(billing: billing)
                         note = "Builds and changes set to the 100 limit for this month."
                     }
+                } header: {
+                    Text("Builds and changes")
                 } footer: {
                     Text("Reset clears this month's paid usage. Simulate at limit blocks AI builds and changes until reset.")
                 }

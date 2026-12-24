@@ -244,6 +244,18 @@ function strings(value: unknown): string[] {
 }
 
 /** Keeps the rows that mention the text, such as one team or one city. */
+/** The first table with these columns, or with match, the first one that holds such a row: a league page has a table per group. */
+export function tableRows(tables: string[][][], columns: string[], match: string, limit: number): Record<string, string | number>[] {
+  if (match.length === 0) return extractRows(tables, columns, limit);
+  for (const table of tables) {
+    try {
+      const rows = matching(extractRows([table], columns, 2000), match);
+      if (rows.length > 0) return rows.slice(0, limit);
+    } catch { /* Another table may have the columns. */ }
+  }
+  return matching(extractRows(tables, columns, 2000), match).slice(0, limit);
+}
+
 function matching<T>(rows: T[], match: string): T[] {
   if (match.length === 0) return rows;
   const kept = rows.filter((row) => JSON.stringify(row).toLowerCase().includes(match.toLowerCase()));
@@ -329,7 +341,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
       const page = parsePage(fetched.text, fetched.url);
       value = {
         ...(fields.length > 0 ? extractFields(page.text, fields) : {}),
-        ...(columns.length > 0 ? { rows: matching(extractRows(page.tables, columns, match.length > 0 ? 2000 : limit), match).slice(0, limit) } : {}),
+        ...(columns.length > 0 ? { rows: tableRows(page.tables, columns, match, limit) } : {}),
       };
     } else {
       throw new Error("This is a web page, not JSON or a feed. Call open_page, then call fetch_source with fields or columns.");

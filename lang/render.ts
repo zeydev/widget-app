@@ -1158,10 +1158,12 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
   if (frame !== null) {
     const child = { style: { ...out.style }, html: out.html };
     // Symbols keep their intrinsic width inside a flexible alignment frame.
-    if (fillsWidth(node) || (node["type"] !== "symbol" && frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) {
+    // The size is on the frame around it, so what matters is whether the content itself would stretch.
+    const { frame: _, ...bare } = node;
+    if (fillsWidth(bare) || (node["type"] !== "symbol" && frame["maxWidth"] === "infinity" && !isNum(frame["width"]))) {
       child.style["width"] = "100%";
     }
-    if (fillsHeight(node)) child.style["height"] = "100%";
+    if (fillsHeight(bare)) child.style["height"] = "100%";
     const style: Style = {
       display: "flex",
       justifyContent: alignmentParts(frame["alignment"]).h,

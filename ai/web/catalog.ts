@@ -4,7 +4,7 @@
 //
 // `example` must answer today. `path` must exist in the answer.
 
-export type PublicSource = { topic: string; url: string; example: string; path: string; note?: string };
+export type PublicSource = { topic: string; url: string; example: string; path: string; note?: string; fields?: { name: string; before: string; after: string }[] };
 
 export const PUBLIC_SOURCES: PublicSource[] = [
   {
@@ -179,6 +179,13 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     url: "https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&is_human=true&mode=list&limit=20",
     example: "https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&is_human=true&mode=list&limit=20",
     note: "count is how many. results[].name are the names.",
+  },
+  {
+    topic: "Distance from Earth to a planet, the Sun or the Moon today", path: "distance_au",
+    url: "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27<499>%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&CENTER=%27500@399%27&START_TIME=%27{today}%27&STOP_TIME=%27{today+1}%27&STEP_SIZE=%271d%27&QUANTITIES=%2720%27&CSV_FORMAT=%27YES%27",
+    example: "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27499%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&CENTER=%27500@399%27&START_TIME=%27{today}%27&STOP_TIME=%27{today+1}%27&STEP_SIZE=%271d%27&QUANTITIES=%2720%27&CSV_FORMAT=%27YES%27",
+    fields: [{ name: "distance_au", before: "00:00, , ,", after: "," }],
+    note: "Give fetch_source fields [{name: distance_au, before: \"00:00, , ,\", after: \",\"}]. 199 Mercury, 299 Venus, 499 Mars, 599 Jupiter, 699 Saturn, 10 the Sun, 301 the Moon. It is in AU and written as text: num() times 149597870.7 is km, times 8.3167 is light minutes.",
   },
   {
     topic: "High and low tides at any coast in the world", path: "next[0].time",

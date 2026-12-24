@@ -86,7 +86,11 @@ function problemWith(fact: Fact, calls: GatheredCall[], prompt: string, read: st
       if (read === "") return "No page was read. Open one that states it, or mark it missing.";
       const known = new Set(numbersIn(`${read} ${prompt}`));
       const strange = numbersIn(fact.ref).filter((n) => Number(n) !== 0 && !stated(n, known));
-      return strange.length > 0 ? `No page you read says ${strange.join(", ")}.` : undefined;
+      if (strange.length > 0) return `No page you read says ${strange.join(", ")}.`;
+      // A measured value of today is typed once and wrong tomorrow. Clock times such as 9.30 am are fine.
+      const measured = fact.ref.replace(/\b\d{1,2}[.:]\d\d\s*(?:am|pm|a\.m|p\.m)/gi, "").match(/\d[\d,]*\.\d+/);
+      return measured && /\b(today|tonight|now|current(ly)?|latest|live|price|rate)\b/i.test(`${fact.need} ${prompt.split("\n")[0]}`)
+        ? `${measured[0]} changes from day to day, so it cannot be fixed. Read it with fetch_source and give it as live, or mark it missing.` : undefined;
     }
     default: return undefined;
   }

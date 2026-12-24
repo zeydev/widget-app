@@ -71,7 +71,7 @@ export function earlierText(earlier: string[] | undefined): string {
 }
 
 /** Goes with every edit. A short request is about the widget on screen, whatever its wording or language. */
-export const EDIT_RULE = "The request changes the widget the user is looking at, so first read it as being about something already on it: a part to keep, drop, swap, move or restyle. When it keeps only some parts, every other value, row, chart, icon and small print goes, with its mapping. When it removes or swaps a part, that part goes everywhere. Words that name colours, a style, a mood or a font, such as \"the team's colours\" or \"like an old terminal\", say how this widget should look: restyle it and keep its content, and never list or name the colours on it. A new topic starts only when nothing on the widget fits the words.";
+export const EDIT_RULE = "The request changes the widget the user is looking at, so first read it as being about something already on it: a part to keep, drop, swap, move or restyle. When it keeps only some parts, every other value, row, chart, icon and small print goes, with its mapping. When it removes or swaps a part, that part goes everywhere. Words that name colours, a style, a mood or a font, such as \"the team's colours\" or \"like an old terminal\", say how this widget should look: restyle it and keep its content, and never list or name the colours on it. Asked-for colours are plain to see at once: the main one fills the background or another large part, the second one marks what matters. A new topic starts only when nothing on the widget fits the words.";
 
 /** The request as every later step reads it, with what the user added. */
 export function withAnswers(prompt: string, answers: Answer[]): string {

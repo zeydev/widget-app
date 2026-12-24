@@ -1031,6 +1031,13 @@ class Checker {
     this.enumField(v, "alignment", path, FRAME_ALIGNMENTS);
   }
 
+  /** `web.x == null ? "--" : "8.14"` looks live and never changes. */
+  checkTypedLive(value: string, path: string): void {
+    const typed = /\b((?:web|weather|health)\.[\w.[\]]+)\s*[!=]=\s*null\b[^?]*\?\s*"([^"]*)"\s*:\s*"([^"]*)"\s*\}\}/.exec(value);
+    const number = typed && [typed[2], typed[3]].find((part) => /^[-+$€£]?\d[\d.,]*%?$/.test(part));
+    if (number) this.warn(path, "typed-live", `"${number}" is typed in, so it stays the same when ${typed[1]} changes. Show the live value itself, worked out from ${typed[1]}.`);
+  }
+
   /** A needle turns about the centre of its own frame, so on a gauge that has to be the centre of the arc. */
   checkNeedle(children: unknown[], path: string): void {
     const at = children.findIndex((c) => isObj(c) && typeof c["rotation"] === "string");
@@ -1184,6 +1191,7 @@ class Checker {
       case "text": {
         const value = node["value"];
         if (value !== undefined && typeof value !== "string") this.error(`${path}.value`, "schema-wrong-type", "text value must be a string.");
+        if (typeof value === "string") this.checkTypedLive(value, `${path}.value`);
         const font = node["font"];
         if (font !== undefined) {
           if (!isObj(font)) {
@@ -2094,7 +2102,7 @@ class Checker {
       }
       case "zstack":
         // A picture layer may be larger than the widget on purpose.
-        height = Math.max(0, ...heights(children.filter((c) => isObj(c) && ["vstack", "hstack", "text"].includes(String(c["type"]))), ctx));
+        height = Math.max(0, ...heights(children.filter((c) => isObj(c) && ["vstack", "hstack", "text", "ring", "button", "bars", "symbol"].includes(String(c["type"]))), ctx));
         break;
       case "hstack":
         height = Math.max(0, ...heights(children, ctx));

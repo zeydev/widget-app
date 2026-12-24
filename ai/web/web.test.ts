@@ -173,6 +173,13 @@ test("one plain JSON source is bound directly and every path is checked", async 
   assert.equal(saved.length, 0, "the phone reads it, so the server keeps nothing");
 });
 
+test("a part of a source is never bound to the whole address, also when both were fetched", async () => {
+  const { live } = await run([ask("fetch_source", { url: "https://api.com/p" }), ask("fetch_source", { url: "https://api.com/p", path: "list" }), { text: "use: s2", calls: [] }]);
+  const url = /url "([^"]+)"/.exec(live.context)![1];
+  assert.match(url, /^https:\/\/src\.example\/source\//);
+  assert.deepEqual(await live.check(design({ url, mappings: { rows: "s2" }, refreshMinutes: 30 })), []);
+});
+
 test("page values go through the snapshot URL and are saved for refresh", async () => {
   const args = { url: "https://a.com/p", fields: [{ name: "gold", before: "Gold price", after: "per ounce", type: "number" }] };
   const { live, saved } = await run([ask("fetch_source", args), { text: "use: s1", calls: [] }]);

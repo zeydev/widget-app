@@ -117,6 +117,8 @@ type PrepareInput = {
   canAsk?: boolean;
   /** The app that asked can download a picture and put it where the design says "attached". */
   pictures?: boolean;
+  /** The widget sizes being made. A picture has to survive their crop. */
+  sizes?: string[];
 };
 
 /** Where the user is, as far as the phone's time zone tells. Without it the designer picked a city itself. */
@@ -262,7 +264,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     ...(input.pictures && input.web?.bytes && !hasAttachment(input.prompt) ? [{ ...PICTURE_TOOL, tool: PICTURE_TOOL.name, explore: true, connectionId: WEB_CONNECTION, web: true }] : []),
   ];
   async function picture(args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
-    const found = await findPicture({ args, request: input.prompt, model: input.model, get: input.web!.bytes!, search: input.web!.tools.some((tool) => tool.tool === "web_search") ? async (query) => String(await input.web!.call("web_search", { query }, signal)) : undefined, signal });
+    const found = await findPicture({ args, wide: input.sizes?.length === 1 && input.sizes[0] === "medium", request: input.prompt, model: input.model, get: input.web!.bytes!, search: input.web!.tools.some((tool) => tool.tool === "web_search") ? async (query) => String(await input.web!.call("web_search", { query }, signal)) : undefined, signal });
     onPicture(found);
     return { found: found.shows, note: "It is on the widget now. Do not list it in finish_data." };
   }

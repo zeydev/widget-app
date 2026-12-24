@@ -138,7 +138,7 @@ async function fromPages(query: string, search: (query: string) => Promise<strin
   }))).flat();
 }
 
-export async function findPicture(input: { args: Record<string, unknown>; request: string; model: ToolModel; get: PictureFetch; search?: (query: string) => Promise<string>; signal?: AbortSignal }): Promise<FoundPicture> {
+export async function findPicture(input: { args: Record<string, unknown>; wide?: boolean; request: string; model: ToolModel; get: PictureFetch; search?: (query: string) => Promise<string>; signal?: AbortSignal }): Promise<FoundPicture> {
   const { get, signal } = input;
   const query = plain(input.args["query"], 100), link = plain(input.args["url"], 1000);
   if (!query && !link) throw new Error("Give a query.");
@@ -163,8 +163,11 @@ export async function findPicture(input: { args: Record<string, unknown>; reques
   ]);
   if (!link && lists.flat().length < 4) lists.push(await ask(OPENVERSE, 1));
   // One from each collection in turn, so a weak one cannot fill the choice.
-  const mixed = Array.from({ length: 12 }, (_, i) => lists.map((list) => list[i])).flat().filter((c): c is Candidate => c !== undefined).filter((c, i, all) => all.findIndex((other) => fileOf(other.url) === fileOf(c.url)) === i).slice(0, SHOWN);
-  const seen = (await Promise.all(mixed.map(async (candidate) => {
+  const mixed = Array.from({ length: 12 }, (_, i) => lists.map((list) => list[i])).flat().filter((c): c is Candidate => c !== undefined).filter((c, i, all) => all.findIndex((other) => fileOf(other.url) === fileOf(c.url)) === i).slice(0, SHOWN * 2);
+  // A medium widget is twice as wide as high, so a tall picture would lose its top and bottom.
+  const fitting = mixed.filter((c) => !c.width || !c.height || c.width / c.height >= 1.3);
+  const shown = (input.wide && fitting.length >= 3 ? fitting : mixed).slice(0, SHOWN);
+  const seen = (await Promise.all(shown.map(async (candidate) => {
     try {
       const { bytes } = await get(candidate.small, signal);
       const type = typeOf(bytes);
@@ -181,7 +184,7 @@ export async function findPicture(input: { args: Record<string, unknown>; reques
     input: [{
       role: "user",
       content: [
-        { type: "input_text", text: `Widget request: ${input.request.slice(0, 600)}\nPicture wanted: ${query || "the linked one"}${look ? `\nWhat matters: ${look}` : ""}` },
+        { type: "input_text", text: `${input.wide ? "The widget is a strip twice as wide as high: only the middle band of each picture stays. Never pick one whose head, face or top falls outside it.\n" : ""}Widget request: ${input.request.slice(0, 600)}\nPicture wanted: ${query || "the linked one"}${look ? `\nWhat matters: ${look}` : ""}` },
         ...seen.flatMap((candidate, i) => [{ type: "input_text", text: `Picture ${i + 1}: ${candidate.title}` }, { type: "input_image", image_url: candidate.image }]),
       ],
     }],

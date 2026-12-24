@@ -169,14 +169,15 @@ export function alignFrames(design: unknown): unknown {
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"] as object).map(([size, root]) => [size, walk(root)])) };
 }
 
-/** countdown.days counts spans of 24 hours, so alone it is one less than people count. */
-export function wholeDays(design: unknown): unknown {
+/** countdown.days counts spans of 24 hours, so alone it is one less than people count. It stays at 0 after the date, so for a date in the past the days since then are meant. */
+export function wholeDays(design: unknown, now = new Date()): unknown {
   if (!isObject(design) || !isObject(design["layouts"])) return design;
   const bindings = design["bindings"];
   const countdown = isObject(bindings) ? bindings["countdown"] : undefined;
   const day = isObject(countdown) ? /^\d{4}-\d{2}-\d{2}/.exec(String(countdown["target"]))?.[0] : undefined;
   if (day === undefined) return design;
-  const fix = (node: unknown): unknown => typeof node === "string" ? node.replace(/\bcountdown\.days\b/g, `max(0, daysUntil("${day}"))`)
+  const count = Date.parse(day) < now.getTime() - 86_400_000 ? `(0 - daysUntil("${day}"))` : `max(0, daysUntil("${day}"))`;
+  const fix = (node: unknown): unknown => typeof node === "string" ? node.replace(/\bcountdown\.days\b/g, count)
     : Array.isArray(node) ? node.map(fix) : isObject(node) ? Object.fromEntries(Object.entries(node).map(([key, value]) => [key, fix(value)])) : node;
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, /countdown\.(hours|totalHours|minutes)\b/.test(JSON.stringify(root)) ? root : fix(root)])) };
 }

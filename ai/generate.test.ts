@@ -587,7 +587,8 @@ test("a strip colour from the palette fades too, unless dark mode changes it", (
 
 test("days alone count calendar days, and stay as they are beside hours", () => {
   const design = (value: string) => ({ bindings: { countdown: { target: "2027-06-01T00:00:00" } }, layouts: { small: { type: "text", value } } });
-  assert.equal((wholeDays(design("{{ countdown.days }} days")) as any).layouts.small.value, '{{ max(0, daysUntil("2027-06-01")) }} days');
+  assert.equal((wholeDays(design("{{ countdown.days }} days"), new Date("2026-12-24")) as any).layouts.small.value, '{{ max(0, daysUntil("2027-06-01")) }} days');
+  assert.equal((wholeDays(design("{{ countdown.days }} days"), new Date("2028-01-01")) as any).layouts.small.value, '{{ (0 - daysUntil("2027-06-01")) }} days');
   const both = design("{{ countdown.days }}d {{ countdown.hours }}h");
   assert.deepEqual(wholeDays(both), both);
 });

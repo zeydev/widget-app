@@ -149,6 +149,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     timeZone?: string;
     canAsk?: boolean;
     pictures?: boolean;
+    sizes?: string[];
     signal?: AbortSignal;
     onEvent?: (event: DataStepEvent) => void;
   }): Promise<LiveData> {

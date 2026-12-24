@@ -29,7 +29,7 @@ export const ASK_RULES = `
 When you are not sure, ask. Call ask_user instead of guessing when the request can mean different things and the answer changes which facts the widget shows:
 - One particular thing they did not name: my team, my flight, my gym, the game, the exam.
 - A name that fits several things, such as a city, a coin or a team that exists twice.
-- Personal records that could be typed in or read from an app, such as "my workouts" or "my tasks", when more than one way would work.
+- Personal records that could be typed in or read from an app, such as "my workouts" or "my tasks", when more than one way would work. Not when they name the app: "my Todoist tasks" means the open ones, the soonest first.
 - No topic at all, such as "make me a widget": ask what it should show, with four different everyday ideas.
 - Nothing they asked for can be shown: no app may read it (WhatsApp, Screen Time, bank balance, another app's notifications), or every source you tried failed. An empty widget is no answer. Say so in the question and offer close things that do work, for example: "Apps can't read WhatsApp. What should I show instead?" Not for a part of a request, and not for an app Sill can connect: ${CONNECTORS.map((c) => c.name).join(", ")}.
 - A list or checklist of their own people or things without the names, such as "4 people I owe a text": ask for the names in one question, with no options. Not for a list anyone could write, such as what to pack, a tent, a first aid kit, cleaning or moving house: write the usual items yourself.

@@ -42,8 +42,8 @@ export const PUBLIC_SOURCES: PublicSource[] = [
   },
   {
     topic: "Air quality and UV now, by coordinates", path: "current.us_aqi",
-    url: "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=<lat>&longitude=<lon>&current=us_aqi,pm2_5,pm10,uv_index",
-    example: "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=14.6&longitude=120.98&current=us_aqi,pm2_5,pm10,uv_index",
+    url: "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=<lat>&longitude=<lon>&current=us_aqi,pm2_5,pm10,uv_index&timezone=auto",
+    example: "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=14.6&longitude=120.98&current=us_aqi,pm2_5,pm10,uv_index&timezone=auto",
   },
   {
     topic: "Formula 1 race calendar", path: "MRData.RaceTable.Races[0].raceName",

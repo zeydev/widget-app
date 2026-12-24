@@ -245,6 +245,8 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     ?? (typeof bound?.url === "string" && input.web ? [{ connectionId: WEB_CONNECTION, tool: "fetch_source", args: { url: bound.url } }] : []);
   const lookups = before.map((call) => `- ${call.tool} ${JSON.stringify(call.args).slice(0, 500)}`);
   const allowed = `${input.prompt}\n${typeof bound?.url === "string" ? bound.url : ""}`;
+  const data = (input.current as { data?: unknown } | undefined)?.data;
+  const typed = data === undefined ? "" : JSON.stringify(data).slice(0, 2_000);
   const tools: DataTool[] = [
     ...input.connectorTools,
     ...(input.web?.tools ?? []).map((tool) => ({ ...tool, connectionId: WEB_CONNECTION, web: true })),
@@ -259,9 +261,12 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
       `This changes an existing widget named ${JSON.stringify((input.current as { name?: unknown }).name ?? "")}${bound ? `, which already reads ${JSON.stringify(lookups.length > 0 ? { mappings: bound.mappings } : bound).slice(0, 1500)}` : ""}.`,
       ...(lookups.length > 0 ? [`Its values come from these lookups. When you need one again, repeat it with the same arguments, except for what the user changes:\n${lookups.join("\n")}`] : []),
       ...(input.earlier?.length ? [earlierText(input.earlier)] : []),
+      ...(typed ? [`Fixed values already on it, checked before. Give the ones still needed as page facts without looking them up again: ${typed}`] : []),
       EDIT_RULE,
+      "A value it reads live stays live. Never turn it into a tap value.",
       "If the change needs no new data, call finish_data with only the facts the change adds, or an empty list, and look nothing up. If it needs new live data, fetch everything the widget will show, including what it already shows.",
     ].join("\n"),
+    known: typed,
     now: new Date(now()),
     timeZone: input.timeZone,
     canAsk: input.canAsk,
@@ -350,6 +355,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
       "Every live value on the widget must come from these mappings, including names, dates and units that can change. Never copy a value from the answer into text or data, and never invent one.",
       "Before the first refresh a mapped value is null. Guard the hero value: {{ web.x == null ? \"--\" : web.x }}.",
       ...(direct ? [] : ["The path updatedAt is the time of the last refresh. In medium and large show it small with dateFormat, which gives the user's local time."]),
+      'Trains, flights, opening hours, sunrise and tides are shown in the time of their place, with its zone as the third argument: dateFormat(x, "HH:mm", "Europe/Zurich"). Matches, launches and releases are in the user\'s own time, with no zone.',
       ...(hosts.length > 0 ? [`In medium and large, credit the source in small text: ${hosts.join(", ")}.`] : []),
       factsText(facts, direct !== undefined),
       missingText,

@@ -314,3 +314,8 @@ test("hourly sea level becomes high and low tides", async () => {
   assert.ok(Math.abs(Date.parse(got.nextHigh.time) - Date.UTC(2026, 11, 24, 9, 54)) < 10 * 60_000, got.nextHigh.time);
   assert.deepEqual(got.all.map((t) => t.type), ["Low", "High", "Low", "High", "Low"].slice(0, got.all.length));
 });
+
+test("a tied row without its own rank is kept, an empty one is not", () => {
+  const rows = extractRows([[["RK", "Name", "G"], ["1", "Ana", "9"], ["", "Ben", "9"], ["", "", ""]]], ["RK", "Name", "G"], 10);
+  assert.deepEqual(rows.map((r) => r["Name"]), ["Ana", "Ben"]);
+});

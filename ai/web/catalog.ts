@@ -91,6 +91,12 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     note: "24 rows from midnight: DateTime, PriceWithTax in euros per kWh (times 100 is snt/kWh) and Rank, 1 for the cheapest hour. For tomorrow too use https://api.spot-hinta.fi/TodayAndDayForward?priceResolution=60; tomorrow's prices come out in the early afternoon.",
   },
   {
+    topic: "Football (soccer) top scorers and assists of a league", path: "stats[0].leaders[0].athlete.displayName",
+    url: "https://site.web.api.espn.com/apis/site/v2/sports/soccer/<league as in standings, such as eng.1>/statistics",
+    example: "https://site.web.api.espn.com/apis/site/v2/sports/soccer/eng.1/statistics",
+    note: "Always set limit and path: stats[0].leaders is goals, stats[1].leaders assists. Rows have value, athlete.displayName and athlete.team.displayName, in order. Count the rank yourself with index + 1.",
+  },
+  {
     topic: "Tennis world rankings, men (atp) and women (wta)", path: "rankings[0].ranks[0].athlete.displayName",
     url: "https://site.web.api.espn.com/apis/site/v2/sports/tennis/<atp or wta>/rankings",
     example: "https://site.web.api.espn.com/apis/site/v2/sports/tennis/atp/rankings",

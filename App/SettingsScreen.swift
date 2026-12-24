@@ -4,14 +4,14 @@ import SwiftUI
 import UIKit
 
 /// Settings: connected apps, iOS permissions, legal links, server data and
-/// support. Sill has no visible accounts and no paywall yet, so neither
-/// appears here. `environment` is nil when the build has no usable config;
-/// the rows that need it are hidden then.
+/// support. Sill has no visible accounts; Settings only exposes the developer
+/// paywall and the developer tools (test builds only). `environment` is nil when the build has no usable
+/// config; the rows that need it are hidden then.
 struct SettingsScreen: View {
     let environment: AppEnvironment?
-    /// Developer replay hook owned by the root; defaults to no-op so Settings
+    /// Developer simulations, owned by the root; defaults to no-op so Settings
     /// previews stay standalone.
-    var onStartOnboarding: () -> Void = {}
+    var onSimulate: (SillSimulationRequest) -> Void = { _ in }
 
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
@@ -20,15 +20,13 @@ struct SettingsScreen: View {
     @State private var confirmingDelete = false
     @State private var deleting = false
     @State private var deletionMessage: String?
-    #if DEBUG || SILL_TESTFLIGHT
-    @State private var sheet: DeveloperSheet?
+    @State private var sheet: SettingsSheet?
 
     /// One sheet slot: two `.sheet` modifiers on the same view can drop one another.
-    private enum DeveloperSheet: String, Identifiable {
+    private enum SettingsSheet: String, Identifiable {
         case developer, paywall
         var id: String { rawValue }
     }
-    #endif
 
     private static let supportEmail = "vicztan@gmail.com"
 
@@ -58,6 +56,7 @@ struct SettingsScreen: View {
                     sectionNote(Text("Choose what Sill can read, such as Calendar, Health or Photos. Opens iPhone Settings."))
                 }
 
+                planSection
                 usageSection
                 privacySection
                 aboutSection
@@ -79,16 +78,19 @@ struct SettingsScreen: View {
         .interactiveDismissDisabled(deleting)
         .onAppear { refreshAllowance() }
         .onChange(of: allowanceSignature) { _, _ in refreshAllowance() }
-        #if DEBUG || SILL_TESTFLIGHT
         .sheet(item: $sheet) { which in
             if let environment {
                 switch which {
                 case .developer:
+                    #if DEBUG || SILL_TESTFLIGHT
                     DeveloperMenu(
                         environment: environment,
                         openPaywall: { sheet = .paywall },
-                        startOnboarding: onStartOnboarding
+                        simulate: onSimulate
                     )
+                    #else
+                    EmptyView()
+                    #endif
                 case .paywall:
                     PaywallScreen(
                         billing: environment.billing,
@@ -105,10 +107,21 @@ struct SettingsScreen: View {
                 }
             }
         }
-        #endif
     }
 
     // MARK: Account usage
+
+    /// The way to a plan, its App Store page, and Restore.
+    @ViewBuilder private var planSection: some View {
+        if let environment, environment.billing.isConfigured {
+            Section {
+                Button { sheet = .paywall } label: {
+                    row(environment.billing.isPremium ? "Your plan" : "Get a plan or restore one", symbol: "creditcard")
+                }
+                .accessibilityIdentifier("settings-plan")
+            }
+        }
+    }
 
     @ViewBuilder private var usageSection: some View {
         if let environment, environment.billing.isPremium,

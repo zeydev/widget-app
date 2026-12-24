@@ -19,7 +19,7 @@ public struct PaywallPlan: Sendable {
         public let id: String
         /// Pass this to `BillingService.purchase(packageId:)`.
         public let packageId: String
-        /// A default label: "Annual", "Monthly", "Lifetime" or "Plan". Replace it
+        /// A default label: "Yearly", "Monthly", "Lifetime" or "Plan". Replace it
         /// when the offering carries better display names.
         public let title: String
         /// The package's own localized price string, copied unchanged.
@@ -91,6 +91,11 @@ public struct PaywallPlan: Sendable {
     public let rows: [Row]
 
     public var isEmpty: Bool { rows.isEmpty }
+
+    /// One yearly and one monthly plan, for a paywall with two tiles.
+    public var subscriptionRows: [Row] {
+        [Period.annual, .monthly].compactMap { period in rows.first { $0.period == period } }
+    }
 
     public var recommendedRow: Row? {
         rows.first { $0.isRecommended }
@@ -255,7 +260,7 @@ extension PaywallPlan {
 
     private static func title(for period: Period) -> String {
         switch period {
-        case .annual: return "Annual"
+        case .annual: return "Yearly"
         case .monthly: return "Monthly"
         case .lifetime: return "Lifetime"
         case .other: return "Plan"
@@ -353,28 +358,25 @@ extension PaywallPlan {
         }
         let prefix = String(localizedPrice[..<firstDigit])
         let suffix = String(localizedPrice[localizedPrice.index(after: lastDigit)...])
-        let separators: Set<Character> = [".", ","]
-        let numeric = localizedPrice[firstDigit...lastDigit].filter { character in
-            (character.isASCII && character.isNumber) || separators.contains(character)
-        }
-        guard !numeric.isEmpty else { return nil }
+        let numeric = Array(localizedPrice[firstDigit...lastDigit])
+        func isDigit(_ character: Character) -> Bool { character.isASCII && character.isNumber }
 
+        // Every non-digit inside the amount is a candidate separator. That keeps
+        // grouping marks such as an apostrophe (CHF 12'000.00) or a space
+        // (12 000,00 €) instead of substituting a comma or dot.
+        let nonDigits = numeric.enumerated().filter { !isDigit($0.element) }
         var decimalSeparator: Character?
         var fractionDigits = 0
-        if let lastSeparator = numeric.lastIndex(where: { separators.contains($0) }) {
-            let tail = numeric[numeric.index(after: lastSeparator)...]
-            if (tail.count == 1 || tail.count == 2),
-               tail.allSatisfy({ $0.isASCII && $0.isNumber }) {
-                decimalSeparator = numeric[lastSeparator]
-                fractionDigits = tail.count
-            }
-        }
-
         var groupingSeparator: Character?
-        if let decimalSeparator, let decimalIndex = numeric.lastIndex(of: decimalSeparator) {
-            groupingSeparator = numeric[..<decimalIndex].last { separators.contains($0) && $0 != decimalSeparator }
-        } else {
-            groupingSeparator = numeric.last { separators.contains($0) }
+        if let lastSeparator = nonDigits.last {
+            let tail = numeric[(lastSeparator.offset + 1)...]
+            if (tail.count == 1 || tail.count == 2), tail.allSatisfy(isDigit) {
+                decimalSeparator = lastSeparator.element
+                fractionDigits = tail.count
+                groupingSeparator = numeric[..<lastSeparator.offset].last(where: { !isDigit($0) })
+            } else {
+                groupingSeparator = lastSeparator.element
+            }
         }
 
         return PriceLayout(

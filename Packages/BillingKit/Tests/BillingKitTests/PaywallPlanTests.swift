@@ -31,6 +31,18 @@ final class PaywallPlanTests: XCTestCase {
 
         XCTAssertEqual(plan.rows.map(\.period), [.annual, .monthly, .lifetime])
         XCTAssertEqual(plan.rows.map(\.packageId), ["$rc_annual", "$rc_monthly", "$rc_lifetime"])
+        XCTAssertEqual(plan.rows.map(\.title), ["Yearly", "Monthly", "Lifetime"])
+    }
+
+    func testSubscriptionRowsAreOneYearlyAndOneMonthly() {
+        let plan = PaywallPlan(packages: [
+            makePackage("$rc_lifetime", price: "$149.99"),
+            makePackage("$rc_weekly", price: "$1.99"),
+            makePackage("$rc_monthly", price: "$4.99"),
+            makePackage("$rc_annual", price: "$29.99"),
+        ])
+        XCTAssertEqual(plan.subscriptionRows.map(\.period), [.annual, .monthly])
+        XCTAssertTrue(PaywallPlan(packages: [makePackage("$rc_lifetime", price: "$149.99")]).subscriptionRows.isEmpty)
     }
 
     // MARK: Recommendation
@@ -170,6 +182,16 @@ final class PaywallPlanTests: XCTestCase {
             makePackage("$rc_annual", price: "$1,200"),
         ])
         XCTAssertEqual(whole.rows[0].monthlyEquivalent, "$100")
+
+        let swiss = PaywallPlan(packages: [
+            makePackage("$rc_annual", price: "CHF 12'000.00"),
+        ])
+        XCTAssertEqual(swiss.rows[0].monthlyEquivalent, "CHF 1'000.00")
+
+        let french = PaywallPlan(packages: [
+            makePackage("$rc_annual", price: "12\u{202F}000,00 €"),
+        ])
+        XCTAssertEqual(french.rows[0].monthlyEquivalent, "1\u{202F}000,00 €")
     }
 
     func testMonthlyEquivalentIsNilWhenPriceCannotBeParsed() {

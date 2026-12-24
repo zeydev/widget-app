@@ -4,8 +4,7 @@ import Foundation
 /// replay, or has never been recorded (a fresh install, or an older install
 /// that predates onboarding and is migrated on launch).
 ///
-/// Completion is recorded when the user leaves the paywall (purchase, restore,
-/// continue free) or skips onboarding. Reset stores an explicit pending state so
+/// Completion is recorded when a plan starts (purchase or restore). Reset stores an explicit pending state so
 /// the Developer menu can replay onboarding even when a widget library exists.
 public struct OnboardingGate {
     public static let key = "sill.onboarding.v1.state"

@@ -4,6 +4,21 @@ import SharedStore
 import SwiftUI
 import WidgetCore
 
+/// The Developer menu's pretend store. Nothing is bought and nothing unlocks;
+/// it only shows what the paywall looks like in each case.
+struct PaywallSimulation: Equatable {
+    var trialUsed = false
+
+    var packages: [BillingPackage] {
+        let trial: TrialEligibility = trialUsed ? .ineligible : .eligible
+        let week = trialUsed ? nil : TrialPeriod(value: 1, unit: .week)
+        return [
+            BillingPackage(id: "$rc_annual", productId: "simulated.annual", localizedPrice: "$29.99", trial: trial, trialPeriod: week),
+            BillingPackage(id: "$rc_monthly", productId: "simulated.monthly", localizedPrice: "$4.99", trial: trial, trialPeriod: week),
+        ]
+    }
+}
+
 /// A real paywall on top of `BillingService`, in the approved two-tile layout.
 ///
 /// It renders `PaywallPlan`, which owns the ordering, trial copy rules,
@@ -11,8 +26,7 @@ import WidgetCore
 /// cheaper or that a trial exists. Premium still comes only from
 /// `BillingService.isPremium`.
 struct PaywallScreen: View {
-    /// Optional widget context for the onboarding paywall. Settings presents
-    /// the same paywall without a hero.
+    /// The widget the paywall talks about.
     struct Hero {
         let design: WidgetDesign
         let size: WidgetSize
@@ -23,19 +37,35 @@ struct PaywallScreen: View {
         var state: WidgetInteractionState? = nil
     }
 
+    /// Why the paywall is up. It picks the words, not the plans.
+    enum Moment: Equatable {
+        /// The first widget is built.
+        case ready
+        /// The free changes are used up and another one was asked for.
+        case keepChanging
+        /// Sill was reopened with a first widget and no plan.
+        case waiting
+        /// A plan ended.
+        case ended
+        case general
+    }
+
     let billing: BillingService
     let privacyURL: URL?
     let termsURL: URL?
-    let onClose: () -> Void
+    /// Nil hides the button, when there is nothing to go back to.
+    var onClose: (() -> Void)?
     var hero: Hero? = nil
+    var moment: Moment = .general
     /// Called after a purchase or restore activates premium. When nil,
     /// success closes like the settings sheet always did.
     var onPurchased: (() -> Void)? = nil
-    /// Onboarding's clear free path. Settings leaves this nil and uses Close.
+    /// A way on for test builds with no store. Never set in App Store builds.
     var onContinueFree: (() -> Void)? = nil
     var closeSymbol: String = "xmark"
     /// Optional pre-purchase hook so the store sees the device's Supabase user.
     var preparePurchase: (() async -> Void)? = nil
+    var simulation: PaywallSimulation? = nil
 
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
@@ -47,17 +77,17 @@ struct PaywallScreen: View {
     @State private var loading = false
     @State private var attempted = false
     @State private var working = false
+    @State private var restoring = false
     @State private var message: String?
     @State private var showingTimeline = false
 
-    private var selectedRow: PaywallPlan.Row? {
-        plan?.rows.first { $0.id == selectedId }
-    }
-
-    private var planColumns: [GridItem] {
-        let count = textSize.isAccessibilitySize ? 1 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: 12), count: count)
-    }
+    private var rows: [PaywallPlan.Row] { plan?.subscriptionRows ?? [] }
+    private var selectedRow: PaywallPlan.Row? { rows.first { $0.id == selectedId } }
+    private var offersTrial: Bool { rows.contains { $0.trialText != nil } }
+    /// While a purchase finishes the flow moves on by itself, without this
+    /// screen flashing in between.
+    private var showsPremium: Bool { simulation == nil && billing.isPremium && !working }
+    private var showsPlans: Bool { !showsPremium && !showingTimeline }
 
     var body: some View {
         Group {
@@ -83,10 +113,11 @@ struct PaywallScreen: View {
                         .frame(maxWidth: .infinity)
                         .padding(.bottom, 12)
                     }
+                    .scrollBounceBehavior(.basedOnSize)
+                    // The prices stay in view on every iPhone.
                     footer
                         .frame(maxWidth: 520)
                         .frame(maxWidth: .infinity)
-                        .background(theme.background.opacity(0.98))
                 }
             }
         }
@@ -95,10 +126,14 @@ struct PaywallScreen: View {
         .accessibilityIdentifier("paywall")
         .interactiveDismissDisabled(working)
         .task { await load() }
+        // Approved later, for example by a parent (Ask to Buy).
+        .onChange(of: billing.isPremium) { _, isPremium in
+            if isPremium, !working, simulation == nil { finish() }
+        }
     }
 
     @ViewBuilder private var mainContent: some View {
-        if billing.isPremium {
+        if showsPremium {
             premiumState
         } else if showingTimeline, let row = selectedRow {
             timelineContent(row)
@@ -107,38 +142,40 @@ struct PaywallScreen: View {
         }
     }
 
-    private var paywallBackground: some View {
-        LinearGradient(
-            colors: [theme.accent.opacity(0.07), theme.background],
-            startPoint: .top,
-            endPoint: .center
-        )
-        .background(theme.background)
+    @ViewBuilder private var paywallBackground: some View {
+        if showingTimeline {
+            theme.surface
+        } else {
+            SillWarmWashBackground(evening: moment == .keepChanging)
+        }
     }
 
     // MARK: Header
 
     private var header: some View {
         HStack {
-            SillRoundButton(
-                symbol: showingTimeline ? "chevron.left" : closeSymbol,
-                label: showingTimeline ? "Back to plans" : "Close"
-            ) {
-                if showingTimeline {
-                    withAnimation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion)) {
-                        showingTimeline = false
-                        message = nil
+            if showingTimeline || onClose != nil {
+                SillRoundButton(
+                    symbol: showingTimeline ? "chevron.left" : closeSymbol,
+                    label: showingTimeline ? "Back to plans"
+                        : (closeSymbol == "chevron.left" ? "Back" : "Close")
+                ) {
+                    if showingTimeline {
+                        withAnimation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion)) {
+                            showingTimeline = false
+                            message = nil
+                        }
+                    } else {
+                        onClose?()
                     }
-                } else {
-                    onClose()
                 }
+                .disabled(working)
+                .accessibilityIdentifier("paywall-close")
             }
-            .disabled(working)
-            .accessibilityIdentifier("paywall-close")
             Spacer(minLength: 0)
         }
+        .frame(minHeight: 44)
         .padding(.horizontal, 16)
-        .padding(.top, 8)
         .padding(.bottom, 4)
     }
 
@@ -152,26 +189,16 @@ struct PaywallScreen: View {
                 .tint(theme.accent)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 120)
-        } else if let plan, !plan.isEmpty {
-            VStack(spacing: 18) {
-                if let hero {
-                    heroSection(hero)
+        } else if !rows.isEmpty {
+            VStack(spacing: 0) {
+                if moment == .waiting || moment == .ended {
+                    returnSection
                 } else {
-                    settingsHeader
+                    offerSection
                 }
-                plansGrid(plan)
-                if let message {
-                    Text(message)
-                        .font(theme.body(size: 13))
-                        .foregroundStyle(theme.danger)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("paywall-message")
-                }
+                messageText
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 4)
-            .padding(.bottom, 14)
+            .padding(.horizontal, 24)
         } else {
             unavailableState
                 .padding(.horizontal, 24)
@@ -179,84 +206,126 @@ struct PaywallScreen: View {
         }
     }
 
-    private var settingsHeader: some View {
-        VStack(spacing: 5) {
-            Text("Go premium")
-                .font(theme.display(size: 30))
-                .foregroundStyle(theme.text)
-                .accessibilityAddTraits(.isHeader)
-            Text("One purchase, every device.")
-                .font(theme.body(size: 15))
-                .foregroundStyle(theme.textMuted)
-            Text(BuildAllowanceCopy.paywallLine)
-                .font(theme.body(size: 12))
-                .foregroundStyle(theme.textMuted)
+    @ViewBuilder private var messageText: some View {
+        if let message {
+            Text(message)
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.danger)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 10)
+                .accessibilityIdentifier("paywall-message")
         }
-        .multilineTextAlignment(.center)
-        .padding(.top, 8)
     }
 
-    private func heroSection(_ hero: Hero) -> some View {
-        VStack(spacing: 14) {
-            SillWidgetTile(
-                design: hero.design,
-                size: hero.size,
-                weather: hero.weather,
-                health: hero.health,
-                web: hero.web,
-                phone: hero.phone,
-                state: hero.state
-            )
-            .frame(maxWidth: hero.size == .small ? 190 : 340)
-            .shadow(color: .black.opacity(0.16), radius: 18, x: 0, y: 10)
-            .padding(.top, 4)
+    private func heroTile(_ hero: Hero, isLarge: Bool) -> some View {
+        let width: CGFloat = switch hero.size {
+        case .small: isLarge ? 190 : 156
+        case .medium: isLarge ? 345 : 313
+        // The same height as small, so every size keeps room for three lines.
+        case .large: isLarge ? 182 : 149
+        }
+        return SillWidgetTile(
+            design: hero.design, size: hero.size, weather: hero.weather,
+            health: hero.health, web: hero.web, phone: hero.phone, state: hero.state
+        )
+        .frame(maxWidth: width)
+        .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 10)
+    }
 
-            Text("Your widget is ready.")
-                .font(theme.display(size: 30))
-                .foregroundStyle(theme.text)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
+    private func headline(_ text: String, size: CGFloat = 38) -> some View {
+        Text(text)
+            .sillHeadline(size: size)
+            .multilineTextAlignment(.center)
+            .accessibilityAddTraits(.isHeader)
+    }
 
+    /// The first visit: the widget, what a plan gives, then the plans.
+    private var offerSection: some View {
+        VStack(spacing: 0) {
+            if let hero { heroTile(hero, isLarge: false) }
+            headline(moment == .keepChanging ? "Keep changing it."
+                : moment == .ready ? "Your widget is ready." : "Make any widget.")
+                .padding(.top, hero == nil ? 24 : 12)
             VStack(alignment: .leading, spacing: 14) {
+                if moment == .keepChanging { changeRow }
                 benefitRow(
                     symbol: "iphone",
                     title: "Use it on your Home Screen",
-                    detail: "\(widgetName(hero.design)), there every time you unlock."
+                    detail: hero.map { "\(widgetName($0.design)), there every time you unlock." }
+                        ?? "There every time you unlock."
                 )
                 benefitRow(
                     symbol: "plus.square",
                     title: "Make more widgets",
                     detail: "Any idea you can describe."
                 )
-                benefitRow(
-                    symbol: "bubble.left",
-                    title: "Change them by asking",
-                    detail: "Colors, words and layout."
-                )
+                if moment != .keepChanging { changeRow }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 2)
+            .padding(.leading, 8)
+            .padding(.top, 18)
         }
     }
+
+    private var changeRow: some View {
+        moment == .keepChanging
+            ? benefitRow(symbol: "bubble.left", title: "Change it by asking", detail: "Your last request builds first.")
+            : benefitRow(symbol: "bubble.left", title: "Change them by asking", detail: "Colors, words and layout.")
+    }
+
+    /// Coming back: only the widget and one sentence.
+    private var returnSection: some View {
+        VStack(spacing: 0) {
+            if let hero {
+                heroTile(hero, isLarge: true).padding(.top, 10)
+            }
+            headline(returnTitle, size: 40)
+                .padding(.top, 44)
+            Text(returnDetail)
+                .font(theme.body(size: 17))
+                .foregroundStyle(theme.textMuted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 300)
+                .padding(.top, 8)
+        }
+    }
+
+    private var returnTitle: String {
+        let name = hero.map { widgetName($0.design) }
+        if moment == .ended { return "Turn \(name ?? "Sill") back on." }
+        return "\(name ?? "Your widget") is waiting."
+    }
+
+    private var returnDetail: String {
+        if moment == .ended {
+            return pauses ? "Your plan ended, so your widgets are paused. They are all still here."
+                : "Your plan ended. Your widgets are all still here."
+        }
+        return "Start \(offersTrial ? "your free trial" : "a plan") to put it on your Home Screen and make more."
+    }
+
+    /// The paywall may only promise a pause while widgets really pause.
+    private var pauses: Bool { WidgetAccessRule.isEnforced || simulation != nil }
 
     private func widgetName(_ design: WidgetDesign) -> String {
         design.name.isEmpty ? "Your widget" : design.name
     }
 
     private func benefitRow(symbol: String, title: String, detail: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(spacing: 14) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(theme.accent)
-                .frame(width: 40, height: 40)
+                .frame(width: 42, height: 42)
                 .background(theme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(theme.body(size: 16).weight(.semibold))
+                    .font(theme.body(size: 17).weight(.semibold))
                     .foregroundStyle(theme.text)
                 Text(detail)
-                    .font(theme.body(size: 14))
+                    .font(theme.body(size: 15))
                     .foregroundStyle(theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -264,14 +333,14 @@ struct PaywallScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func plansGrid(_ plan: PaywallPlan) -> some View {
-        LazyVGrid(columns: planColumns, spacing: 20) {
-            ForEach(plan.rows) { row in
-                planTile(row)
-            }
+    private var plansGrid: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 20)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            ForEach(rows) { row in planTile(row) }
         }
-        .padding(.top, 8)
-        .padding(.horizontal, 2)
+        // Room for the badge on the border.
+        .padding(.top, 10)
     }
 
     private func planTile(_ row: PaywallPlan.Row) -> some View {
@@ -283,81 +352,93 @@ struct PaywallScreen: View {
                 selectedId = row.id
             }
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 0) {
                 Text(row.title)
-                    .font(theme.body(size: 17).weight(.semibold))
+                    .font(theme.body(size: 15).weight(.semibold))
                     .foregroundStyle(theme.text)
                 Text(row.price)
-                    .font(theme.body(size: 30).weight(.bold).monospacedDigit())
+                    .font(theme.body(size: 28).weight(.bold).monospacedDigit())
                     .foregroundStyle(theme.text)
-                    .minimumScaleFactor(0.65)
+                    .minimumScaleFactor(0.6)
                     .lineLimit(1)
+                    .padding(.top, 10)
                     .accessibilityIdentifier("paywall-price-\(row.period.rawValue)")
-                if !row.periodLabel.isEmpty {
+                Group {
                     Text(row.periodLabel)
-                        .font(theme.body(size: 13))
-                        .foregroundStyle(theme.textMuted)
+                    if let monthly = row.monthlyEquivalent {
+                        Text("\(monthly) a month")
+                    }
+                    Spacer(minLength: 8)
+                    Text(tileNote(row))
+                        .accessibilityIdentifier(row.isRecommended ? "paywall-trial" : "paywall-trial-\(row.period.rawValue)")
                 }
-                if let monthly = row.monthlyEquivalent {
-                    Text("\(monthly) a month")
-                        .font(theme.body(size: 13))
-                        .foregroundStyle(theme.textMuted)
-                        .minimumScaleFactor(0.8)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                if let trial = row.trialBadgeText {
-                    Text(trial)
-                        .font(theme.body(size: 13).weight(.medium))
-                        .foregroundStyle(theme.text)
-                        .accessibilityIdentifier(
-                            row.isRecommended ? "paywall-trial" : "paywall-trial-\(row.period.rawValue)"
-                        )
-                } else if row.eligibilityNote != nil {
-                    Text("Trial at checkout")
-                        .font(theme.body(size: 12))
-                        .foregroundStyle(theme.textMuted)
-                }
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+                .minimumScaleFactor(0.8)
+                .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             }
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity, minHeight: 166)
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 154)
+            .fixedSize(horizontal: false, vertical: true)
             .background(
-                selected ? theme.accent.opacity(0.10) : theme.surface,
+                selected ? theme.accent.opacity(0.09) : .clear,
                 in: RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(
-                        selected ? theme.accent : theme.rule,
-                        lineWidth: selected ? 2 : 1
-                    )
+                    .strokeBorder(selected ? theme.accent : theme.rule, lineWidth: selected ? 2 : 1)
             }
-            .overlay(alignment: .top) {
-                if let percent = row.savingsPercent,
-                   row.savingsBasis == .comparedToMonthly {
-                    Text("\(percent)% off")
-                        .font(theme.body(size: 12).weight(.semibold))
-                        .foregroundStyle(theme.accent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(theme.surface, in: Capsule())
-                        .overlay {
-                            Capsule().stroke(theme.accent, lineWidth: 1.5)
-                        }
-                        .offset(y: -11)
-                        .accessibilityHidden(true)
-                }
-            }
+            .overlay { savingsPill(row) }
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(PressButtonStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.title), \(row.price) \(row.periodLabel)")
+        .accessibilityLabel(accessibilityLabel(for: row))
         .accessibilityValue(row.trialText ?? row.eligibilityNote ?? "")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("paywall-plan-\(row.period.rawValue)")
+    }
+
+    /// On the border, right of the middle, so it stays clear of the title.
+    @ViewBuilder private func savingsPill(_ row: PaywallPlan.Row) -> some View {
+        if let percent = row.savingsPercent, row.savingsBasis == .comparedToMonthly {
+            GeometryReader { proxy in
+                Text("\(percent)% off")
+                    .font(theme.body(size: 11).weight(.semibold))
+                    .foregroundStyle(theme.accent)
+                    .padding(.horizontal, 9)
+                    .frame(minHeight: 20)
+                    .background(theme.surface, in: Capsule())
+                    .overlay { Capsule().strokeBorder(theme.accent, lineWidth: 1) }
+                    .fixedSize()
+                    .position(x: proxy.size.width * 0.7, y: 0)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    private func tileNote(_ row: PaywallPlan.Row) -> String {
+        if let trial = row.trialBadgeText { return trial }
+        return row.period == .annual ? "Billed every year" : "Billed every month"
+    }
+
+    private func savingsSummary(for row: PaywallPlan.Row) -> String? {
+        guard let percent = row.savingsPercent, let basis = row.savingsBasis else { return nil }
+        switch basis {
+        case .comparedToMonthly: return "\(percent)% off compared with monthly"
+        case .comparedToAnnual: return "\(percent)% off compared with one year"
+        }
+    }
+
+    private func accessibilityLabel(for row: PaywallPlan.Row) -> String {
+        var parts = ["\(row.title)", "\(row.price) \(row.periodLabel)"]
+        if let badge = row.badge { parts.append(badge) }
+        if let monthly = row.monthlyEquivalent { parts.append("\(monthly) a month") }
+        if let savings = savingsSummary(for: row) { parts.append(savings) }
+        if let trial = row.trialBadgeText { parts.append(trial) }
+        return parts.joined(separator: ", ")
     }
 
     private var unavailableState: some View {
@@ -389,14 +470,14 @@ struct PaywallScreen: View {
         let calendar = Calendar.current
         let endDate = row.trialPeriod?.endDate(from: now, calendar: calendar)
         let reminderDate = row.trialPeriod?.reminderDate(from: now, calendar: calendar)
-        let name = hero.map { widgetName($0.design) } ?? "your widget"
+        let name = hero.map { widgetName($0.design) } ?? "your widgets"
 
-        return VStack(alignment: .leading, spacing: 22) {
+        return VStack(alignment: .leading, spacing: 24) {
             Text("How your free trial works")
-                .font(theme.display(size: 30))
-                .foregroundStyle(theme.text)
+                .sillHeadline(size: 38)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.top, 18)
+                .padding(.top, 34)
+                .padding(.bottom, 20)
 
             VStack(alignment: .leading, spacing: 0) {
                 timelineStep(
@@ -417,7 +498,7 @@ struct PaywallScreen: View {
                     timelineStep(
                         symbol: "creditcard",
                         title: timelineDate(endDate),
-                        detail: "Your \(row.title.lowercased()) plan starts at \(row.price) \(row.periodLabel). Cancel at least a day before and pay nothing.",
+                        detail: timelinePlanCopy(for: row),
                         showsLine: false
                     )
                 }
@@ -426,17 +507,13 @@ struct PaywallScreen: View {
             Divider()
                 .overlay(theme.rule)
 
-            Text("Without a plan, your widgets pause. They stay saved, and come back when you do.")
+            Text(pauses ? "Without a plan, your widgets pause. They stay saved, and come back when you do."
+                : "Without a plan you can't make or change widgets. The ones you have stay saved.")
                 .font(theme.body(size: 15))
                 .foregroundStyle(theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if let message {
-                Text(message)
-                    .font(theme.body(size: 13))
-                    .foregroundStyle(theme.danger)
-                    .accessibilityIdentifier("paywall-message")
-            }
+            messageText
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 10)
@@ -479,6 +556,18 @@ struct PaywallScreen: View {
         date.formatted(.dateTime.weekday(.wide).month(.wide).day())
     }
 
+    private func timelinePlanCopy(for row: PaywallPlan.Row) -> String {
+        let price = row.period == .annual ? row.price : "\(row.price) \(row.periodLabel)"
+        return "Your \(row.title.lowercased()) plan starts at \(price). \(trialCancelCopy(for: row.trialPeriod))"
+    }
+
+    private func trialCancelCopy(for period: TrialPeriod?) -> String {
+        if let days = period?.totalDays, days < 2 {
+            return "Cancel before it ends and pay nothing."
+        }
+        return "Cancel at least a day before and pay nothing."
+    }
+
     // MARK: Premium
 
     private var premiumState: some View {
@@ -503,7 +592,7 @@ struct PaywallScreen: View {
             .buttonStyle(SecondaryButtonStyle())
             if onPurchased != nil {
                 SillPrimaryButton(title: "Continue") {
-                    if let onPurchased { onPurchased() } else { onClose() }
+                    finish()
                 }
                 .accessibilityIdentifier("paywall-continue")
             }
@@ -515,8 +604,10 @@ struct PaywallScreen: View {
     // MARK: Footer
 
     @ViewBuilder private var footer: some View {
-        if !billing.isPremium {
+        if !showsPremium {
             VStack(spacing: 10) {
+                if showsPlans, !rows.isEmpty { plansGrid.padding(.bottom, 4) }
+
                 if let row = selectedRow {
                     SillPrimaryButton(title: primaryTitle(for: row)) {
                         primaryAction(row)
@@ -527,7 +618,7 @@ struct PaywallScreen: View {
 
                 if let row = selectedRow, let copy = finePrint(for: row) {
                     Text(copy)
-                        .font(theme.body(size: 12))
+                        .font(theme.body(size: 13))
                         .foregroundStyle(theme.textMuted)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -536,8 +627,8 @@ struct PaywallScreen: View {
                         )
                 }
 
-                if let onContinueFree {
-                    Button("Continue free") { onContinueFree() }
+                if let onContinueFree, attempted, !loading, rows.isEmpty {
+                    Button("Continue without a plan (test build)") { onContinueFree() }
                         .font(theme.body(size: 15).weight(.semibold))
                         .foregroundStyle(theme.accent)
                         .frame(minHeight: 44)
@@ -545,8 +636,8 @@ struct PaywallScreen: View {
                         .accessibilityIdentifier("paywall-continue-free")
                 }
 
-                HStack(spacing: 18) {
-                    Button(working ? "Restoring…" : "Restore purchases") {
+                HStack(spacing: 24) {
+                    Button(restoring ? "Restoring…" : "Restore purchases") {
                         Task { await restore() }
                     }
                     .accessibilityIdentifier("paywall-restore")
@@ -558,13 +649,12 @@ struct PaywallScreen: View {
                         Button("Privacy") { openURL(privacyURL) }
                     }
                 }
-                .font(theme.body(size: 12).weight(.semibold))
+                .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
-                .frame(minHeight: 36)
+                .frame(minHeight: 32)
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
-            .padding(.bottom, 6)
         }
     }
 
@@ -575,7 +665,7 @@ struct PaywallScreen: View {
             }
             return "Start free trial"
         }
-        return row.trialActionText ?? "Continue"
+        return row.trialActionText ?? (moment == .ended ? "Turn it back on" : "Continue")
     }
 
     private func primaryAction(_ row: PaywallPlan.Row) {
@@ -593,28 +683,34 @@ struct PaywallScreen: View {
         }
     }
 
+    private func sentencePeriod(for row: PaywallPlan.Row) -> String {
+        switch row.period {
+        case .annual: return "a year"
+        case .monthly: return "a month"
+        case .lifetime, .other: return row.periodLabel
+        }
+    }
+
     private func finePrint(for row: PaywallPlan.Row) -> String? {
-        if let period = row.trialPeriod, row.trialText != nil {
-            return "\(period.durationText) free, then \(row.price) \(row.periodLabel). \(BuildAllowanceCopy.paywallLine) Cancel anytime in Apple settings."
-        }
-        if let note = row.eligibilityNote {
-            return "\(note) \(BuildAllowanceCopy.paywallLine)"
-        }
+        let price = "\(row.price) \(sentencePeriod(for: row))"
         if row.trialText != nil {
-            return "Includes a free trial. Then \(row.price) \(row.periodLabel). \(BuildAllowanceCopy.paywallLine) Cancel anytime in Apple settings."
+            let trial = row.trialPeriod.map { "\($0.durationText) free" } ?? "Free trial"
+            return "\(trial), then \(price) until you cancel. \(BuildAllowanceCopy.paywallLine) Cancel anytime in Apple settings."
         }
-        if row.period == .lifetime {
-            return "\(row.price), one time. No subscription. \(BuildAllowanceCopy.paywallLine) Terms and privacy are below."
-        }
-        return "Billed today at \(row.price) \(row.periodLabel). Renews automatically. Cancel anytime in Apple settings. \(BuildAllowanceCopy.paywallLine)"
+        let renews = "\(price). \(BuildAllowanceCopy.paywallLine) Renews until you cancel in Apple settings."
+        return row.eligibilityNote.map { "\($0) \(renews)" } ?? renews
     }
 
     // MARK: Actions
 
     private func load() async {
         attempted = true
+        if let simulation {
+            show(PaywallPlan(packages: simulation.packages))
+            return
+        }
         guard billing.isConfigured else {
-            message = "Subscriptions are not configured yet. Add the RevenueCat key."
+            message = BillingError.notConfigured.localizedDescription
             return
         }
         guard !loading else { return }
@@ -625,57 +721,61 @@ struct PaywallScreen: View {
             if billing.packages.isEmpty {
                 try await billing.loadOfferings()
             }
-            let next = PaywallPlan(packages: billing.packages)
-            plan = next
-            if selectedId == nil || next.rows.first(where: { $0.id == selectedId }) == nil {
-                selectedId = next.recommendedRow?.id ?? next.rows.first?.id
-            }
+            show(PaywallPlan(packages: billing.packages))
             message = nil
         } catch {
             message = error.localizedDescription
         }
     }
 
-    private func purchase(_ row: PaywallPlan.Row) async {
-        guard !working else { return }
-        working = true
-        message = nil
-        defer { working = false }
-        await preparePurchase?()
+    private func show(_ next: PaywallPlan) {
+        plan = next
+        if !next.subscriptionRows.contains(where: { $0.id == selectedId }) {
+            // Yearly comes first.
+            selectedId = next.subscriptionRows.first?.id
+        }
+    }
 
-        do {
+    private func finish() {
+        if let onPurchased { onPurchased() } else { onClose?() }
+    }
+
+    private func purchase(_ row: PaywallPlan.Row) async {
+        guard simulation == nil else {
+            finish()
+            return
+        }
+        await run {
             try await billing.purchase(packageId: row.packageId)
-            if let onPurchased {
-                onPurchased()
-            } else {
-                onClose()
-            }
-        } catch BillingError.cancelled {
-            // The user backed out of the App Store sheet. Nothing to say.
-        } catch BillingError.pending {
-            message = BillingError.pending.localizedDescription
-        } catch {
-            message = error.localizedDescription
         }
     }
 
     private func restore() async {
+        guard simulation == nil else {
+            message = BillingError.nothingToRestore.localizedDescription
+            return
+        }
+        restoring = true
+        defer { restoring = false }
+        await run { try await billing.restore() }
+    }
+
+    /// Moves on only when the `premium` entitlement is really active.
+    private func run(_ action: () async throws -> Void) async {
         guard !working else { return }
         working = true
         message = nil
         defer { working = false }
         await preparePurchase?()
-
         do {
-            try await billing.restore()
-            if let onPurchased {
-                onPurchased()
+            try await action()
+            if billing.isPremium {
+                finish()
             } else {
-                onClose()
+                message = "Your purchase went through, but Sill can't see it yet. Tap Restore purchases in a moment."
             }
-        } catch BillingError.nothingToRestore {
-            message = BillingError.nothingToRestore.localizedDescription
         } catch BillingError.cancelled {
+            // The user backed out of the App Store sheet. Nothing to say.
         } catch {
             message = error.localizedDescription
         }

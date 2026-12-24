@@ -11,28 +11,28 @@ struct PausedWidgetCard: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "lock.fill")
-                .font(.footnote.weight(.semibold))
+        VStack(alignment: .leading, spacing: 2) {
+            Image(systemName: "lock")
+                .font(.body.weight(.semibold))
                 .foregroundStyle(muted)
-                .padding(.bottom, 2)
                 .accessibilityHidden(true)
+            Spacer(minLength: 4)
             Text(WidgetPauseText.title(name: name, limit: nameLimit))
-                .font(.subheadline.weight(.semibold))
+                .font((size == .small ? Font.subheadline : .headline).weight(.semibold))
                 .foregroundStyle(text)
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
                 .accessibilityLabel(WidgetPauseText.title(name: name))
             Text(WidgetPauseText.action)
-                .font(.caption)
+                .font(size == .small ? .caption : .subheadline)
                 .foregroundStyle(muted)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
         }
-        .multilineTextAlignment(.center)
+        .multilineTextAlignment(.leading)
         .dynamicTypeSize(...largestText)
         .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     /// Small is the narrowest, so only it shortens earlier than the app's

@@ -3,9 +3,10 @@ import XCTest
 /// First-run onboarding smoke flow: intro, sentence, size, prompt, build,
 /// preview, paywall, placement, then the saved library row.
 ///
-/// UI tests run without RevenueCat keys, so the paywall uses its clear
-/// Continue free path. The reward path is covered by BillingKit unit tests
-/// and the live app's configured RevenueCat offering.
+/// The paywall is hard. UI tests run without RevenueCat keys, so they leave it
+/// through "Continue without a plan", which only debug and TestFlight builds
+/// without a store have. `FirstRunRulesTests` and `PaywallPlanTests` cover the
+/// rules; a purchase needs the live store.
 final class SillOnboardingUITests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()

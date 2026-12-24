@@ -103,6 +103,26 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertEqual(state.design, first)
         XCTAssertEqual(state.completedTurns.count, 3)
         XCTAssertFalse(state.canUndo)
+        XCTAssertEqual(state.changes, 1, "The first build is free of charge, and undo gives nothing back.")
+    }
+
+    func testOnlyFinishedChangesCount() throws {
+        let first = try fixture("note")
+        var state = WidgetChatState(design: first, changes: 2)
+        let failed = try XCTUnwrap(state.send("make it green"))
+        state.begin(failed)
+        state.fail("Offline")
+        XCTAssertEqual(state.changes, 2)
+        let same = try XCTUnwrap(state.retry())
+        state.begin(same)
+        state.complete(same.id, result: .init(design: first, reply: "Nothing to change."))
+        XCTAssertEqual(state.changes, 2)
+        var second = first
+        second.name = "Green note"
+        let turn = try XCTUnwrap(state.send("make it green"))
+        state.begin(turn)
+        state.complete(turn.id, result: .init(design: second, reply: "Done."))
+        XCTAssertEqual(state.changes, 3)
     }
 
     func testAnswerGoesOutWithTheFirstSentence() throws {

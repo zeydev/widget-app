@@ -23,6 +23,8 @@ final class TrialPeriodTests: XCTestCase {
         XCTAssertEqual(TrialPeriod(value: 1, unit: .week).totalDays, 7)
         XCTAssertEqual(TrialPeriod(value: 1, unit: .month).durationText, "1 month")
         XCTAssertEqual(TrialPeriod(value: 1, unit: .month).lengthAdjective, "1-month")
+        XCTAssertEqual(TrialPeriod(value: 2, unit: .month).lengthAdjective, "2-month")
+        XCTAssertEqual(TrialPeriod(value: 2, unit: .year).lengthAdjective, "2-year")
         XCTAssertNil(TrialPeriod(value: 1, unit: .month).totalDays)
         XCTAssertEqual(TrialPeriod(value: 2, unit: .week, count: 1).durationText, "14 days")
         XCTAssertEqual(TrialPeriod(value: 1, unit: .year, count: 1).durationText, "1 year")

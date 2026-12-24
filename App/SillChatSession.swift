@@ -3,6 +3,7 @@ import BillingKit
 import Foundation
 import Observation
 import SharedStore
+import ShellKit
 import SwiftUI
 import UIKit
 import WidgetCore
@@ -50,6 +51,9 @@ final class SillChatSession {
     /// Live values the server sent along for the review pictures. The design's
     /// own link only answers once the build is done.
     @ObservationIgnored private var draftWeb: [String: JSONValue]?
+    /// Set in first-run onboarding, where only a few changes are free. Called
+    /// instead of starting another one; the sentence stays in `prompt`.
+    @ObservationIgnored var onNeedsPlan: (() -> Void)?
     private var state: WidgetChatState
     /// Real values for the design on screen. See `DraftLiveValues`.
     private(set) var live = DraftLiveValues()
@@ -78,6 +82,7 @@ final class SillChatSession {
     var title: String { design?.name ?? "New widget" }
     var sizeLabel: String { sizes.count == WidgetSize.allCases.count ? "All three" : size.title }
     var hasChanges: Bool { state.hasChanges }
+    var changes: Int { state.changes }
     var canSave: Bool { state.canSave }
     var completedTurns: [WidgetChatTurn] { state.completedTurns }
     /// Set once the design is in the library.
@@ -144,6 +149,23 @@ final class SillChatSession {
         self.asyncGenerator = asyncGenerator ?? Self.bridgeGenerator(testOptions: testOptions)
         self.billing = billing
         self.allowance = allowance
+    }
+
+    /// Picks an unpaid first widget up again after Sill was closed.
+    convenience init(
+        draft: SillOnboardingDraft, testOptions: SillUITestOptions,
+        billing: BillingService?, allowance: BuildAllowanceController?
+    ) {
+        let choice = WidgetSizeChoice(rawValue: draft.size) ?? .medium
+        self.init(choice: choice, prompt: nil, testOptions: testOptions, billing: billing, allowance: allowance)
+        state = WidgetChatState(design: draft.design, turns: draft.turns, changes: draft.changes)
+        reloadLive()
+    }
+
+    /// What to keep of a first widget. Nil while there is no finished one.
+    var onboardingDraft: SillOnboardingDraft? {
+        guard canSave, let design else { return nil }
+        return SillOnboardingDraft(design: design, size: size.rawValue, turns: completedTurns, changes: changes)
     }
 
     private static func sampleGenerator() -> SampleGenerationService {
@@ -222,6 +244,12 @@ final class SillChatSession {
         guard !state.isGenerating, pendingReservation == nil else { return }
         let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        // An answer to a question still belongs to a change that was allowed.
+        if let onNeedsPlan, state.question == nil,
+           FirstRunRules.changeNeedsPlan(changes: state.changes, isPremium: billing?.isPremium ?? false) {
+            onNeedsPlan()
+            return
+        }
         let reservation: BuildAllowanceReservation?
         switch reserveAllowance(for: isEditing ? .change : .create) {
         case .blocked:

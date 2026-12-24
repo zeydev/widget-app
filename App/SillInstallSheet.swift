@@ -117,6 +117,9 @@ struct SillInstallGuide: View {
     var showsHeader: Bool = true
     var title: String = "Add it to your Home Screen"
     var subtitle: String = "Place your widget in three steps."
+    /// Onboarding names the saved widget here; the saved-widget sheet keeps
+    /// the generic copy.
+    var designStepTitle: String? = nil
 
     @Environment(\.theme) private var theme
 
@@ -147,7 +150,7 @@ struct SillInstallGuide: View {
                     VStack(alignment: .leading, spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
                 }
             }
-            step(3, "Choose your design", "Touch and hold the new widget, tap Edit Widget, then choose \(design.name).") {
+            step(3, designStepTitle ?? "Choose your design", "Touch and hold the new widget, tap Edit Widget, then choose \(design.name).") {
                 ViewThatFits(in: .horizontal) {
                     HStack { Text("Design"); Spacer(minLength: 12); Text(design.name).foregroundStyle(theme.accent) }
                     VStack(alignment: .leading, spacing: 5) { Text("Design"); Text(design.name).foregroundStyle(theme.accent) }

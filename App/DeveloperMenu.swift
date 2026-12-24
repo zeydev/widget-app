@@ -7,6 +7,12 @@ import SharedStore
 import ShellKit
 import SwiftUI
 
+/// What the Developer menu can act out without buying or saving anything.
+enum SillSimulationRequest {
+    case onboarding(trialUsed: Bool)
+    case paywall(PaywallScreen.Moment)
+}
+
 /// Switches that make the awkward states reachable without deleting the app.
 /// Settings shows the entry point in debug builds only. It never changes
 /// entitlement truth: premium stays whatever RevenueCat reported, and the
@@ -14,7 +20,7 @@ import SwiftUI
 struct DeveloperMenu: View {
     let environment: AppEnvironment
     let openPaywall: () -> Void
-    let startOnboarding: () -> Void
+    let simulate: (SillSimulationRequest) -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -41,10 +47,19 @@ struct DeveloperMenu: View {
         NavigationStack {
             Form {
                 Section {
-                    Button("Replay onboarding now") {
-                        startOnboarding()
-                    }
-                    .accessibilityIdentifier("replay-onboarding")
+                    Button("Onboarding, with a free trial") { simulate(.onboarding(trialUsed: false)) }
+                        .accessibilityIdentifier("replay-onboarding")
+                    Button("Onboarding, trial already used") { simulate(.onboarding(trialUsed: true)) }
+                    Button("Paywall: out of free changes") { simulate(.paywall(.keepChanging)) }
+                    Button("Paywall: reopened without a plan") { simulate(.paywall(.waiting)) }
+                    Button("Paywall: plan ended") { simulate(.paywall(.ended)) }
+                } header: {
+                    Text("Simulate")
+                } footer: {
+                    Text("Uses a pretend store with example prices. Nothing is bought, saved or counted, and your widgets and chats stay as they are.")
+                }
+
+                Section {
                     Button("Show onboarding on next launch") {
                         OnboardingGate().reset()
                         note = "Onboarding shows on the next launch."
@@ -57,7 +72,7 @@ struct DeveloperMenu: View {
                 } header: {
                     Text("One-time screens")
                 } footer: {
-                    Text("Replay closes Developer and starts the first-run flow now. The next-launch button resets only the saved onboarding gate.")
+                    Text("Runs the real onboarding, with the real store, the next time Sill opens.")
                 }
 
                 Section("Local bridge (debug only)") {

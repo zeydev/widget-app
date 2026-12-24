@@ -50,12 +50,17 @@ public struct TrialPeriod: Equatable, Sendable {
         }
     }
 
-    /// Leading adjective for button copy, for example "7-day".
+    /// Leading adjective for button copy, for example "7-day" or "2-month".
     public var lengthAdjective: String {
         if let days = totalDays {
             return "\(days)-day"
         }
-        return durationText.replacingOccurrences(of: " ", with: "-")
+        let total = value * count
+        switch unit {
+        case .month: return "\(total)-month"
+        case .year: return "\(total)-year"
+        case .day, .week: return "\(total)-day"
+        }
     }
 
     /// Calendar end date for a trial starting at `start`.

@@ -209,6 +209,23 @@ export function keepsPicture(prompt: string): boolean {
   return new RegExp(`\\b(?:keep|same|leave|don'?t (?:change|touch|replace))\\b[^.,;]{0,30}\\b${thing}`, "i").test(prompt.replaceAll("\u2019", "'")) && !new RegExp(`\\b(?:new|different|another|other)\\b[^.,;]{0,20}\\b${thing}`, "i").test(prompt);
 }
 
+/** "2026-12-24T11:22" without an offset already is the clock of its place, so a zone shifts it by hours. */
+export function shiftedTimeIssues(design: unknown, web?: Record<string, unknown>): Issue[] {
+  const local = new Set<string>(), exact = new Set<string>();
+  const walk = (value: unknown, key: string): void => {
+    if (Array.isArray(value)) value.forEach((item) => walk(item, key));
+    else if (value !== null && typeof value === "object") for (const [name, inner] of Object.entries(value)) walk(inner, name);
+    else if (typeof value === "string" && /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(value)) (/(Z|[+-]\d\d:?\d\d)$/.test(value) ? exact : local).add(key);
+  };
+  walk(web ?? {}, "");
+  const text = JSON.stringify((design as { layouts?: unknown } | null)?.layouts ?? {}).replaceAll('\\"', '"');
+  const bad = [...text.matchAll(/dateFormat\(([\w.[\]]+),\s*("[^"]*"),\s*"[A-Za-z]+\/[\w/+-]+"\)/g)].find(([, ref]) => {
+    const name = ref.replace(/\[\d+\]/g, "").split(".").at(-1)!;
+    return local.has(name) && !exact.has(name);
+  });
+  return bad ? [{ path: "layouts", code: "time-shifted", message: `${bad[0]} shifts the time by hours: the value has no offset, so it already is the clock of its place. Write dateFormat(${bad[1]}, ${bad[2]}) without the zone, everywhere.` }] : [];
+}
+
 /** "2026-12-23" is how a computer writes a date. */
 export function rawDateIssues(prompt: string, design: unknown, web?: Record<string, unknown>): Issue[] {
   const raw = /\b20\d\d-\d\d-\d\d(?:T[\d:.]+Z?)?/.exec(finishedText(design, { web }))?.[0];
@@ -263,7 +280,7 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
     ...live,
     picture,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...lookIssues(design), ...rawDateIssues(input.prompt, design, live.values(design))];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...lookIssues(design), ...rawDateIssues(input.prompt, design, live.values(design)), ...shiftedTimeIssues(design, live.values(design))];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");
@@ -427,7 +444,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
       "Every live value on the widget must come from these mappings, including names, dates and units that can change. Never copy a value from the answer into text or data, and never invent one.",
       "Before the first refresh a mapped value is null. Guard the hero value: {{ web.x == null ? \"--\" : web.x }}.",
       ...(direct ? [] : ["The path updatedAt is the time of the last refresh. In medium and large show it small with dateFormat, which gives the user's local time."]),
-      'Trains, flights, opening hours, sunrise and tides are shown in the time of their place, with its zone as the third argument: dateFormat(x, "HH:mm", "Europe/Zurich"). Matches, launches and releases are in the user\'s own time, with no zone.',
+      'Trains, flights, opening hours, sunrise and tides are shown in the time of their place, with its zone as the third argument: dateFormat(x, "HH:mm", "Europe/Zurich"). That is for a time with an offset or a Z. A time without one, such as 2026-12-24T11:22, already is the clock of that place: leave the zone out, or it is shifted. Matches, launches and releases are in the user\'s own time, with no zone.',
       ...(hosts.length > 0 ? [`In medium and large, credit the source in small text: ${hosts.join(", ")}.`] : []),
       factsText(facts, direct !== undefined),
       missingText,

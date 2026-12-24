@@ -2164,3 +2164,14 @@ test("the fixed widths of a list row are counted", () => {
   assert.ok(wide(130));
   assert.equal(wide(110), false);
 });
+
+test("a row wider than its own column is caught", () => {
+  const spills = (width: number) => {
+    const d: any = validDesign();
+    const text = (w: number) => ({ type: "text", value: "A", font: { size: 12 }, color: "#111111", frame: { width: w } });
+    d.layouts.medium = { type: "hstack", background: "ground", children: [text(60), { type: "vstack", frame: { width }, children: [{ type: "hstack", spacing: 6, children: [text(118), text(58)] }] }] };
+    return check(d).warnings.some((w) => w.code === "content-too-wide");
+  };
+  assert.ok(spills(160));
+  assert.equal(spills(182), false);
+});

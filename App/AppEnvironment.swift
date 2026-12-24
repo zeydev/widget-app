@@ -14,6 +14,7 @@ struct AppEnvironment {
     let config: AppConfig
     let account: AccountService
     let billing: BillingService
+    let allowance: BuildAllowanceController
     let store: LocalStore?
     let sync: SyncEngine?
     let router: Router

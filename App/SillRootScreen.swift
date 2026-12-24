@@ -132,7 +132,11 @@ struct SillRootScreen: View {
         .sheet(isPresented: $showingSizes) {
             SillSizePicker { choice in
                 showingSizes = false
-                session = SillChatSession(choice: choice, prompt: starter ?? unsent, testOptions: testOptions)
+                session = SillChatSession(
+                    choice: choice, prompt: starter ?? unsent, testOptions: testOptions,
+                    billing: settingsEnvironment?.billing,
+                    allowance: settingsEnvironment?.allowance
+                )
                 unsent = nil
                 path.append(.chat)
             }
@@ -343,7 +347,11 @@ struct SillRootScreen: View {
             failure = "This design couldn't be opened for editing."
             return
         }
-        session = SillChatSession(widget: widget, design: design, size: size, testOptions: testOptions)
+        session = SillChatSession(
+            widget: widget, design: design, size: size, testOptions: testOptions,
+            billing: settingsEnvironment?.billing,
+            allowance: settingsEnvironment?.allowance
+        )
         path.append(.chat)
     }
 

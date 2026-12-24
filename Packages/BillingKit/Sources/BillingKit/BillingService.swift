@@ -55,6 +55,9 @@ public final class BillingService {
     public static let entitlementId = "premium"
 
     public private(set) var isPremium = false
+    /// Trial versus paid phase of the active `premium` entitlement. Display
+    /// and allowance-reset use only: `isPremium` stays the truth for access.
+    public private(set) var premiumPhase: PremiumPhase = .none
     /// False until the first `CustomerInfo` arrives. A paywall gate should wait
     /// for this instead of treating the initial `false` as "not subscribed".
     public private(set) var hasLoadedEntitlement = false
@@ -126,6 +129,7 @@ public final class BillingService {
                 } else {
                     isPremium = false
                     entitlementStatus = EntitlementStatus(isActive: false, expiresAt: nil, checkedAt: .now)
+                    premiumPhase = .none
                 }
             }
             return true
@@ -229,6 +233,13 @@ public final class BillingService {
         entitlementStatus = EntitlementStatus(
             isActive: isPremium, expiresAt: entitlement?.expirationDate, checkedAt: info.requestDate
         )
+        // VERIFY: purchases-ios v5 `EntitlementInfo.periodType` is `.trial`
+        // for a free trial; intro, prepaid and normal are paid periods.
+        if isPremium, let entitlement {
+            premiumPhase = entitlement.periodType == .trial ? .trial : .paid
+        } else {
+            premiumPhase = .none
+        }
         hasLoadedEntitlement = true
         #if DEBUG
         if !warnedAboutEntitlement, info.entitlements[Self.entitlementId] == nil, !info.entitlements.all.isEmpty {

@@ -330,8 +330,11 @@ struct SillChatScreen: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     composerArea
                 }
-                .onAppear {
+                .task {
                     guard !session.turns.isEmpty else { return }
+                    scrollProxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+                    // Once more when the widget has its real height.
+                    try? await Task.sleep(for: .milliseconds(150))
                     scrollProxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
                 }
                 .onChange(of: session.turns.count) { _, _ in

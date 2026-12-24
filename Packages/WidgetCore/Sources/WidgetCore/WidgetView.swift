@@ -595,14 +595,15 @@ struct NodeView: View {
             }
             return AnyView(EmptyView())
         }
-        var view = AnyView(base.resizable())
         switch fields.contentMode {
         case .fill:
-            view = AnyView(view.scaledToFill().clipped())
+            // As an overlay the picture fills its place without growing it.
+            // A tall photo used to stretch the whole widget, which pushed
+            // text at the bottom edge out of sight.
+            return AnyView(Color.clear.overlay { base.resizable().scaledToFill() }.clipped())
         case .fit, nil:
-            view = AnyView(view.scaledToFit())
+            return AnyView(base.resizable().scaledToFit())
         }
-        return view
     }
 
     func symbolView(_ fields: SymbolFields) -> AnyView {

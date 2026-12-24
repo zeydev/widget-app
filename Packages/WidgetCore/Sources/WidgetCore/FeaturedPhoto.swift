@@ -64,6 +64,9 @@ extension WidgetDesign {
     /// left untouched (the widget then simply has no photo, and the
     /// placeholder ground shows through honestly).
     public func featuringPhotoData(assetID: String) -> WidgetDesign {
+        // Without the binding the picture is one the user attached, and a
+        // library photo left over from an earlier version may not replace it.
+        guard bindings?.photos != nil else { return self }
         var copy = self
         copy.layouts = layouts.mapValues { $0.replacingFirstImageRef(with: assetID) }
         return copy

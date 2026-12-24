@@ -122,7 +122,7 @@ An elliptical sun-path arc. `center` {x, y} and `radius` (required) are frame fr
 
 `kind` is `linear` or `radial`. A linear gradient may set `angle` in degrees. A radial gradient may set `center: { "x": 0.5, "y": 0.4 }` and `radius` from 0 to 1. Each stop has `color` and optional `at` from 0 to 1. At most 6 stops.
 
-A gradient may stand alone as a `gradient` node, or fill a `background`, a shape `fill`, a path `fill`, a shape `stroke`, or a path `stroke`. A path `stroke` also takes `strokeWidth` in points.
+A gradient may stand alone as a `gradient` node, or fill a `background`, or the `fill` or `stroke` of a shape or path. A path `stroke` also takes `strokeWidth` in points.
 
 #### spacer
 

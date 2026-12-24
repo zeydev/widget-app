@@ -1,9 +1,10 @@
+import { keepRefs } from "./generate.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { check } from "../lang/checker.ts";
 import { basicFonts, FONTS } from "../lang/fonts.ts";
 import { parseSupports, pictureGuard } from "./ask.ts";
-import { keepsPicture, lookFlipped, pictureLost } from "./live-data.ts";
+import { contentLost, keepsPicture, lookFlipped, pictureLost } from "./live-data.ts";
 import { findPicture } from "./picture.ts";
 import type { ToolModel } from "./providers/muse.ts";
 
@@ -104,4 +105,20 @@ test("an added detail does not turn a dark widget light", () => {
   assert.deepEqual(lookFlipped("nasa logo in the corner", on("#0B0C0F"))(on("#101820")), []);
   for (const said of ["make it light", "sunset colours", "retro look"]) assert.deepEqual(lookFlipped(said, on("#0B0C0F"))(on("#E9EEF2")), [], said);
   assert.deepEqual(lookFlipped("a clock", undefined)(on("#E9EEF2")), []);
+});
+
+test("adding a photo keeps what the widget showed", () => {
+  const on = (value: string) => ({ layouts: { small: { type: "text", value } } });
+  const steps = on("{{ health.steps }}"), photo = { layouts: { small: { type: "image", ref: "attached" } } };
+  assert.equal(contentLost("photo of a mountain trail", steps)(photo)[0].code, "content-lost");
+  assert.deepEqual(contentLost("photo of a mountain trail", steps)(on("{{ health.distance }}")), []);
+  assert.deepEqual(contentLost("just the photo", steps)(photo), []);
+  assert.deepEqual(contentLost("a clock", undefined)(photo), []);
+});
+
+test("a saved picture keeps its ref through an edit", () => {
+  const image = (ref: string) => ({ layouts: { small: { type: "zstack", children: [{ type: "image", ref, contentMode: "fill" }] } } });
+  assert.deepEqual(keepRefs(image("photo"), image("pic-1")), image("pic-1"));
+  for (const fine of ["pic-1", "attached", "music-artwork"]) assert.deepEqual(keepRefs(image(fine), image("pic-1")), image(fine));
+  assert.deepEqual(keepRefs(image("attached"), undefined), image("attached"));
 });

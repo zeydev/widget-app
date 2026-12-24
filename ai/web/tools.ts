@@ -245,7 +245,12 @@ function strings(value: unknown): string[] {
 
 /** Keeps the rows that mention the text, such as one team or one city. */
 /** The first table with these columns, or with match, the first one that holds such a row: a league page has a table per group. */
-export function tableRows(tables: string[][][], columns: string[], match: string, limit: number): Record<string, string | number>[] {
+export function tableRows(tables: string[][][], columns: string[], match: string, limit: number, nth = 0): Record<string, string | number>[] {
+  if (nth > 1) {
+    const fitting = tables.filter((table) => { try { return extractRows([table], columns, 1).length > 0; } catch { return false; } });
+    if (fitting.length < nth) throw new Error(`Only ${fitting.length} table${fitting.length === 1 ? " has" : "s have"} the columns ${columns.join(", ")}.`);
+    return tableRows([fitting[nth - 1]], columns, match, limit);
+  }
   if (match.length === 0) return extractRows(tables, columns, limit);
   for (const table of tables) {
     try {
@@ -341,7 +346,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
       const page = parsePage(fetched.text, fetched.url);
       value = {
         ...(fields.length > 0 ? extractFields(page.text, fields) : {}),
-        ...(columns.length > 0 ? { rows: tableRows(page.tables, columns, match, limit) } : {}),
+        ...(columns.length > 0 ? { rows: tableRows(page.tables, columns, match, limit, Number(args["table"]) || 0) } : {}),
       };
     } else {
       throw new Error("This is a web page, not JSON or a feed. Call open_page, then call fetch_source with fields or columns.");
@@ -385,6 +390,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
             },
           },
           columns: { type: "array", items: { type: "string" }, description: "Pages only: header names of the table to read. Rows arrive as rows[]." },
+          table: { type: "integer", description: "Pages only: which of the tables with these columns, counted from 1, for a page with one per group, conference or day. Default 1. For all groups call once per table." },
           match: text("Lists, feeds and tables: keep only rows that contain this text, for example Tokyo. Use it when the wanted row is not near the top."),
           limit: { type: "integer", description: "Most rows or feed items, up to 20." },
           last: { type: "integer", description: "JSON and CSV lists: keep only this many rows from the end, up to 400. For a long history whose newest row comes last." },

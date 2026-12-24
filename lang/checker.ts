@@ -2193,7 +2193,23 @@ class Checker {
     const needed = this.leastWidth(node);
     if (needed > w + 1) {
       this.warn(path, "content-too-wide", `The fixed widths, gaps and padding add up to ${needed.toFixed(0)}pt and the ${size} size is ${w}pt wide, so both sides are cut off. Make the fixed frames about ${Math.ceil(needed - w)}pt narrower in total.`);
+      return;
     }
+    // A column with its own width spills over its neighbours in the same way.
+    const walk = (part: unknown, at: string): void => {
+      if (!isObj(part)) return;
+      const frame = part["frame"];
+      if ((part["type"] === "vstack" || part["type"] === "hstack") && isObj(frame) && isNum(frame["width"])) {
+        const inside = this.leastWidth({ ...part, frame: undefined });
+        if (inside > frame["width"] + 4) {
+          this.warn(at, "content-too-wide", `The fixed widths, gaps and padding in here add up to ${inside.toFixed(0)}pt and this ${part["type"]} is ${frame["width"]}pt wide, so its content is cut off or covers what is beside it. Make the frames inside narrower, or this one wider.`);
+          return;
+        }
+      }
+      if (Array.isArray(part["children"])) part["children"].forEach((c, i) => walk(c, `${at}.children[${i}]`));
+      if (part["child"] !== undefined) walk(part["child"], `${at}.child`);
+    };
+    walk(node, path);
   }
 
   checkHeight(node: unknown, path: string, size: string): void {

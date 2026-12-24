@@ -76,7 +76,8 @@ Work like this:
 
 Rules:
 - Never use memory for a fact about the world or about the user.
-- List what the user asked for and what the widget needs to make sense. Do not list extras nobody asked for just to mark them missing, a lookup step such as coordinates, or when the data was last updated: the widget knows when it last refreshed. A trip, plan, list, event or countdown is made of the user's own words: look up weather, prices or opening hours for it only when they ask.
+- List what the user asked for and what the widget needs to make sense. Do not list extras nobody asked for just to mark them missing, a lookup step such as coordinates, or when the data was last updated: the widget knows when it last refreshed.
+- A trip, weekend away, plan, packing list, event or countdown is made of the user's own words. Look up weather, prices or opening hours for it only when the request says so: "weekend in Rome: Colosseum, Trastevere" needs no lookup at all.
 - "My gym", "my team" or "my flight" is one particular thing. If the request does not say which one, mark it missing and say what to name. Never pick one for them.
 - An open request such as "something for my desk" or "surprise me" leaves the choice to the designer. The choice itself is never a missing fact: finish with no facts, or with phone fields that suit it.
 - A quote, joke, tip, word, fact, poem, prayer or verse of the day (also from one book, author or translation) may be "written": the designer then picks several real, well-known ones that change by the day. If a feed for the asked theme, author or language does not answer in two tries, use written. A service that returns a random line gives odd ones out of context, so it is no source for these. Never mark these missing. The same goes for a playful comparison, such as what fruit or animal a growing baby is as big as: written, one for each week or step.

@@ -199,6 +199,13 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     example: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&date=today&datum=MLLW&station=9414290&time_zone=lst_ldt&units=english&interval=hilo&format=json",
   },
   {
+    topic: "Typhoon or storm in the Philippines right now (PAGASA)", path: "status",
+    url: "https://www.pagasa.dost.gov.ph/tropical-cyclone/severe-weather-bulletin",
+    example: "https://www.pagasa.dost.gov.ph/tropical-cyclone/severe-weather-bulletin",
+    fields: [{ name: "status", before: "Mindanao | Tropical Cyclone Bulletin |", after: "|" }],
+    note: "Give fetch_source fields [{name: status, before: \"Mindanao | Tropical Cyclone Bulletin |\", after: \"|\"}]. \"No Active Tropical Cyclone\" is the answer when there is no storm, not a missing source: show \"No active typhoon\" as the hero, picked from the live status, and the live status itself when it says anything else. Do not fill the widget with ordinary weather instead.",
+  },
+  {
     topic: "PBA basketball standings, Philippines", path: "rows[0].W",
     url: "https://www.pba.ph/standings",
     example: "https://www.pba.ph/standings",

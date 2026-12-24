@@ -9,6 +9,9 @@ import type { ToolModel, ToolSpec } from "./providers/muse.ts";
 import { robotsAllows, type FetchedBytes } from "./web/fetch.ts";
 
 export type FoundPicture = { url: string; credit: string; shape: "wide" | "tall" | "square"; colors: string[]; shows: string };
+/** A sheet of several small pictures never works behind text. */
+const SHEET = /\b(collage|montage|full cycle|sequence|time.?lapse|contact sheet|comparison|diagram|chart)\b/i;
+
 type Candidate = { url: string; small: string; credit: string; title: string; file?: string; width?: number; height?: number };
 export type PictureFetch = (url: string, signal?: AbortSignal) => Promise<FetchedBytes>;
 
@@ -168,7 +171,7 @@ export async function findPicture(input: { args: Record<string, unknown>; sizes?
   ]);
   if (!link && lists.flat().length < 4) lists.push(await ask(OPENVERSE, 1));
   // One from each collection in turn, so a weak one cannot fill the choice.
-  const mixed = Array.from({ length: 12 }, (_, i) => lists.map((list) => list[i])).flat().filter((c): c is Candidate => c !== undefined).filter((c, i, all) => all.findIndex((other) => fileOf(other.url) === fileOf(c.url)) === i).slice(0, SHOWN * 2);
+  const mixed = Array.from({ length: 12 }, (_, i) => lists.map((list) => list[i])).flat().filter((c): c is Candidate => c !== undefined).filter((c) => link || SHEET.test(query) || !SHEET.test(`${c.title} ${c.url}`.replace(/_|%20/g, " "))).filter((c, i, all) => all.findIndex((other) => fileOf(other.url) === fileOf(c.url)) === i).slice(0, SHOWN * 2);
   // A medium widget is twice as wide as high, so a tall picture would lose its top and bottom.
   const fitting = mixed.filter((c) => !c.width || !c.height || c.width / c.height >= 1.3);
   const shown = (wide && fitting.length >= 3 ? fitting : mixed).slice(0, SHOWN);

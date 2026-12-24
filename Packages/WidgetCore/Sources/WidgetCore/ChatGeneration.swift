@@ -402,6 +402,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         var finalDesign: WidgetDesign?
         var failure: Error?
         var progress = BuildProgress()
+        var credit: String?
 
         for try await chunk in bytes {
             try Task.checkCancellation()
@@ -419,6 +420,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
                     if ok, let design = try? decoder.decode(WidgetDesign.self, from: designData) {
                         finalDesign = design
                     }
+                case .picture(_, let by):
+                    credit = by
                 case .ask(let question, let options):
                     failure = ChatQuestion(text: question, options: options)
                 case .error(let message):
@@ -436,7 +439,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         }
         return SampleWidgetGeneration.Result(
             design: design,
-            reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing, note: progress.note)
+            reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing, note: progress.note, pictureCredit: credit)
         )
     }
 
@@ -448,6 +451,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "prompt": chat.prompt,
             "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
             "canAsk": true,
+            // What this build understands, so an older one never gets it.
+            "supports": ["fonts", "pictures"],
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,

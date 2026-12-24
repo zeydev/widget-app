@@ -13,7 +13,7 @@ import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
 import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
-import { MAX_QUESTIONS, parseAnswers, parseEarlier, withAnswers, withPicture } from "../../../ai/ask.ts";
+import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture } from "../../../ai/ask.ts";
 import { withFallback, type MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
 
@@ -49,7 +49,7 @@ export type HandlerOptions = {
   now?: () => Date;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean } };
 
 type Validation =
   | { ok: true; body: ParsedBody }
@@ -105,10 +105,10 @@ function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
     if (!isRecord(current)) return invalid(400, "invalid_design", "current must be a design object.");
     const result = check(current, { now });
     if (!result.ok) return { ok: false, response: json(400, { error: "invalid_design", issues: result.errors }) };
-    return { ok: true, body: { prompt, sizes, current, earlier: parseEarlier(raw["earlier"]), timeZone, canAsk } };
+    return { ok: true, body: { prompt, sizes, current, earlier: parseEarlier(raw["earlier"]), timeZone, canAsk, supports: parseSupports(raw["supports"]) } };
   }
 
-  return { ok: true, body: { prompt, sizes, timeZone, canAsk } };
+  return { ok: true, body: { prompt, sizes, timeZone, canAsk, supports: parseSupports(raw["supports"]) } };
 }
 
 function createStoreFromEnv(env: (name: string) => string | undefined): GenerationStore | null {
@@ -179,6 +179,7 @@ type StreamInput = {
   earlier?: string[];
   timeZone?: string;
   canAsk: boolean;
+  supports: { fonts: boolean; pictures: boolean };
   provider: Provider;
   now: Date;
   store: GenerationStore;
@@ -267,6 +268,7 @@ function streamGeneration(input: StreamInput): Response {
               earlier: input.earlier,
               timeZone: input.timeZone,
               canAsk: input.canAsk,
+              pictures: input.supports.pictures,
               connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
               callConnector: (connectionId, tool, args, signal) => connectors
                 ? connectors.service.call(input.userId, connectionId, tool, args, signal)
@@ -297,6 +299,7 @@ function streamGeneration(input: StreamInput): Response {
           provider: input.provider,
           context: live?.context,
           extraCheck: live?.check,
+          fonts: input.supports.fonts,
           liveValues: live?.values,
           mode: input.mode,
           prompt: input.prompt,
@@ -421,6 +424,7 @@ export function createGenerationHandler(
       earlier: validation.body.earlier,
       timeZone: validation.body.timeZone,
       canAsk: validation.body.canAsk,
+      supports: validation.body.supports,
       provider,
       now,
       store,

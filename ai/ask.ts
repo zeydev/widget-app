@@ -99,15 +99,23 @@ When they ask for nothing but the picture, the whole layout is that image node w
 ${ON_PICTURE}`;
 }
 
+export const hasAttachment = (prompt: string): boolean => prompt.includes(`\n\n${PICTURE}`);
+
+/** What the app that asked can do. Older builds say nothing. */
+export function parseSupports(raw: unknown): { fonts: boolean; pictures: boolean } {
+  const has = (name: string): boolean => Array.isArray(raw) && raw.includes(name);
+  return { fonts: has("fonts"), pictures: has("pictures") };
+}
+
 /** Keeps an attached picture in the design: asks once when it is missing, and always when a later draft loses it. */
-export function pictureGuard(prompt: string): (design: unknown) => { code: string; path: string; message: string }[] {
+export function pictureGuard(prompt: string, found = false): (design: unknown) => { code: string; path: string; message: string }[] {
   const at = prompt.indexOf(`\n\n${PICTURE}`);
-  let placed = false, asked = at < 0 || /colou?r|palette|style|mood|vibe/i.test(prompt.slice(0, at));
+  let placed = false, asked = found ? false : at < 0 || /colou?r|palette|style|mood|vibe/i.test(prompt.slice(0, at));
   return (design) => {
-    if (at < 0) return [];
+    if (at < 0 && !found) return [];
     if (JSON.stringify(design)?.includes('"ref":"attached"')) { placed = true; return []; }
     if (!placed && asked) return [];
     asked = true;
-    return [{ code: "picture-missing", path: "layouts", message: 'The attached picture is not on the widget. Add the image node with "ref": "attached" as the request describes. Only when the user wants no more than its colours or style may it stay out.' }];
+    return [{ code: "picture-missing", path: "layouts", message: found ? 'The picture that was found is not on the widget. Add the image node with "ref": "attached" as described.' : 'The attached picture is not on the widget. Add the image node with "ref": "attached" as the request describes. Only when the user wants no more than its colours or style may it stay out.' }];
   };
 }

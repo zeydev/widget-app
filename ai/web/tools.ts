@@ -4,13 +4,15 @@
 // every refresh, with no model involved.
 
 import type { ToolSpec } from "../providers/muse.ts";
-import { createPublicFetch, robotsAllows, type Fetched, type FetchOptions } from "./fetch.ts";
+import { createBytesFetch, createPublicFetch, robotsAllows, type Fetched, type FetchedBytes, type FetchOptions } from "./fetch.ts";
 import { extractFields, extractRows, isFeed, keyName, parseFeed, parsePage, type Field } from "./page.ts";
 
 export const WEB_CONNECTION = "web";
 const MAX_ITEMS = 20;
 const MAX_VALUE_BYTES = 150_000;
 const MAX_PHONE_URL = 400;
+/** The phone refuses a larger picture too. */
+const MAX_PICTURE_BYTES = 12_000_000;
 
 export type Search = (query: string, signal?: AbortSignal) => Promise<string>;
 
@@ -19,6 +21,8 @@ export type WebTools = {
   call(tool: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown>;
   /** True when the phone can fetch this URL itself and read the same answer. */
   phoneReadable(url: string): boolean;
+  /** One guarded download of a public file, for pictures. */
+  bytes?: (url: string, signal?: AbortSignal) => Promise<FetchedBytes>;
 };
 
 const text = (description: string) => ({ type: "string", description });
@@ -357,6 +361,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
 
   return {
     tools,
+    bytes: createBytesFetch(options, MAX_PICTURE_BYTES),
     phoneReadable: (target) => readable.has(target),
     async call(tool, args, signal) {
       if (tool === "web_search" && options.search) {

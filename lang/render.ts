@@ -20,17 +20,11 @@ import type { Rgb } from "./checker.ts";
 import { evaluate, interpolate, isTruthy } from "./expr.ts";
 import type { Ctx } from "./expr.ts";
 import { MAX_LIST_ITEMS } from "./limits.ts";
+import { FONTS, fontFace, fontWidth } from "./fonts.ts";
 import { symbolSvg } from "./symbols.ts";
 import type { WidgetSize } from "./types.ts";
 
-const DEFAULT_FONT =
-  '-apple-system, "SF Pro Text", "SF Pro Display", Inter, system-ui, sans-serif';
-const ROUNDED_FONT =
-  'ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, system-ui, sans-serif';
-const SERIF_FONT =
-  '"New York", ui-serif, Georgia, "Times New Roman", serif';
-const MONO_FONT =
-  'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace';
+const DEFAULT_FONT = FONTS["default"].css;
 
 export const CANVAS: Record<WidgetSize, { w: number; h: number }> = {
   small: { w: 170, h: 170 },
@@ -298,13 +292,6 @@ function alignFrom(value: unknown): string {
 
 // ---------- text estimate ----------
 
-function advanceFactor(font: Record<string, unknown>): number {
-  if (font["design"] === "monospaced") return 0.62;
-  const weight = font["weight"];
-  if (weight === "semibold" || weight === "bold" || weight === "heavy" || weight === "black") return 0.6;
-  return 0.55;
-}
-
 function estimatedLineCount(
   text: string,
   size: number,
@@ -419,7 +406,7 @@ function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | nul
   // width the renderer leaves the font alone, which is the documented skip.
   const textAvail = contentWidth(node, availW);
   if (lineLimit !== null && minScale !== null && textAvail !== null && textAvail > 0) {
-    const factor = advanceFactor(font);
+    const factor = fontWidth(font);
     const lines = estimatedLineCount(text, size, factor, tracking, textAvail);
     if (lines > lineLimit) {
       const charW = size * factor + tracking * size;
@@ -430,7 +417,7 @@ function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | nul
   }
 
   const style: Style = {
-    fontFamily: design === "rounded" ? ROUNDED_FONT : design === "serif" ? SERIF_FONT : design === "monospaced" ? MONO_FONT : DEFAULT_FONT,
+    fontFamily: fontFace(design).css,
     fontSize: `${Number(size.toFixed(2))}px`,
     fontWeight: weight,
     // The line height of San Francisco. The padding keeps descenders from being clipped and takes no room.

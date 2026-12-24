@@ -11,6 +11,20 @@ final class RemoteGenerationTests: XCTestCase {
         XCTAssertEqual(parse(#"{"type":"delta","text":"hello"}"#), .delta("hello"))
     }
 
+    func testPictureNeedsAnHTTPSLink() throws {
+        let url = try XCTUnwrap(URL(string: "https://x.org/a.jpg"))
+        XCTAssertEqual(parse(#"{"type":"picture","url":"https://x.org/a.jpg","credit":"Ana, CC BY 2.0"}"#), .picture(url: url, credit: "Ana, CC BY 2.0"))
+        XCTAssertNil(parse(#"{"type":"picture","url":"http://x.org/a.jpg"}"#))
+    }
+
+    func testCreditIsNamedOnlyWhenThePictureIsUsed() throws {
+        let used = #"{"version":1,"name":"Mars","layouts":{"small":{"type":"image","ref":"attached","contentMode":"fill"}}}"#
+        let unused = #"{"version":1,"name":"Mars","layouts":{"small":{"type":"text","value":"Mars","font":{"size":20,"design":"futura"}}}}"#
+        let decode = { try JSONDecoder().decode(WidgetDesign.self, from: Data($0.utf8)) }
+        XCTAssertTrue(BuildReply.text(design: try decode(used), isEdit: false, pictureCredit: "NASA").contains("Picture: NASA."))
+        XCTAssertFalse(BuildReply.text(design: try decode(unused), isEdit: false, pictureCredit: "NASA").contains("NASA"))
+    }
+
     func testCheckedReadsTheOkFlag() {
         XCTAssertEqual(parse(#"{"type":"checked","result":{"ok":true,"errors":[]}}"#), .checked(true))
         XCTAssertEqual(parse(#"{"type":"checked","result":{"ok":false}}"#), .checked(false))

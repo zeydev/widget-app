@@ -233,7 +233,8 @@ export type FontValue = {
     | "bold"
     | "heavy"
     | "black";
-  design?: "default" | "rounded" | "serif" | "monospaced";
+  /** A name from FONTS in fonts.ts. */
+  design?: string;
 };
 
 export type TextNode = CommonModifiers & {

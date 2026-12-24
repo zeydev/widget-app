@@ -117,10 +117,13 @@ public struct BuildProgress: Equatable, Sendable {
 /// The chat message for a finished build. It says where live values come
 /// from, what still needs permission, and what could not be found.
 public enum BuildReply {
-    public static func text(design: WidgetDesign, isEdit: Bool, missing: String? = nil, note: String? = nil) -> String {
+    public static func text(design: WidgetDesign, isEdit: Bool, missing: String? = nil, note: String? = nil, pictureCredit: String? = nil) -> String {
         let name = design.name.isEmpty ? "Your widget" : design.name
         var parts = [isEdit ? "\(name) is updated." : "\(name) is ready."]
         if let note, !note.isEmpty { parts.append(note) }
+        if let pictureCredit, design.referencedAssetIDs.contains(WidgetDesign.attachedRef) {
+            parts.append("Picture: \(pictureCredit).")
+        }
         let bindings = design.bindings
         if let weather = bindings?.weather {
             parts.append(weather.followsLocation == true

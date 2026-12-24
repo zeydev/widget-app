@@ -30,6 +30,10 @@ final class SillChatSession {
     @ObservationIgnored var featuredAssetID: String?
     /// The attached file was no picture Sill can open.
     @ObservationIgnored var attachedUnreadable = false
+    /// Asset id of a picture the generator found on the web for this turn.
+    @ObservationIgnored private var webPictureID: String?
+    /// The same picture for the review renders. A photo the user attached never goes there.
+    @MainActor private static var webPicture: UIImage?
     /// Small copy of the attached photo, for the sent message.
     @ObservationIgnored var attachedThumbnail: UIImage?
     /// What was attached to which message.
@@ -80,7 +84,7 @@ final class SillChatSession {
     }
     /// Photos only this chat uses. The asset sweep must leave them alone.
     var assetIDs: Set<String> {
-        (design?.referencedAssetIDs ?? []).union(featuredAssetID.map { [$0] } ?? [])
+        (design?.referencedAssetIDs ?? []).union([featuredAssetID, webPictureID].compactMap { $0 })
     }
 
     init(
@@ -154,6 +158,7 @@ final class SillChatSession {
         guard let design = try? JSONDecoder().decode(WidgetDesign.self, from: designData) else { return [] }
         // These pictures leave the phone: public data and examples only.
         let live = await DraftLiveValues.loadPublic(design.bindings)
+        let picture = webPicture
         var images: [RemoteRenderImage] = []
         for widgetSize in sizes where design.layout(for: widgetSize) != nil {
             for dark in [false, true] {
@@ -164,7 +169,10 @@ final class SillChatSession {
                     health: PhoneValues.exampleHealth,
                     web: web ?? live.web,
                     phone: PhoneValues.example(),
-                    colorScheme: dark ? .dark : .light
+                    colorScheme: dark ? .dark : .light,
+                    imageResolver: { ref in
+                        ref == WidgetDesign.attachedRef ? picture.map { Image(uiImage: $0) } : nil
+                    }
                 )
                 .frame(width: widgetSize.referenceWidth, height: widgetSize.referenceHeight)
                 let renderer = ImageRenderer(content: view)
@@ -268,7 +276,8 @@ final class SillChatSession {
         }
 
         guard var request = state.lastRequest else { return }
-        let attachedID = featuredAssetID
+        webPictureID = nil
+        Self.webPicture = nil
         request.picture = attachedPicture()
         let existing = state.design
         let requestedSizes = sizes
@@ -276,6 +285,10 @@ final class SillChatSession {
             let result = try await service.generate(
                 request: request, sizes: requestedSizes, existing: existing
             ) { [weak self] event in
+                if case .picture(let url, _) = event {
+                    await self?.keepWebPicture(url, for: turn.id)
+                    return
+                }
                 // The bridge calls this from its URLSession task; state is
                 // main-actor isolated, so hop before touching it.
                 await MainActor.run { [weak self] in
@@ -285,7 +298,7 @@ final class SillChatSession {
                     switch event {
                     case .partial(let data):
                         if var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
-                            if let attachedID { design = design.placingAttachment(assetID: attachedID) }
+                            if let id = self.pictureID { design = design.placingAttachment(assetID: id) }
                             self.state.setPartialDesign(design)
                             self.refreshLive(for: design)
                         }
@@ -301,11 +314,12 @@ final class SillChatSession {
             }
             guard state.inFlightTurnID == turn.id else { return }
             var design = result.design
-            if let attachedID { design = design.placingAttachment(assetID: attachedID) }
+            if let id = pictureID { design = design.placingAttachment(assetID: id) }
             featuredAssetID = nil
             attachedUnreadable = false
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
             state.complete(turn.id, result: .init(design: design, reply: result.reply))
+            webPictureID = nil
             refreshLive(for: design, force: true)
             generation = nil
         } catch let question as ChatQuestion {
@@ -319,6 +333,27 @@ final class SillChatSession {
             fail(error.localizedDescription)
             generation = nil
         }
+    }
+
+    /// What goes where the design says "attached".
+    private var pictureID: String? { webPictureID ?? featuredAssetID }
+
+    /// Downloads a picture once and keeps it like an attached photo, so the
+    /// widget never needs the network to show it.
+    private func keepWebPicture(_ url: URL, for turnID: UUID) async {
+        var request = URLRequest(url: url, timeoutInterval: 20)
+        request.setValue("Mozilla/5.0 (compatible; widget-client/1.0)", forHTTPHeaderField: "User-Agent")
+        guard let (file, response) = try? await URLSession.shared.download(for: request) else { return }
+        defer { try? FileManager.default.removeItem(at: file) }
+        let bytes = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? .max
+        guard (response as? HTTPURLResponse)?.statusCode == 200, bytes <= 12_000_000,
+              let jpeg = await Task.detached(operation: { PhotoEncoding.downsampledJPEG(fromURL: file, maxSide: 1200) }).value,
+              state.inFlightTurnID == turnID
+        else { return }
+        let id = UUID().uuidString.lowercased()
+        guard (try? AssetStore(appGroup: Bundle.main.appGroupID)?.writeAsset(id: id, jpeg: jpeg)) != nil else { return }
+        webPictureID = id
+        Self.webPicture = UIImage(data: jpeg)
     }
 
     /// Colors and shape only: the photo stays on the phone.

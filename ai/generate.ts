@@ -3,6 +3,7 @@
 // This module must run in Deno and Node. It imports only the language
 // checker and the generated prompt bundle, never Node built-ins.
 
+import { basicFonts } from "../lang/fonts.ts";
 import { blankLogos, drawLogos, foldLogos } from "./logo.ts";
 import { check } from "../lang/checker.ts";
 import type { CheckResult, Issue } from "../lang/checker.ts";
@@ -76,6 +77,8 @@ export type GenerateOptions = {
   extraCheck?: (design: unknown) => Issue[] | Promise<Issue[]>;
   /** The live values a design maps, so its real rows are measured. */
   liveValues?: (design: unknown) => Record<string, unknown> | undefined;
+  /** The app that asked knows the named typefaces. Without it they become the closest basic one. */
+  fonts?: boolean;
   signal?: AbortSignal;
   now?: Date;
   onEvent?: (event: GenerateEvent) => void;
@@ -657,6 +660,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let attempts = 0;
   let design: unknown;
   let checked: CheckResult | undefined;
+  const known = <T>(design: T): T => options.fonts ? design : basicFonts(design);
   let lastText = "";
   let checkerRepairs = 0;
   let fitRepairs = 0;
@@ -684,14 +688,14 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
             const length = JSON.stringify(partial).length;
             if (length > emittedLength) {
               emittedLength = length;
-              emit({ type: "partial", design: blankLogos(partial) });
+              emit({ type: "partial", design: known(blankLogos(partial)) });
             }
           }
         },
         options.signal,
       );
 
-      const parsed = await drawLogos(alignFrames(plainDashes(extractJsonObject(lastText))));
+      const parsed = known(await drawLogos(alignFrames(plainDashes(extractJsonObject(lastText)))));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
         emit({ type: "done", design: fallback.design, attempts, ok: true });

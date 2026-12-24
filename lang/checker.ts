@@ -16,6 +16,7 @@
 import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, isTruthy, staticCheckDetailed } from "./expr.ts";
 import type { Ctx, Scope, Value } from "./expr.ts";
+import { FONTS, fontWidth } from "./fonts.ts";
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
@@ -102,7 +103,7 @@ const NODE_REQUIRED: { [k: string]: string[] } = {
 
 const FRAME_ALIGNMENTS = ["leading", "center", "trailing", "top", "bottom", "topLeading", "topTrailing", "bottomLeading", "bottomTrailing"];
 const FONT_WEIGHTS = ["ultraLight", "thin", "light", "regular", "medium", "semibold", "bold", "heavy", "black"];
-const FONT_DESIGNS = ["default", "rounded", "serif", "monospaced"];
+const FONT_DESIGNS = Object.keys(FONTS);
 const HEX_RE = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const ASSET_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -1946,10 +1947,7 @@ class Checker {
       return;
     }
     if (node["uppercase"] === true) text = text.toUpperCase();
-    const weight = typeof font["weight"] === "string" ? (font["weight"] as string) : "regular";
-    let factor = 0.55;
-    if (font["design"] === "monospaced" || font["design"] === "serif") factor = 0.62;
-    else if (["semibold", "bold", "heavy", "black"].includes(weight)) factor = 0.6;
+    let factor = fontWidth(font);
     // Capitals are wider.
     if (/\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text.replace(/\{\{.*?\}\}/g, ""))) factor += 0.08;
     // Chinese, Japanese and Korean characters are about as wide as they are high.

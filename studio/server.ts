@@ -16,7 +16,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
-import { MAX_QUESTIONS, parseAnswers, parseEarlier, withAnswers, withPicture, type Question } from "../ai/ask.ts";
+import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
@@ -139,6 +139,7 @@ type ParsedRequest = {
   model: string;
   timeZone?: string;
   canAsk?: boolean;
+  supports: { fonts: boolean; pictures: boolean };
 };
 
 function messageOf(error: unknown): string {
@@ -251,9 +252,9 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   if (mode === "edit") {
     const current = body["current"];
     if (!isObject(current)) throw new Error("An edit request needs the current design.");
-    return { mode, prompt, sizes, current, earlier: parseEarlier(body["earlier"]), model, timeZone: knownTimeZone(body["timeZone"]), canAsk };
+    return { mode, prompt, sizes, current, earlier: parseEarlier(body["earlier"]), model, timeZone: knownTimeZone(body["timeZone"]), canAsk, supports: parseSupports(body["supports"]) };
   }
-  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]), canAsk };
+  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]), canAsk, supports: parseSupports(body["supports"]) };
 }
 
 function timestampName(date: Date): string {
@@ -537,6 +538,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           earlier: parsed.earlier,
           timeZone: parsed.timeZone,
           canAsk: parsed.canAsk,
+          pictures: parsed.supports.pictures,
           signal: controller.signal,
           onEvent: (event) => sendRawEvent(res, event),
         })
@@ -552,6 +554,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         current: parsed.current,
         context: data?.context,
         extraCheck: data?.check,
+        fonts: parsed.supports.fonts,
         liveValues: data?.values,
         signal: controller.signal,
         now: startedAt,

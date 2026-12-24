@@ -8,7 +8,7 @@
 //             server with the same calls (connected apps, pages, feeds)
 
 import type { Issue } from "../lang/checker.ts";
-import { EDIT_RULE, ON_PICTURE, earlierText, pictureGuard, type Question } from "./ask.ts";
+import { EDIT_RULE, ON_PICTURE, earlierText, hasAttachment, pictureGuard, type Question } from "./ask.ts";
 import { factsText, factUseIssues } from "./facts.ts";
 import { buildContext } from "../lang/context.ts";
 import { evaluate } from "../lang/expr.ts";
@@ -17,6 +17,7 @@ import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, typ
 import { randomToken } from "./connectors/oauth.ts";
 import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
 import type { ToolModel } from "./providers/muse.ts";
+import { findPicture, PICTURE_TOOL, pictureText, type FoundPicture } from "./picture.ts";
 import { readPath, relativeDates, WEB_CONNECTION, type WebTools } from "./web/tools.ts";
 
 export type LiveData = {
@@ -30,6 +31,8 @@ export type LiveData = {
   missing?: string;
   /** The question to put to the user. The caller sends it and designs nothing. */
   ask?: Question;
+  /** A real picture for the widget, already sent to the app. */
+  picture?: FoundPicture;
   /** The live values a design would show, so a review render is not blank. */
   values: (design: unknown) => Record<string, unknown> | undefined;
 };
@@ -108,10 +111,12 @@ type PrepareInput = {
   /** A source saved by an earlier build, so an edit still sees its values. */
   readSource?: (token: string) => Promise<SourceRecord | undefined>;
   signal?: AbortSignal;
-  onEvent?: (event: DataStepEvent) => void;
+  onEvent?: (event: DataStepEvent | { type: "picture"; url: string; credit: string }) => void;
   now?: () => number;
   timeZone?: string;
   canAsk?: boolean;
+  /** The app that asked can download a picture and put it where the design says "attached". */
+  pictures?: boolean;
 };
 
 /** Where the user is, as far as the phone's time zone tells. Without it the designer picked a city itself. */
@@ -197,12 +202,15 @@ export function chartIssues(design: unknown, web: Record<string, unknown> | unde
 
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
-  const gathered = await gatherLiveData(input);
-  const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), input.current === undefined ? "" : EDIT_RULE, JSON.stringify(input.current)?.includes('"type":"image"') ? ON_PICTURE : "", gathered.context].filter(Boolean).join("\n") };
+  let picture: FoundPicture | undefined;
+  const gathered = await gatherLiveData(input, (found) => { picture = found; });
+  if (picture && !gathered.ask) input.onEvent?.({ type: "picture", url: picture.url, credit: picture.credit });
+  const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), input.current === undefined ? "" : EDIT_RULE, JSON.stringify(input.current)?.includes('"type":"image"') && !picture ? ON_PICTURE : "", picture ? pictureText(picture) : "", gathered.context].filter(Boolean).join("\n") };
   let accepted: string | undefined;
-  const pictureIssues = pictureGuard(input.prompt);
+  const pictureIssues = pictureGuard(input.prompt, picture !== undefined);
   return {
     ...live,
+    picture,
     check: async (design) => {
       const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design)];
       if (issues.length > 0) return issues;
@@ -237,7 +245,7 @@ async function boundValue(input: PrepareInput, url: unknown): Promise<Record<str
   }
 }
 
-async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
+async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPicture) => void): Promise<LiveData> {
   const now = input.now ?? Date.now;
   const bound = webBinding(input.current);
   // Without these an edit repeats a lookup with other settings, and a value the user did not touch changes.
@@ -250,7 +258,14 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   const tools: DataTool[] = [
     ...input.connectorTools,
     ...(input.web?.tools ?? []).map((tool) => ({ ...tool, connectionId: WEB_CONNECTION, web: true })),
+    // A picture the user attached wins over one from the web.
+    ...(input.pictures && input.web?.bytes && !hasAttachment(input.prompt) ? [{ ...PICTURE_TOOL, tool: PICTURE_TOOL.name, explore: true, connectionId: WEB_CONNECTION, web: true }] : []),
   ];
+  async function picture(args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
+    const found = await findPicture({ args, request: input.prompt, model: input.model, get: input.web!.bytes!, signal });
+    onPicture(found);
+    return { found: found.shows, note: "It is on the widget now. Do not list it in finish_data." };
+  }
   const dated = (args: Record<string, unknown>): Record<string, unknown> =>
     typeof args["url"] === "string" ? { ...args, url: relativeDates(args["url"], new Date(now()), input.timeZone, input.prompt) } : args;
   const { calls: made, missing, facts = [], ask, note } = await gatherData({
@@ -272,7 +287,7 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
     canAsk: input.canAsk,
     signal: input.signal,
     onEvent: input.onEvent,
-    call: (tool, args, signal) => tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
+    call: (tool, args, signal) => tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
   });
 
   if (ask) return { context: "", check: () => [], finalize: async () => {}, calls: [], values: () => undefined, ask };

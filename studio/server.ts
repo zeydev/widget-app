@@ -828,8 +828,9 @@ if (invoked) {
       console.log(`Sill studio at ${handle.url}`);
       if (bridgeMode) {
         console.log("Personal bridge: the debug app posts renders to /api/render-back.");
-        console.log(`Render-back token: ${token}`);
-        console.log("Set SILL_GENERATION_TOKEN to this value in Config.xcconfig.");
+        // A code that was given is known already, so it stays out of logs.
+        if (process.env["SILL_BRIDGE_TOKEN"]) console.log("Render-back token: the one in SILL_BRIDGE_TOKEN.");
+        else console.log(`Render-back token: ${token}\nSet SILL_GENERATION_TOKEN to this value in Config.xcconfig.`);
       }
       console.log("One generation at a time. Press Ctrl+C to stop.");
       let stopping = false;

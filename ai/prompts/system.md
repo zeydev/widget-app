@@ -150,6 +150,7 @@ Each layout is a separate root node. A design for several sizes must hold a sepa
   - `rounded`: soft and friendly. Habits, water, pets, health, games.
   - `monospaced`: terminals, code, clocks and tables of digits.
 - Put the face on the hero and the title. Small print, labels and rows below 13 points use the same face only when it is `avenir`, `serif`, `slab`, `rounded` or `default`; otherwise pair it with `default` or `avenir`. Two faces at most. Vary the weight as well: a light or thin hero can say as much as a heavy one. An edit keeps the faces unless it asks for another look, and a font the user names becomes the closest face here.
+- A phone value can be empty, such as sleep on a night without a watch. When the main value is empty, a lone "--" looks broken: show a few plain words at a smaller size instead, such as "No sleep recorded" or "No steps yet", chosen with a condition.
 - Prefer `leading` alignment. Center only when the composition is symmetric.
 
 ## Hard limits

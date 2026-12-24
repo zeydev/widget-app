@@ -595,7 +595,7 @@ const VARIANTS: Variant[] = [
     mutate: (d) => {
       d.layouts.small.children[0] = {
         type: "path",
-        commands: Array.from({ length: 33 }, () => ({ line: [0.5, 0.5] })),
+        commands: Array.from({ length: 401 }, () => ({ line: [0.5, 0.5] })),
         fill: "accent",
       };
     },

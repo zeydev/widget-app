@@ -1124,7 +1124,9 @@ class Checker {
       return;
     }
     if (typeof type !== "string" || !(type in NODE_FIELDS)) {
-      this.error(`${path}.type`, "schema-bad-value", `Unknown node type "${String(type)}". Known: ${Object.keys(NODE_FIELDS).join(", ")}.`);
+      // ai/logo.ts has already put in every logo it could find.
+      if (type === "logo") this.error(path, "schema-bad-value", `No real logo of "${String(node["name"])}" is available. Write the name as text instead, and do not draw a lookalike.`);
+      else this.error(`${path}.type`, "schema-bad-value", `Unknown node type "${String(type)}". Known: ${Object.keys(NODE_FIELDS).join(", ")}.`);
       return;
     }
     const allowedFields = new Set(["type", ...COMMON_FIELDS, ...NODE_FIELDS[type]]);

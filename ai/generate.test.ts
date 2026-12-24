@@ -689,6 +689,8 @@ test("a text with a width keeps to the side of its stack", () => {
   const out = alignFrames({ layouts: { small: { type: "vstack", alignment: "leading", children: [text({}), text({ align: "center" }), text({ frame: { width: 9, alignment: "center" } }), { type: "foreach", items: "data.l", child: text({}) }, { type: "vstack", children: [text({})] }] } } }) as any;
   const [plain, centered, chosen, loop, middle] = out.layouts.small.children;
   assert.deepEqual([plain, centered, chosen, loop.child, middle.children[0]].map((node) => node.frame.alignment), ["leading", undefined, "center", "leading", undefined]);
+  const own = alignFrames({ layouts: { small: { type: "hstack", children: [text({ align: "leading" }), { type: "zstack", alignment: "topLeading", frame: { width: 9, height: 9 }, children: [text({})] }] } } }) as any;
+  assert.deepEqual(own.layouts.small.children.map((node: any) => node.frame.alignment), ["leading", "topLeading"], "a part says its own side");
 });
 
 test("the picture review knows what the user asked for", () => {

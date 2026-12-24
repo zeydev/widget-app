@@ -433,7 +433,10 @@ function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | nul
     fontFamily: design === "rounded" ? ROUNDED_FONT : design === "serif" ? SERIF_FONT : design === "monospaced" ? MONO_FONT : DEFAULT_FONT,
     fontSize: `${Number(size.toFixed(2))}px`,
     fontWeight: weight,
-    lineHeight: 1.35,
+    // The line height of San Francisco. The padding keeps descenders from being clipped and takes no room.
+    lineHeight: 1.2,
+    paddingBottom: "0.15em",
+    marginBottom: "-0.15em",
     letterSpacing: `${tracking}em`,
     color: resolveColor(state, node["color"]),
     textAlign: node["align"] === "center" ? "center" : node["align"] === "trailing" ? "right" : "left",
@@ -1068,6 +1071,7 @@ function baseButton(node: Node, ctx: Ctx, state: RenderState): Box {
     style: {
       display: "inline-flex",
       alignItems: "center",
+      justifyContent: "center",
       gap: "4px",
       fontFamily: DEFAULT_FONT,
       fontSize: "13px",
@@ -1397,7 +1401,7 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
     overflow: "hidden",
     boxSizing: "border-box",
     fontFamily: DEFAULT_FONT,
-    lineHeight: 1.35,
+    lineHeight: 1.2,
     color: "#000000",
     ...rootFill,
   };

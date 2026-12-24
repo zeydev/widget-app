@@ -34,6 +34,10 @@ test("each origin is checked", () => {
   assert.equal(problem("user", "8 glasses"), undefined);
   assert.match(problem("user", "10 glasses")!, /did not say 10/);
   assert.match(problem("written", "about 40% rain")!, /Numbers/);
+  const page = (ref: string, read?: string) => factProblems([{ need: "x", from: "page", ref }], [call], "is it open", read)[0]?.problem;
+  assert.equal(page("Mon to Fri 08:00 to 16:30 Europe/London", "Trading runs from 8.00am until 4:30pm"), undefined);
+  assert.match(page("Mon to Fri 08:00 to 17:15 Europe/London", "Trading runs from 8.00am until 4:30pm")!, /says 17, 15/);
+  assert.match(page("08:00 to 16:30")!, /No page was read/);
   assert.equal(problem("missing", "nobody publishes it"), undefined);
   assert.equal(readRef([{ a: 1 }], "a"), 1);
   assert.equal(parseFacts({ facts: "no" }), undefined);

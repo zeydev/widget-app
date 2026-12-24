@@ -176,8 +176,8 @@ export const PUBLIC_SOURCES: PublicSource[] = [
   },
   {
     topic: "People in space right now", path: "count",
-    url: "https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&mode=list&limit=20",
-    example: "https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&mode=list&limit=20",
+    url: "https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&is_human=true&mode=list&limit=20",
+    example: "https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&is_human=true&mode=list&limit=20",
     note: "count is how many. results[].name are the names.",
   },
   {

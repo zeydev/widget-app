@@ -270,7 +270,7 @@ test("text line-height leaves room for descenders under overflow hidden", () => 
     ],
   });
   const html = render(design, "small");
-  assert.ok(html.includes("line-height:1.35"), html);
+  assert.ok(html.includes("line-height:1.2;padding-bottom:0.15em;margin-bottom:-0.15em"), html);
 });
 
 test("button tracker renders state glasses count", () => {

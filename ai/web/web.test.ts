@@ -362,3 +362,17 @@ test("rows get the flag of their country when asked", async () => {
   assert.deepEqual(out.map((row) => row.flag), ["\u{1f1e7}\u{1f1ed}", "\u{1f1ec}\u{1f1e7}", "\u{1f1e9}\u{1f1ea}", "\u{1f1fa}\u{1f1f8}", ""]);
   await assert.rejects(web.call("fetch_source", { url: "https://a.com/r", flag: "place" }), /No country names/);
 });
+
+test("a race list has flags and the day at the track without being asked", async () => {
+  const rows = [
+    { meeting_name: "Bahrain Grand Prix", country_name: "Bahrain", gmt_offset: "03:00:00", date_start: "2027-03-12T11:30:00+00:00", date_end: "2027-03-14T17:00:00+00:00" },
+    { meeting_name: "Las Vegas Grand Prix", country_name: "United States", gmt_offset: "-08:00:00", date_start: "2027-11-19T00:30:00+00:00", date_end: "2027-11-21T06:00:00+00:00" },
+    { meeting_name: "Nowhere", country_name: "Atlantis", date_end: "2027-12-01T17:00:00+00:00" },
+  ];
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://a.com/m": JSON.stringify(rows), "https://a.com/n": JSON.stringify([{ a: 1 }]) }) });
+  const out = await web.call("fetch_source", { url: "https://a.com/m" }) as Record<string, string>[];
+  assert.deepEqual(out.map((row) => [row.flag, row.date_start, row.date_end]), [
+    ["\u{1f1e7}\u{1f1ed}", "2027-03-12", "2027-03-14"], ["\u{1f1fa}\u{1f1f8}", "2027-11-18", "2027-11-20"], [undefined, undefined, "2027-12-01T17:00:00+00:00"],
+  ]);
+  assert.deepEqual(await web.call("fetch_source", { url: "https://a.com/n" }), [{ a: 1 }]);
+});

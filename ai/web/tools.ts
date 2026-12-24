@@ -299,6 +299,23 @@ export function flagOf(country: unknown): string {
   return code === undefined ? "" : String.fromCodePoint(...[...code].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
 }
 
+/** Adds what a widget would otherwise get wrong in a list: a flag for each row's country, and the day at the place itself when a row says how far that is from GMT. */
+export function placedRows(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  return value.map((row) => {
+    if (row === null || typeof row !== "object" || Array.isArray(row)) return row;
+    const out: Record<string, unknown> = { ...row };
+    const flag = "flag" in out ? "" : flagOf(out["country_name"] ?? out["countryName"] ?? out["country"]);
+    if (flag !== "") out["flag"] = flag;
+    const offset = /^([+-]?)(\d\d):(\d\d)(?::\d\d)?$/.exec(String(out["gmt_offset"] ?? ""));
+    if (offset) for (const key of ["date_start", "date_end"]) {
+      const at = /T.*(Z|[+-]\d\d:\d\d)$/.test(String(out[key])) ? Date.parse(String(out[key])) : NaN;
+      if (!Number.isNaN(at)) out[key] = new Date(at + (offset[1] === "-" ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3])) * 60_000).toISOString().slice(0, 10);
+    }
+    return out;
+  });
+}
+
 function fieldsOf(value: unknown): Field[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 12).map((raw) => {
@@ -365,6 +382,9 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
       value = path.length > 0 ? readPath(json, path) : json;
       if (value === undefined || value === null) throw new Error(`Nothing at path "${path}". Top level keys: ${Object.keys(json as object).slice(0, 20).join(", ")}.`);
       if (typeof value === "object" && Object.keys(value).length === 0) throw new Error("The source answered with no data.");
+      const listed = value;
+      value = placedRows(value);
+      if (JSON.stringify(value) === JSON.stringify(listed)) value = listed;
       const skip = String(args["skip"] ?? "").trim(), coming = String(args["upcoming"] ?? "").trim();
       if (skip.length > 0 || coming.length > 0) {
         if (!Array.isArray(value)) throw new Error("skip and upcoming need a list. Set path to the list.");

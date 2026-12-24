@@ -1,5 +1,6 @@
 // Generation core tests. No network.
 
+import { tableRows } from "./web/tools.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -466,6 +467,35 @@ test("judge select picks among versions by renders", async () => {
   const parts = judgeRequest.messages[0].content;
   assert.ok(Array.isArray(parts));
   assert.equal(parts.filter((p) => p.type === "image").length, 2);
+});
+
+test("a draft refused for being cut off is never picked again for its looks", async () => {
+  const tall = smallDesign() as { layouts: { small: { children: unknown[] } } };
+  tall.layouts.small.children.push({ type: "text", value: "Kyoto", font: { size: 150 }, color: "ink", lineLimit: 1, minimumScaleFactor: 0.3 });
+  const fixed = smallDesign();
+  const provider = fakeProvider([JSON.stringify(tall), JSON.stringify(fixed), JSON.stringify({ keep: true }), JSON.stringify({ scores: [9, 1] })]);
+  const events: GenerateEvent[] = [];
+  const result = await generateWidget({
+    provider, mode: "create", prompt: "a countdown to Kyoto", sizes: ["small"], now: new Date("2026-12-10T09:30:00Z"), onEvent: (event) => events.push(event),
+    visionRevise: true, judgeSelect: true, renderForReview: () => [{ size: "small", dark: false, mediaType: "image/png", data: "AAAA" }],
+  });
+  assert.ok(events.some((event) => event.type === "repair"));
+  assert.deepEqual(result.design, fixed);
+});
+
+test("a row is found in whichever table of the page has it", () => {
+  const head = ["Teams", "W"], tables = [[head, ["NLEX", "17"]], [head, ["GINEBRA", "8"]]];
+  assert.deepEqual(tableRows(tables, head, "ginebra", 5), [{ Teams: "GINEBRA", W: 8 }]);
+  assert.deepEqual(tableRows(tables, head, "", 5), [{ Teams: "NLEX", W: 17 }]);
+  assert.deepEqual(tableRows(tables, head, "nobody", 5), []);
+  assert.throws(() => tableRows(tables, ["Goals"], "x", 5), /No table/);
+});
+
+test("a photo does not rename the widget", async () => {
+  const current = { ...smallDesign(), name: "Steps today" };
+  const run = async (prompt: string) => (await generateWidget({ provider: fakeProvider([JSON.stringify({ ...current, name: "Mountain trail photo" })]), mode: "edit", current, prompt, sizes: ["small"], now: new Date("2026-12-10T09:30:00Z") })).design as { name: string };
+  assert.equal((await run("photo of a mountain trail")).name, "Steps today");
+  assert.equal((await run("sleep instead")).name, "Mountain trail photo");
 });
 
 test("judge ensemble sums scores across rounds", async () => {

@@ -3,6 +3,7 @@
 // This module must run in Deno and Node. It imports only the language
 // checker and the generated prompt bundle, never Node built-ins.
 
+import { onlyAdds } from "./invented.ts";
 import { basicFonts } from "../lang/fonts.ts";
 import { blankLogos, drawLogos, foldLogos } from "./logo.ts";
 import { check } from "../lang/checker.ts";
@@ -702,7 +703,12 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let attempts = 0;
   let design: unknown;
   let checked: CheckResult | undefined;
-  const known = <T>(design: T): T => options.fonts ? design : basicFonts(design);
+  // A photo or bigger text does not make it another widget, so it keeps its name.
+  const oldName = options.mode === "edit" && onlyAdds(options.prompt) && /\b(photo|picture|bigger|larger)/i.test(options.prompt) ? (options.current as { name?: unknown } | undefined)?.name : undefined;
+  const known = <T>(design: T): T => {
+    const named = typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } as T : design;
+    return options.fonts ? named : basicFonts(named);
+  };
   let lastText = "";
   let checkerRepairs = 0;
   let fitRepairs = 0;
@@ -801,8 +807,6 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       if (checked.ok) {
-        const serialized = JSON.stringify(parsed);
-        if (!versions.some((v) => JSON.stringify(v) === serialized)) versions.push(parsed);
         const fitIssues = checked.warnings.filter(
           (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code === "content-too-wide" || issue.code.startsWith("contrast"),
         );
@@ -811,6 +815,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         // three while the content is still cut off and two while a word is.
         const cutOff = tooTall(checked);
         const cutWord = checked.warnings.some((issue) => issue.code === "text-overflow");
+        const serialized = JSON.stringify(parsed);
+        // The judge goes by looks and would take back a draft that was refused for being cut off.
+        if (!cutOff && !cutWord && !versions.some((v) => JSON.stringify(v) === serialized)) versions.push(parsed);
         if ((fitRepairs === 0 || (fitRepairs === 1 && cutWord) || (fitRepairs < 3 && cutOff)) && attempt < (cutOff ? MAX_ATTEMPTS : 4) && fitIssues.length > 0) {
           fitRepairs++;
           // It works, if tightly. A repair that comes back broken must not lose it.

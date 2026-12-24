@@ -4,7 +4,7 @@
 //
 // `example` must answer today. `path` must exist in the answer.
 
-export type PublicSource = { topic: string; url: string; example: string; path: string; note?: string; fields?: { name: string; before: string; after: string }[] };
+export type PublicSource = { topic: string; url: string; example: string; path: string; note?: string; fields?: { name: string; before: string; after: string }[]; columns?: string[] };
 
 export const PUBLIC_SOURCES: PublicSource[] = [
   {
@@ -197,6 +197,13 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     topic: "Tides at a US station", path: "predictions[0].v",
     url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&date=today&datum=MLLW&station=<id>&time_zone=lst_ldt&units=english&interval=hilo&format=json",
     example: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&date=today&datum=MLLW&station=9414290&time_zone=lst_ldt&units=english&interval=hilo&format=json",
+  },
+  {
+    topic: "PBA basketball standings, Philippines", path: "rows[0].W",
+    url: "https://www.pba.ph/standings",
+    example: "https://www.pba.ph/standings",
+    columns: ["Teams", "W", "L", "PCT %"],
+    note: "Give fetch_source columns [\"Teams\", \"W\", \"L\", \"PCT %\"]. Without match that is Group A. For Group B, or a team in it, add match with the team, such as GINEBRA. ESPN and TheSportsDB have no PBA rows.",
   },
   {
     topic: "Public holidays, the next ones in a country", path: "[0].date",

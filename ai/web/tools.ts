@@ -74,6 +74,29 @@ function markUtc(url: string, body: string): string {
 }
 
 /** Reads `a.b[0].c`. A leading index such as `[0].c` is allowed here. */
+/** `rows[0].name` while `rows` has nothing in it: a real path with no answer right now, such as no earthquake yet today. */
+export function readsEmptyList(value: unknown, path: string): boolean {
+  let current = value;
+  for (const part of path.split(/[.[\]]+/).filter((p) => p.length > 0)) {
+    if (Array.isArray(current) && current.length === 0) return true;
+    if (Array.isArray(current) && !/^\d+$/.test(part)) current = current[0];
+    if (current === null || typeof current !== "object" || !Object.hasOwn(current, part)) return false;
+    current = (current as Record<string, unknown>)[part];
+  }
+  return false;
+}
+
+/** An answer whose only lists are empty found nothing. That can be the answer. */
+export function emptyNote(value: unknown): string {
+  let empty = false, filled = false;
+  const walk = (item: unknown, depth: number): void => {
+    if (Array.isArray(item)) { if (item.length === 0) empty = true; else if (typeof item[0] === "object") filled = true; }
+    else if (item !== null && typeof item === "object" && depth < 3) for (const inner of Object.values(item)) walk(inner, depth + 1);
+  };
+  walk(value, 0);
+  return empty && !filled ? "\nThis list is empty right now. When the lookup is right and covers a short time, such as today, that is the answer and not a missing source: the live paths its rows would have, such as rows[0].name, may be used, and the widget says so in its own words while they are null, such as \"None so far today\", never \"--\" or \"no source\"." : "";
+}
+
 export function readPath(value: unknown, path: string): unknown {
   // `rates[].USD` takes that value from every row, as a plain list for a chart.
   const each = path.indexOf("[]");

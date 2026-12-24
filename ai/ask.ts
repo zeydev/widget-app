@@ -27,7 +27,7 @@ export const ASK_TOOL: ToolSpec = {
 export const ASK_RULES = `
 
 When you are not sure, ask. Call ask_user instead of guessing when the request can mean different things and the answer changes which facts the widget shows:
-- One particular thing they did not name: my team, my flight, my gym, the game, the exam, the trip.
+- One particular thing they did not name: my team, my flight, my gym, the game, the exam.
 - A name that fits several things, such as a city, a coin or a team that exists twice.
 - Personal records that could be typed in or read from an app, such as "my workouts" or "my tasks", when more than one way would work.
 - No topic at all, such as "make me a widget": ask what it should show, with four different everyday ideas.

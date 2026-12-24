@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
-import { bindingIssues, fixedPlaceIssues, homeText, weatherFollowIssues } from "./live-data.ts";
+import { bindingIssues, fixedPlaceIssues, homeText, rawDateIssues, weatherFollowIssues } from "./live-data.ts";
+import { emptyNote } from "./web/tools.ts";
 import { repairLabel } from "./generate.ts";
 import { gatherData, plainNeed, takeSay, todayText, unitsText, type DataTool } from "./agent.ts";
 import { factProblems, factUseIssues, parseFacts, parseNote, readRef, type Fact } from "./facts.ts";
@@ -13,6 +14,25 @@ test("phone facts must be real phone fields", () => {
   assert.match(phoneFieldProblem("weather.hourly.rain")!, /only: hour, temp, symbol/);
   assert.match(phoneFieldProblem("weather.humidity")!, /not on the phone/);
   assert.match(phoneFieldProblem("stocks.aapl")!, /not a phone source/);
+});
+
+test("an empty list for today is an answer, not a missing source", () => {
+  const none = { count: 0, features: [] };
+  assert.equal(factProblems([{ need: "strongest today", from: "live", ref: "s1.features[0].properties.mag" }], [{ ...call, value: none }], "x").length, 0);
+  assert.equal(factProblems([{ need: "x", from: "live", ref: "s1.nothing[0].mag" }], [{ ...call, value: none }], "x").length, 1);
+  const url = "https://a.com/x", design = (path: string) => ({ bindings: { web: { url, mappings: { mag: path } } } });
+  assert.deepEqual(bindingIssues(design("features[0].properties.mag"), { url, value: none, allowed: "" }), []);
+  assert.equal(bindingIssues(design("rows[0].mag"), { url, value: none, allowed: "" }).length, 1);
+  assert.match(emptyNote(none), /None so far today/);
+  assert.equal(emptyNote({ features: [{ mag: 5 }], alerts: [] }), "");
+  assert.equal(emptyNote({ rate: 5 }), "");
+});
+
+test("a date is written the way people do", () => {
+  const design = (value: string) => ({ version: 1, name: "R", bindings: { web: { url: "https://a.com/x", mappings: { date: "date" } } }, layouts: { small: { type: "text", value, font: { size: 11 }, color: "#000000" } } });
+  assert.equal(rawDateIssues("usd to php", design("{{ web.date }}"), { date: "2026-12-23" })[0].code, "raw-date");
+  assert.deepEqual(rawDateIssues("usd to php", design('{{ dateFormat(web.date, "MMM d") }}'), { date: "2026-12-23" }), []);
+  assert.deepEqual(rawDateIssues("a clock with the ISO date", design("{{ web.date }}"), { date: "2026-12-23" }), []);
 });
 
 test("every catalog field is documented for the designer", () => {

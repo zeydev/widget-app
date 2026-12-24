@@ -12,13 +12,13 @@ import { EDIT_RULE, ON_PICTURE, earlierText, hasAttachment, pictureGuard, type Q
 import { factsText, factUseIssues } from "./facts.ts";
 import { buildContext } from "../lang/context.ts";
 import { evaluate } from "../lang/expr.ts";
-import { inventedFacts, shownText } from "./invented.ts";
+import { finishedText, inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
 import { randomToken } from "./connectors/oauth.ts";
 import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
 import type { ToolModel } from "./providers/muse.ts";
 import { findPicture, PICTURE_TOOL, pictureText, type FoundPicture } from "./picture.ts";
-import { readPath, relativeDates, WEB_CONNECTION, type WebTools } from "./web/tools.ts";
+import { emptyNote, readsEmptyList, readPath, relativeDates, WEB_CONNECTION, type WebTools } from "./web/tools.ts";
 
 export type LiveData = {
   /** Extra text for the design request. Empty when no data is needed. */
@@ -76,6 +76,7 @@ export function bindingIssues(design: unknown, input: { url?: string; value?: un
     if (typeof path !== "string") return [];
     const at = `bindings.web.mappings.${alias}`;
     const found = readPath(input.value, path);
+    if (found === undefined && readsEmptyList(input.value, path)) return [];
     if (found === undefined) return [{ path: at, code: "live-data-path", message: `Nothing at "${path}" in the live data. Use a path that exists in the snapshot.` }];
     // The widget shows it unchanged until the next refresh, so it goes stale at once.
     if (typeof found === "string" && found.length < 40 && /\b(ago|just now)\s*$/i.test(found)) {
@@ -208,6 +209,12 @@ export function keepsPicture(prompt: string): boolean {
   return new RegExp(`\\b(?:keep|same|leave|don'?t (?:change|touch|replace))\\b[^.,;]{0,30}\\b${thing}`, "i").test(prompt.replaceAll("\u2019", "'")) && !new RegExp(`\\b(?:new|different|another|other)\\b[^.,;]{0,20}\\b${thing}`, "i").test(prompt);
 }
 
+/** "2026-12-23" is how a computer writes a date. */
+export function rawDateIssues(prompt: string, design: unknown, web?: Record<string, unknown>): Issue[] {
+  const raw = /\b20\d\d-\d\d-\d\d(?:T[\d:.]+Z?)?/.exec(finishedText(design, { web }))?.[0];
+  return raw === undefined || /20\d\d-\d\d|\biso\b/i.test(prompt) ? [] : [{ path: "layouts", code: "raw-date", message: `The widget shows the date as ${raw}. Write it the way people do: dateFormat(value, "MMM d").` }];
+}
+
 /** An edit that says nothing about the picture and loses it is asked once to put it back. */
 export function pictureLost(prompt: string, current: unknown): (design: unknown) => Issue[] {
   const picture = /\{[^{}]*"type":"image"[^{}]*"ref":"(?!music-)[^"]*"/;
@@ -232,7 +239,7 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
     ...live,
     picture,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design)];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...rawDateIssues(input.prompt, design, live.values(design))];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");
@@ -391,6 +398,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
       "```json",
       truncate(value, 8_000),
       "```",
+      ...calls.filter((call) => emptyNote(call.value)).map((call) => `${direct ? "" : `${call.alias}: `}${emptyNote(call.value).trim()}`),
       "Every live value on the widget must come from these mappings, including names, dates and units that can change. Never copy a value from the answer into text or data, and never invent one.",
       "Before the first refresh a mapped value is null. Guard the hero value: {{ web.x == null ? \"--\" : web.x }}.",
       ...(direct ? [] : ["The path updatedAt is the time of the last refresh. In medium and large show it small with dateFormat, which gives the user's local time."]),

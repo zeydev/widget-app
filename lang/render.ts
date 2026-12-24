@@ -365,6 +365,9 @@ function baseZStack(node: Node, ctx: Ctx, state: RenderState, availW: number | n
   const boxes = expandChildren(node, "none", innerW, state, ctx);
   const html = boxes.map((b) => {
     b.style["gridArea"] = "1 / 1";
+    // A see-through layer would otherwise cover the ones after it.
+    b.style["position"] ??= "relative";
+    b.style["zIndex"] ??= 0;
     return div(b);
   }).join("");
   return {
@@ -1094,8 +1097,9 @@ function baseImage(node: Node, state: RenderState): Box {
   }
   if (typeof url === "string" && url.length > 0) {
     return {
-      style: { width: "100%", height: "100%", overflow: "hidden" },
-      html: `<img src="${escapeHtml(url)}" alt="" style="width:100%;height:100%;object-fit:${fit};display:block"/>`,
+      style: { width: "100%", height: "100%", overflow: "hidden", position: "relative" },
+      // A filling picture never makes its place larger, as in the app.
+      html: `<img src="${escapeHtml(url)}" alt="" style="${fit === "cover" ? "position:absolute;inset:0;" : ""}width:100%;height:100%;object-fit:${fit};display:block"/>`,
     };
   }
   // No album cover: leave the design's own stand-in under it visible.

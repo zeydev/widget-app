@@ -208,6 +208,17 @@ export function keepsPicture(prompt: string): boolean {
   return new RegExp(`\\b(?:keep|same|leave|don'?t (?:change|touch|replace))\\b[^.,;]{0,30}\\b${thing}`, "i").test(prompt.replaceAll("\u2019", "'")) && !new RegExp(`\\b(?:new|different|another|other)\\b[^.,;]{0,20}\\b${thing}`, "i").test(prompt);
 }
 
+/** An edit that says nothing about the picture and loses it is asked once to put it back. */
+export function pictureLost(prompt: string, current: unknown): (design: unknown) => Issue[] {
+  const picture = /\{[^{}]*"type":"image"[^{}]*"ref":"(?!music-)[^"]*"/;
+  let asked = !picture.test(JSON.stringify(current) ?? "") || (!keepsPicture(prompt) && /\b(photos?|pictures?|pics?|images?|background|wallpaper)\b/i.test(prompt));
+  return (design) => {
+    if (asked || picture.test(JSON.stringify(design) ?? "")) return [];
+    asked = true;
+    return [{ path: "layouts", code: "picture-lost", message: "The widget had a picture and it is gone, though the user did not ask to remove it. Put the same image node back, filling the widget, with the text in the strip along its bottom edge. Leave it out only when the widget is now about something else that the picture does not show." }];
+  };
+}
+
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   let picture: FoundPicture | undefined;
@@ -216,11 +227,12 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), input.current === undefined ? "" : EDIT_RULE, JSON.stringify(input.current)?.includes('"type":"image"') && !picture ? ON_PICTURE : "", picture ? pictureText(picture) : "", gathered.context].filter(Boolean).join("\n") };
   let accepted: string | undefined;
   const pictureIssues = pictureGuard(input.prompt, picture !== undefined);
+  const lostIssues = picture ? () => [] : pictureLost(input.prompt, input.current);
   return {
     ...live,
     picture,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design)];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design)];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");

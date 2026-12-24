@@ -2030,6 +2030,11 @@ test("buttons and capitals count when a widget is measured", () => {
   const name = (value: string) => small([{ type: "text", value, uppercase: true, font: { size: 13, weight: "semibold" }, tracking: 0.1, lineLimit: 1, color: "ink", frame: { width: 48 } }]);
   assert.ok(name("Mochi").includes("text-overflow"));
   assert.ok(!name("Mo").includes("text-overflow"));
+  // No line limit, but a frame one line high.
+  const boxed = (value: string, height: number) => small([{ type: "text", value, uppercase: true, font: { size: 10, weight: "bold", design: "serif" }, tracking: 0.12, color: "ink", frame: { width: 84, height } }]);
+  assert.ok(boxed("USD · Late prices", 14).includes("text-overflow"));
+  assert.ok(!boxed("USD · Late prices", 40).includes("text-overflow"));
+  assert.ok(!boxed("Prices", 14).includes("text-overflow"));
 });
 
 test("Korean, Chinese and Japanese text is measured at its real width", () => {

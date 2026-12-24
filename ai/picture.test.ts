@@ -3,7 +3,7 @@ import test from "node:test";
 import { check } from "../lang/checker.ts";
 import { basicFonts, FONTS } from "../lang/fonts.ts";
 import { parseSupports, pictureGuard } from "./ask.ts";
-import { keepsPicture } from "./live-data.ts";
+import { keepsPicture, pictureLost } from "./live-data.ts";
 import { findPicture } from "./picture.ts";
 import type { ToolModel } from "./providers/muse.ts";
 
@@ -80,4 +80,18 @@ test("an app that does not know the named typefaces gets a basic one", () => {
   assert.ok(check(design("comic")).errors.length > 0);
   assert.deepEqual(parseSupports(["fonts"]), { fonts: true, pictures: false });
   assert.deepEqual(parseSupports("fonts"), { fonts: false, pictures: false });
+});
+
+test("an edit that silently loses the picture is asked once to put it back", () => {
+  const withPhoto = { layouts: { large: { type: "zstack", children: [{ type: "image", ref: "attached", contentMode: "fill" }] } } };
+  const plain = { layouts: { large: { type: "text", value: "Tokyo" } } };
+  const lost = pictureLost("add ticks I can tap", withPhoto);
+  assert.deepEqual(lost(withPhoto), []);
+  assert.equal(lost(plain)[0].code, "picture-lost");
+  assert.deepEqual(lost(plain), []);
+  assert.equal(pictureLost("bigger text, keep the photo", withPhoto)(plain).length, 1);
+  for (const said of ["remove the photo", "plain background please"]) assert.deepEqual(pictureLost(said, withPhoto)(plain), [], said);
+  assert.deepEqual(pictureLost("add ticks", plain)(plain), []);
+  const cover = { layouts: { large: { type: "image", ref: "music-artwork" } } };
+  assert.deepEqual(pictureLost("add the artist", cover)(plain), []);
 });

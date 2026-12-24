@@ -1978,6 +1978,13 @@ class Checker {
       }
       return;
     }
+    // A fixed height shows only the lines that fit in it, and the rest is cut off.
+    const frame = node["frame"];
+    if (isObj(frame) && isNum(frame["height"])) {
+      const fit = Math.max(1, Math.floor(frame["height"] / (size * 1.15)));
+      if (lines > fit) this.warn(path, "text-overflow", `Estimated text needs ${lines} lines at ${availW.toFixed(0)}pt wide, but its ${frame["height"]}pt frame height shows ${fit}. Widen the frame or shorten the text.`);
+      return;
+    }
     const estHeight = lines * size * 1.25;
     if (estHeight > canvasH) {
       this.warn(path, "text-overflow", `Estimated text height ${estHeight.toFixed(0)}pt exceeds the ${canvasH}pt canvas height.`);

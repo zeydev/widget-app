@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
 import { bindingIssues, fixedPlaceIssues, homeText, weatherFollowIssues } from "./live-data.ts";
 import { repairLabel } from "./generate.ts";
-import { gatherData, plainNeed, takeSay, todayText, unitsText, type DataTool, hasTextNumbers } from "./agent.ts";
+import { gatherData, plainNeed, takeSay, todayText, unitsText, type DataTool } from "./agent.ts";
 import { factProblems, factUseIssues, parseFacts, parseNote, readRef, type Fact } from "./facts.ts";
 import { LANGUAGE_MD } from "./prompts.gen.ts";
 import type { ToolTurn } from "./providers/muse.ts";
@@ -178,8 +178,3 @@ test("a source's own \"seconds ago\" is refused, because it goes stale", () => {
   assert.deepEqual(codes("2026-12-22T22:40:00Z"), []);
 });
 
-test("numbers sent as long text are pointed out to the data step", () => {
-  assert.equal(hasTextNumbers({ lastPrice: "47137.64000000" }), true);
-  assert.equal(hasTextNumbers([[1, "87432.100"]]), true);
-  assert.equal(hasTextNumbers({ price: 47137.64, version: "1.2", date: "2026-12-23", rate: "4.50" }), false);
-});

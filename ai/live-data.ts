@@ -202,6 +202,12 @@ export function chartIssues(design: unknown, web: Record<string, unknown> | unde
   return issues;
 }
 
+/** "Keep the photo", and nothing about another one. */
+export function keepsPicture(prompt: string): boolean {
+  const thing = "(?:photo|picture|pic|image|background|wallpaper)";
+  return new RegExp(`\\b(?:keep|same|leave|don'?t (?:change|touch|replace))\\b[^.,;]{0,30}\\b${thing}`, "i").test(prompt.replaceAll("\u2019", "'")) && !new RegExp(`\\b(?:new|different|another|other)\\b[^.,;]{0,20}\\b${thing}`, "i").test(prompt);
+}
+
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   let picture: FoundPicture | undefined;
@@ -257,11 +263,12 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
   const allowed = `${input.prompt}\n${typeof bound?.url === "string" ? bound.url : ""}`;
   const data = (input.current as { data?: unknown } | undefined)?.data;
   const typed = data === undefined ? "" : JSON.stringify(data).slice(0, 2_000);
+  const hasPicture = /"type":"image"[^{}]*"ref":"(?!music-)/.test(JSON.stringify(input.current) ?? "");
   const tools: DataTool[] = [
     ...input.connectorTools,
     ...(input.web?.tools ?? []).map((tool) => ({ ...tool, connectionId: WEB_CONNECTION, web: true })),
     // A picture the user attached wins over one from the web.
-    ...(input.pictures && input.web?.bytes && !hasAttachment(input.prompt) ? [{ ...PICTURE_TOOL, tool: PICTURE_TOOL.name, explore: true, connectionId: WEB_CONNECTION, web: true }] : []),
+    ...(input.pictures && input.web?.bytes && !hasAttachment(input.prompt) && !(hasPicture && keepsPicture(input.prompt)) ? [{ ...PICTURE_TOOL, tool: PICTURE_TOOL.name, explore: true, connectionId: WEB_CONNECTION, web: true }] : []),
   ];
   async function picture(args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
     const found = await findPicture({ args, sizes: input.sizes, request: input.prompt, model: input.model, get: input.web!.bytes!, search: input.web!.tools.some((tool) => tool.tool === "web_search") ? async (query) => String(await input.web!.call("web_search", { query }, signal)) : undefined, signal });
@@ -280,6 +287,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
       ...(input.earlier?.length ? [earlierText(input.earlier)] : []),
       ...(typed ? [`Fixed values already on it, checked before. Give the ones still needed as page facts without looking them up again: ${typed}`] : []),
       EDIT_RULE,
+      ...(hasPicture ? ["It shows a picture, which stays by itself whatever else changes. Call find_picture only when the user asks for another picture or names something else to show in it, never when they say to keep it."] : []),
       "A value it reads live stays live. Never turn it into a tap value.",
       "If the change needs no new data, call finish_data with only the facts the change adds, or an empty list, and look nothing up. If it needs new live data, fetch everything the widget will show, including what it already shows.",
     ].join("\n"),

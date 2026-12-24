@@ -8,7 +8,7 @@ const wrap = (inner: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox
 
 test("the exemplar drawings keep the rules", () => {
   const dir = new URL("../ai/art/exemplars/", import.meta.url);
-  for (const file of readdirSync(dir)) assert.deepEqual(checkArt(readFileSync(new URL(file, dir), "utf8"), file.includes("medium") ? 364 : 170, 170), [], file);
+  for (const file of readdirSync(dir)) assert.deepEqual(checkArt(readFileSync(new URL(file, dir), "utf8"), file.includes("small") ? 170 : 364, file.includes("large") ? 382 : 170), [], file);
 });
 
 test("anything that could run, load or break out of the drawing is refused", () => {

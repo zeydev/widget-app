@@ -169,6 +169,12 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     note: "net is the planned time in UTC.",
   },
   {
+    topic: "High and low tides at any coast in the world", path: "next[0].time",
+    url: "https://marine-api.open-meteo.com/v1/marine?latitude=<lat>&longitude=<lon>&hourly=sea_level_height_msl&forecast_days=3&timezone=auto",
+    example: "https://marine-api.open-meteo.com/v1/marine?latitude=-33.89&longitude=151.28&hourly=sea_level_height_msl&forecast_days=3&timezone=auto",
+    note: "Answers { nextHigh, nextLow, next, all }: each has type (High or Low), time in UTC and height in metres against mean sea level. Show times with the place's own time zone. It is a model, good to about half an hour, so write \"about\" or \"estimate\". Sea temperature: the same address with current=sea_surface_temperature in place of the hourly part.",
+  },
+  {
     topic: "Tides at a US station", path: "predictions[0].v",
     url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&date=today&datum=MLLW&station=<id>&time_zone=lst_ldt&units=english&interval=hilo&format=json",
     example: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&date=today&datum=MLLW&station=9414290&time_zone=lst_ldt&units=english&interval=hilo&format=json",

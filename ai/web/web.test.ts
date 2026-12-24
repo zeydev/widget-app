@@ -304,3 +304,13 @@ test("a CSV file reads as rows, and long lists can be cut from the end", async (
   assert.deepEqual(await web.call("fetch_source", { url: "https://a.com/l", path: "list", limit: 2 }), [1, 2, 3, 4], "a chart keeps its points");
   await assert.rejects(web.call("fetch_source", { url: "https://a.com/t.txt" }), /web page/);
 });
+
+test("hourly sea level becomes high and low tides", async () => {
+  const time = Array.from({ length: 30 }, (_, h) => new Date(Date.UTC(2026, 11, 24, h)).toISOString().slice(0, 16));
+  const level = time.map((_, h) => Math.round(Math.cos((h - 8.5) / 12.4 * 2 * Math.PI) * 100) / 100);
+  const web = createWebTools({ resolve: publicDns, now: () => Date.UTC(2026, 11, 23, 23), fetchImpl: site({ "https://sea.com/x": JSON.stringify({ utc_offset_seconds: 39600, hourly: { time, sea_level_height_msl: level } }) }) });
+  const got = await web.call("fetch_source", { url: "https://sea.com/x" }) as { nextHigh: { time: string; height: number }; all: { type: string }[] };
+  // 08:30 local on the 24th is over at 23:00 UTC, so the next one is 12.4 hours later.
+  assert.ok(Math.abs(Date.parse(got.nextHigh.time) - Date.UTC(2026, 11, 24, 9, 54)) < 10 * 60_000, got.nextHigh.time);
+  assert.deepEqual(got.all.map((t) => t.type), ["Low", "High", "Low", "High", "Low"].slice(0, got.all.length));
+});

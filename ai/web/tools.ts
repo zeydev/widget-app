@@ -161,6 +161,25 @@ export function teamGames(value: unknown, now: Date): unknown {
   return { team: String(source.team.displayName), ...(live ? { live } : {}), ...(upcoming.length > 0 ? { next: upcoming[0], upcoming } : {}), ...(results.length > 0 ? { last: results[0], results } : {}) };
 }
 
+/** Turns hourly sea level into the high and low tides, with the turn between two hours worked out. */
+function tides(json: unknown, now: Date): unknown {
+  const source = json as { utc_offset_seconds?: number; hourly?: { time?: string[]; sea_level_height_msl?: (number | null)[] } } | null | undefined;
+  const at = source?.hourly?.time, level = source?.hourly?.sea_level_height_msl;
+  if (!Array.isArray(at) || !Array.isArray(level)) return json;
+  const offset = (source?.utc_offset_seconds ?? 0) * 1000;
+  const turns = level.flatMap((mid, i) => {
+    const before = level[i - 1], after = level[i + 1];
+    if (typeof before !== "number" || typeof mid !== "number" || typeof after !== "number") return [];
+    const high = mid > before && mid >= after;
+    if (!high && !(mid < before && mid <= after)) return [];
+    const shift = (before - after) / (2 * (before - 2 * mid + after));
+    const time = Date.parse(`${at[i]}:00Z`) - offset + Math.round(shift * 60) * 60_000;
+    return [{ type: high ? "High" : "Low", time: new Date(time).toISOString().replace(".000Z", "Z"), height: Math.round((mid - (before - after) * shift / 4) * 100) / 100 }];
+  });
+  const next = turns.filter((turn) => Date.parse(turn.time) > now.getTime());
+  return { nextHigh: next.find((t) => t.type === "High"), nextLow: next.find((t) => t.type === "Low"), next: next.slice(0, 8), all: turns };
+}
+
 function parseJson(body: string): unknown {
   const start = body.trimStart();
   if (!/^[[{]/.test(start)) return undefined;
@@ -251,7 +270,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     let value: unknown;
     const body = markUtc(url, fetched.text);
     const parsedJson = parseJson(body) ?? parseCsv(body);
-    const json = datedRows(teamGames(leagueTables(parsedJson), new Date(now())));
+    const json = datedRows(tides(teamGames(leagueTables(parsedJson), new Date(now())), new Date(now())));
     if (json !== undefined) {
       const path = typeof args["path"] === "string" ? args["path"].trim() : "";
       value = path.length > 0 ? readPath(json, path) : json;

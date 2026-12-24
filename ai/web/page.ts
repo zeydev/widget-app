@@ -167,6 +167,9 @@ export function extractFields(text: string, fields: Field[]): Record<string, str
     } else {
       if (rest.length === 0) throw new Error(`${field.name} is empty.`);
       out[field.name] = rest.slice(0, 300);
+      // "$3.3592" stays as text to show, and its number comes along to count with.
+      const number = /\p{Sc}/u.test(rest) ? parseNumber(rest.replace(/\p{Sc}/gu, "")) : undefined;
+      if (number !== undefined) out[`${field.name}_number`] = number;
     }
   }
   return out;

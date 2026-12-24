@@ -561,6 +561,138 @@ test("labels lose their dashes, data and quotes keep theirs", () => {
   assert.deepEqual(out, { name: "Desk \u00B7 today", data: { q: "a \u2014 b" }, layouts: { small: { type: "vstack", children: [text("NEWS \u00B7 TOP"), text("\u2014 Seneca")] } } });
 });
 
+const PICTURE = () => [{ size: "small" as const, dark: false, mediaType: "image/png" as const, data: "AAAA" }];
+
+test("a review that finds nothing to fix ends the build", async () => {
+  const design = smallDesign();
+  const provider = fakeProvider([JSON.stringify(design), '{"keep": true}']);
+  const { events, onEvent } = collect();
+  const result = await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"], visionRevise: true, visionRounds: 2, judgeSelect: true, renderForReview: PICTURE, onEvent });
+  assert.deepEqual([result.ok, result.design, provider.calls], [true, design, 2]);
+  assert.ok(!events.some((event) => event.type === "partial" && "keep" in (event.design as object)));
+  assert.equal(events.at(-1)?.type, "done");
+});
+
+test("a first draft cannot answer keep", async () => {
+  const design = smallDesign();
+  const provider = fakeProvider(['{"keep": true}', JSON.stringify(design)]);
+  const result = await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"] });
+  assert.deepEqual([result.ok, result.design], [true, design]);
+});
+
+test("the review starts before the fact check is back, and is dropped when a fact is wrong", async () => {
+  const bad = smallDesign();
+  const fixed = { ...smallDesign(), name: "Fixed" };
+  const requests: StreamRequest[] = [];
+  let reviewAborted = false;
+  let checks = 0;
+  const provider: Provider = {
+    name: "fake",
+    async *stream(request) {
+      requests.push(request);
+      if (request.system.includes("# Revising a Sill widget")) {
+        if (requests.length === 2) {
+          await new Promise((resolve) => request.signal!.addEventListener("abort", resolve, { once: true }));
+          reviewAborted = true;
+          throw new Error("aborted");
+        }
+        yield '{"keep": true}';
+        return;
+      }
+      yield JSON.stringify(requests.length === 1 ? bad : fixed);
+    },
+  };
+  const { events, onEvent } = collect();
+  const result = await generateWidget({
+    provider, mode: "create", prompt: "a countdown", sizes: ["small"], visionRevise: true, renderForReview: PICTURE, onEvent,
+    extraCheck: async () => {
+      if (checks++ > 0) return [];
+      while (requests.length < 2) await new Promise((resolve) => setTimeout(resolve, 1));
+      return [{ path: "$", code: "invented-fact", message: "Nobody supplied this." }];
+    },
+  });
+  assert.deepEqual([result.ok, result.design, reviewAborted], [true, fixed, true]);
+  assert.match(requests[2].system, /Repairing a Sill widget/);
+  assert.equal(events.filter((event) => event.type === "revise").length, 1);
+});
+
+test("judge turns run at the same time", async () => {
+  const first = smallDesign();
+  const outputs = [JSON.stringify(first), JSON.stringify({ ...first, name: "Second" })];
+  let judging = 0;
+  let together = 0;
+  const provider: Provider = {
+    name: "fake",
+    async *stream(request) {
+      if (!request.system.includes("# Judging Sill widget")) return yield outputs.shift()!;
+      together = Math.max(together, ++judging);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      judging--;
+      yield '{"scores": [9, 2]}';
+    },
+  };
+  let renders = 0;
+  const result = await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"], visionRevise: true, judgeSelect: true, judgeRounds: 2, renderForReview: () => { renders++; return PICTURE(); } });
+  assert.deepEqual([together, renders, result.design], [2, 2, first]);
+});
+
+test("one repair gets the checker errors and the fit problems together", async () => {
+  const broken = smallDesign();
+  const text = { type: "text", value: "A very long line that cannot fit in a small widget at this size", font: { size: 40, weight: "bold" }, color: "ink", lineLimit: 1 };
+  broken["layouts"] = { small: { type: "vstack", children: [text, { ...text, alignment: 7 }] } };
+  const provider = fakeProvider([JSON.stringify(broken), JSON.stringify(smallDesign())]);
+  const { events, onEvent } = collect();
+  await generateWidget({ provider, mode: "create", prompt: "a note", sizes: ["small"], onEvent, extraCheck: () => provider.calls === 1 ? [{ path: "$", code: "x", message: "x" }] : [] });
+  const repair = events.find((event) => event.type === "repair");
+  const codes = repair?.type === "repair" ? repair.errors.map((e) => e.code) : [];
+  assert.ok(codes.includes("text-overflow"), codes.join());
+  assert.ok(codes.some((code) => code !== "text-overflow"), codes.join());
+});
+
+test("a slipped bracket is mended, not redrawn", async () => {
+  const design = smallDesign();
+  const text = JSON.stringify(design);
+  const at = text.lastIndexOf("]");
+  for (const slipped of [text.slice(0, at) + "}" + text.slice(at), text.slice(0, at) + text.slice(at + 1), text.slice(0, -1)]) {
+    const provider = fakeProvider([slipped]);
+    const result = await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"] });
+    assert.deepEqual([result.ok, provider.calls, result.design], [true, 1, design]);
+  }
+});
+
+test("a call that never answers is sent once more", async () => {
+  const design = smallDesign();
+  const run = async (hangs: number) => {
+    let calls = 0;
+    const provider: Provider = {
+      name: "fake",
+      async *stream(request) {
+        if (++calls <= hangs) {
+          await new Promise((resolve) => request.signal!.addEventListener("abort", resolve, { once: true }));
+          throw new Error("no answer");
+        }
+        yield JSON.stringify(design);
+      },
+    };
+    const result = await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"], silentMs: 10 });
+    return [result.ok, calls, result.error];
+  };
+  assert.deepEqual(await run(1), [true, 2, undefined]);
+  assert.deepEqual(await run(9), [false, 2, "no answer"]);
+});
+
+test("a valid widget with a maybe missing fact beats an error, an invented fact does not", async () => {
+  const design = smallDesign();
+  const broken = { ...smallDesign(), version: 2 };
+  const run = async (code: string) => {
+    const provider = fakeProvider([JSON.stringify(design), JSON.stringify(broken)]);
+    return await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"], extraCheck: () => [{ path: "$", code, message: "x" }] });
+  };
+  const dropped = await run("dropped-fact");
+  assert.deepEqual([dropped.ok, dropped.design], [true, design]);
+  assert.equal((await run("invented-fact")).ok, false);
+});
+
 test("a finished reply with miscounted brackets is read wherever they are, a cut off one is not", () => {
   const text = (value: string) => ({ type: "text", value });
   const good = { version: 1, layouts: { medium: { type: "vstack", children: [

@@ -1986,6 +1986,24 @@ test("a button with no fill of its own warns when its label is hard to read", ()
   assert.equal(warned("#EAF2F8"), false);
 });
 
+test("a live text that reads nothing with the real data is reported", () => {
+  const design = (value: string) => ({
+    version: 1, name: "Price", palette: { ground: "#FFFFFF", ink: "#111111" },
+    bindings: { web: { url: "https://example.com/a.json", refreshMinutes: 30, mappings: { price: "price", rows: "rows" } } },
+    layouts: { small: { type: "vstack", children: [
+      { type: "text", value, font: { size: 20, weight: "bold" }, color: "ink" },
+      { type: "foreach", items: "web.rows", child: { type: "text", value: "{{ item.n }}", font: { size: 12, weight: "regular" }, color: "ink" } },
+    ] } },
+  });
+  const blank = (value: string, web?: { [alias: string]: unknown }) => check(design(value), { web }).warnings.filter((w) => w.code === "live-value-blank").map((w) => w.path);
+  const web = { price: "87432.10", rows: [{ n: 1 }] };
+  assert.deepEqual(blank('$' + '{{ format(web.price + 0, "#,##0") }}', web), ["layouts.small.children[0].value"]);
+  assert.deepEqual(blank("$" + "{{ web.price }}", web), []);
+  assert.deepEqual(blank("$" + "{{ web.price }}", { price: 5, rows: [{ m: 1 }] }), ["layouts.small.children[1].child.value"]);
+  // Before any data is fetched every live value is empty, which is fine.
+  assert.deepEqual(blank('{{ format(web.price + 0, "#,##0") }}'), []);
+});
+
 test("an album cover needs the music binding and its own mode", () => {
   const cover = (ref: string, bindings?: unknown) => {
     const d = validDesign();
@@ -1997,6 +2015,18 @@ test("an album cover needs the music binding and its own mode", () => {
   assert.deepEqual(cover("music-heavyRotation", { music: { mode: "heavyRotation" } }), []);
   assert.deepEqual(cover("music-recent", { music: { mode: "heavyRotation" } }), ["music-cover"]);
   assert.deepEqual(cover("music-recent"), ["music-cover"]);
+});
+
+test("a chart that draws nothing with the real data is reported", () => {
+  const warned = (rows: unknown) => check({
+    version: 1, name: "Rate", palette: { ground: "#FFFFFF", ink: "#111111" },
+    bindings: { web: { url: "https://example.com/a.json", refreshMinutes: 30, mappings: { rows: "rows" } } },
+    layouts: { small: { type: "vstack", children: [{ type: "bars", values: "web.rows", style: "line", color: "ink", frame: { height: 40 } }] } },
+  }, { web: { rows } }).warnings.some((w) => w.code === "live-value-blank");
+  assert.equal(warned([{ USD: 1, EUR: 2 }, { USD: 2, EUR: 3 }]), true);
+  assert.equal(warned({ a: 1 }), true);
+  assert.equal(warned([{ date: "2026-12-21", USD: 1 }, { date: "2026-12-22", USD: 2 }]), false);
+  assert.equal(warned([1, 2, 3]), false);
 });
 
 test("a crescent beside the moon phase is reported, a phase drawing or plain night icon is not", () => {

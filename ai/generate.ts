@@ -111,10 +111,12 @@ export type GenerateOptions = {
    * turn). Default 1. Two turns measurably stabilise picks in eval.
    */
   judgeRounds?: number;
+  /** How long a call may stay silent before it is sent again. Tests shorten it. */
+  silentMs?: number;
 };
 
 /** Checker warnings a new design must fix: each one makes the widget say something untrue. */
-const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "arc-lopsided", "moon-fixed", "needle-off-centre", "typed-live"];
+const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "live-value-blank", "arc-lopsided", "moon-fixed", "needle-off-centre", "typed-live"];
 
 const REPAIR_WORDS: [RegExp, string][] = [
   [/^output-not-json/, "Starting the design again, the last one was cut off"],
@@ -419,7 +421,7 @@ export function buildVisionRevisionRequest(input: {
         `Requested sizes: ${sizeList(sizes)}.`,
         `Today is ${isoDay(now)}.`,
         ...(input.context?.trim() ? ["", input.context.trim(), ""] : []),
-        "Revise the design for visible defects in the renders and return the full corrected design as one JSON object.",
+        "Revise the design for visible defects in the renders and return the full corrected design as one JSON object. If there is nothing to fix, return {\"keep\": true}.",
       ].join("\n"),
     },
   ];
@@ -628,23 +630,68 @@ function withSizeIssues(result: CheckResult, sizes: Size[], design: unknown): Ch
   return { ok: false, errors, warnings: result.warnings };
 }
 
+/** Longer than any normal wait for the first words: the slowest in 269 test builds took 47 seconds. */
+const SILENT_MS = 120_000;
+
 async function streamOnce(
   provider: Provider,
   request: BuiltRequest,
   onDelta: (text: string) => void,
   signal?: AbortSignal,
+  silentMs = SILENT_MS,
 ): Promise<string> {
-  let text = "";
-  for await (const chunk of provider.stream({
-    system: request.system,
-    messages: request.messages,
-    signal,
-  })) {
-    if (typeof chunk !== "string" || chunk.length === 0) continue;
-    text += chunk;
-    onDelta(chunk);
+  for (let attempt = 1;; attempt++) {
+    const silent = new AbortController();
+    const timer = setTimeout(() => silent.abort(), silentMs);
+    let text = "";
+    try {
+      for await (const chunk of provider.stream({
+        system: request.system,
+        messages: request.messages,
+        signal: signal ? AbortSignal.any([signal, silent.signal]) : silent.signal,
+      })) {
+        if (typeof chunk !== "string" || chunk.length === 0) continue;
+        clearTimeout(timer);
+        text += chunk;
+        onDelta(chunk);
+      }
+      return text;
+    } catch (error) {
+      // A call that never answered is asked once more. Nothing was shown yet.
+      if (!silent.signal.aborted || signal?.aborted || attempt === 2) throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
-  return text;
+}
+
+type Ahead = {
+  images: number;
+  /** Passes on the text so far, then the rest as it comes. */
+  open(onDelta: (text: string) => void): Promise<string>;
+  cancel(): void;
+};
+
+/** Starts a request whose text is held back until it is known to be needed. */
+function startAhead(provider: Provider, request: BuiltRequest, images: number, signal?: AbortSignal): Ahead {
+  const controller = new AbortController();
+  let held = "";
+  let sink: ((text: string) => void) | undefined;
+  const text = streamOnce(provider, request, (chunk) => {
+    if (sink) sink(chunk);
+    else held += chunk;
+  }, signal ? AbortSignal.any([signal, controller.signal]) : controller.signal);
+  // A cancelled request rejects with nobody waiting for it.
+  text.catch(() => {});
+  return {
+    images,
+    open(onDelta) {
+      sink = onDelta;
+      if (held.length > 0) onDelta(held);
+      return text;
+    },
+    cancel: () => controller.abort(),
+  };
 }
 
 async function judgeAmongVersions(
@@ -672,8 +719,8 @@ async function judgeAmongVersions(
     const rounds = Math.max(1, Math.floor(options.judgeRounds ?? 1));
     const sums = new Array<number>(versions.length).fill(0);
     const bests = new Array<number>(versions.length).fill(-Infinity);
-    for (let round = 0; round < rounds; round++) {
-      const text = await streamOnce(options.provider, request, () => {}, options.signal);
+    const replies = await Promise.all(Array.from({ length: rounds }, () => streamOnce(options.provider, request, () => {}, options.signal)));
+    for (const text of replies) {
       const parsed = extractJsonObject(text);
       if (!isObject(parsed)) return undefined;
       const scores = parsed["scores"];
@@ -748,31 +795,59 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let spare: { design: unknown; check: CheckResult } | undefined;
   let spareIssues = Infinity;
   const versions: unknown[] = [];
+  let ahead: Ahead | undefined;
+  const pictures = new Map<unknown, ReviewImage[]>();
+  /** Each version is drawn once, for its review and for the judge. */
+  const render = async (version: unknown): Promise<ReviewImage[]> => {
+    const known = pictures.get(version);
+    if (known) return known;
+    const images = await options.renderForReview!(version, sizes);
+    pictures.set(version, images);
+    return images;
+  };
+  const startReview = async (version: unknown): Promise<Ahead | undefined> => {
+    const images = await render(version).catch(() => []);
+    if (images.length === 0 || options.signal?.aborted) return undefined;
+    return startAhead(options.provider, buildVisionRevisionRequest({ prompt: options.prompt, sizes, current: version, images, now, context: options.context }), images.length, options.signal);
+  };
+  const finish = (version: unknown, check: CheckResult): GenerateResult => {
+    emit({ type: "done", design: version, attempts, ok: true });
+    return { design: version, attempts, ok: true, check };
+  };
+  /** Only when there is a choice, and only while the build is still quick: the last version already answers the review. */
+  const pickBest = async (candidates: unknown[]): Promise<{ index: number } | undefined> =>
+    options.judgeSelect && options.renderForReview && candidates.length > 1 && Date.now() - startedMs < 40_000
+      ? await judgeAmongVersions({ ...options, renderForReview: render }, candidates, sizes, now)
+      : undefined;
 
   try {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       attempts = attempt;
       let emittedLength = 0;
       let streaming = "";
-      lastText = await streamOnce(
-        options.provider,
-        request,
-        (chunk) => {
-          streaming += chunk;
-          emit({ type: "delta", text: chunk });
-          const partial = parsePartialJson(streaming);
-          if (partial !== undefined) {
-            const length = JSON.stringify(partial).length;
-            if (length > emittedLength) {
-              emittedLength = length;
-              emit({ type: "partial", design: known(blankLogos(partial)) });
-            }
-          }
-        },
-        options.signal,
-      );
+      const started = ahead;
+      ahead = undefined;
+      const onDelta = (chunk: string): void => {
+        streaming += chunk;
+        emit({ type: "delta", text: chunk });
+        const partial = parsePartialJson(streaming);
+        if (partial === undefined || (isObject(partial) && "keep" in partial)) return;
+        const length = JSON.stringify(partial).length;
+        if (length > emittedLength) {
+          emittedLength = length;
+          emit({ type: "partial", design: known(blankLogos(partial)) });
+        }
+      };
+      lastText = await (started ? started.open(onDelta) : streamOnce(options.provider, request, onDelta, options.signal, options.silentMs));
 
-      const parsed = known(await drawLogos(alignFrames(buttonFills(softStrips(wholeDays(plainDashes(extractJsonObject(lastText))))))));
+      const reply = extractJsonObject(lastText);
+      // The reviewer saw the pictures and found nothing to fix.
+      if (fallback !== undefined && isObject(reply) && reply["keep"] === true) {
+        const picked = await pickBest(versions);
+        if (picked !== undefined) emit({ type: "judge", pick: picked.index, count: versions.length });
+        return finish(picked === undefined ? fallback.design : versions[picked.index], fallback.check);
+      }
+      const parsed = known(await drawLogos(alignFrames(buttonFills(softStrips(wholeDays(plainDashes(reply)))))));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
         emit({ type: "done", design: fallback.design, attempts, ok: true });
@@ -809,23 +884,52 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           request = fresh;
           continue;
         }
-        if (spare !== undefined) break;
+        if (spare !== undefined) return finish(spare.design, spare.check);
         emit({ type: "error", message });
         return { design: undefined, attempts, ok: false, error: message };
       }
 
       design = parsed;
       checked = withSizeIssues(check(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
-      const extra = checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [];
+      const fitIssues = checked.warnings.filter(
+        (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code === "content-too-wide" || issue.code.startsWith("contrast"),
+      );
+      // One fit repair per generation, or up to three while the content is
+      // still cut off. It may land on a later attempt when checker errors came first.
+      const cutOff = tooTall(checked);
+      const cutWord = checked.warnings.some((issue) => issue.code === "text-overflow");
+      const needsFit = (fitRepairs === 0 || (fitRepairs === 1 && cutWord) || (fitRepairs < 3 && cutOff)) && attempt < (cutOff ? MAX_ATTEMPTS : 4) && fitIssues.length > 0;
+      // Harmless in a saved design, but a new one would show a dead value.
+      const faults = checked.warnings.filter((issue) => REPAIR_CODES.includes(issue.code));
+      const mustFix = !checked.ok || (faults.length > 0 && (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)));
+      const maxVisionRounds = Math.max(0, Math.floor(options.visionRounds ?? 1));
+      const canReview = !mustFix && !needsFit && attempt < 4 && options.visionRevise === true && options.renderForReview !== undefined &&
+        visionRoundsDone < maxVisionRounds && !(fallback !== undefined && tooTall(checked) && !tooTall(fallback.check)) &&
+        // A second look is worth the wait only while the build is still quick.
+        (visionRoundsDone === 0 || Date.now() - startedMs < 40_000);
+      // Most designs pass the fact check, so the review does not wait for it.
+      const review = canReview ? startReview(parsed) : undefined;
+      const same = JSON.stringify(parsed);
+      // The judge goes by looks and would take back a draft that was refused for being cut off.
+      const candidates = cutOff || cutWord || versions.some((v) => JSON.stringify(v) === same) ? versions : [...versions, parsed];
+      const judging = checked.ok && !mustFix && !needsFit && !canReview ? pickBest(candidates) : undefined;
+      let extra: Issue[] = [];
+      try {
+        extra = checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [];
+      } catch (error) {
+        void review?.then((early) => early?.cancel());
+        throw error;
+      }
       if (extra.length > 0 && extra.every((issue) => SOFT_CODES.includes(issue.code)) && extra.length <= spareIssues) {
         spare = { design: parsed, check: checked };
         spareIssues = extra.length;
       }
-      // Harmless in a saved design, but a new one would show a dead value.
-      const faults = checked.warnings.filter((issue) => REPAIR_CODES.includes(issue.code));
       // Worth a repair, but once the repairs are spent a valid widget beats an error.
       if (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)) extra.push(...faults);
-      if (extra.length > 0) checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };
+      if (extra.length > 0) {
+        checked = { ...checked, ok: false, errors: [...checked.errors, ...extra] };
+        void review?.then((early) => early?.cancel());
+      }
       emit({ type: "checked", result: checked });
 
       // A vision revision that breaks the checker falls back to the
@@ -836,18 +940,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       if (checked.ok) {
-        const fitIssues = checked.warnings.filter(
-          (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code === "content-too-wide" || issue.code.startsWith("contrast"),
-        );
-        // The fit repair may land on attempt two when attempt one was spent
-        // repairing checker errors. One fit repair per generation, or up to
-        // three while the content is still cut off and two while a word is.
-        const cutOff = tooTall(checked);
-        const cutWord = checked.warnings.some((issue) => issue.code === "text-overflow");
-        const serialized = JSON.stringify(parsed);
-        // The judge goes by looks and would take back a draft that was refused for being cut off.
-        if (!cutOff && !cutWord && !versions.some((v) => JSON.stringify(v) === serialized)) versions.push(parsed);
-        if ((fitRepairs === 0 || (fitRepairs === 1 && cutWord) || (fitRepairs < 3 && cutOff)) && attempt < (cutOff ? MAX_ATTEMPTS : 4) && fitIssues.length > 0) {
+        if (candidates !== versions) versions.push(parsed);
+        if (needsFit) {
           fitRepairs++;
           // It works, if tightly. A repair that comes back broken must not lose it.
           spare = { design: parsed, check: checked };
@@ -862,47 +956,30 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           emit({ type: "done", design: fallback.design, attempts, ok: true });
           return { design: fallback.design, attempts, ok: true, check: fallback.check };
         }
-        const maxVisionRounds = Math.max(0, Math.floor(options.visionRounds ?? 1));
-        if (
-          options.visionRevise &&
-          options.renderForReview &&
-          visionRoundsDone < maxVisionRounds &&
-          // A second look is worth the wait only while the build is still quick.
-          (visionRoundsDone === 0 || Date.now() - startedMs < 40_000) &&
-          attempt < 4
-        ) {
+        if (review !== undefined) {
           visionRoundsDone++;
-          let images: ReviewImage[] = [];
-          try {
-            images = await options.renderForReview(parsed, sizes);
-          } catch {
-            images = [];
-          }
-          if (images.length > 0) {
+          ahead = await review;
+          if (ahead !== undefined) {
             fallback = { design: parsed, check: checked };
-            emit({ type: "revise", images: images.length });
-            request = buildVisionRevisionRequest({ prompt: options.prompt, sizes, current: parsed, images, now, context: options.context });
+            emit({ type: "revise", images: ahead.images });
             continue;
           }
         }
-        // Judging took up to 30 s. The last version already answers the review.
-        if (options.judgeSelect && options.renderForReview && versions.length > 1 && Date.now() - startedMs < 40_000) {
-          const picked = await judgeAmongVersions(options, versions, sizes, now);
-          if (picked !== undefined) {
-            emit({ type: "judge", pick: picked.index, count: versions.length });
-            emit({ type: "done", design: versions[picked.index], attempts, ok: true });
-            return { design: versions[picked.index], attempts, ok: true, check: checked };
-          }
+        const picked = await (judging ?? pickBest(versions));
+        if (picked !== undefined) {
+          emit({ type: "judge", pick: picked.index, count: versions.length });
+          return finish(versions[picked.index], checked);
         }
-        emit({ type: "done", design: parsed, attempts, ok: true });
-        return { design: parsed, attempts, ok: true, check: checked };
+        return finish(parsed, checked);
       }
 
       if (checkerRepairs < 4 && attempt < MAX_ATTEMPTS) {
         checkerRepairs++;
-        emit({ type: "repair", errors: checked.errors });
-        emit({ type: "step", id: "repair", label: repairLabel(checked.errors), state: "running" });
-        request = buildRepairRequest({ sizes, current: parsed, errors: checked.errors, now, context: options.context });
+        // Fit problems go along, or they would cost a repair of their own.
+        const errors = [...checked.errors, ...fitIssues];
+        emit({ type: "repair", errors });
+        emit({ type: "step", id: "repair", label: repairLabel(errors), state: "running" });
+        request = buildRepairRequest({ sizes, current: parsed, errors, now, context: options.context });
         continue;
       }
       break;
@@ -917,10 +994,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
     return { design, attempts, ok: false, check: checked, error: message };
   }
 
-  if (spare !== undefined) {
-    emit({ type: "done", design: spare.design, attempts, ok: true });
-    return { design: spare.design, attempts, ok: true, check: spare.check };
-  }
+  if (spare !== undefined) return finish(spare.design, spare.check);
   // The person reads this. The checker's own words are in the repair events and in check.
   const message = "The design kept failing Sill's checks. Try again, or describe it a different way.";
   emit({ type: "error", message });

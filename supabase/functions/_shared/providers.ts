@@ -81,7 +81,9 @@ export function selectProvider(
       apiKey,
       baseURL: env("SILL_MUSE_URL") ?? MUSE_BASE_URL,
       model: env("SILL_MUSE_MODEL") ?? MUSE_MODEL,
-      effort: env("SILL_MUSE_EFFORT"),
+      effort: env("SILL_MUSE_EFFORT") ?? "max",
+      // Lookups and fact checks are short. The bridge runs them at low too.
+      dataEffort: env("SILL_MUSE_DATA_EFFORT") ?? "low",
     });
   }
 

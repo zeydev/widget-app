@@ -253,6 +253,18 @@ function luminance(c: { r: number; g: number; b: number }): number {
   return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
 }
 
+/** A number, a numeric string, or the value of a [time, value] pair. */
+export function chartValue(item: unknown): number | null {
+  let v = Array.isArray(item) ? item[item.length - 1] : item;
+  // A row such as { date, USD } has one number, so there is only one thing to draw.
+  if (isObj(v)) {
+    const numbers = Object.values(v).filter(isNum);
+    v = numbers.length === 1 ? numbers[0] : null;
+  }
+  if (isNum(v)) return v;
+  return typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
+}
+
 export function contrastRatio(fg: Rgb, bg: Rgb): number {
   const l1 = luminance(fg);
   const l2 = luminance(bg);
@@ -2220,6 +2232,28 @@ class Checker {
     }
   }
 
+  /** With the real values at hand, a text that still reads nothing is broken, such as "$" with no price. */
+  checkBlankLive(node: unknown, path: string, ctx: Ctx): void {
+    if (!isObj(node)) return;
+    if (typeof node["if"] === "string" && !isTruthy(evaluate(node["if"], ctx))) return;
+    if (node["type"] === "foreach") {
+      const items = evaluate(String(node["items"]), ctx);
+      if (Array.isArray(items) && items.length > 0) this.checkBlankLive(node["child"], `${path}.child`, { ...ctx, item: items[0], index: 0 });
+      return;
+    }
+    if (node["type"] === "text" && typeof node["value"] === "string") {
+      const blank = extractInterpolations(node["value"]).find((part) => !part.unclosed && /\b(?:web\.|item\b)/.test(part.expr) && evaluate(part.expr.trim(), ctx) === null);
+      if (blank) this.warn(`${path}.value`, "live-value-blank", `With the real data this shows nothing: {{ ${blank.expr.trim().slice(0, 120)} }}. The path is wrong, or the value is text and not a number, so format and maths do not work on it. Show such a value as it is.`);
+    }
+    if (node["type"] === "bars" && typeof node["values"] === "string" && /\b(?:web\.|item\b)/.test(node["values"])) {
+      const rows = evaluate(node["values"], ctx);
+      const drawn = Array.isArray(rows) ? rows.map(chartValue).filter((v) => v !== null).length : 0;
+      if (drawn < 2) this.warn(`${path}.values`, "live-value-blank", `With the real data this chart draws nothing: ${node["values"].slice(0, 120)} is ${Array.isArray(rows) ? `a list of ${JSON.stringify(rows[0] ?? null).slice(0, 80)}` : "not a list"}. A chart needs a list of numbers, of [time, value] pairs, or of rows that hold one number. From rows with more, map one column: the path of the list plus [].FIELD, such as s1.rates[].USD.`);
+    }
+    if (Array.isArray(node["children"])) node["children"].forEach((child, i) => this.checkBlankLive(child, `${path}.children[${i}]`, ctx));
+    for (const key of ["child", "overlay"]) this.checkBlankLive(node[key], `${path}.${key}`, ctx);
+  }
+
   /** moon.fill is always a crescent, so beside "Full Moon" it is wrong most nights. */
   checkMoonPhase(layout: unknown, path: string): void {
     const text = JSON.stringify(layout);
@@ -2587,6 +2621,7 @@ class Checker {
       this.checkHeight(node, `layouts.${size}`, size);
       this.checkWidth(node, `layouts.${size}`, size);
       this.checkCountdownDays(node, `layouts.${size}`);
+      if (this.liveCtx !== this.sampleCtx) this.checkBlankLive(node, `layouts.${size}`, this.liveCtx);
       this.checkFixedNext(node, `layouts.${size}`);
       this.checkMoonPhase(node, `layouts.${size}`);
       this.checkPhoneClaims(node, `layouts.${size}`);

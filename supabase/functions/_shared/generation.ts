@@ -13,7 +13,7 @@ import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
 import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
-import { MAX_QUESTIONS, parseAnswers, parseEarlier, withAnswers } from "../../../ai/ask.ts";
+import { MAX_QUESTIONS, parseAnswers, parseEarlier, withAnswers, withPicture } from "../../../ai/ask.ts";
 import { withFallback, type MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
 
@@ -97,7 +97,7 @@ function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
 
   const timeZone = knownTimeZone(raw["timeZone"]);
   const answers = parseAnswers(raw["answers"]);
-  const prompt = withAnswers(rawPrompt, answers);
+  const prompt = withPicture(withAnswers(rawPrompt, answers), raw["picture"]);
   const canAsk = raw["canAsk"] === true && answers.length < MAX_QUESTIONS;
 
   if (kind === "edit") {

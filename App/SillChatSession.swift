@@ -22,11 +22,18 @@ final class SillChatSession {
     private let asyncGenerator: (any AsyncWidgetGenerating)?
     @ObservationIgnored private var shouldFailOnce: Bool
     @ObservationIgnored private var generation: Task<Void, Never>?
-    /// Asset id of the photo attached at send time; applied to the next
-    /// completed generation via `featuringPhoto`. Retained across
+    /// Asset id of the photo attached at send time. The generator decides
+    /// where it goes, or only borrows its colors; without a live generator
+    /// it sits behind the sample (`featuringPhoto`). Retained across
     /// failure/retry; cleared when applied or on stop. Nil means text-only
     /// (unchanged behavior).
     @ObservationIgnored var featuredAssetID: String?
+    /// The attached file was no picture Sill can open.
+    @ObservationIgnored var attachedUnreadable = false
+    /// Small copy of the attached photo, for the sent message.
+    @ObservationIgnored var attachedThumbnail: UIImage?
+    /// What was attached to which message.
+    private(set) var pictures: [UUID: UIImage] = [:]
     @ObservationIgnored private var liveBindings: Bindings?
     @ObservationIgnored private var liveTask: Task<Void, Never>?
     /// Live values the server sent along for the review pictures. The design's
@@ -192,11 +199,13 @@ final class SillChatSession {
         // Edit-and-resend is text-only unless the photo is re-attached, so
         // the retained photo id does not carry into the resent prompt.
         featuredAssetID = nil
+        attachedUnreadable = false
         if let sentence = state.editFailedPrompt() { prompt = sentence }
     }
 
     func stop() {
         featuredAssetID = nil
+        attachedUnreadable = false
         guard state.isGenerating else { return }
         generation?.cancel()
         generation = nil
@@ -223,6 +232,8 @@ final class SillChatSession {
 
     private func generate(_ turn: WidgetChatTurn) {
         settledLive = live
+        if let attachedThumbnail { pictures[turn.id] = attachedThumbnail }
+        attachedThumbnail = nil
         state.begin(turn)
         buildStarted = .now
         buildSeconds = nil
@@ -256,7 +267,9 @@ final class SillChatSession {
             return
         }
 
-        guard let request = state.lastRequest else { return }
+        guard var request = state.lastRequest else { return }
+        let attachedID = featuredAssetID
+        request.picture = attachedPicture()
         let existing = state.design
         let requestedSizes = sizes
         do {
@@ -271,7 +284,8 @@ final class SillChatSession {
                     self.state.note(event)
                     switch event {
                     case .partial(let data):
-                        if let design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
+                        if var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
+                            if let attachedID { design = design.placingAttachment(assetID: attachedID) }
                             self.state.setPartialDesign(design)
                             self.refreshLive(for: design)
                         }
@@ -287,8 +301,9 @@ final class SillChatSession {
             }
             guard state.inFlightTurnID == turn.id else { return }
             var design = result.design
-            if let featuredAssetID { design = design.featuringPhoto(assetID: featuredAssetID) }
+            if let attachedID { design = design.placingAttachment(assetID: attachedID) }
             featuredAssetID = nil
+            attachedUnreadable = false
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
             state.complete(turn.id, result: .init(design: design, reply: result.reply))
             refreshLive(for: design, force: true)
@@ -304,6 +319,16 @@ final class SillChatSession {
             fail(error.localizedDescription)
             generation = nil
         }
+    }
+
+    /// Colors and shape only: the photo stays on the phone.
+    private func attachedPicture() -> ChatPicture? {
+        if let featuredAssetID,
+           let jpeg = AssetStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: featuredAssetID),
+           let found = PhotoColors.main(of: jpeg) {
+            return ChatPicture(colors: found.colors, shape: found.shape)
+        }
+        return attachedUnreadable ? ChatPicture(colors: [], shape: "") : nil
     }
 
     /// What the phone knows for this design: read just now, or last saved.

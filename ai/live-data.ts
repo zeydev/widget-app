@@ -8,7 +8,7 @@
 //             server with the same calls (connected apps, pages, feeds)
 
 import type { Issue } from "../lang/checker.ts";
-import { EDIT_RULE, earlierText, type Question } from "./ask.ts";
+import { EDIT_RULE, ON_PICTURE, earlierText, pictureGuard, type Question } from "./ask.ts";
 import { factsText, factUseIssues } from "./facts.ts";
 import { buildContext } from "../lang/context.ts";
 import { evaluate } from "../lang/expr.ts";
@@ -69,7 +69,7 @@ export function bindingIssues(design: unknown, input: { url?: string; value?: un
     if (input.url === undefined && input.allowed.includes(web.url)) return [];
     return [{ path: "bindings.web.url", code: "live-data-unverified", message: input.url === undefined ? "This URL was never tested. Remove bindings.web and every web.* value." : `Only the tested URL works: "${input.url}".` }];
   }
-  return Object.entries((web.mappings ?? {}) as Record<string, unknown>).flatMap(([alias, path]) => {
+  return [...chartOrderIssues(design, input.value), ...Object.entries((web.mappings ?? {}) as Record<string, unknown>).flatMap(([alias, path]) => {
     if (typeof path !== "string") return [];
     const at = `bindings.web.mappings.${alias}`;
     const found = readPath(input.value, path);
@@ -79,7 +79,7 @@ export function bindingIssues(design: unknown, input: { url?: string; value?: un
       return [{ path: at, code: "live-data-stale", message: `"${found}" is only true at the moment of the lookup. Remove it, or map the timestamp and show it with dateFormat.` }];
     }
     return [];
-  });
+  })];
 }
 
 export function mappedValues(design: unknown, value: unknown): Record<string, unknown> | undefined {
@@ -148,6 +148,35 @@ export function weatherFollowIssues(prompt: string, design: unknown, current?: u
   return [];
 }
 
+/** The dates of the rows a mapping such as `s1.rows[].price` reads, when they run from new to old. */
+function newestFirst(value: unknown, path: string): boolean {
+  const rows = path.includes("[]") ? readPath(value, path.slice(0, path.indexOf("[]")) || "[]") : undefined;
+  if (!Array.isArray(rows) || rows.length < 3) return false;
+  const time = (item: unknown): number => typeof item === "number" ? (item > 1e9 ? item : NaN) : typeof item === "string" && /\d{4}/.test(item) ? Date.parse(item) : NaN;
+  return Object.keys(rows[0] ?? {}).some((key) => {
+    const times = rows.map((row) => time((row as Record<string, unknown> | null)?.[key]));
+    return times.every((at, i) => !Number.isNaN(at) && (i === 0 || at <= times[i - 1])) && times[0] > times.at(-1)!;
+  });
+}
+
+export function chartOrderIssues(design: unknown, value: unknown): Issue[] {
+  const mappings = (webBinding(design)?.mappings ?? {}) as Record<string, unknown>;
+  const issues: Issue[] = [];
+  const walk = (node: unknown, path: string): void => {
+    if (Array.isArray(node)) return node.forEach((item, i) => walk(item, `${path}[${i}]`));
+    if (node === null || typeof node !== "object") return;
+    const { type, values } = node as { type?: unknown; values?: unknown };
+    const alias = type === "bars" && typeof values === "string" ? /^\s*web\.(\w+)\s*$/.exec(values)?.[1] : undefined;
+    const from = alias === undefined ? undefined : mappings[alias];
+    if (typeof from === "string" && newestFirst(value, from)) {
+      issues.push({ path: `${path}.values`, code: "chart-backwards", message: `This source lists the newest first, so the chart runs backwards. Use reverse(web.${alias}), and point highlightIndex at the last item if the newest is marked.` });
+    }
+    for (const [key, inner] of Object.entries(node)) walk(inner, `${path}.${key}`);
+  };
+  walk((design as { layouts?: unknown } | null)?.layouts, "layouts");
+  return issues;
+}
+
 /** A chart of live data that gets no numbers draws nothing, under a heading that promises it. */
 export function chartIssues(design: unknown, web: Record<string, unknown> | undefined): Issue[] {
   const issues: Issue[] = [];
@@ -169,12 +198,13 @@ export function chartIssues(design: unknown, web: Record<string, unknown> | unde
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const gathered = await gatherLiveData(input);
-  const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), input.current === undefined ? "" : EDIT_RULE, gathered.context].filter(Boolean).join("\n") };
+  const live = { ...gathered, context: [homeText(input.timeZone), input.current === undefined ? "" : earlierText(input.earlier), input.current === undefined ? "" : EDIT_RULE, JSON.stringify(input.current)?.includes('"type":"image"') ? ON_PICTURE : "", gathered.context].filter(Boolean).join("\n") };
   let accepted: string | undefined;
+  const pictureIssues = pictureGuard(input.prompt);
   return {
     ...live,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design))];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design)];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");

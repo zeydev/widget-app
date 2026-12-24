@@ -353,9 +353,13 @@ struct SillChatScreen: View {
         }
     }
 
+    private var isBeforeFirstEdit: Bool { session.isEditing && session.turns.isEmpty }
+
     private func transcript(proxyHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            if session.isEditing, let design = session.design {
+            // The widget to change comes first. After that the newest one sits
+            // under the newest reply, like in a new chat.
+            if isBeforeFirstEdit, let design = session.design {
                 pinnedDesignCard(design)
             }
 
@@ -368,7 +372,7 @@ struct SillChatScreen: View {
                 turnView(turn)
             }
 
-            if !session.isEditing {
+            if !isBeforeFirstEdit {
                 if let design = session.design {
                     // Above the widget, so a tall one cannot push it off screen.
                     if !session.isGenerating, session.question == nil {
@@ -389,13 +393,6 @@ struct SillChatScreen: View {
 
             if session.errorMessage != nil {
                 errorCard
-            }
-
-            // Cards carry their own progress (center spinner on a first
-            // build, header spinner while refining). The row is only for
-            // edits, where the pinned card shows no spinner.
-            if session.isGenerating && session.isEditing && session.steps.isEmpty {
-                loadingRow
             }
 
             Color.clear
@@ -439,12 +436,22 @@ struct SillChatScreen: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 0) {
                 Spacer(minLength: 56)
-                Text(turn.prompt)
-                    .font(theme.body(size: 17))
-                    .foregroundStyle(theme.text)
-                    .padding(.horizontal, 15)
-                    .padding(.vertical, 10)
-                    .background(fillColor, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                VStack(alignment: .trailing, spacing: 6) {
+                    if let picture = session.pictures[turn.id] {
+                        Image(uiImage: picture)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 112, height: 112)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .accessibilityLabel("Attached picture")
+                    }
+                    Text(turn.prompt)
+                        .font(theme.body(size: 17))
+                        .foregroundStyle(theme.text)
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 10)
+                        .background(fillColor, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
             }
 
             if turn.id == session.turns.last?.id, !session.steps.isEmpty {
@@ -641,34 +648,24 @@ struct SillChatScreen: View {
         }
         .padding(12)
         // The loading identifier lives here during a first build, on the
-        // build card while refining, and on the loading row during an
-        // edit. They never show at the same time.
+        // build card while refining. They never show at the same time.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Building your widget")
         .accessibilityIdentifier("generation-loading")
         .sillCardChrome()
     }
 
-    /// Live design at the top of an edit chat. While an edit generates, the
-    /// card is not a button, so a stale design cannot be previewed mid-build.
-    @ViewBuilder
+    /// The widget to change, at the top of an edit chat.
     private func pinnedDesignCard(_ design: WidgetDesign) -> some View {
-        if session.isGenerating {
+        Button { onPreview() } label: {
             pinnedDesignContent(design)
-                .opacity(0.55)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(designName(design)) preview unavailable while updating")
-        } else {
-            Button { onPreview() } label: {
-                pinnedDesignContent(design)
-            }
-            .buttonStyle(PressButtonStyle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Preview \(designName(design))")
-            .accessibilityIdentifier("open-preview")
-            // Between the name and Preview, clear of the widget above.
-            .overlay(alignment: .bottom) { appearanceToggle.offset(y: 4) }
         }
+        .buttonStyle(PressButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview \(designName(design))")
+        .accessibilityIdentifier("open-preview")
+        // In front of the name, clear of the widget above.
+        .overlay(alignment: .bottomLeading) { appearanceToggle.offset(y: 4) }
     }
 
     private func pinnedDesignContent(_ design: WidgetDesign) -> some View {
@@ -681,13 +678,15 @@ struct SillChatScreen: View {
                     .font(theme.body(size: 13))
                     .foregroundStyle(theme.textMuted)
                     .lineLimit(1)
+                    // Room for the light and dark button.
+                    .padding(.leading, 28)
                 Spacer(minLength: 8)
-                Text(session.isGenerating ? "Updating" : "Preview")
+                Text("Preview")
                     .font(theme.body(size: 13).weight(.medium))
-                    .foregroundStyle(session.isGenerating ? theme.textMuted : theme.accent)
+                    .foregroundStyle(theme.accent)
                 Image(systemName: "chevron.right")
                     .font(theme.body(size: 11).weight(.semibold))
-                    .foregroundStyle(session.isGenerating ? theme.textMuted : theme.accent)
+                    .foregroundStyle(theme.accent)
                     .accessibilityHidden(true)
             }
             .padding(.top, 10)
@@ -699,21 +698,6 @@ struct SillChatScreen: View {
     }
 
     // MARK: Loading and error
-
-    private var loadingRow: some View {
-        HStack(spacing: 10) {
-            ProgressView()
-                .tint(theme.accent)
-            Text("\(buildingStatusText)…")
-                .font(theme.body(size: 15))
-                .foregroundStyle(theme.textMuted)
-            Spacer(minLength: 8)
-        }
-        .padding(.horizontal, 4)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(buildingStatusText)
-        .accessibilityIdentifier("generation-loading")
-    }
 
     private var errorCard: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -1117,10 +1101,12 @@ struct SillChatScreen: View {
                     do {
                         try assetStore.writeAsset(id: attachmentAssetID, jpeg: attachmentJPEG)
                         session.featuredAssetID = attachmentAssetID
+                        session.attachedThumbnail = attachmentThumbnail
                     } catch {
                         // Text-only send: nothing was stored, nothing is featured.
                     }
                 }
+                if attachmentName != nil { session.attachedUnreadable = attachmentAssetID == nil }
                 // Sending consumes the chip; cancel any load still in
                 // flight so it cannot bring the chip back afterwards.
                 removeAttachment()

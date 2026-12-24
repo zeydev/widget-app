@@ -71,6 +71,19 @@ public struct ChatQuestion: Error, Equatable, Sendable {
     }
 }
 
+/// An attached picture as the generator learns about it: its main colors
+/// and its shape. The picture itself stays on the phone. No colors means a
+/// file Sill could not open.
+public struct ChatPicture: Equatable, Sendable {
+    public let colors: [String]
+    public let shape: String
+
+    public init(colors: [String], shape: String) {
+        self.colors = colors
+        self.shape = shape
+    }
+}
+
 /// One request to the generator: the sentence and what was answered since.
 public struct ChatRequest: Equatable, Sendable {
     public let prompt: String
@@ -78,6 +91,8 @@ public struct ChatRequest: Equatable, Sendable {
     /// What was asked before in this chat, oldest first, so an edit
     /// understands "both" or "like before".
     public let earlier: [String]
+    /// What the phone tells about an attached picture.
+    public var picture: ChatPicture?
 
     public init(prompt: String, answers: [ChatAnswer], earlier: [String] = []) {
         self.prompt = prompt
@@ -438,6 +453,9 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "timeZone": TimeZone.current.identifier,
         ]
         if let model, !model.isEmpty { object["model"] = model }
+        if let picture = chat.picture {
+            object["picture"] = ["colors": picture.colors, "shape": picture.shape] as [String: Any]
+        }
         if let existing {
             let data = try JSONEncoder().encode(existing)
             object["earlier"] = chat.earlier

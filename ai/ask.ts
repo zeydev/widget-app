@@ -32,6 +32,7 @@ When you are not sure, ask. Call ask_user instead of guessing when the request c
 - Personal records that could be typed in or read from an app, such as "my workouts" or "my tasks", when more than one way would work.
 - No topic at all, such as "make me a widget": ask what it should show, with four different everyday ideas.
 - Nothing they asked for can be shown: no app may read it (WhatsApp, Screen Time, bank balance, another app's notifications), or every source you tried failed. An empty widget is no answer. Say so in the question and offer close things that do work, for example: "Apps can't read WhatsApp. What should I show instead?" Not for a part of a request, and not for an app Sill can connect: ${CONNECTORS.map((c) => c.name).join(", ")}.
+- A list or checklist of their own people or things without the names, such as "4 people I owe a text": ask for the names in one question, with no options.
 - A vague topic with very different widgets behind it, such as "sports" or "something for work".
 Do not ask when a lookup, a connected app or the phone settles it, or when there is an obvious default: weather, rain or air quality without a place (use the city of their time zone), a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. If they name an app from that list that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it. Never ask for a detail no source could use: drive time with live traffic has none, so do not ask for an address. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
 Ask before you look things up. This replaces marking a fact missing only because the user did not say which one they mean.`;
@@ -76,4 +77,37 @@ export const EDIT_RULE = "The request changes the widget the user is looking at,
 export function withAnswers(prompt: string, answers: Answer[]): string {
   if (answers.length === 0) return prompt;
   return [prompt, "", ...answers.map((a) => `Sill asked: ${a.question}\nThe user answered: ${a.answer}`), "Use the answer. If it does not settle the question, pick the most common meaning and name it on the widget. If the answer is a new request, follow that instead."].join("\n");
+}
+
+/** Goes with every widget that has a picture: nobody knows what is behind text placed on one. */
+export const ON_PICTURE = `Text on top of a picture goes into one strip along its bottom edge and nowhere else: {"type": "zstack", "alignment": "bottom", "children": [the image node, {"type": "hstack", "background": "#000000B8", "padding": 12, "frame": {"maxWidth": "infinity"}, "children": [the text]}]}. The strip may be a vstack too. Everything in it is white, in light and dark mode. It takes at most half the height, so choose smaller text, and the picture still fills the widget to its edges. Text beside a picture needs no strip.`;
+
+const PICTURE = "The user attached a picture";
+
+/** What the phone tells about an attached picture. The picture itself never leaves the phone. */
+export function withPicture(prompt: string, raw: unknown): string {
+  if (typeof raw !== "object" || raw === null) return prompt;
+  const { colors, shape } = raw as { colors?: unknown; shape?: unknown };
+  const main = (Array.isArray(colors) ? colors : []).filter((c): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)).slice(0, 6);
+  const unread = "If the request needs what is written or shown in it, such as a timetable, a menu or a receipt, say that Sill can't read it and ask them to type it. Never guess what it shows.";
+  if (main.length === 0) return `${prompt}\n\nThe user attached a file that Sill can't open. ${unread}`;
+  return `${prompt}\n\n${PICTURE}${shape === "wide" || shape === "tall" || shape === "square" ? ` (${shape})` : ""}. Its main colours, most common first: ${main.join(", ")}. You can't see it. ${unread}
+Read the request for what the picture is for:
+- Its colours, style or mood: build the palette from the colours above and leave the picture out.
+- Anything else, also when the request does not say: show it. Every size gets one image node with "ref": "attached", contentMode fill, filling the widget behind the content unless they ask for another place or size. It replaces an earlier picture. It needs no binding, so do not use bindings.photos for it. Review pictures show it as an empty area, which is right.
+When they ask for nothing but the picture, the whole layout is that image node with "frame": {"maxWidth": "infinity", "maxHeight": "infinity"}: no caption, label, date, shape or other extra.
+${ON_PICTURE}`;
+}
+
+/** Keeps an attached picture in the design: asks once when it is missing, and always when a later draft loses it. */
+export function pictureGuard(prompt: string): (design: unknown) => { code: string; path: string; message: string }[] {
+  const at = prompt.indexOf(`\n\n${PICTURE}`);
+  let placed = false, asked = at < 0 || /colou?r|palette|style|mood|vibe/i.test(prompt.slice(0, at));
+  return (design) => {
+    if (at < 0) return [];
+    if (JSON.stringify(design)?.includes('"ref":"attached"')) { placed = true; return []; }
+    if (!placed && asked) return [];
+    asked = true;
+    return [{ code: "picture-missing", path: "layouts", message: 'The attached picture is not on the widget. Add the image node with "ref": "attached" as the request describes. Only when the user wants no more than its colours or style may it stay out.' }];
+  };
 }

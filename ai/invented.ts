@@ -4,6 +4,7 @@
 
 import type { Issue } from "../lang/checker.ts";
 import { buildContext } from "../lang/context.ts";
+import { evaluate } from "../lang/expr.ts";
 import { renderWidget } from "../lang/render.ts";
 import type { ToolModel } from "./providers/muse.ts";
 
@@ -15,10 +16,10 @@ These are fine: anything in {{ }} that reads a live field (weather, web, health,
 These are not: a city the request does not name and the designer was not given, typed weather, prices, scores, schedules, progress, history or personal numbers, even with a label such as "Sample".
 
 Also look for these faults:
-- dropped: a fact or a part (a chart, a list, a button, a picture) the newest request asks for that the widget neither shows nor was told has no source. What the user asked to remove is never dropped, and a quote or verse the designer wrote itself counts as shown.
+- dropped: a fact or a part (a chart, a list, a button, a picture) the newest request asks for that the widget neither shows nor was told has no source. A part that a condition hides in an ordinary case is dropped too, such as a countdown that turns into "All day" for all-day events. What the user asked to remove is never dropped, and a quote or verse the designer wrote itself counts as shown. Widgets cannot show pictures from the web (thumbnails, logos, posters), so leaving those out is right and is never dropped.
 - stuck: a value the user is meant to change or that changes with time (a daily bar, a total, a streak), drawn from a fixed number, so it can never move. Also the highest or lowest of a live list read from one fixed row or path instead of max(list) or min(list).
 - leftover: only when there is a widget before this change. Something the newest request says to remove, replace or leave out, in any words or language, that the widget still shows, also in small print, a label or a name. When the request keeps only some parts, every other value, row, chart and small print is a leftover, except a short title and the source credit. Never report what the request does not touch.
-- unfinished: finished text a careful person would not ship. A unit or word whose number is missing ("in h m"), a doubled or stray sign ("--%%"), code or a field name, a sum left as parts ("0+3+1") when a total was asked for, "--" for something the designer was given a value for, a sentence cut off in the middle, a ranking in the wrong order, a heading that does not say what is under it or has nothing under it (an empty list says "None" in its own words), a tracker of something that is used up (lives, a budget) that starts empty instead of full, or words in another language than the user's request (names, quotes and what the user asked for in another language are fine). Values from the phone (health, calendar, reminders, contacts, photos, music, home, motion, focus, battery, location, state) are not known here, so an empty or "--" value of those is fine. The small size may show less than the others.
+- unfinished: finished text a careful person would not ship. A unit or word whose number is missing ("in h m"), a doubled or stray sign ("--%%"), code or a field name, a sum left as parts ("0+3+1") when a total was asked for, "--" for something the designer was given a value for, a sentence cut off in the middle, a ranking in the wrong order, a heading that does not say what is under it or has nothing under it (an empty list says "None" in its own words), a tracker of something that is used up (lives, a budget) that starts empty instead of full, a value under a label it is not (a sunrise under the name of another time of day, today under "tomorrow"), completed weeks, months or years rounded up instead of down, a reward or a done message that already shows at zero, a chart or list that covers more or fewer days than its heading says, a box, an icon or "--" that stands for a picture the widget cannot show, a list or checklist whose items have no names, or words in another language than the user's request (names, quotes and what the user asked for in another language are fine). Values from the phone (health, calendar, reminders, contacts, photos, music, home, motion, focus, battery, location, state) are not known here, so an empty or "--" value of those is fine. The small size may show less than the others.
 
 You see only text and data. Shapes, pictures, icons, colors and layout are drawn but not listed, so never report one as dropped: "a red sun", "a cat" and "winter colors" are drawings, not facts.
 
@@ -54,7 +55,11 @@ export function finishedText(design: unknown, options: { web?: Record<string, un
       const lines = renderWidget(design, size, { ctx }).replace(/<(style|script)\b[^>]*>[^<]*<\/\1>/g, "").split(/<[^<>]*>/)
         .map((line) => line.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&").trim()).filter(Boolean);
       const parts = new Set([...JSON.stringify(layouts[size]).matchAll(/"type":"(\w+)"/g)].map((match) => match[1]));
-      return `${size} (built from ${[...parts].join(", ")}):\n${lines.join("\n")}`;
+      const charts = [...JSON.stringify(layouts[size]).matchAll(/"type":"bars","values":"((?:[^"\\]|\\.)*)"/g)].flatMap((match) => {
+        const source = JSON.parse(`"${match[1]}"`) as string, drawn = evaluate(source, ctx);
+        return Array.isArray(drawn) ? [`(chart of ${source}: ${drawn.length} values)`] : [];
+      });
+      return `${size} (built from ${[...parts].join(", ")}):\n${[...lines, ...charts].join("\n")}`;
     } catch {
       return `${size}: could not be read`;
     }

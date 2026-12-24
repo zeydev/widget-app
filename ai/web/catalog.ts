@@ -81,9 +81,32 @@ export const PUBLIC_SOURCES: PublicSource[] = [
   },
   {
     topic: "Standings and league tables, every team, any big league", path: "tables[0].rows[0].team",
-    url: "https://site.web.api.espn.com/apis/v2/sports/<basketball/nba, basketball/wnba, football/nfl, baseball/mlb, hockey/nhl, soccer/eng.1, soccer/esp.1, soccer/ita.1, soccer/ger.1, soccer/uefa.champions>/standings?level=2",
+    url: "https://site.web.api.espn.com/apis/v2/sports/<basketball/nba, basketball/wnba, football/nfl, baseball/mlb, hockey/nhl, soccer/eng.1, soccer/esp.1, soccer/ita.1, soccer/ger.1, soccer/fra.1, soccer/uefa.champions, soccer/bra.1, soccer/bra.2 (Série B), soccer/por.1, soccer/ned.1, soccer/mex.1, soccer/usa.1, soccer/tur.1, soccer/arg.1, soccer/eng.2, rugby-league/3 for the NRL, rugby/180659 for the Six Nations, australian-football/afl>/standings?level=2",
     example: "https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings?level=2",
     note: "Answers { tables: [{ name, rows: [{ rank, team, short, code, W, L, PCT, GB }] }] }, best team first. NBA, NFL, NHL and MLB have one table per conference or league. Football has GP, W, D, L, GD and P for points. NHL has OTL and PTS. Set path, for example tables[0].rows. Always show team or short.",
+  },
+  {
+    topic: "Electricity spot price in Finland today, hour by hour", path: "[0].PriceWithTax",
+    url: "https://api.spot-hinta.fi/Today?priceResolution=60", example: "https://api.spot-hinta.fi/Today?priceResolution=60",
+    note: "24 rows from midnight: DateTime, PriceWithTax in euros per kWh (times 100 is snt/kWh) and Rank, 1 for the cheapest hour. For tomorrow too use https://api.spot-hinta.fi/TodayAndDayForward?priceResolution=60; tomorrow's prices come out in the early afternoon.",
+  },
+  {
+    topic: "Tennis world rankings, men (atp) and women (wta)", path: "rankings[0].ranks[0].athlete.displayName",
+    url: "https://site.web.api.espn.com/apis/site/v2/sports/tennis/<atp or wta>/rankings",
+    example: "https://site.web.api.espn.com/apis/site/v2/sports/tennis/atp/rankings",
+    note: "Always set path rankings[0].ranks and limit. Rows have current (the rank), points, trend, athlete.displayName and athlete.flagAltText (the country).",
+  },
+  {
+    topic: "CO2 in the air at Mauna Loa, yearly averages since 1959", path: "rows[0].mean",
+    url: "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_annmean_mlo.csv",
+    example: "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_annmean_mlo.csv",
+    note: "Rows have year and mean (ppm). Set last to 10 for the last ten years. The newest daily value: https://global-warming.org/api/co2-api with path co2 and last 1, its cycle is the reading in ppm.",
+  },
+  {
+    topic: "Arctic sea ice extent, daily since 1978", path: "rows[0].Extent",
+    url: "https://noaadata.apps.nsidc.org/NOAA/G02135/north/daily/data/N_seaice_extent_daily_v4.0.csv",
+    example: "https://noaadata.apps.nsidc.org/NOAA/G02135/north/daily/data/N_seaice_extent_daily_v4.0.csv",
+    note: "Always set last, for example 1 for now or 90 for a chart of the season. Rows have Year, Month, Day and Extent in million square km. For the Antarctic write south and S_ in place of north and N_.",
   },
   {
     topic: "Share price on the Philippine Stock Exchange", path: "stocks[0].price.amount",

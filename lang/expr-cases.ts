@@ -388,4 +388,6 @@ export const EXPR_CASES: ExprCase[] = [
   { expr: "minutesUntil(web.at)", ctx: { web: { at: 1796895000 } }, expected: 0 },
   { expr: "minutesUntil(web.at)", ctx: { web: { at: "soon" } }, expected: null },
   { expr: "minutesUntil(web.at)", ctx: { web: { at: "25:10" } }, expected: null },
+  { expr: "reverse(web.p)", ctx: { web: { p: [3, 1, 2] } }, expected: [2, 1, 3] },
+  { expr: "reverse(web.p)", ctx: { web: { p: "abc" } }, expected: null },
 ];

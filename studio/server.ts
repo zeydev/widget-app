@@ -16,7 +16,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWidget } from "../ai/generate.ts";
-import { MAX_QUESTIONS, parseAnswers, parseEarlier, withAnswers, type Question } from "../ai/ask.ts";
+import { MAX_QUESTIONS, parseAnswers, parseEarlier, withAnswers, withPicture, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
@@ -222,7 +222,7 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   }
   if (rawPrompt.trim().length > MAX_PROMPT) throw new Error(`The prompt is longer than ${MAX_PROMPT} characters.`);
   const answers = parseAnswers(body["answers"]);
-  const prompt = withAnswers(rawPrompt.trim(), answers);
+  const prompt = withPicture(withAnswers(rawPrompt.trim(), answers), body["picture"]);
   const canAsk = body["canAsk"] === true && answers.length < MAX_QUESTIONS;
 
   const rawSizes = body["sizes"];

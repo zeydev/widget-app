@@ -662,7 +662,7 @@ function countWhere(list: Value[], sign: string, value: Value): number | null {
 
 export const FUNCTION_ARITY: { [name: string]: number } = {
   format: 2, pad: 2, round: 1, floor: 1, ceil: 1, min: 1, max: 1, abs: 1,
-  num: 1, upper: 1, lower: 1, len: 1, sum: 1, count: 2, dateFormat: 2, daysUntil: 1, minutesUntil: 1, plural: 3,
+  num: 1, upper: 1, lower: 1, len: 1, reverse: 1, sum: 1, count: 2, dateFormat: 2, daysUntil: 1, minutesUntil: 1, plural: 3,
   upcoming: 2,
 };
 
@@ -706,6 +706,7 @@ function callFunction(name: string, args: Value[], ctx: Ctx): Value {
       if (typeof v === "string" || Array.isArray(v)) return v.length;
       return null;
     }
+    case "reverse": return Array.isArray(args[0]) ? [...args[0]].reverse() : null;
     case "sum": {
       // A counter nobody has tapped yet is null and adds nothing.
       if (args.length > 1) {

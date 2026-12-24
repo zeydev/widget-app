@@ -314,6 +314,10 @@ class Checker {
   sampleCtx: ReturnType<typeof buildContext>;
   /** The same, with live web values when the caller has them. */
   liveCtx: ReturnType<typeof buildContext>;
+  /** The same, with a few ordinary calendar entries, so their room is counted. */
+  phoneCtx: ReturnType<typeof buildContext>;
+  /** The list row being measured. */
+  row: Ctx | undefined;
   contrastSeen: Set<string> = new Set();
 
   constructor(design: { [k: string]: unknown }, now: Date, web?: { [alias: string]: Value }) {
@@ -321,6 +325,9 @@ class Checker {
     this.now = now;
     this.sampleCtx = buildContext(design, { now });
     this.liveCtx = web === undefined ? this.sampleCtx : buildContext(design, { now, web });
+    const soon = (hours: number): Date => new Date(now.getTime() + hours * 3_600_000);
+    const events = ["Team standup", "Lunch with Mia", "Farmers market", "Family dinner", "Project review"].map((title, i) => ({ title, start: soon(20 + i * 20), end: soon(21 + i * 20), location: "Cafe Luna", isAllDay: false }));
+    this.phoneCtx = isObj(design["bindings"]) && isObj(design["bindings"]["calendar"]) ? buildContext(design, { now, web, calendar: { events, calendarStatus: "ok" } }) : this.liveCtx;
     if (isObj(design["palette"])) {
       for (const [k, v] of Object.entries(design["palette"])) {
         if (typeof v === "string") this.paletteLight[k] = v;
@@ -1974,11 +1981,20 @@ class Checker {
 
   checkTextOverflow(node: { [k: string]: unknown }, path: string, availW: number, canvasH: number): void {
     // The live value can be longer than the stand-in, so the longer one counts.
-    const metrics = [this.textMetrics(node), this.textMetrics(node, this.liveCtx)].filter((m) => m !== undefined)
+    const metrics = [this.textMetrics(node), this.textMetrics(node, this.liveCtx), this.textMetrics(node, this.phoneCtx)].filter((m) => m !== undefined)
       .sort((a, b) => b.text.length * b.factor - a.text.length * a.factor)[0];
     if (metrics === undefined) return;
-    const { text, size, factor, tracking } = metrics;
+    const { text, size, tracking } = metrics;
+    // The estimate is on the wide side, and a list is only sent back for text that is surely cut.
+    const factor = metrics.factor * (this.row === undefined ? 1 : 0.9);
     const lines = this.wrapLines(text, size, factor, tracking, availW);
+    if (this.row !== undefined) {
+      if ([...text].length > 24) return;
+      if (lines > 1 && !/\s/.test(text.trim())) {
+        this.warn(path, "text-overflow", `"${text}" is one word and breaks over ${lines} lines at ${availW.toFixed(0)}pt wide. Give it a fixed width that holds it, lineLimit 1, and make the row wider.`);
+        return;
+      }
+    }
     const lineLimit = isNum(node["lineLimit"]) ? (node["lineLimit"] as number) : null;
     const scaleFactor = isNum(node["minimumScaleFactor"]) ? (node["minimumScaleFactor"] as number) : null;
     if (lineLimit !== null) {
@@ -2188,7 +2204,7 @@ class Checker {
 
   checkHeight(node: unknown, path: string, size: string): void {
     const { w, h } = CANVAS[size];
-    const needed = this.leastHeight(node, w, this.liveCtx) ?? 0;
+    const needed = Math.max(this.leastHeight(node, w, this.liveCtx) ?? 0, this.leastHeight(node, w, this.phoneCtx) ?? 0);
     if (needed > h + 1) {
       this.warn(path, "content-too-tall", `The content needs about ${needed.toFixed(0)}pt of height and the ${size} size has ${h}pt, so the top and bottom are cut off. Remove about ${Math.ceil(needed - h)}pt and no more: tighten spacing and padding first, then show one row less and count it in the "N more" line. Keep the header and the hero.`);
     }
@@ -2255,8 +2271,33 @@ class Checker {
     this.warn(path, "countdown-days", `countdown.days drops the part of a day that is left, so on its own it shows one day too few. Use daysUntil("${day}") everywhere in this size instead of countdown.days, and show words instead of a number once it is 0 or less.`);
   }
 
+  /** The first rows of a list with their own values. Only short text counts: a long headline may end in dots. */
+  walkRows(list: { [k: string]: unknown }, path: string, availW: number, canvasH: number): void {
+    const before = [this.sampleCtx, this.liveCtx, this.phoneCtx], had = this.warnings.length;
+    if (this.row !== undefined) return;
+    let items: unknown;
+    try { items = evaluate(String(list["items"]), this.phoneCtx); } catch { return; }
+    if (!Array.isArray(items)) return;
+    for (const [index, item] of items.slice(0, 5).entries()) {
+      const ctx: Ctx = { ...before[2], item: item as Value, index };
+      this.sampleCtx = this.liveCtx = this.phoneCtx = this.row = ctx;
+      try {
+        const child = list["child"];
+        if (isObj(child) && typeof child["if"] === "string" && !isTruthy(evaluate(child["if"], ctx))) continue;
+        this.walkOverflow(child, `${path}.child`, availW, canvasH);
+      } catch { /* A broken condition is reported elsewhere. */ } finally {
+        [this.sampleCtx, this.liveCtx, this.phoneCtx] = before;
+        this.row = undefined;
+      }
+      if (this.warnings.length > had) return;
+    }
+  }
+
   walkOverflow(node: unknown, path: string, availW: number, canvasH: number): void {
     if (!isObj(node)) return;
+    try {
+      if (this.row !== undefined && typeof node["if"] === "string" && !isTruthy(evaluate(node["if"], this.row))) return;
+    } catch { /* A broken condition is reported elsewhere. */ }
     const type = node["type"];
     const inner = this.innerWidth(node, availW);
     if (type === "text") this.checkTextOverflow(node, path, inner, canvasH);
@@ -2280,12 +2321,13 @@ class Checker {
       // row has space for all of them. Preserve the general estimate otherwise.
       const labelWidths = children.map((child, i) => {
         if (fixedWidths[i] !== null) return 0;
-        if (!isObj(child) || child["type"] !== "text" || child["lineLimit"] !== 1 || child["frame"] !== undefined) return null;
+        if (!isObj(child) || child["type"] !== "text" || (this.row === undefined && (child["lineLimit"] !== 1 || child["frame"] !== undefined))) return null;
+        if (this.row !== undefined && typeof child["if"] === "string" && !isTruthy(evaluate(child["if"], this.row))) return 0;
         const metrics = this.textMetrics(child);
         if (!metrics || metrics.text.includes("\n")) return null;
         const { text, size, factor, tracking } = metrics;
         const insets = this.paddingInsets(child);
-        return [...text].length * size * (factor + tracking) + insets.l + insets.r;
+        return [...text].length * size * (factor * (this.row === undefined ? 1 : 0.9) + tracking) + insets.l + insets.r;
       });
       const totalLabels = labelWidths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
       const labelsFit = !labelWidths.includes(null) && totalLabels <= available;
@@ -2294,7 +2336,10 @@ class Checker {
         this.walkOverflow(child, `${path}.children[${i}]`, fixedWidths[i] ?? width, canvasH);
       });
     } else if (type === "foreach") {
-      if (node["child"] !== undefined) this.walkOverflow(node["child"], `${path}.child`, inner, canvasH);
+      if (node["child"] !== undefined) {
+        this.walkOverflow(node["child"], `${path}.child`, inner, canvasH);
+        this.walkRows(node, path, inner, canvasH);
+      }
     }
     if (node["overlay"] !== undefined) this.walkOverflow(node["overlay"], `${path}.overlay`, inner, canvasH);
   }

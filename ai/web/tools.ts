@@ -283,12 +283,18 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
   const readable = new Set<string>();
 
   async function getPage(url: string, signal?: AbortSignal): Promise<Fetched> {
-    const target = new URL(url);
-    const robots = await get(`${target.origin}/robots.txt`, signal).catch(() => undefined);
-    if (robots && !/^\s*</.test(robots.text) && !robotsAllows(robots.text, target.pathname + target.search)) {
-      throw new Error(`${target.hostname} asks programs not to read this page. Use another source.`);
-    }
-    return await get(url, signal);
+    const open = async (address: string): Promise<void> => {
+      const target = new URL(address);
+      const robots = await get(`${target.origin}/robots.txt`, signal).catch(() => undefined);
+      if (robots && !/^\s*</.test(robots.text) && !robotsAllows(robots.text, target.pathname + target.search)) {
+        throw new Error(`${target.hostname} asks programs not to read this page. Use another source.`);
+      }
+    };
+    await open(url);
+    const page = await get(url, signal);
+    // The address may lead on to a page of another site, with rules of its own.
+    if (page.url !== url) await open(page.url);
+    return page;
   }
 
   async function openPage(args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {

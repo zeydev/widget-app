@@ -2120,3 +2120,33 @@ test("a number typed behind a live condition is caught", () => {
   assert.equal(typed('{{ web.s1 == null ? "--" : web.s1 }}'), false);
   assert.equal(typed('{{ web.s1 == null ? "No" : "Yes" }}'), false);
 });
+
+test("short text in a list row is measured with its own value", () => {
+  const cut = (width: number, content: string) => {
+    const d: any = validDesign();
+    d.bindings = { web: { url: "https://a.com/x.json", mappings: { tasks: "tasks" }, refreshMinutes: 30 } };
+    d.layouts.medium = { type: "vstack", background: "ground", children: [{ type: "vstack", frame: { width }, children: [{ type: "foreach", items: "web.tasks", child: { type: "hstack", spacing: 6, children: [
+      { type: "text", value: "P1", font: { size: 11 }, color: "#111111", frame: { width: 26 } },
+      { type: "text", value: "{{ item.content }}", font: { size: 14 }, color: "#111111", lineLimit: 1, minimumScaleFactor: 0.6 },
+      { type: "spacer", minLength: 6 },
+      { type: "text", value: "{{ item.due }}", font: { size: 12 }, color: "#111111" },
+    ] } }] }] };
+    return check(d, { web: { tasks: [{ content, due: "Today" }] } }).warnings.some((w) => w.code === "text-overflow");
+  };
+  assert.ok(cut(160, "Call the dentist"));
+  assert.equal(cut(300, "Call the dentist"), false);
+  assert.equal(cut(300, "A very long task that nobody would expect to fit on one line of a widget"), false);
+});
+
+test("a calendar entry's room is counted", () => {
+  const tall = (size: number) => {
+    const d: any = validDesign();
+    d.bindings = { calendar: { calendarID: "all", lookaheadDays: 7 } };
+    const line = { type: "text", value: "{{ calendar.next.title }}", font: { size: 13 }, color: "#111111", lineLimit: 1, frame: { height: 18 }, if: "calendar.next.title != null" };
+    d.layouts.small = { type: "vstack", spacing: 6, padding: 16, background: "ground", children: [{ ...line, font: { size }, lineLimit: 3, frame: undefined }, line, line, line] };
+    delete d.layouts.small.children[0].frame;
+    return check(d).warnings.some((w) => w.code === "content-too-tall");
+  };
+  assert.ok(tall(40));
+  assert.equal(tall(16), false);
+});

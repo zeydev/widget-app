@@ -904,7 +904,7 @@ export const EXAMPLES: PromptExample[] = [
             "done": true
           },
           {
-            "name": "Stretch for five minutes",
+            "name": "Stretch 5 minutes",
             "done": false
           },
           {

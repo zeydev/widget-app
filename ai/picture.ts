@@ -134,9 +134,18 @@ async function fromPages(query: string, search: (query: string) => Promise<strin
   const links = [...new Set(text.match(/https:\/\/[^\s)\]"'<>|]+/g) ?? [])].map((link) => link.replace(/[.,;:]+$/, "")).slice(0, 7);
   return (await Promise.all(links.map(async (link) => {
     try {
-      const page = new URL(link);
-      const robots = await get(`${page.origin}/robots.txt`, signal).then((r) => new TextDecoder().decode(r.bytes)).catch(() => "");
-      return robots && !/^\s*</.test(robots) && !robotsAllows(robots, page.pathname + page.search) ? [] : await linked(link, get, signal);
+      const open = async (address: string): Promise<boolean> => {
+        const page = new URL(address);
+        const robots = await get(`${page.origin}/robots.txt`, signal).then((r) => new TextDecoder().decode(r.bytes)).catch(() => "");
+        return !robots || /^\s*</.test(robots) || robotsAllows(robots, page.pathname + page.search);
+      };
+      if (!await open(link)) return [];
+      // The address may lead on to a page with rules of its own.
+      return await linked(link, async (url, s) => {
+        const page = await get(url, s);
+        if (page.url !== url && !await open(page.url)) throw new Error("That page is closed to programs.");
+        return page;
+      }, signal);
     } catch {
       return [];
     }

@@ -148,5 +148,6 @@ test("an edit never puts dashes over a fact the widget had", () => {
   assert.deepEqual(check({ data: { ingredients: "150g flour", note: "--" } }), []);
   assert.deepEqual(check({ data: {} }), []);
   assert.equal(check({ data: { ingredients: "--" } })[0].code, "fact-blanked");
+  assert.equal(blankedFacts({ data: { list: ["300g flour", "3 eggs"] } })({ data: { list: ["-- flour", "3 eggs"] } })[0].code, "fact-blanked");
   assert.deepEqual(blankedFacts(undefined)({ data: { a: "--" } }), []);
 });

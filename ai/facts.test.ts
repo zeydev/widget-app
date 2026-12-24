@@ -218,3 +218,12 @@ test("a source's own \"seconds ago\" is refused, because it goes stale", () => {
   assert.deepEqual(codes("2026-12-22T22:40:00Z"), []);
 });
 
+test("amounts for more people follow from the ones on the page", () => {
+  const page = (ref: string) => factProblems([{ need: "flour", from: "page", ref }], [], "for 8 people", "200 g flour, 1 1/2 tsp salt, 3 eggs")[0]?.problem;
+  assert.equal(page("flour 400 g (200 x 2 = 400)"), undefined);
+  assert.equal(page("salt 3 tsp (1 1/2 x 2 = 3)"), undefined);
+  assert.equal(page("2 eggs (3 x 0.5 = 2)"), undefined);
+  assert.match(page("flour 900 g (200 x 2 = 900)")!, /900/);
+  assert.match(page("flour 700 g (350 x 2 = 700)")!, /350/);
+  assert.match(page("flour 400 g")!, /400/);
+});

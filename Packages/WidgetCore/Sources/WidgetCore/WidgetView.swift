@@ -9,7 +9,7 @@ public typealias ImageResolver = (String) -> Image?
 
 // MARK: - Tinted and clear Home Screens
 
-/// A button's or panel's own ground. A tinted or clear Home Screen paints
+/// A button's or panel's own ground, or a fade behind words. A tinted or clear Home Screen paints
 /// everything white by its opacity, so a solid ground would swallow its label.
 struct InnerGround: View {
     let fill: AnyView
@@ -462,7 +462,7 @@ struct NodeView: View {
             return arcView(fields)
         case let .gradient(fields, _):
             return AnyView(GeometryReader { proxy in
-                Rectangle().fill(resolver.gradientStyle(fields.gradient, size: proxy.size))
+                InnerGround(fill: AnyView(Rectangle().fill(resolver.gradientStyle(fields.gradient, size: proxy.size))))
             })
         case let .spacer(fields, _):
             return AnyView(Spacer(minLength: fields.minLength.map { CGFloat($0) }))

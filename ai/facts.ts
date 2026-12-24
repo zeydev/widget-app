@@ -25,7 +25,7 @@ export const FINISH_TOOL: ToolSpec = {
             from: { type: "string", enum: [...ORIGINS] },
             ref: {
               type: "string",
-              description: "phone: the field, such as health.steps. live: the result and path, such as s1.hourly.precipitation_probability. user: the words from the request. tap: a short key for a value the user changes with buttons on the widget. written: a quote, joke, tip, verse or word the user asked you to choose, or general advice that does not change, in short whole sentences. Never a current number or a fact about today. page: something fixed that a page you read here states, such as opening or trading hours, open days, holiday dates, a height or a limit: the value itself, short, with its time zone, such as Mon to Fri 8:00 to 16:30 Europe/London, closed 25 Dec, 28 Dec. Never a value that changes from day to day. missing: why no source has it.",
+              description: "phone: the field, such as health.steps. live: the result and path, such as s1.hourly.precipitation_probability. user: the words from the request. tap: a short key for a value the user changes with buttons on the widget. written: a quote, joke, tip, verse or word the user asked you to choose, or general advice that does not change, in short whole sentences. Never a current number or a fact about today. page: something fixed that a page or search result you read here states, such as opening or trading hours, open days, holiday dates, a height or a limit: the value itself, short, with its time zone, such as Mon to Fri 8:00 to 16:30 Europe/London, closed 25 Dec, 28 Dec. Never a value that changes from day to day. missing: why no source has it.",
             },
           },
           required: ["need", "from", "ref"],
@@ -103,7 +103,7 @@ export function parseFacts(args: Record<string, unknown> | undefined): Fact[] | 
   });
 }
 
-/** `read` is the text of every page and source that answered. */
+/** `read` is the text of every page, search and source that answered. */
 export function factProblems(facts: Fact[], calls: GatheredCall[], prompt: string, read = ""): { fact: Fact; problem: string }[] {
   return facts.flatMap((fact) => {
     const problem = problemWith(fact, calls, prompt, read);

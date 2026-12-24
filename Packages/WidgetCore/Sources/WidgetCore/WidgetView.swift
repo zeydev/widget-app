@@ -1,10 +1,39 @@
 import AppIntents
 import SharedStore
 import SwiftUI
+import WidgetKit
 
 /// Resolves a pre-rendered image reference to a view. Default draws nothing.
 /// The host app supplies real images from its asset store.
 public typealias ImageResolver = (String) -> Image?
+
+// MARK: - Tinted and clear Home Screens
+
+/// A button's or panel's own ground. A tinted or clear Home Screen paints
+/// everything white by its opacity, so a solid ground would swallow its label.
+struct InnerGround: View {
+    let fill: AnyView
+    @Environment(\.widgetRenderingMode) private var mode
+
+    var body: some View {
+        fill.opacity(mode == .fullColor ? 1 : 0.2)
+    }
+}
+
+/// A photo. A tinted or clear Home Screen would turn it into a white block, so
+/// there it is shown in grey, and dimmed under the words, which are all white.
+struct WidgetPhoto: View {
+    let image: Image
+    @Environment(\.widgetRenderingMode) private var mode
+
+    var body: some View {
+        if mode != .fullColor, #available(iOS 18.0, *) {
+            image.resizable().widgetAccentedRenderingMode(.desaturated).opacity(0.5)
+        } else {
+            image.resizable()
+        }
+    }
+}
 
 // MARK: - Color and gradient resolution
 
@@ -339,7 +368,7 @@ struct NodeView: View {
             view = AnyView(view.blur(radius: CGFloat(blur)))
         }
         if let background = mods.background {
-            view = AnyView(view.background(resolver.backgroundView(background)))
+            view = AnyView(view.background(InnerGround(fill: resolver.backgroundView(background))))
         }
         if let overlay = mods.overlay {
             let alignment = mods.frame?.alignment.map(Self.alignmentValue) ?? .center
@@ -615,9 +644,9 @@ struct NodeView: View {
             // As an overlay the picture fills its place without growing it.
             // A tall photo used to stretch the whole widget, which pushed
             // text at the bottom edge out of sight.
-            return AnyView(Color.clear.overlay { base.resizable().scaledToFill() }.clipped())
+            return AnyView(Color.clear.overlay { WidgetPhoto(image: base).scaledToFill() }.clipped())
         case .fit, nil:
-            return AnyView(base.resizable().scaledToFit())
+            return AnyView(WidgetPhoto(image: base).scaledToFit())
         }
     }
 

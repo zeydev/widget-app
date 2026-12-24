@@ -364,13 +364,12 @@ struct SillWidgetView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.widgetRenderingMode) private var renderingMode
-    @Environment(\.showsWidgetContainerBackground) private var showsContainer
 
-    /// StandBy takes the background away but keeps the colours, so there the
-    /// design draws its own, or dark words would sit on black.
-    private var contentDrawsBackdrop: Bool {
-        !showsContainer && renderingMode == .fullColor
-    }
+    /// In full colour the design paints its own ground over the container.
+    /// iOS lays a grey sheen on a dark container, so dark blue came out grey,
+    /// and StandBy takes the container away. Only a tinted Home Screen is left
+    /// to the container, which it removes to keep the words readable.
+    private var contentDrawsBackdrop: Bool { renderingMode == .fullColor }
 
     /// Nil for placeholder states, so those taps just open the app.
     private var widgetURL: URL? {

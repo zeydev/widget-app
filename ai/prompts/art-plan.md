@@ -7,7 +7,7 @@ Many widgets are better without one. Answer {"picture": null} when:
 - the widget is a chart, a table, a clock face, a gauge or a dense list of figures, and they did not ask for a drawing
 - they ask for something plain, minimal, or a look that is not a scene, such as a terminal, a newspaper or an LCD screen
 
-A mood, a place, a season, food, nature, animals, travel, a celebration, a habit, or one short line of words usually gains from a picture. When they ask for a drawing, an illustration, a scene or a theme, always plan one.
+The words that brought you here may mean something else: a poster of a film, a scene from a play, a painting class at six, a widget that lists drawings. Then answer {"picture": null}. When they do ask for a drawing, an illustration or a scene, plan one, and make its subject something anyone names at first sight.
 
 ## The plan
 

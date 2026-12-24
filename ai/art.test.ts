@@ -28,7 +28,7 @@ function fake(answers: { plan?: unknown; draw?: string[]; design?: unknown; read
 }
 const run = (f: ReturnType<typeof fake>, more: Partial<ArtOptions> = {}) => {
   const events: GenerateEvent[] = [];
-  return generateWithArt({ provider: f.provider, mode: "create", prompt: "tea time reminder", sizes: ["small"], art: true, onEvent: (e) => events.push(e), ...more }).then((result) => ({ result, events, art: (result.design as { art?: Record<string, string> }).art }));
+  return generateWithArt({ provider: f.provider, mode: "create", prompt: "tea time reminder with a drawing", sizes: ["small"], art: true, onEvent: (e) => events.push(e), ...more }).then((result) => ({ result, events, art: (result.design as { art?: Record<string, string> }).art }));
 };
 
 test("a planned picture lands on the design, and the design model only hears about it", async () => {
@@ -95,4 +95,16 @@ test("an edit keeps the picture, changes it or takes it off", async () => {
   const plain = fake({ plan: PLAN });
   await run(plain, { ...edit, current: DESIGN });
   assert.equal(plain.count("plan"), 0);
+});
+
+test("nothing is drawn unless the words ask for a drawing", async () => {
+  for (const [prompt, plans] of [
+    ["a streak tracker", 0], ["a whale water tracker", 0], ["cozy christmas countdown", 0], ["days until Tokyo, make it pretty", 0],
+    ["a streak tracker, no drawings", 0], ["start of my art class", 0], ["withdraw 500 pesos reminder", 0],
+    ["draw a whale behind my water tracker", 1], ["a countdown with an illustration of Tokyo", 1], ["my steps with a mountain scene", 1],
+  ] as const) {
+    const f = fake({ plan: PLAN, draw: [svg("112233")] });
+    await run(f, { prompt });
+    assert.equal(f.count("plan"), plans, prompt);
+  }
 });

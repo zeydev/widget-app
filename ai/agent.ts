@@ -89,6 +89,8 @@ Rules:
 - A brand logo needs no lookup: the designer draws the real one itself in one colour, so never look for it, list it, ask about it or call it missing. Country flags are emoji, so a country name or code is enough.
 - Golden hour runs about one hour from sunrise and one hour up to sunset: show when it starts and ends.
 - "Races", "matches" or "games" are the events themselves, not practice, qualifying or sprint sessions. When a source mixes them, say in need which rows count and how to tell them apart.
+- A recipe, how-to or guide does not change, so read it once and give it as "page" facts, never as live fields: every ingredient with its amount, how many it serves, and the steps in a few words each. A page without the amounts will not do: open another. For another number of people, multiply every amount and give the new ones.
+- Google, Outlook and iCloud calendars that are on the iPhone all come through the phone's calendar fields, so "my Google Calendar" is those fields, not a missing app, unless a connected app gives it.
 - Rows need names. A table, ranking or list without the team, person or thing in each row says nothing: use another source, or mark it missing.
 - A value that follows from one you have is not missing: another unit or currency, a total, an average, a difference, a share, days until, the amounts of a recipe for more or fewer people. Give the live path it is worked out from, and look up a rate if it needs one.
 - One half of an answer misleads. A score needs both sides from the same game and its date. If a side has no source, mark the whole score missing.

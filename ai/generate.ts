@@ -199,13 +199,14 @@ export function softStrips(design: unknown): unknown {
     if (!isObject(node)) return node;
     const out = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" ? walk(value) : value]));
     const kids = out["children"];
-    if (out["type"] !== "zstack" || !String(out["alignment"]).startsWith("bottom") || !Array.isArray(kids) || kids.length !== 2) return out;
-    const [picture, strip] = kids;
-    if (!isObject(picture) || !isObject(strip) || picture["type"] !== "image" || typeof picture["ref"] !== "string") return out;
+    if (out["type"] !== "zstack" || !String(out["alignment"]).startsWith("bottom") || !Array.isArray(kids) || kids.length < 2) return out;
+    const strip = kids.at(-1), under = kids.slice(0, -1);
+    if (!isObject(strip) || !under.some((kid) => isObject(kid) && kid["type"] === "image" && typeof kid["ref"] === "string")) return out;
     const color = tint(strip["background"]);
-    if (color === undefined || !isObject(strip["frame"]) || strip["frame"]["maxWidth"] !== "infinity" || strip["frame"]["maxHeight"] !== undefined) return out;
+    if (color === undefined || !isObject(strip["frame"]) || (strip["frame"]["maxWidth"] !== "infinity" && Number(strip["frame"]["width"]) < 170) || strip["frame"]["maxHeight"] !== undefined || strip["frame"]["height"] !== undefined) return out;
+    if (strip["frame"]["maxWidth"] !== "infinity" && strip["frame"]["width"] === undefined) return out;
     const fade = { type: "gradient", gradient: { kind: "linear", angle: 90, stops: [{ color: `${color.slice(0, 7)}00`, at: 0 }, { color, at: 1 }] }, frame: { maxWidth: "infinity", height: 28 } };
-    return { ...out, children: [picture, { type: "vstack", spacing: 0, children: [fade, strip] }] };
+    return { ...out, children: [...under, { type: "vstack", spacing: 0, children: [fade, strip] }] };
   };
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root)])) };
 }

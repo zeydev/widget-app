@@ -144,8 +144,8 @@ Each layout is a separate root node. A design for several sizes must hold a sepa
   - `slab`: sturdy. Coffee, craft, the outdoors, vintage, farms, college.
   - `typewriter`: Notes, writing, detectives, nostalgia, letters.
   - `engraved`: capitals like a plate or a whisky label. Short titles only.
-  - `script`: flowing handwriting, 20 points and up, never in capitals. Romance, invitations, thank-you notes.
-  - `marker`: felt pen. Kids, parties, jokes, to-do notes.
+  - `script`: formal calligraphy, 20 points and up, never in capitals. Romance, invitations, thank-you notes. Not for "handwritten" or "fun".
+  - `marker`: felt pen, the one for "handwritten". Kids, pets, parties, jokes, to-do notes.
   - `chalk`: a chalkboard. School, menus, cafes.
   - `rounded`: soft and friendly. Habits, water, pets, health, games.
   - `monospaced`: terminals, code, clocks and tables of digits.

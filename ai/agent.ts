@@ -405,7 +405,7 @@ export async function gatherData(input: {
     const used = new Set(facts.filter((f) => f.from === "live").flatMap((f) => f.ref.match(/\bs\d+/g) ?? []));
     const missing = facts.filter((f) => f.from === "missing").map((f) => plainNeed(f.need)).filter(Boolean).join(", ");
     // Rows of "--" help nobody, so a new widget with no source for anything becomes a question.
-    if (missing && input.canAsk && !input.editing && nothingToShow(facts) && facts.every((f) => f.from === "missing" || f.from === "user" || f.ref.startsWith("date."))
+    if (missing && input.canAsk && !input.editing && nothingToShow(facts) && !facts.some((f) => f.from === "live" || f.from === "tap" || (f.from === "phone" && !f.ref.startsWith("date.")))
       && !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase()))) {
       return { calls: [], ask: { question: `I couldn't find a live source for ${missing.slice(0, 120)}. What should I show instead?`, options: [] } };
     }

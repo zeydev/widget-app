@@ -10,7 +10,7 @@
 
 import { isPrivateLiteralHostname } from "../../lang/checker.ts";
 
-export const FETCH_TIMEOUT_MS = 15_000;
+export const FETCH_TIMEOUT_MS = 10_000;
 export const MAX_BODY_BYTES = 4_000_000;
 const MAX_HOPS = 4;
 const CACHE_MS = 60_000;
@@ -124,7 +124,12 @@ export function createPublicFetch(options: FetchOptions): PublicFetch {
   const cache = new Map<string, { at: number; value: Promise<Fetched> }>();
 
   async function load(raw: string, signal?: AbortSignal): Promise<Fetched> {
-    const { url, contentType, bytes } = await get(raw, signal);
+    // A busy server often answers the second time.
+    const { url, contentType, bytes } = await get(raw, signal).catch(async (error: unknown) => {
+      const passing = error instanceof TypeError || (error as { name?: unknown } | null)?.name === "TimeoutError" || /answered 5\d\d\./.test(String(error));
+      if (!passing || signal?.aborted) throw error;
+      return await get(raw, signal);
+    });
     return { url, contentType, text: decode(bytes, contentType) };
   }
 

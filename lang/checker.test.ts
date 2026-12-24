@@ -2120,3 +2120,17 @@ test("a calendar entry's room is counted", () => {
   assert.ok(tall(40));
   assert.equal(tall(16), false);
 });
+
+test("the fixed widths of a list row are counted", () => {
+  const wide = (width: number) => {
+    const d: any = validDesign();
+    d.data = { rows: [{ on: true }] };
+    const dot = (when: string) => ({ type: "shape", shape: "circle", fill: "#111111", frame: { width: 9, height: 9 }, if: when });
+    d.layouts.small = { type: "vstack", padding: 16, background: "ground", children: [{ type: "foreach", items: "data.rows", child: { type: "hstack", spacing: 6, children: [
+      dot("item.on"), dot("!item.on"), { type: "text", value: "A", font: { size: 12 }, color: "#111111", frame: { width } },
+    ] } }] };
+    return check(d).warnings.some((w) => w.code === "content-too-wide");
+  };
+  assert.ok(wide(130));
+  assert.equal(wide(110), false);
+});

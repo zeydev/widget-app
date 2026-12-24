@@ -17,7 +17,7 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     topic: "Weather anywhere, all in one: now, the next 12 hours and today's high and low, with rain chance, wind, humidity, feels like", path: "hourly.precipitation_probability[0]",
     url: "https://api.open-meteo.com/v1/forecast?latitude=<lat>&longitude=<lon>&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto",
     example: "https://api.open-meteo.com/v1/forecast?latitude=14.6&longitude=120.98&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&forecast_hours=12&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto",
-    note: "The hourly lists run in parallel from the current hour. Times are local to the place. weather_code 0 or 1 is Clear, never Sunny, because it can be night. Add temperature_unit=fahrenheit only when asked or for a US place.",
+    note: "The hourly lists run in parallel from the current hour. Times are local to the place. weather_code 0 or 1 is Clear, never Sunny, because it can be night. For several cities make one call with their coordinates in the same order, latitude=35.7,51.5&longitude=139.7,-0.1: the answer is a list, [0] for the first city. Add temperature_unit=fahrenheit only when asked or for a US place.",
   },
   {
     topic: "Daily forecast anywhere, up to 16 days: high, low, rain chance, UV", path: "daily.temperature_2m_max[0]",
@@ -48,7 +48,7 @@ export const PUBLIC_SOURCES: PublicSource[] = [
   {
     topic: "Formula 1 race calendar", path: "MRData.RaceTable.Races[0].raceName",
     url: "https://api.jolpi.ca/ergast/f1/<year>/races.json?limit=30", example: "https://api.jolpi.ca/ergast/f1/{yyyy}/races.json?limit=30",
-    note: "For the next race use /ergast/f1/current/next.json. It is empty between seasons, then use next year's calendar, or if that is empty too, https://www.thesportsdb.com/api/v1/json/123/eventsseason.php?id=4370&s=<next year>: it lists practice and qualifying too, so only rows whose strEvent ends in Grand Prix are races, also in a list and in its count. Its times are placeholders, so show only dateEvent.",
+    note: "For the next race use /ergast/f1/current/next.json. It is empty between seasons, then use next year's calendar, or if that is empty too, https://api.openf1.org/v1/meetings?year=<next year> with skip Testing and upcoming date_end: the whole season in order, with meeting_name, country_name, country_code, location and date_end, the day of the race (show the day, not its time). For some countries only, add match with their names, such as Italy | Spain.",
   },
   {
     topic: "Formula 1 driver standings", path: "MRData.StandingsTable.StandingsLists[0].DriverStandings",

@@ -336,3 +336,21 @@ test("a page that leads on to a closed one is not read", async () => {
   const open = createWebTools({ resolve: publicDns, fetchImpl: site({ ...routes, "https://b.com/robots.txt": "User-agent: *\nAllow: /" }) });
   await open.call("fetch_source", { url: "https://a.com/chart", columns: ["Club"] });
 });
+
+test("a mixed season list gives the next races, soonest first", async () => {
+  const events = [["Bahrain Grand Prix Practice 1", "2027-03-12", "Bahrain"], ["Old Grand Prix", "2026-03-01", "Italy"], ["Monza Grand Prix", "2027-09-05", "Italy"], ["Bahrain Grand Prix", "2027-03-14", "Bahrain"], ["Spanish Grand Prix", "2027-06-13", "Spain"]].map(([name, date, country]) => ({ name, date, country }));
+  const web = createWebTools({ resolve: publicDns, now: () => Date.parse("2026-12-24T13:00:00Z"), fetchImpl: site({ "https://a.com/season": JSON.stringify({ events }) }) });
+  const names = async (args: object) => ((await web.call("fetch_source", { url: "https://a.com/season", path: "events", skip: "practice, qualifying", upcoming: "date", ...args })) as { name: string }[]).map((row) => row.name);
+  assert.deepEqual(await names({}), ["Bahrain Grand Prix", "Spanish Grand Prix", "Monza Grand Prix"]);
+  assert.deepEqual(await names({ match: "Italy | Spain" }), ["Spanish Grand Prix", "Monza Grand Prix"]);
+  assert.deepEqual(await names({ limit: 1 }), ["Bahrain Grand Prix"]);
+  await assert.rejects(names({ upcoming: "when" }), /No row has a date/);
+});
+
+test("a busy server is asked once more", async () => {
+  let asked = 0;
+  const busy = () => ++asked === 1 ? new Response("busy", { status: 503 }) : new Response('{"a":1}');
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://a.com/x": busy }) });
+  assert.deepEqual(await web.call("fetch_source", { url: "https://a.com/x" }), { a: 1 });
+  assert.equal(asked, 2);
+});

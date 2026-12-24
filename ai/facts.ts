@@ -2,6 +2,7 @@
 // each one comes from. Code checks the list, so "rain chance from the phone's
 // weather" is refused instead of turning into made-up numbers later.
 
+import { readsEmptyList } from "./web/tools.ts";
 import type { Issue } from "../lang/checker.ts";
 import { phoneFieldProblem } from "../lang/capabilities.ts";
 import type { GatheredCall } from "./agent.ts";
@@ -74,7 +75,7 @@ function problemWith(fact: Fact, calls: GatheredCall[], prompt: string, read: st
       const [, alias, path] = /^(s\d+)\.?(\S*)/.exec(fact.ref) ?? [];
       const call = calls.find((c) => c.alias === alias);
       if (call === undefined) return `"${fact.ref}" names no fetched result. A live ref looks like s1.path. Results: ${calls.map((c) => c.alias).join(", ") || "none yet, so call fetch_source first"}.`;
-      return readRef(call.value, path) === undefined ? `Nothing at "${path}" in ${alias}.` : undefined;
+      return readRef(call.value, path) === undefined && !readsEmptyList(call.value, path) ? `Nothing at "${path}" in ${alias}.` : undefined;
     }
     case "user": {
       const known = numbersIn(prompt);

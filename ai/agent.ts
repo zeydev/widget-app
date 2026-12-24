@@ -10,6 +10,7 @@
 // Short and bounded on purpose: at most MAX_STEPS model turns, MAX_CALLS tool
 // calls and SLOW_MS before the last turn. A plain widget costs one short turn.
 
+import { emptyNote } from "./web/tools.ts";
 import { CONNECTORS } from "./connectors/catalog.ts";
 import { ASK_RULES, ASK_TOOL, parseQuestion, type Question } from "./ask.ts";
 import { phoneCatalogText } from "../lang/capabilities.ts";
@@ -372,7 +373,7 @@ export async function gatherData(input: {
             } else {
               const alias = `s${gathered.length + 1}`;
               gathered.push({ alias, connectionId: tool.connectionId, toolName: tool.name, tool: tool.tool, args, value });
-              output = `[${alias}] ${truncate(value)}${staleNote(value, input.now ?? new Date())}`;
+              output = `[${alias}] ${truncate(value)}${staleNote(value, input.now ?? new Date())}${emptyNote(value)}`;
             }
           }
           if ("ran" in job) answered.set(key, output.slice(0, 300));

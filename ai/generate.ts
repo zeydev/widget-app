@@ -171,11 +171,30 @@ export function alignFrames(design: unknown): unknown {
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"] as object).map(([size, root]) => [size, walk(root)])) };
 }
 
-const STRIP = /^#000000[0-9A-F]{2}$/i;
+/** countdown.days counts spans of 24 hours, so alone it is one less than people count. */
+export function wholeDays(design: unknown): unknown {
+  if (!isObject(design) || !isObject(design["layouts"])) return design;
+  const bindings = design["bindings"];
+  const countdown = isObject(bindings) ? bindings["countdown"] : undefined;
+  const day = isObject(countdown) ? /^\d{4}-\d{2}-\d{2}/.exec(String(countdown["target"]))?.[0] : undefined;
+  if (day === undefined) return design;
+  const fix = (node: unknown): unknown => typeof node === "string" ? node.replace(/\bcountdown\.days\b/g, `max(0, daysUntil("${day}"))`)
+    : Array.isArray(node) ? node.map(fix) : isObject(node) ? Object.fromEntries(Object.entries(node).map(([key, value]) => [key, fix(value)])) : node;
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, /countdown\.(hours|totalHours|minutes)\b/.test(JSON.stringify(root)) ? root : fix(root)])) };
+}
+
+const STRIP = /^#[0-9A-F]{8}$/i;
 
 /** The dark strip under text on a picture starts with a soft fade instead of a hard edge. */
 export function softStrips(design: unknown): unknown {
   if (!isObject(design) || !isObject(design["layouts"])) return design;
+  const palette = isObject(design["palette"]) ? design["palette"] : {}, dark = isObject(design["paletteDark"]) ? design["paletteDark"] : {};
+  /** The strip's own colour, when it is see-through and the same in light and dark. */
+  const tint = (color: unknown): string | undefined => {
+    if (typeof color !== "string") return undefined;
+    const found = palette[color] ?? color;
+    return typeof found === "string" && STRIP.test(found) && !/ff$/i.test(found) && (dark[color] ?? found) === found ? found : undefined;
+  };
   const walk = (node: unknown): unknown => {
     if (Array.isArray(node)) return node.map(walk);
     if (!isObject(node)) return node;
@@ -184,8 +203,9 @@ export function softStrips(design: unknown): unknown {
     if (out["type"] !== "zstack" || !String(out["alignment"]).startsWith("bottom") || !Array.isArray(kids) || kids.length !== 2) return out;
     const [picture, strip] = kids;
     if (!isObject(picture) || !isObject(strip) || picture["type"] !== "image" || typeof picture["ref"] !== "string") return out;
-    if (typeof strip["background"] !== "string" || !STRIP.test(strip["background"]) || !isObject(strip["frame"]) || strip["frame"]["maxWidth"] !== "infinity" || strip["frame"]["maxHeight"] !== undefined) return out;
-    const fade = { type: "gradient", gradient: { kind: "linear", angle: 90, stops: [{ color: "#00000000", at: 0 }, { color: strip["background"], at: 1 }] }, frame: { maxWidth: "infinity", height: 28 } };
+    const color = tint(strip["background"]);
+    if (color === undefined || !isObject(strip["frame"]) || strip["frame"]["maxWidth"] !== "infinity" || strip["frame"]["maxHeight"] !== undefined) return out;
+    const fade = { type: "gradient", gradient: { kind: "linear", angle: 90, stops: [{ color: `${color.slice(0, 7)}00`, at: 0 }, { color, at: 1 }] }, frame: { maxWidth: "infinity", height: 28 } };
     return { ...out, children: [picture, { type: "vstack", spacing: 0, children: [fade, strip] }] };
   };
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root)])) };
@@ -790,7 +810,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         if (picked !== undefined) emit({ type: "judge", pick: picked.index, count: versions.length });
         return finish(picked === undefined ? fallback.design : versions[picked.index], fallback.check);
       }
-      const parsed = known(await drawLogos(alignFrames(softStrips(plainDashes(reply)))));
+      const parsed = known(await drawLogos(alignFrames(softStrips(wholeDays(plainDashes(reply))))));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
         emit({ type: "done", design: fallback.design, attempts, ok: true });

@@ -533,3 +533,12 @@ test("a line limit above one is written as CSS the browser knows", () => {
   const html = render(minimal({ type: "text", value: "A long headline that wraps", lineLimit: 2 }), "small");
   assert.match(html, /;-webkit-box-orient:vertical;-webkit-line-clamp:2;/);
 });
+
+test("a filling picture leaves the layers after it in place", () => {
+  const design = { version: 1, name: "x", layouts: { small: { type: "zstack", alignment: "bottom", children: [
+    { type: "image", ref: "p", contentMode: "fill" }, { type: "shape", shape: "rect", fill: "#000000", opacity: 0.5 }, { type: "text", value: "Hi", font: { size: 20 }, color: "#FFFFFF" },
+  ] } } };
+  const html = renderWidget(design, "small", { ctx: {}, dark: false, scale: 1, imageResolver: () => "data:image/png;base64,AA" } as any);
+  assert.match(html, /<img[^>]*position:absolute;inset:0/);
+  assert.ok((html.match(/z-index:\s*0/g) ?? []).length >= 3);
+});

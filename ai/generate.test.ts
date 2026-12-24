@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { check } from "../lang/checker.ts";
 import type { CheckResult } from "../lang/checker.ts";
-import { alignFrames, buildRequest, buildVisionRevisionRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues, softStrips } from "./generate.ts";
+import { alignFrames, buildRequest, buildVisionRevisionRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues, softStrips, wholeDays } from "./generate.ts";
 import type { GenerateEvent, Provider, StreamRequest } from "./generate.ts";
 
 const EXAMPLES = new URL("../lang/examples/", import.meta.url);
@@ -709,4 +709,17 @@ test("the dark strip on a picture gets a soft edge once, and other stacks stay",
   assert.deepEqual(check(once).errors, []);
   const plain = design({ type: "shape", shape: "rect", fill: "#112233" });
   assert.deepEqual(softStrips(plain), plain);
+});
+
+test("a strip colour from the palette fades too, unless dark mode changes it", () => {
+  const design = (paletteDark: object) => ({ palette: { strip: "#101820C0" }, paletteDark, layouts: { small: { type: "zstack", alignment: "bottom", children: [{ type: "image", ref: "attached" }, { type: "hstack", background: "strip", frame: { maxWidth: "infinity" }, children: [] }] } } });
+  assert.equal((softStrips(design({})) as any).layouts.small.children[1].children[0].gradient.stops[0].color, "#10182000");
+  assert.deepEqual(softStrips(design({ strip: "#FFFFFFC0" })), design({ strip: "#FFFFFFC0" }));
+});
+
+test("days alone count calendar days, and stay as they are beside hours", () => {
+  const design = (value: string) => ({ bindings: { countdown: { target: "2027-06-01T00:00:00" } }, layouts: { small: { type: "text", value } } });
+  assert.equal((wholeDays(design("{{ countdown.days }} days")) as any).layouts.small.value, '{{ max(0, daysUntil("2027-06-01")) }} days');
+  const both = design("{{ countdown.days }}d {{ countdown.hours }}h");
+  assert.deepEqual(wholeDays(both), both);
 });

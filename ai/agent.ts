@@ -10,7 +10,7 @@
 // Short and bounded on purpose: at most MAX_STEPS model turns, MAX_CALLS tool
 // calls and SLOW_MS before the last turn. A plain widget costs one short turn.
 
-import { emptyNote } from "./web/tools.ts";
+import { emptyNote, withoutTraps } from "./web/tools.ts";
 import { CONNECTORS } from "./connectors/catalog.ts";
 import { ASK_RULES, ASK_TOOL, needlessQuestion, parseQuestion, type Question } from "./ask.ts";
 import { phoneCatalogText } from "../lang/capabilities.ts";
@@ -78,6 +78,7 @@ Work like this:
 Rules:
 - Never use memory for a fact about the world or about the user.
 - List what the user asked for and what the widget needs to make sense. Do not list extras nobody asked for just to mark them missing, a lookup step such as coordinates, or when the data was last updated: the widget knows when it last refreshed.
+- A widget cannot run a clock, so a timer, stopwatch or pomodoro never counts down on it and "25:00" would stand still. Give what does work: tap facts for the sessions done today, with the length as the user's words, and say in note that Sill counts the sessions while the Clock app times them.
 - A trip, weekend away, plan, packing list, event or countdown is made of the user's own words. Look up weather, prices or opening hours for it only when the request says so: "weekend in Rome: Colosseum, Trastevere" needs no lookup at all.
 - "My gym", "my team" or "my flight" is one particular thing. If the request does not say which one, mark it missing and say what to name. Never pick one for them.
 - An open request such as "something for my desk" or "surprise me" leaves the choice to the designer. The choice itself is never a missing fact: finish with no facts, or with phone fields that suit it.
@@ -367,7 +368,8 @@ export async function gatherData(input: {
           if (!barren) output = listed === undefined ? 'Give {"facts": [...]}.'
             : `Not accepted yet:\n${problems.map((p) => `- ${p.fact.need}: ${p.problem}`).join("\n")}\nLook it up, fix the source, or mark it missing. Then call finish_data again with the whole list.`;
         } else {
-          const { value, error } = await job.output;
+          const { value: answer, error } = await job.output;
+          const value = withoutTraps(answer);
           if (error !== undefined || tool === undefined || args === undefined) {
             output = error ?? "Failed.";
             // Tool errors go back to the model as content, as in OpenCode.

@@ -33,10 +33,7 @@ export type ArtOptions = GenerateOptions & {
   planner?: Provider;
 };
 
-/**
- * Drawings are for people who ask for one. Unasked, a plain widget suddenly
- * came with an odd scene behind it.
- */
+/** A new widget is judged by the planner, whose default is no picture. An edit of a plain one only when the words ask for a drawing. */
 const ASKS_FOR_DRAWING = /\b(draw|drawn|drawings?|illustrat\w*|art ?work|scenes?|scenery|sketch\w*|cartoons?|hand.?drawn|paint(?:ed|ing)s?|posters?|svg)\b/i;
 const REFUSES_DRAWING = /\b(?:no|not|without|don'?t|stop|never)\b[^.!?,;]{0,20}\b(?:draw\w*|illustrat\w*|art ?work|scenes?|sketch\w*|cartoons?|paint\w*|posters?|svg)\b/i;
 /** A photo is already on the widget. */
@@ -123,8 +120,8 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
   const dress = (design: unknown, with_ = art): unknown => isObject(design) && Object.keys(with_).length > 0 ? { ...design, art: with_ } : design;
   let planned: Plan | undefined;
   const photo = HAS_PHOTO.test(`${options.prompt}\n${options.context ?? ""}`);
-  const asked = ASKS_FOR_DRAWING.test(options.prompt) && !REFUSES_DRAWING.test(options.prompt);
-  if (!photo && (hasArt || asked)) {
+  const wanted = !REFUSES_DRAWING.test(options.prompt) && (options.mode === "create" || ASKS_FOR_DRAWING.test(options.prompt));
+  if (!photo && (hasArt || wanted)) {
     options.onEvent?.({ type: "step", id: "art-plan", label: "Choosing a look", state: "running" });
     planned = await plan(options, sizes, current, hasArt).catch(() => undefined);
     options.onEvent?.({ type: "step", id: "art-plan", label: "Choosing a look", state: "done" });

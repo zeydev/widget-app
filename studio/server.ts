@@ -542,6 +542,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           timeZone: parsed.timeZone,
           canAsk: parsed.canAsk,
           pictures: parsed.supports.pictures,
+          drawings: parsed.supports.art,
           sizes: parsed.sizes,
           signal: controller.signal,
           onEvent: (event) => sendRawEvent(res, event),

@@ -269,6 +269,7 @@ function streamGeneration(input: StreamInput): Response {
               timeZone: input.timeZone,
               canAsk: input.canAsk,
               pictures: input.supports.pictures,
+              drawings: input.supports.art,
               sizes: input.sizes,
               connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
               callConnector: (connectionId, tool, args, signal) => connectors

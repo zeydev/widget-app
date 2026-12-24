@@ -32,6 +32,9 @@ export const PICTURE_TOOL: ToolSpec = {
 
 export const PICTURE_RULE = `- Pictures: find_picture puts one real photo or artwork on the widget. Call it when the user asks for a photo, picture, wallpaper or background of something, gives a link to one, or when the widget is mainly about something people love to look at: a place or trip, a landmark, a landscape, an animal, a planet or space, a dish, a flower, a season. Not for tables, lists or schedules of live rows (launches, games, departures), charts, numbers from health or money, forms with many buttons, when the user asks for plain, minimal, drawn or flat, or on an edit that does not ask for a picture. Never list it as a fact. If it finds nothing, go on without one and say so in note only when the user asked for it. A picture stays the same: covers, thumbnails or posters that follow live data are not possible, so mark those missing once.`;
 
+/** Added for an app that can also show drawings, which are planned after this step. */
+export const DRAWING_RULE = `- Photo or drawing: an illustrator may draw a simple scene after you, only when there is no photo. Use find_picture for real things people know by their looks: a named place or landmark, an animal, a dish, a planet, a flower, or when they say photo, picture or wallpaper. Leave it to the illustrator, without find_picture, when they ask for something drawn, or name only a general scene or mood: a mountain, waves, rain, a night sky, a forest, cozy, Christmas.`;
+
 const PICK_TOOL: ToolSpec = {
   name: "pick_picture",
   description: "Choose the picture for the widget.",

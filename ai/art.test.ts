@@ -97,14 +97,14 @@ test("an edit keeps the picture, changes it or takes it off", async () => {
   assert.equal(plain.count("plan"), 0);
 });
 
-test("nothing is drawn unless the words ask for a drawing", async () => {
-  for (const [prompt, plans] of [
-    ["a streak tracker", 0], ["a whale water tracker", 0], ["cozy christmas countdown", 0], ["days until Tokyo, make it pretty", 0],
-    ["a streak tracker, no drawings", 0], ["start of my art class", 0], ["withdraw 500 pesos reminder", 0],
-    ["draw a whale behind my water tracker", 1], ["a countdown with an illustration of Tokyo", 1], ["my steps with a mountain scene", 1],
+test("a new widget is judged by the planner, a plain one being changed only when a drawing is asked for", async () => {
+  for (const [mode, prompt, plans] of [
+    ["create", "a countdown with a mountain", 1], ["create", "a streak tracker, no drawings", 0],
+    ["edit", "make it blue", 0], ["edit", "cute look", 0], ["edit", "draw a mountain behind it", 1], ["edit", "withdraw 500 pesos", 0],
   ] as const) {
-    const f = fake({ plan: PLAN, draw: [svg("112233")] });
-    await run(f, { prompt });
+    const f = fake({ plan: { picture: null } });
+    const { art } = await run(f, { mode, prompt, ...(mode === "edit" ? { current: DESIGN } : {}) });
     assert.equal(f.count("plan"), plans, prompt);
+    assert.equal(art, undefined);
   }
 });

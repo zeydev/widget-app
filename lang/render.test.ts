@@ -547,3 +547,10 @@ test("a button label takes the colour that reads better on a mid-tone fill", () 
   const html = render(minimal({ type: "button", label: "Done", action: "toggle", stateKey: "done", background: "#3E7A2E" }), "small");
   assert.match(html, /color:\s*#FFFFFF[^>]*>\s*<span>Done/i);
 });
+
+test("text in a row shrinks to the room beside its neighbours", () => {
+  const text = (value: string, more: object) => ({ type: "text", value, font: { size: 20 }, color: "#111111", lineLimit: 1, ...more });
+  const design = { version: 1, name: "x", palette: {}, layouts: { small: { type: "hstack", spacing: 0, frame: { width: 140 }, children: [text("Call the dentist", { minimumScaleFactor: 0.5 }), text("Today", { frame: { width: 60 } })] } } };
+  const size = Number(/font-size:([\d.]+)px[^>]*>Call the dentist/.exec(renderWidget(design, "small", { ctx: {} as never }))?.[1]);
+  assert.ok(size >= 10 && size < 14, String(size));
+});

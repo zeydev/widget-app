@@ -354,3 +354,11 @@ test("a busy server is asked once more", async () => {
   assert.deepEqual(await web.call("fetch_source", { url: "https://a.com/x" }), { a: 1 });
   assert.equal(asked, 2);
 });
+
+test("rows get the flag of their country when asked", async () => {
+  const rows = ["Bahrain", "United Kingdom", "Germany", "USA", "Atlantis"].map((country) => ({ country }));
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://a.com/r": JSON.stringify(rows) }) });
+  const out = await web.call("fetch_source", { url: "https://a.com/r", flag: "country" }) as { flag: string }[];
+  assert.deepEqual(out.map((row) => row.flag), ["\u{1f1e7}\u{1f1ed}", "\u{1f1ec}\u{1f1e7}", "\u{1f1e9}\u{1f1ea}", "\u{1f1fa}\u{1f1f8}", ""]);
+  await assert.rejects(web.call("fetch_source", { url: "https://a.com/r", flag: "place" }), /No country names/);
+});

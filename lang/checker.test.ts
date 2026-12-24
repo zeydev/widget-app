@@ -2021,3 +2021,13 @@ test("a mapping may take one column of a list", () => {
   assert.deepEqual(errors("s1.rates[].USD"), []);
   assert.equal(errors("s1.rates[.USD").length, 1);
 });
+
+test("buttons and capitals count when a widget is measured", () => {
+  const small = (children: unknown[]) => check({ version: 1, name: "T", palette: { ground: "#FFFFFF", ink: "#000000" }, layouts: { small: { type: "vstack", background: "ground", padding: 12, children } } }).warnings.map((w) => w.code);
+  const button = { type: "button", label: "Tap", action: "increment", stateKey: "n", amount: 1, padding: 12, background: "#DDDDDD" };
+  assert.ok(small([button, button, button, button, button]).includes("content-too-tall"));
+  assert.ok(!small([button, button]).includes("content-too-tall"));
+  const name = (value: string) => small([{ type: "text", value, uppercase: true, font: { size: 13, weight: "semibold" }, tracking: 0.1, lineLimit: 1, color: "ink", frame: { width: 48 } }]);
+  assert.ok(name("Mochi").includes("text-overflow"));
+  assert.ok(!name("Mo").includes("text-overflow"));
+});

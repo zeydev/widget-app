@@ -291,3 +291,16 @@ test("a season schedule becomes the team's next and last games", () => {
   assert.equal(got.live, undefined);
   assert.deepEqual(teamGames({ events: [] }, new Date()), { events: [] });
 });
+
+test("a CSV file reads as rows, and long lists can be cut from the end", async () => {
+  const csv = "# made freely available\nyear,mean,Place Name\n2023,421.08,\"Hilo, HI\"\n2024,424.61,Hilo\n2025,427.35,Hilo\n";
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site({ "https://a.com/d.csv": csv, "https://a.com/l": JSON.stringify({ list: [1, 2, 3, 4] }), "https://a.com/t.txt": "Hello there, friend\nThis is text\nand more" }) });
+  const all = await web.call("fetch_source", { url: "https://a.com/d.csv" }) as { rows: Record<string, unknown>[] };
+  assert.equal(all.rows.length, 3);
+  assert.equal(all.rows[0]["mean"], 421.08);
+  assert.ok(Object.values(all.rows[0]).includes("Hilo, HI"));
+  assert.deepEqual((await web.call("fetch_source", { url: "https://a.com/d.csv", last: 1 }) as { rows: { year: number }[] }).rows.map((r) => r.year), [2025]);
+  assert.deepEqual(await web.call("fetch_source", { url: "https://a.com/l", path: "list", last: 2 }), [3, 4]);
+  assert.deepEqual(await web.call("fetch_source", { url: "https://a.com/l", path: "list", limit: 2 }), [1, 2, 3, 4], "a chart keeps its points");
+  await assert.rejects(web.call("fetch_source", { url: "https://a.com/t.txt" }), /web page/);
+});

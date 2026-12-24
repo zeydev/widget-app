@@ -1201,7 +1201,7 @@ class Checker {
           if (v === undefined) continue;
           if (typeof v !== "string") this.error(`${path}.${key}`, "schema-wrong-type", `image ${key} must be a string.`);
           else if (key === "ref" && !REF_RE.test(v)) {
-            this.error(`${path}.ref`, "schema-bad-value", `image ref "${v}" is not a valid per-user photo asset id.`);
+            this.error(`${path}.ref`, "schema-bad-value", `image ref "${v}" is not a valid per-user photo asset id.${v.includes("{{") || v.includes("/") ? " A widget cannot load pictures from the web. Remove this image with its frame and let the text use the space. A country's flag is an emoji in a text." : ""}`);
           } else if (key === "ref" && v.startsWith("music-") && v !== `music-${this.musicMode()}`) {
             this.error(`${path}.ref`, "music-cover", this.hasMusic()
               ? `The album cover for this music mode is the ref "music-${this.musicMode()}", not "${v}".`
@@ -1916,6 +1916,8 @@ class Checker {
     let factor = 0.55;
     if (font["design"] === "monospaced" || font["design"] === "serif") factor = 0.62;
     else if (["semibold", "bold", "heavy", "black"].includes(weight)) factor = 0.6;
+    // Capitals are wider.
+    if (/\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text.replace(/\{\{.*?\}\}/g, ""))) factor += 0.08;
     const tracking = isNum(node["tracking"]) ? (node["tracking"] as number) : 0;
     return { text, size, factor, tracking };
   }
@@ -2071,6 +2073,10 @@ class Checker {
       case "spacer":
         height = isNum(node["minLength"]) ? node["minLength"] : 0;
         break;
+      case "button":
+        // The label is 13 pt, see buttonView in WidgetView.swift.
+        height = 13 * 1.19;
+        break;
       case "divider":
         height = 1;
         break;
@@ -2100,6 +2106,9 @@ class Checker {
       width = children.reduce<number>((sum, c) => sum + this.leastWidth(c), 0) + spacing * Math.max(0, children.length - 1);
     } else if (node["type"] === "vstack") {
       width = Math.max(0, ...children.map((c) => this.leastWidth(c)));
+    } else if (node["type"] === "button") {
+      const word = typeof node["label"] === "string" && !node["label"].includes("{{") ? Math.max(0, ...node["label"].split(/\s+/).map((part) => part.length)) : 0;
+      width = word * 13 * 0.55 + (node["symbol"] === undefined ? 0 : word > 0 ? 19 : 15);
     } else if (node["type"] === "spacer" && isNum(node["minLength"])) {
       width = node["minLength"];
     }

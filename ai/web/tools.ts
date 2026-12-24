@@ -171,6 +171,20 @@ function parseJson(body: string): unknown {
   }
 }
 
+/** Plain data files, such as NOAA's or a statistics office's: a header line, then rows. */
+function parseCsv(body: string): { rows: Record<string, string | number>[] } | undefined {
+  if (/^\s*[<[{]/.test(body)) return undefined;
+  const lines = body.split(/\r?\n/).filter((line) => line.trim().length > 0 && !line.startsWith("#"));
+  const mark = [",", ";", "\t"].find((m) => (lines[0]?.split(m).length ?? 0) > 1);
+  if (mark === undefined || lines.length < 3) return undefined;
+  // ponytail: a quoted cell keeps its separator, a line break inside one is not supported.
+  const cells = (line: string): string[] => line.split(new RegExp(`${mark}(?=(?:[^"]*"[^"]*")*[^"]*$)`)).map((cell) => cell.trim().replace(/^"|"$/g, "").replaceAll('""', '"'));
+  const head = cells(lines[0]).map((name) => keyName(name));
+  const rows = lines.slice(1).map(cells);
+  if (rows.slice(0, 20).some((row) => row.length !== head.length)) return undefined;
+  return { rows: rows.map((row) => Object.fromEntries(head.map((name, i) => [name, /^-?\d+(\.\d+)?$/.test(row[i] ?? "") ? Number(row[i]) : row[i] ?? ""]))) };
+}
+
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
 }
@@ -208,7 +222,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
 
   async function openPage(args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
     const page = await getPage(expandDates(String(args["url"] ?? ""), new Date(now())), signal);
-    const json = parseJson(page.text);
+    const json = parseJson(page.text) ?? parseCsv(page.text);
     if (json !== undefined) return { kind: "json", hint: "Use fetch_source with this URL.", value: json };
     if (isFeed(page.contentType, page.text)) return { kind: "feed", hint: "Use fetch_source with this URL.", ...parseFeed(page.text, 3) };
     const parsed = parsePage(page.text, page.url);
@@ -236,7 +250,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
 
     let value: unknown;
     const body = markUtc(url, fetched.text);
-    const parsedJson = parseJson(body);
+    const parsedJson = parseJson(body) ?? parseCsv(body);
     const json = datedRows(teamGames(leagueTables(parsedJson), new Date(now())));
     if (json !== undefined) {
       const path = typeof args["path"] === "string" ? args["path"].trim() : "";
@@ -247,6 +261,11 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
         if (!Array.isArray(value)) throw new Error("match needs a list. Set path to the list.");
         value = matching(value, match).slice(0, limit);
       }
+      // A long list is cut only when asked, so a chart keeps all its points.
+      const last = Math.min(400, Math.floor(Number(args["last"]) || 0));
+      const cut = (list: unknown[]): unknown[] => last > 0 ? list.slice(-last) : args["limit"] !== undefined && JSON.stringify(list).length > MAX_VALUE_BYTES ? list.slice(0, limit) : list;
+      if (Array.isArray(value)) value = cut(value);
+      else if (Array.isArray((value as { rows?: unknown }).rows)) value = { ...(value as object), rows: cut((value as { rows: unknown[] }).rows) };
       const error = (json as Record<string, unknown>)["error"];
       if (path.length === 0 && error !== undefined && error !== null && error !== false) throw new Error(`The source answered with an error: ${JSON.stringify(error).slice(0, 200)}`);
     } else if (isFeed(fetched.contentType, fetched.text)) {
@@ -262,7 +281,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
       throw new Error("This is a web page, not JSON or a feed. Call open_page, then call fetch_source with fields or columns.");
     }
     if (new TextEncoder().encode(JSON.stringify(value)).length > MAX_VALUE_BYTES) {
-      throw new Error("The answer is too large for a widget. Ask for less, or set path to the part you need.");
+      throw new Error("The answer is too large for a widget. Set path to the list you need, with limit for its first rows or last for its newest ones.");
     }
     if (value === json && JSON.stringify(json) === JSON.stringify(parsedJson) && body === fetched.text && json !== null && !Array.isArray(json) && url === args["url"] && url.length <= MAX_PHONE_URL && JSON.stringify(pathSafe(json)) === JSON.stringify(json)) {
       readable.add(url);
@@ -279,7 +298,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
     },
     {
       name: "fetch_source", tool: "fetch_source", explore: false,
-      description: "Read live data: Fetches public JSON, an RSS or Atom feed, or values from a web page, and keeps it as a source the widget refreshes from. For a page give fields or columns, copied from what open_page showed.",
+      description: "Read live data: Fetches public JSON, a CSV file (as rows[]), an RSS or Atom feed, or values from a web page, and keeps it as a source the widget refreshes from. For a page give fields or columns, copied from what open_page showed.",
       parameters: {
         type: "object",
         properties: {
@@ -302,6 +321,7 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
           columns: { type: "array", items: { type: "string" }, description: "Pages only: header names of the table to read. Rows arrive as rows[]." },
           match: text("Lists, feeds and tables: keep only rows that contain this text, for example Tokyo. Use it when the wanted row is not near the top."),
           limit: { type: "integer", description: "Most rows or feed items, up to 20." },
+          last: { type: "integer", description: "JSON and CSV lists: keep only this many rows from the end, up to 400. For a long history whose newest row comes last." },
         },
         required: ["url"],
       },

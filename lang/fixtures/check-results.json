@@ -16,6 +16,10 @@
       {
         "code": "text-overflow",
         "path": "layouts.medium.children[0].children[1]"
+      },
+      {
+        "code": "content-too-wide",
+        "path": "layouts.medium"
       }
     ]
   },
@@ -97,8 +101,16 @@
     "errors": [],
     "warnings": [
       {
+        "code": "text-overflow",
+        "path": "layouts.small.children[1]"
+      },
+      {
         "code": "contrast-low",
         "path": "layouts.medium.children[0].children[2]"
+      },
+      {
+        "code": "text-overflow",
+        "path": "layouts.medium.children[0].children[1]"
       }
     ]
   },

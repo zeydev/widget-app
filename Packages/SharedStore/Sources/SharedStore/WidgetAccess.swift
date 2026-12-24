@@ -55,14 +55,12 @@ public struct WidgetPauseState: Equatable, Sendable {
     public static let running = WidgetPauseState(isPaused: false)
 }
 
+/// There is no extra time of our own. When a payment fails, Apple's Billing Grace
+/// Period (App Store Connect, 16 days) keeps StoreKit and RevenueCat saying "paid".
 public enum WidgetAccessRule {
     /// The one switch. Off until the paywall is live: no widget pauses, whatever
     /// the store or the saved record says.
     public static let isEnforced = false
-
-    /// Days a widget keeps working after access ends.
-    public static let graceDays = 3
-    static let grace = TimeInterval(graceDays) * 86_400
 
     /// How often a paused widget looks for a renewal made outside the app.
     static let pausedRecheck: TimeInterval = 60 * 60
@@ -74,9 +72,9 @@ public enum WidgetAccessRule {
         if let pauseAt = pauseDate(record: record, store: store) {
             return pauseAt <= now ? paused(now: now) : WidgetPauseState(isPaused: false, checkAgainAt: pauseAt)
         }
-        // Still paid. Ask again when the known period and its grace are over.
-        guard let due = record.expiresAt?.addingTimeInterval(grace), due > now else { return .running }
-        return WidgetPauseState(isPaused: false, checkAgainAt: due)
+        // Still paid. Ask again when the known period is over.
+        guard let end = record.expiresAt, end > now else { return .running }
+        return WidgetPauseState(isPaused: false, checkAgainAt: end)
     }
 
     public static func paused(now: Date) -> WidgetPauseState {
@@ -87,16 +85,14 @@ public enum WidgetAccessRule {
     static func pauseDate(record: WidgetAccessRecord, store: StoreAccess) -> Date? {
         // Lifetime access, or someone who never subscribed.
         guard let expiresAt = record.expiresAt else { return nil }
-        let due = expiresAt.addingTimeInterval(grace)
         switch store {
         case .entitled:
             return nil
         case let .ended(date):
-            return max(due, date.addingTimeInterval(grace))
+            return max(expiresAt, date)
         case let .revoked(date):
             // RevenueCat saw access after the refund, so they bought again.
-            if record.isActive, record.checkedAt > date { return max(due, date.addingTimeInterval(grace)) }
-            return date.addingTimeInterval(grace)
+            return record.isActive && record.checkedAt > date ? max(expiresAt, date) : date
         case .unknown:
             // The saved record alone is never proof, not even "not active":
             // people pay again in the App Store without opening Sill.

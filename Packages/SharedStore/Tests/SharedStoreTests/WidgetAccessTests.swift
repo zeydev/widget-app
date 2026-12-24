@@ -27,9 +27,15 @@ final class WidgetAccessTests: XCTestCase {
         }
     }
 
-    func testPausesOnlyAfterTheGraceDays() {
-        XCTAssertFalse(paused(active(until: end), .ended(end), on: 2.9))
-        XCTAssertTrue(paused(active(until: end), .ended(end), on: 3))
+    func testPausesWhenAccessEndsAndNotBefore() {
+        XCTAssertFalse(paused(active(until: end), .ended(end), on: -0.1))
+        XCTAssertTrue(paused(active(until: end), .ended(end), on: 0))
+    }
+
+    func testAFailedPaymentKeepsRunningDuringApplesGracePeriod() {
+        // StoreKit reports the grace period as entitled, then ends it on day 16.
+        XCTAssertFalse(paused(active(until: end), .entitled, on: 15))
+        XCTAssertTrue(paused(active(until: end), .ended(day(16)), on: 16))
     }
 
     func testRenewingWithoutOpeningTheAppNeverPauses() {
@@ -45,18 +51,17 @@ final class WidgetAccessTests: XCTestCase {
 
     func testAStaleStoreAnswerDoesNotBeatALaterPeriodRevenueCatKnows() {
         XCTAssertFalse(paused(active(until: day(30)), .ended(end), on: 20))
-        XCTAssertTrue(paused(active(until: day(30)), .ended(end), on: 33))
+        XCTAssertTrue(paused(active(until: day(30)), .ended(end), on: 30))
     }
 
     func testAStoreRenewalThatEndedLaterCountsFromTheLaterDate() {
-        XCTAssertFalse(paused(active(until: end), .ended(day(30)), on: 32))
-        XCTAssertTrue(paused(active(until: end), .ended(day(30)), on: 33))
+        XCTAssertFalse(paused(active(until: end), .ended(day(30)), on: 29))
+        XCTAssertTrue(paused(active(until: end), .ended(day(30)), on: 30))
     }
 
     func testARefundPausesBeforeThePaidPeriodEnds() {
         let yearly = active(until: day(300), checked: -10)
-        XCTAssertFalse(paused(yearly, .revoked(end), on: 2))
-        XCTAssertTrue(paused(yearly, .revoked(end), on: 3))
+        XCTAssertTrue(paused(yearly, .revoked(end), on: 0))
         // Bought again after the refund.
         XCTAssertFalse(paused(active(until: day(300), checked: 1), .revoked(end), on: 10))
     }
@@ -81,8 +86,8 @@ final class WidgetAccessTests: XCTestCase {
         func again(_ store: StoreAccess, on: Double) -> Date? {
             WidgetAccessRule.state(record: active(until: end), store: store, now: day(on), isEnforced: true).checkAgainAt
         }
-        XCTAssertEqual(again(.entitled, on: -1), day(3))
-        XCTAssertEqual(again(.ended(end), on: 1), day(3))
+        XCTAssertEqual(again(.entitled, on: -1), end)
+        XCTAssertEqual(again(.ended(end), on: -1), end)
         XCTAssertNil(again(.entitled, on: 50))
         XCTAssertEqual(again(.ended(end), on: 50), day(50).addingTimeInterval(3600))
     }

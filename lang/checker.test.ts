@@ -2038,3 +2038,20 @@ test("Korean, Chinese and Japanese text is measured at its real width", () => {
   assert.ok(!codes("다음 수능").includes("text-overflow"));
   assert.ok(codes('{{ web.t == null ? "--" : web.t }}', { t: "A live title that is far too long for one line" }).includes("text-overflow"));
 });
+
+test("a needle turns about the centre of its arc", () => {
+  const off = (arc: object, needle: object) => {
+    const d: any = validDesign();
+    d.layouts.small.children[0] = {
+      type: "zstack", frame: { width: 120, height: 120 }, children: [
+        { type: "arc", center: { x: 0.5, y: 0.5 }, radius: 0.4, start: 180, end: 360, stroke: "#111111", strokeWidth: 6, frame: { width: 120, height: 120 }, ...arc },
+        { type: "vstack", rotation: "date.minute * 3 - 90", frame: { width: 120, height: 120, alignment: "top" }, children: [{ type: "shape", shape: "capsule", fill: "#111111", frame: { width: 4, height: 40 } }], ...needle },
+      ],
+    };
+    return check(d).warnings.some((w) => w.code === "needle-off-centre");
+  };
+  assert.equal(off({}, {}), false);
+  assert.ok(off({ center: { x: 0.5, y: 1 }, frame: { width: 120, height: 60 } }, {}));
+  assert.ok(off({ frame: { width: 120, height: 60 } }, {}));
+  assert.ok(off({}, { offset: { x: 0, y: 15 } }));
+});

@@ -1031,6 +1031,25 @@ class Checker {
     this.enumField(v, "alignment", path, FRAME_ALIGNMENTS);
   }
 
+  /** A needle turns about the centre of its own frame, so on a gauge that has to be the centre of the arc. */
+  checkNeedle(children: unknown[], path: string): void {
+    const at = children.findIndex((c) => isObj(c) && typeof c["rotation"] === "string");
+    const needle = children[at];
+    const arc = children.find((c) => isObj(c) && c["type"] === "arc");
+    if (!isObj(needle) || !isObj(arc) || !isObj(arc["frame"]) || !isObj(arc["center"])) return;
+    const shift = (n: Record<string, unknown>, axis: string) => (isObj(n["offset"]) && isNum(n["offset"][axis]) ? n["offset"][axis] as number : 0);
+    const { width, height } = arc["frame"];
+    const { x, y } = arc["center"];
+    if (!isNum(width) || !isNum(height) || !isNum(x) || !isNum(y)) return;
+    const off = Math.hypot((x - 0.5) * width + shift(arc, "x"), (y - 0.5) * height + shift(arc, "y"));
+    // A bare capsule may be pushed out along its own length; a frame that holds one may not.
+    const pushed = Array.isArray(needle["children"]) && (shift(needle, "x") !== 0 || shift(needle, "y") !== 0);
+    // In a frame that is not square the arc is squashed, and a needle of one length leaves it.
+    if (off > 3 || pushed || Math.abs(width - height) > 3) {
+      this.warn(`${path}.children[${at}]`, "needle-off-centre", "The needle does not turn about the centre of the arc, or the arc is squashed, so the needle floats beside the gauge. Give the zstack, the arc and the needle's own stack the same square frame, set the arc's center to 0.5, 0.5, use no offset on either, and move the whole zstack if it has to move.");
+    }
+  }
+
   checkOffset(v: unknown, path: string): void {
     if (!isObj(v)) {
       this.error(path, "schema-wrong-type", "offset must be an object.");
@@ -1121,6 +1140,7 @@ class Checker {
               this.error(`${path}.children`, "limit-children", `Stack has ${children.length} children. The limit is ${MAX_CHILDREN}.`);
             }
             children.forEach((c, i) => this.validateNode(c, `${path}.children[${i}]`, depth + 1));
+            if (type === "zstack") this.checkNeedle(children, path);
             if (type === "vstack") {
               children.forEach((c, i) => {
                 if (!isObj(c) || c["type"] !== "foreach" || !isObj(c["child"])) return;

@@ -175,6 +175,12 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     note: "net is the planned time in UTC.",
   },
   {
+    topic: "People in space right now", path: "count",
+    url: "https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&mode=list&limit=20",
+    example: "https://ll.thespacedevs.com/2.3.0/astronauts/?in_space=true&mode=list&limit=20",
+    note: "count is how many. results[].name are the names.",
+  },
+  {
     topic: "High and low tides at any coast in the world", path: "next[0].time",
     url: "https://marine-api.open-meteo.com/v1/marine?latitude=<lat>&longitude=<lon>&hourly=sea_level_height_msl&forecast_days=3&timezone=auto",
     example: "https://marine-api.open-meteo.com/v1/marine?latitude=-33.89&longitude=151.28&hourly=sea_level_height_msl&forecast_days=3&timezone=auto",

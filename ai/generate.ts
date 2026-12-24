@@ -109,7 +109,7 @@ export type GenerateOptions = {
 };
 
 /** Checker warnings a new design must fix: each one makes the widget say something untrue. */
-const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "arc-lopsided", "moon-fixed"];
+const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "arc-lopsided", "moon-fixed", "needle-off-centre"];
 
 const REPAIR_WORDS: [RegExp, string][] = [
   [/^output-not-json/, "Starting the design again, the last one was cut off"],
@@ -756,9 +756,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           (issue) => issue.code === "text-overflow" || issue.code === "content-too-tall" || issue.code === "content-too-wide" || issue.code.startsWith("contrast"),
         );
         // The fit repair may land on attempt two when attempt one was spent
-        // repairing checker errors. One fit repair per generation, or two
-        // when the content is still cut off.
-        if ((fitRepairs === 0 || (fitRepairs === 1 && tooTall(checked))) && attempt < 4 && fitIssues.length > 0) {
+        // repairing checker errors. One fit repair per generation, or up to
+        // three while the content is still cut off.
+        const cutOff = tooTall(checked);
+        if ((fitRepairs === 0 || (fitRepairs < 3 && cutOff)) && attempt < (cutOff ? MAX_ATTEMPTS : 4) && fitIssues.length > 0) {
           fitRepairs++;
           // It works, if tightly. A repair that comes back broken must not lose it.
           spare = { design: parsed, check: checked };

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { check } from "../lang/checker.ts";
 import type { CheckResult } from "../lang/checker.ts";
-import { alignFrames, buildRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues } from "./generate.ts";
+import { alignFrames, buildRequest, buildVisionRevisionRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues } from "./generate.ts";
 import type { GenerateEvent, Provider, StreamRequest } from "./generate.ts";
 
 const EXAMPLES = new URL("../lang/examples/", import.meta.url);
@@ -557,4 +557,9 @@ test("a text with a width keeps to the side of its stack", () => {
   const out = alignFrames({ layouts: { small: { type: "vstack", alignment: "leading", children: [text({}), text({ align: "center" }), text({ frame: { width: 9, alignment: "center" } }), { type: "foreach", items: "data.l", child: text({}) }, { type: "vstack", children: [text({})] }] } } }) as any;
   const [plain, centered, chosen, loop, middle] = out.layouts.small.children;
   assert.deepEqual([plain, centered, chosen, loop.child, middle.children[0]].map((node) => node.frame.alignment), ["leading", undefined, "center", "leading", undefined]);
+});
+
+test("the picture review knows what the user asked for", () => {
+  const request = buildVisionRevisionRequest({ prompt: "black background with gold text", sizes: ["small"], current: smallDesign(), images: [] });
+  assert.match(JSON.stringify(request.messages), /What the user asked for: black background with gold text/);
 });

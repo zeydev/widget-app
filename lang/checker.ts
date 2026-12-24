@@ -1918,12 +1918,17 @@ class Checker {
     else if (["semibold", "bold", "heavy", "black"].includes(weight)) factor = 0.6;
     // Capitals are wider.
     if (/\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text.replace(/\{\{.*?\}\}/g, ""))) factor += 0.08;
+    // Chinese, Japanese and Korean characters are about as wide as they are high.
+    const wide = text.match(/[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]/g)?.length ?? 0;
+    if (wide > 0) factor += (0.95 - factor) * wide / [...text].length;
     const tracking = isNum(node["tracking"]) ? (node["tracking"] as number) : 0;
     return { text, size, factor, tracking };
   }
 
   checkTextOverflow(node: { [k: string]: unknown }, path: string, availW: number, canvasH: number): void {
-    const metrics = this.textMetrics(node);
+    // The live value can be longer than the stand-in, so the longer one counts.
+    const metrics = [this.textMetrics(node), this.textMetrics(node, this.liveCtx)].filter((m) => m !== undefined)
+      .sort((a, b) => b.text.length * b.factor - a.text.length * a.factor)[0];
     if (metrics === undefined) return;
     const { text, size, factor, tracking } = metrics;
     const lines = this.wrapLines(text, size, factor, tracking, availW);
@@ -2126,7 +2131,7 @@ class Checker {
   checkHeight(node: unknown, path: string, size: string): void {
     const { w, h } = CANVAS[size];
     const needed = this.leastHeight(node, w, this.liveCtx) ?? 0;
-    if (needed > h * 1.05) {
+    if (needed > h + 1) {
       this.warn(path, "content-too-tall", `The content needs about ${needed.toFixed(0)}pt of height and the ${size} size has ${h}pt, so the top and bottom are cut off. Remove about ${Math.ceil(needed - h)}pt and no more: tighten spacing and padding first, then show one row less and count it in the "N more" line. Keep the header and the hero.`);
     }
   }

@@ -131,7 +131,12 @@
   {
     "file": "examples/note.json",
     "errors": [],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "content-too-tall",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "examples/now-playing.json",
@@ -340,7 +345,12 @@
   {
     "file": "examples/week.json",
     "errors": [],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "content-too-tall",
+        "path": "layouts.small"
+      }
+    ]
   },
   {
     "file": "examples/world-clock.json",

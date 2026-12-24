@@ -313,6 +313,8 @@ export function buildRepairRequest(input: {
 }
 
 export function buildVisionRevisionRequest(input: {
+  /** What the user asked for, so the review never undoes it. */
+  prompt?: string;
   sizes: Size[];
   current: unknown;
   images: ReviewImage[];
@@ -326,6 +328,7 @@ export function buildVisionRevisionRequest(input: {
     {
       type: "text",
       text: [
+        ...(input.prompt?.trim() ? [`What the user asked for: ${input.prompt.trim()}`, ""] : []),
         "The current design passed the checker. It is rendered below in light and dark for every requested size.",
         "",
         "Current design:",
@@ -757,6 +760,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         // when the content is still cut off.
         if ((fitRepairs === 0 || (fitRepairs === 1 && tooTall(checked))) && attempt < 4 && fitIssues.length > 0) {
           fitRepairs++;
+          // It works, if tightly. A repair that comes back broken must not lose it.
+          spare = { design: parsed, check: checked };
+          spareIssues = 0;
           emit({ type: "repair", errors: fitIssues });
           emit({ type: "step", id: "repair", label: repairLabel(fitIssues), state: "running" });
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now, context: options.context });
@@ -786,7 +792,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           if (images.length > 0) {
             fallback = { design: parsed, check: checked };
             emit({ type: "revise", images: images.length });
-            request = buildVisionRevisionRequest({ sizes, current: parsed, images, now, context: options.context });
+            request = buildVisionRevisionRequest({ prompt: options.prompt, sizes, current: parsed, images, now, context: options.context });
             continue;
           }
         }

@@ -2031,3 +2031,10 @@ test("buttons and capitals count when a widget is measured", () => {
   assert.ok(name("Mochi").includes("text-overflow"));
   assert.ok(!name("Mo").includes("text-overflow"));
 });
+
+test("Korean, Chinese and Japanese text is measured at its real width", () => {
+  const codes = (value: string, web?: Record<string, unknown>) => check({ version: 1, name: "T", palette: { ground: "#FFFFFF", ink: "#000000" }, bindings: { web: { url: "https://a.com/x", mappings: { t: "t" } } }, layouts: { small: { type: "vstack", background: "ground", children: [{ type: "text", value, font: { size: 11 }, lineLimit: 1, color: "ink", frame: { width: 138 } }] } } }, web ? { web: web as never } : {}).warnings.map((w) => w.code);
+  assert.ok(codes("2028학년도 대학수학능력시험").includes("text-overflow"));
+  assert.ok(!codes("다음 수능").includes("text-overflow"));
+  assert.ok(codes('{{ web.t == null ? "--" : web.t }}', { t: "A live title that is far too long for one line" }).includes("text-overflow"));
+});

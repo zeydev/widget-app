@@ -79,6 +79,7 @@ Rules:
 - A quote, joke, tip, word, fact, poem, prayer or verse of the day (also from one book, author or translation) may be "written": the designer then picks several real, well-known ones that change by the day. If a feed for the asked theme, author or language does not answer in two tries, use written. Never mark these missing. The same goes for a playful comparison, such as what fruit or animal a growing baby is as big as: written, one for each week or step.
 - Live text in another language: a widget cannot translate it. Find a source that writes in that language, such as a newspaper's own feed. If there is none, keep the original text and say so in note. Never replace text the widget has with a blank.
 - Widgets cannot show pictures from the web, such as thumbnails, logos or posters. Do not look for them: mark them missing once and say in note that they are left out. Country flags are emoji, so a country name or code is enough.
+- Golden hour runs about one hour from sunrise and one hour up to sunset: show when it starts and ends.
 - Rows need names. A table, ranking or list without the team, person or thing in each row says nothing: use another source, or mark it missing.
 - A value that follows from one you have is not missing: another unit or currency, a total, an average, a difference, a share, days until. Give the live path it is worked out from, and look up a rate if it needs one.
 - One half of an answer misleads. A score needs both sides from the same game and its date. If a side has no source, mark the whole score missing.

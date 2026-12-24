@@ -2,6 +2,7 @@
 // for facts nobody supplied. Topic rules cannot cover what people will ask
 // for, so this looks at what the finished widget claims instead.
 
+import { foldLogos } from "./logo.ts";
 import type { Issue } from "../lang/checker.ts";
 import { buildContext } from "../lang/context.ts";
 import { evaluate } from "../lang/expr.ts";
@@ -16,7 +17,7 @@ These are fine: anything in {{ }} that reads a live field (weather, web, health,
 These are not: a city the request does not name and the designer was not given, typed weather, prices, scores, schedules, progress, history or personal numbers, even with a label such as "Sample".
 
 Also look for these faults:
-- dropped: a fact or a part (a chart, a list, a button, a picture) the newest request asks for that the widget neither shows nor was told has no source. So is a colour it asks for by name, such as green for up and red for down, when no text or shape has it. A part that a condition hides in an ordinary case is dropped too, such as a countdown that turns into "All day" for all-day events. What the user asked to remove is never dropped, and a quote or verse the designer wrote itself counts as shown. Widgets cannot show pictures from the web (thumbnails, logos, posters), so leaving those out is right and is never dropped.
+- dropped: a fact or a part (a chart, a list, a button, a picture) the newest request asks for that the widget neither shows nor was told has no source. So is a colour it asks for by name, such as green for up and red for down, when no text or shape has it. A part that a condition hides in an ordinary case is dropped too, such as a countdown that turns into "All day" for all-day events. What the user asked to remove is never dropped, and a quote or verse the designer wrote itself counts as shown. Widgets cannot show pictures from the web (thumbnails, posters), so leaving those out is right and is never dropped.
 - stuck: a value the user is meant to change or that changes with time (a daily bar, a total, a streak), drawn from a fixed number, so it can never move. Also the highest or lowest of a live list read from one fixed row or path instead of max(list) or min(list).
 - leftover: only when there is a widget before this change. Something the newest request says to remove, replace or leave out, in any words or language, that the widget still shows, also in small print, a label or a name. When the request keeps only some parts, every other value, row, chart and small print is a leftover, except a short title and the source credit. Never report what the request does not touch.
 - lost: only when there is a widget before this change. A value it read from a live field (web, weather, health and so on) that the newest request did not ask to remove, and that is now gone, a typed number, or a counter the user has to tap.
@@ -29,6 +30,7 @@ Reply with "ok", or with one line per fault: "invented: <the text and where it i
 export function shownText(design: unknown): string[] {
   const lines: string[] = [];
   const walk = (node: unknown, path: string): void => {
+    if ((node as { type?: unknown } | null)?.type === "logo") lines.push(`${path}: the real logo of ${(node as { name?: unknown }).name}`);
     if (Array.isArray(node)) return node.forEach((item, index) => walk(item, `${path}[${index}]`));
     if (node === null || typeof node !== "object") return;
     for (const [key, value] of Object.entries(node)) {
@@ -38,7 +40,7 @@ export function shownText(design: unknown): string[] {
       } else walk(value, `${path}.${key}`);
     }
   };
-  const { data, layouts, bindings } = (design ?? {}) as Record<string, unknown>;
+  const { data, layouts, bindings } = (foldLogos(design) ?? {}) as Record<string, unknown>;
   if (data !== undefined) lines.push(`data: ${JSON.stringify(data)}`);
   if (bindings !== undefined) lines.push(`live fields: ${JSON.stringify(bindings)}`);
   walk(layouts, "layouts");

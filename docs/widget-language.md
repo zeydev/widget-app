@@ -749,7 +749,7 @@ All limits live in `lang/limits.ts`. The checker in A2 enforces them. The Swift 
 | `MAX_EXPR_STEPS` | 100 | Steps per evaluation. A hard stop for runaway math. |
 | `MAX_PALETTE_COLORS` | 16 | Entries per palette. More colors mean no system. |
 | `MAX_GRADIENT_STOPS` | 6 | Stops per gradient. |
-| `MAX_PATH_COMMANDS` | 32 | Commands per path. |
+| `MAX_PATH_COMMANDS` | 400 | Commands per path. |
 | `MAX_IMAGE_BYTES` | 2097152 | Bytes per stored photo JPEG. The extension has about 30 MB total, shared across widgets. |
 | `MAX_IMAGE_DIMENSION` | 1600 | Pixels on the longest side of a stored photo JPEG. |
 | `MAX_BLUR` | 24 | Points. Large blur is costly on the extension. |

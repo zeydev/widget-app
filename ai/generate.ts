@@ -3,6 +3,7 @@
 // This module must run in Deno and Node. It imports only the language
 // checker and the generated prompt bundle, never Node built-ins.
 
+import { blankLogos, drawLogos, foldLogos } from "./logo.ts";
 import { check } from "../lang/checker.ts";
 import type { CheckResult, Issue } from "../lang/checker.ts";
 import { EDIT_MD, EXAMPLES, JUDGE_MD, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
@@ -252,7 +253,7 @@ export function buildRequest(input: {
         content: [
           "Current design:",
           "```json",
-          JSON.stringify(input.current, null, 2),
+          JSON.stringify(foldLogos(input.current), null, 2),
           "```",
           "",
           `Change request: ${trimmed}`,
@@ -300,7 +301,7 @@ export function buildRepairRequest(input: {
       content: [
         "The previous design:",
         "```json",
-        JSON.stringify(input.current, null, 2),
+        JSON.stringify(foldLogos(input.current), null, 2),
         "```",
         "",
         "Checker errors:",
@@ -337,7 +338,7 @@ export function buildVisionRevisionRequest(input: {
         "",
         "Current design:",
         "```json",
-        JSON.stringify(input.current, null, 2),
+        JSON.stringify(foldLogos(input.current), null, 2),
         "```",
         "",
         `Requested sizes: ${sizeList(sizes)}.`,
@@ -683,14 +684,14 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
             const length = JSON.stringify(partial).length;
             if (length > emittedLength) {
               emittedLength = length;
-              emit({ type: "partial", design: partial });
+              emit({ type: "partial", design: blankLogos(partial) });
             }
           }
         },
         options.signal,
       );
 
-      const parsed = alignFrames(plainDashes(extractJsonObject(lastText)));
+      const parsed = await drawLogos(alignFrames(plainDashes(extractJsonObject(lastText))));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
         emit({ type: "done", design: fallback.design, attempts, ok: true });

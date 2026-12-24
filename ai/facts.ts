@@ -60,6 +60,19 @@ export function readRef(value: unknown, path: string): unknown {
   return current;
 }
 
+/** "400 g flour (200 x 2 = 400)": the numbers that follow from ones the page states. */
+function scaled(ref: string, known: Set<string>): Set<string> {
+  const out = new Set<string>();
+  const value = (text: string): number => text.trim().split(/\s+/).reduce((sum, part) => sum + (part.includes("/") ? Number(part.split("/")[0]) / Number(part.split("/")[1]) : Number(part)), 0);
+  const amount = "(\\d+(?:\\.\\d+)?(?:\\s+\\d+\\/\\d+|\\/\\d+)?)";
+  for (const [, base, by, result] of ref.matchAll(new RegExp(`${amount}\\s*[a-z]*\\s*[x\u00d7*]\\s*${amount}\\s*=\\s*${amount}`, "gi"))) {
+    // Eggs and spoons are rounded, so it need not be exact.
+    if (!numbersIn(base).every((n) => stated(n, known)) || Math.abs(value(base) * value(by) - value(result)) > Math.max(0.5, value(result) * 0.1)) continue;
+    for (const n of numbersIn(`${by} ${result}`)) out.add(n);
+  }
+  return out;
+}
+
 /** 16:30 on the widget may be 4:30 pm on the page. */
 const stated = (n: string, read: Set<string>): boolean => [n, String(Number(n)), n.padStart(2, "0"), ...(Number(n) > 12 && Number(n) < 24 ? [String(Number(n) - 12)] : [])].some((form) => read.has(form));
 
@@ -86,6 +99,7 @@ function problemWith(fact: Fact, calls: GatheredCall[], prompt: string, read: st
     case "page": {
       if (read === "") return "No page was read. Open one that states it, or mark it missing.";
       const known = new Set(numbersIn(`${read} ${prompt}`));
+      for (const n of scaled(fact.ref, known)) known.add(n);
       const strange = numbersIn(fact.ref).filter((n) => Number(n) !== 0 && !stated(n, known));
       if (strange.length > 0) return `No page you read says ${strange.join(", ")}.`;
       // A measured value of today is typed once and wrong tomorrow. Clock times such as 9.30 am are fine.
@@ -100,11 +114,11 @@ function problemWith(fact: Fact, calls: GatheredCall[], prompt: string, read: st
 /** Reads the call's arguments. Models may break the schema, so nothing is trusted. */
 export function parseFacts(args: Record<string, unknown> | undefined): Fact[] | undefined {
   if (!Array.isArray(args?.["facts"])) return undefined;
-  const text = (value: unknown): string => typeof value === "string" ? value.trim().slice(0, 200) : "";
+  const text = (value: unknown, most = 200): string => typeof value === "string" ? value.trim().slice(0, most) : "";
   return args["facts"].slice(0, 40).flatMap((item) => {
     const raw = (item ?? {}) as Record<string, unknown>;
     const from = ORIGINS.find((origin) => origin === raw["from"]);
-    return from && text(raw["need"]) ? [{ need: text(raw["need"]), from, ref: text(raw["ref"]) }] : [];
+    return from && text(raw["need"]) ? [{ need: text(raw["need"]), from, ref: text(raw["ref"], 600) }] : [];
   });
 }
 

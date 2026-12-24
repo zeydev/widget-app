@@ -161,7 +161,7 @@
               "color": "ink",
               "lineLimit": 2,
               "frame": {
-                "width": 150
+                "width": 104
               }
             },
             {
@@ -184,7 +184,7 @@
           "spacing": 8,
           "alignment": "leading",
           "frame": {
-            "width": 150
+            "width": 195
           },
           "children": [
             {

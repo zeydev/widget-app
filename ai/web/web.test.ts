@@ -327,3 +327,12 @@ test("a tied row without its own rank is kept, an empty one is not", () => {
   const rows = extractRows([[["RK", "Name", "G"], ["1", "Ana", "9"], ["", "Ben", "9"], ["", "", ""]]], ["RK", "Name", "G"], 10);
   assert.deepEqual(rows.map((r) => r["Name"]), ["Ana", "Ben"]);
 });
+
+test("a page that leads on to a closed one is not read", async () => {
+  const moved = () => { const r = new Response(null, { status: 301, headers: { location: "https://b.com/chart" } }); return r; };
+  const routes = { "https://a.com/chart": moved, "https://b.com/chart": PAGE, "https://b.com/robots.txt": "User-agent: *\nDisallow: /" };
+  const web = createWebTools({ resolve: publicDns, fetchImpl: site(routes) });
+  await assert.rejects(web.call("fetch_source", { url: "https://a.com/chart", columns: ["Club"] }), /b\.com asks programs/);
+  const open = createWebTools({ resolve: publicDns, fetchImpl: site({ ...routes, "https://b.com/robots.txt": "User-agent: *\nAllow: /" }) });
+  await open.call("fetch_source", { url: "https://a.com/chart", columns: ["Club"] });
+});

@@ -254,10 +254,11 @@ export function contentLost(prompt: string, current: unknown): (design: unknown)
 /** A typed fact the widget already had, such as the ingredients, is not replaced by "--". Asked twice. */
 export function blankedFacts(current: unknown): (design: unknown) => Issue[] {
   const facts = (design: unknown): [string, unknown][] => Object.entries((design as { data?: Record<string, unknown> } | null | undefined)?.data ?? {});
-  const had = new Set(facts(current).filter(([, value]) => value !== null && value !== "" && value !== "--").map(([key]) => key));
+  const dashes = (value: unknown): number => value === null || value === "" ? 1 : JSON.stringify(value).match(/(?<![\w-])--(?![\w-])/g)?.length ?? 0;
+  const had = new Map(facts(current).map(([key, value]) => [key, dashes(value)]));
   let left = 2;
   return (design) => {
-    const blank = facts(design).filter(([key, value]) => had.has(key) && (value === "--" || value === "" || value === null)).map(([key]) => key);
+    const blank = facts(design).filter(([key, value]) => dashes(value) > (had.get(key) ?? Infinity)).map(([key]) => key);
     if (blank.length === 0 || left-- <= 0) return [];
     return [{ path: `data.${blank[0]}`, code: "fact-blanked", message: `The widget had a value for ${blank.join(", ")} and now shows nothing there. Put it back. When the change needs another amount, work it out from the value that was there.` }];
   };

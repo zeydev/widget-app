@@ -251,6 +251,18 @@ export function contentLost(prompt: string, current: unknown): (design: unknown)
   };
 }
 
+/** A typed fact the widget already had, such as the ingredients, is not replaced by "--". Asked twice. */
+export function blankedFacts(current: unknown): (design: unknown) => Issue[] {
+  const facts = (design: unknown): [string, unknown][] => Object.entries((design as { data?: Record<string, unknown> } | null | undefined)?.data ?? {});
+  const had = new Set(facts(current).filter(([, value]) => value !== null && value !== "" && value !== "--").map(([key]) => key));
+  let left = 2;
+  return (design) => {
+    const blank = facts(design).filter(([key, value]) => had.has(key) && (value === "--" || value === "" || value === null)).map(([key]) => key);
+    if (blank.length === 0 || left-- <= 0) return [];
+    return [{ path: `data.${blank[0]}`, code: "fact-blanked", message: `The widget had a value for ${blank.join(", ")} and now shows nothing there. Put it back. When the change needs another amount, work it out from the value that was there.` }];
+  };
+}
+
 const luminance = (hex: string): number => [1, 3, 5].reduce((sum, at, i) => sum + parseInt(hex.slice(at, at + 2), 16) / 255 * [0.3, 0.59, 0.11][i], 0);
 
 /** A dark widget that turns light, or the other way round, when the edit was about something else. Asked once. */
@@ -296,11 +308,12 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   const lostIssues = picture ? () => [] : pictureLost(input.prompt, input.current);
   const lookIssues = lookFlipped(input.prompt, input.current);
   const contentIssues = contentLost(input.prompt, input.current);
+  const blankIssues = blankedFacts(input.current);
   return {
     ...live,
     picture,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...lookIssues(design), ...contentIssues(design), ...rawDateIssues(input.prompt, design, live.values(design)), ...shiftedTimeIssues(design, live.values(design))];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...lookIssues(design), ...contentIssues(design), ...blankIssues(design), ...rawDateIssues(input.prompt, design, live.values(design)), ...shiftedTimeIssues(design, live.values(design))];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");

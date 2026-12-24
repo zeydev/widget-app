@@ -1,4 +1,5 @@
 import AppConfigKit
+import BillingKit
 import Foundation
 import Observation
 import SharedStore
@@ -20,8 +21,14 @@ final class SillChatSession {
     private let testOptions: SillUITestOptions
     private let generator: any WidgetGenerating
     private let asyncGenerator: (any AsyncWidgetGenerating)?
+    private let billing: BillingService?
+    private let allowance: BuildAllowanceController?
     @ObservationIgnored private var shouldFailOnce: Bool
     @ObservationIgnored private var generation: Task<Void, Never>?
+    @ObservationIgnored private var pendingReservation: PendingReservation?
+    @ObservationIgnored private var turnBaseline: TurnBaseline?
+    private(set) var allowanceStatus: BuildAllowanceStatus?
+    private(set) var allowanceBlockMessage: String?
     /// Asset id of the photo attached at send time. The generator decides
     /// where it goes, or only borrows its colors; without a live generator
     /// it sits behind the sample (`featuringPhoto`). Retained across
@@ -86,11 +93,24 @@ final class SillChatSession {
     var assetIDs: Set<String> {
         (design?.referencedAssetIDs ?? []).union([featuredAssetID, webPictureID].compactMap { $0 })
     }
+    var allowanceWarningText: String? {
+        guard let status = allowanceStatus, status.shouldWarn, !status.isAtLimit else {
+            return nil
+        }
+        return status.warningText
+    }
+    /// Observable signature so the chat screen refreshes its warning/limit
+    /// message when RevenueCat's entitlement or trial/paid phase changes.
+    var entitlementSignature: String {
+        "\(billing?.isPremium ?? false)-\(billing?.premiumPhase.rawValue ?? PremiumPhase.none.rawValue)"
+    }
 
     init(
         choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions,
         generator: (any WidgetGenerating)? = nil,
-        asyncGenerator: (any AsyncWidgetGenerating)? = nil
+        asyncGenerator: (any AsyncWidgetGenerating)? = nil,
+        billing: BillingService? = nil,
+        allowance: BuildAllowanceController? = nil
     ) {
         widgetID = nil
         size = choice.initialSize
@@ -101,13 +121,17 @@ final class SillChatSession {
         shouldFailOnce = testOptions.failOnce
         self.generator = generator ?? Self.sampleGenerator()
         self.asyncGenerator = asyncGenerator ?? Self.bridgeGenerator(testOptions: testOptions)
+        self.billing = billing
+        self.allowance = allowance
     }
 
     init(
         widget: SavedWidget, design: WidgetDesign, size: WidgetSize,
         testOptions: SillUITestOptions,
         generator: (any WidgetGenerating)? = nil,
-        asyncGenerator: (any AsyncWidgetGenerating)? = nil
+        asyncGenerator: (any AsyncWidgetGenerating)? = nil,
+        billing: BillingService? = nil,
+        allowance: BuildAllowanceController? = nil
     ) {
         widgetID = widget.id
         state = WidgetChatState(original: design, turns: widget.chat ?? [])
@@ -118,6 +142,8 @@ final class SillChatSession {
         shouldFailOnce = testOptions.failOnce
         self.generator = generator ?? Self.sampleGenerator()
         self.asyncGenerator = asyncGenerator ?? Self.bridgeGenerator(testOptions: testOptions)
+        self.billing = billing
+        self.allowance = allowance
     }
 
     private static func sampleGenerator() -> SampleGenerationService {
@@ -193,13 +219,44 @@ final class SillChatSession {
             restoreLive(DraftLiveValues())
             return
         }
-        guard let turn = state.send(prompt) else { return }
+        guard !state.isGenerating, pendingReservation == nil else { return }
+        let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let reservation: BuildAllowanceReservation?
+        switch reserveAllowance(for: isEditing ? .change : .create) {
+        case .blocked:
+            return
+        case .allowed(let value):
+            reservation = value
+        }
+        guard let turn = state.send(prompt) else {
+            refundOrphan(reservation)
+            return
+        }
         prompt = ""
+        if let reservation {
+            pendingReservation = PendingReservation(turnID: turn.id, reservation: reservation)
+        }
         generate(turn)
     }
 
     func retry() {
-        guard let turn = state.retry() else { return }
+        guard !state.isGenerating, pendingReservation == nil,
+              state.errorMessage != nil, state.inFlightTurnID != nil else { return }
+        let reservation: BuildAllowanceReservation?
+        switch reserveAllowance(for: isEditing ? .change : .create) {
+        case .blocked:
+            return
+        case .allowed(let value):
+            reservation = value
+        }
+        guard let turn = state.retry() else {
+            refundOrphan(reservation)
+            return
+        }
+        if let reservation {
+            pendingReservation = PendingReservation(turnID: turn.id, reservation: reservation)
+        }
         generate(turn)
     }
 
@@ -217,6 +274,8 @@ final class SillChatSession {
         guard state.isGenerating else { return }
         generation?.cancel()
         generation = nil
+        settleAnyRefund()
+        turnBaseline = nil
         if let sentence = state.stop() { prompt = sentence }
         restoreLive(settledLive)
     }
@@ -238,10 +297,112 @@ final class SillChatSession {
         reloadLive()
     }
 
+    // MARK: Builds and changes allowance
+
+    private struct PendingReservation {
+        let turnID: UUID
+        let reservation: BuildAllowanceReservation
+    }
+
+    private struct TurnBaseline {
+        let turnID: UUID
+        let design: WidgetDesign?
+    }
+
+    private enum AllowanceStart {
+        case allowed(BuildAllowanceReservation?)
+        case blocked
+    }
+
+    /// Refresh the quiet usage/warning state shown in the composer. Free
+    /// accounts are reported as not enforced, so their flow is unchanged.
+    func refreshAllowance() {
+        guard let allowance, let billing else { return }
+        allowance.refresh(billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func reserveAllowance(for action: BuildAllowanceAction) -> AllowanceStart {
+        guard let allowance, let billing else { return .allowed(nil) }
+        guard let decision = allowance.reserve(action: action, billing: billing) else {
+            adoptAllowanceStatus()
+            if allowanceBlockMessage == nil {
+                allowanceBlockMessage = allowance.errorMessage
+                    ?? "Couldn't check your builds and changes right now. Try again."
+            }
+            return .blocked
+        }
+        switch decision {
+        case .allowed(let reservation):
+            adoptAllowanceStatus()
+            return .allowed(reservation)
+        case .denied, .throttled:
+            adoptAllowanceStatus()
+            if allowanceBlockMessage == nil, let status = allowance.status {
+                allowanceBlockMessage = status.limitMessage
+            }
+            return .blocked
+        }
+    }
+
+    private func adoptAllowanceStatus() {
+        guard let allowance else {
+            allowanceStatus = nil
+            allowanceBlockMessage = nil
+            return
+        }
+        allowanceStatus = allowance.status
+        if let error = allowance.errorMessage {
+            allowanceBlockMessage = error
+        } else if let status = allowance.status, status.isAtLimit {
+            allowanceBlockMessage = status.limitMessage
+        } else {
+            allowanceBlockMessage = nil
+        }
+    }
+
+    private func refundOrphan(_ reservation: BuildAllowanceReservation?) {
+        guard let reservation, let allowance, let billing else { return }
+        allowance.refund(reservation, billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func settleCommit(for turnID: UUID) {
+        guard let pending = pendingReservation, pending.turnID == turnID else { return }
+        pendingReservation = nil
+        guard let allowance, let billing else { return }
+        allowance.commit(pending.reservation, billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func settleRefund(for turnID: UUID) {
+        guard let pending = pendingReservation, pending.turnID == turnID else { return }
+        pendingReservation = nil
+        guard let allowance, let billing else { return }
+        allowance.refund(pending.reservation, billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func settleAnyRefund() {
+        guard let pending = pendingReservation else { return }
+        pendingReservation = nil
+        guard let allowance, let billing else { return }
+        allowance.refund(pending.reservation, billing: billing)
+        adoptAllowanceStatus()
+    }
+
+    private func appliedChange(for turnID: UUID, result: WidgetDesign) -> Bool {
+        guard let baseline = turnBaseline, baseline.turnID == turnID else { return true }
+        return baseline.design != result
+    }
+
     private func generate(_ turn: WidgetChatTurn) {
         settledLive = live
         if let attachedThumbnail { pictures[turn.id] = attachedThumbnail }
         attachedThumbnail = nil
+        if turnBaseline?.turnID != turn.id {
+            turnBaseline = TurnBaseline(turnID: turn.id, design: state.design)
+        }
         state.begin(turn)
         buildStarted = .now
         buildSeconds = nil
@@ -259,7 +420,9 @@ final class SillChatSession {
                 } else {
                     await deliver(turn)
                 }
-            } catch {}
+            } catch {
+                settleRefund(for: turn.id)
+            }
         }
     }
 
@@ -271,6 +434,7 @@ final class SillChatSession {
         if shouldFailOnce {
             shouldFailOnce = false
             fail(ChatCompletion.interruptedMessage)
+            settleRefund(for: turn.id)
             generation = nil
             return
         }
@@ -312,23 +476,38 @@ final class SillChatSession {
                     }
                 }
             }
-            guard state.inFlightTurnID == turn.id else { return }
+            guard state.inFlightTurnID == turn.id else {
+                settleRefund(for: turn.id)
+                turnBaseline = nil
+                return
+            }
             var design = result.design
             if let id = pictureID { design = design.placingAttachment(assetID: id) }
             featuredAssetID = nil
             attachedUnreadable = false
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
+            let applied = appliedChange(for: turn.id, result: design)
             state.complete(turn.id, result: .init(design: design, reply: result.reply))
             webPictureID = nil
             refreshLive(for: design, force: true)
+            if applied {
+                settleCommit(for: turn.id)
+            } else {
+                settleRefund(for: turn.id)
+            }
+            turnBaseline = nil
             generation = nil
         } catch let question as ChatQuestion {
+            settleRefund(for: turn.id)
+            turnBaseline = nil
             state.ask(turn.id, question)
             restoreLive(settledLive)
             generation = nil
         } catch is CancellationError {
+            settleRefund(for: turn.id)
             return
         } catch {
+            settleRefund(for: turn.id)
             guard state.inFlightTurnID == turn.id else { return }
             fail(error.localizedDescription)
             generation = nil
@@ -429,6 +608,7 @@ final class SillChatSession {
         if shouldFailOnce {
             shouldFailOnce = false
             fail(ChatCompletion.interruptedMessage)
+            settleRefund(for: turn.id)
             generation = nil
             return
         }
@@ -438,6 +618,7 @@ final class SillChatSession {
             now: .now, calendar: .current
         ) else {
             fail(ChatCompletion.missingSampleMessage)
+            settleRefund(for: turn.id)
             generation = nil
             return
         }
@@ -457,18 +638,32 @@ final class SillChatSession {
         var streamed = ""
         for word in result.reply.split(separator: " ") {
             streamed = streamed.isEmpty ? String(word) : "\(streamed) \(word)"
-            guard state.inFlightTurnID == turn.id else { return }
+            guard state.inFlightTurnID == turn.id else {
+                settleRefund(for: turn.id)
+                return
+            }
             state.setStreamingReply(streamed, to: turn.id)
             do {
                 try await Task.sleep(for: .milliseconds(35))
                 try Task.checkCancellation()
             } catch {
+                settleRefund(for: turn.id)
                 return
             }
         }
 
-        guard state.inFlightTurnID == turn.id else { return }
+        guard state.inFlightTurnID == turn.id else {
+            settleRefund(for: turn.id)
+            return
+        }
+        let applied = appliedChange(for: turn.id, result: result.design)
         state.complete(turn.id, result: result)
+        if applied {
+            settleCommit(for: turn.id)
+        } else {
+            settleRefund(for: turn.id)
+        }
+        turnBaseline = nil
         if featuredAssetID == pendingAssetID {
             featuredAssetID = nil
         }

@@ -55,6 +55,7 @@ struct SettingsScreen: View {
                     sectionNote(Text("Choose what Sill can read, such as Calendar, Health or Photos. Opens iPhone Settings."))
                 }
 
+                usageSection
                 privacySection
                 aboutSection
             }
@@ -73,6 +74,8 @@ struct SettingsScreen: View {
         }
         // A dismissed sheet would hide the result of a deletion in flight.
         .interactiveDismissDisabled(deleting)
+        .onAppear { refreshAllowance() }
+        .onChange(of: allowanceSignature) { _, _ in refreshAllowance() }
         #if DEBUG || SILL_TESTFLIGHT
         .sheet(item: $sheet) { which in
             if let environment {
@@ -90,6 +93,46 @@ struct SettingsScreen: View {
             }
         }
         #endif
+    }
+
+    // MARK: Account usage
+
+    @ViewBuilder private var usageSection: some View {
+        if let environment, environment.billing.isPremium,
+           let status = environment.allowance.status {
+            Section("Account") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(status.usageText)
+                        .font(theme.body(size: 15))
+                        .foregroundStyle(theme.text)
+                    Text("Resets on \(status.resetDateText)")
+                        .font(theme.body(size: 12))
+                        .foregroundStyle(theme.textMuted)
+                    if status.isAtLimit {
+                        Text(status.limitMessage)
+                            .font(theme.body(size: 12))
+                            .foregroundStyle(theme.warning)
+                    } else if status.shouldWarn {
+                        Text(status.warningText)
+                            .font(theme.body(size: 12))
+                            .foregroundStyle(theme.warning)
+                    }
+                }
+                .padding(.vertical, 2)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("settings-build-usage")
+            }
+        }
+    }
+
+    private var allowanceSignature: String {
+        guard let environment else { return "none" }
+        return "\(environment.billing.isPremium)-\(environment.billing.premiumPhase.rawValue)"
+    }
+
+    private func refreshAllowance() {
+        guard let environment else { return }
+        environment.allowance.refresh(billing: environment.billing)
     }
 
     // MARK: Privacy

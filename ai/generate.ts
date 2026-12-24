@@ -111,7 +111,7 @@ export type GenerateOptions = {
 };
 
 /** Checker warnings a new design must fix: each one makes the widget say something untrue. */
-const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "live-value-blank", "arc-lopsided", "moon-fixed", "needle-off-centre"];
+const REPAIR_CODES = ["state-never-set", "state-not-daily", "zone-label", "countdown-days", "fixed-next", "all-day-time", "count-without-access", "fixed-day", "empty-not-handled", "symbol-unknown", "live-value-blank", "arc-lopsided", "moon-fixed", "needle-off-centre", "typed-live"];
 
 const REPAIR_WORDS: [RegExp, string][] = [
   [/^output-not-json/, "Starting the design again, the last one was cut off"],
@@ -815,7 +815,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       // One fit repair per generation, or up to three while the content is
       // still cut off. It may land on a later attempt when checker errors came first.
       const cutOff = tooTall(checked);
-      const needsFit = (fitRepairs === 0 || (fitRepairs < 3 && cutOff)) && attempt < (cutOff ? MAX_ATTEMPTS : 4) && fitIssues.length > 0;
+      const cutWord = checked.warnings.some((issue) => issue.code === "text-overflow");
+      const needsFit = (fitRepairs === 0 || (fitRepairs === 1 && cutWord) || (fitRepairs < 3 && cutOff)) && attempt < (cutOff ? MAX_ATTEMPTS : 4) && fitIssues.length > 0;
       // Harmless in a saved design, but a new one would show a dead value.
       const faults = checked.warnings.filter((issue) => REPAIR_CODES.includes(issue.code));
       const mustFix = !checked.ok || (faults.length > 0 && (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)));

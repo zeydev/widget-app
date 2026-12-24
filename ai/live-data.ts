@@ -318,7 +318,9 @@ async function gatherLiveData(input: PrepareInput): Promise<LiveData> {
   }
 
   const at = now();
-  const only = calls.length === 1 && calls[0].connectionId === WEB_CONNECTION ? String(calls[0].args["url"]) : undefined;
+  // The phone reads the whole answer, so a lookup that kept a part of it goes through Sill's source instead.
+  const whole = calls.length === 1 && Object.entries(calls[0].args).every(([key, value]) => key === "url" || key === "limit" || value === "" || value == null);
+  const only = whole && calls[0].connectionId === WEB_CONNECTION ? String(calls[0].args["url"]) : undefined;
   const direct = only !== undefined && input.web?.phoneReadable(only) ? only : undefined;
   const snapshot = snapshotOf(calls, at);
   if (direct === undefined && !input.sourceBase) {

@@ -2086,3 +2086,28 @@ test("a needle turns about the centre of its arc", () => {
   assert.ok(off({}, { offset: { x: 0, y: 15 } }));
   assert.ok(off({}, { children: [{ type: "shape", shape: "capsule", fill: "#111111", frame: { width: 4, height: 40 } }] }), "it stops short of the hub");
 });
+
+test("a ring in a zstack takes its height", () => {
+  const tall = (size: number) => {
+    const d: any = validDesign();
+    d.layouts.small = { type: "vstack", spacing: 6, padding: 10, background: "ground", frame: { maxWidth: "infinity", maxHeight: "infinity" }, children: [
+      { type: "text", value: "12,500", font: { size: 40 }, color: "#111111", lineLimit: 1, frame: { height: 48 } },
+      { type: "zstack", children: [{ type: "ring", progress: "0.25", lineWidth: 7, color: "#111111", frame: { width: size, height: size } }, { type: "text", value: "25%", font: { size: 13 }, color: "#111111", lineLimit: 1 }] },
+      { type: "text", value: "to go", font: { size: 12 }, color: "#111111", lineLimit: 1, frame: { height: 24 } },
+    ] };
+    return check(d).warnings.some((w) => w.code === "content-too-tall");
+  };
+  assert.equal(tall(50), false);
+  assert.ok(tall(80));
+});
+
+test("a number typed behind a live condition is caught", () => {
+  const typed = (value: string) => {
+    const d: any = validDesign();
+    d.layouts.small.children[0] = { type: "text", value, font: { size: 17 }, color: "#111111" };
+    return check(d).warnings.some((w) => w.code === "typed-live");
+  };
+  assert.ok(typed('{{ web.s1 == null ? "--" : "8.14" }}'));
+  assert.equal(typed('{{ web.s1 == null ? "--" : web.s1 }}'), false);
+  assert.equal(typed('{{ web.s1 == null ? "No" : "Yes" }}'), false);
+});

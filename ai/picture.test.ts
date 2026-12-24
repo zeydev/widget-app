@@ -4,7 +4,7 @@ import test from "node:test";
 import { check } from "../lang/checker.ts";
 import { basicFonts, FONTS } from "../lang/fonts.ts";
 import { parseSupports, pictureGuard } from "./ask.ts";
-import { contentLost, keepsPicture, lookFlipped, pictureLost } from "./live-data.ts";
+import { blankedFacts, contentLost, keepsPicture, lookFlipped, pictureLost } from "./live-data.ts";
 import { findPicture } from "./picture.ts";
 import type { ToolModel } from "./providers/muse.ts";
 
@@ -141,4 +141,12 @@ test("a sheet of several pictures is left out, unless it was asked for", async (
   };
   assert.equal(await shown("sunset"), 1);
   assert.equal(await shown("sunset collage"), 2);
+});
+
+test("an edit never puts dashes over a fact the widget had", () => {
+  const check = blankedFacts({ data: { ingredients: "300g flour", note: "--" } });
+  assert.deepEqual(check({ data: { ingredients: "150g flour", note: "--" } }), []);
+  assert.deepEqual(check({ data: {} }), []);
+  assert.equal(check({ data: { ingredients: "--" } })[0].code, "fact-blanked");
+  assert.deepEqual(blankedFacts(undefined)({ data: { a: "--" } }), []);
 });

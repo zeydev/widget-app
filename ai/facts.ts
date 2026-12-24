@@ -120,7 +120,7 @@ const TELL: Record<Fact["from"], (ref: string) => string> = {
   live: (ref) => `live data at ${ref}`,
   user: (ref) => `the user said: ${ref}`,
   tap: (ref) => `state "${ref}", changed by a button on the widget and starting at zero or empty (at 1 when something is divided by it, such as people sharing a bill, so the first look already works). Something that is used up, such as hit points, lives, slots or a budget, starts full: keep the amount used and show the total minus it`,
-  written: (ref) => `write at least 7 real, well-known ones in full in a data list and show data.list[date.dayOfYear % len(data.list)], so it changes by the day: ${ref}`,
+  written: (ref) => `for one thing of the day (a quote, word, tip), write at least 7 real, well-known ones in full in a data list and show data.list[date.dayOfYear % len(data.list)], so it changes by the day; for a list whose items all belong on the widget (packing, steps, ideas), write each item once as its own fixed row and never rotate them: ${ref}`,
   page: (ref) => `fixed, a page states it: ${ref}. Type these values into data. For hours, work the answer out from the clock there and show it in a word or two, such as Open or Closed, with the next opening or closing time: num(dateFormat(date.now, "HH", "Europe/London")) * 60 + num(dateFormat(date.now, "mm", "Europe/London")) is the minute of the day in that place and dateFormat(date.now, "EEE", "Europe/London") its weekday, and "MMM d" its date for holidays. Never show the hours as a sentence`,
   missing: (ref) => `NO SOURCE (${ref}). Show "--" or leave it out`,
 };

@@ -199,6 +199,12 @@ export const PUBLIC_SOURCES: PublicSource[] = [
     example: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&date=today&datum=MLLW&station=9414290&time_zone=lst_ldt&units=english&interval=hilo&format=json",
   },
   {
+    topic: "Public holidays, the next ones in a country", path: "[0].date",
+    url: "https://date.nager.at/api/v3/NextPublicHolidays/<two-letter country code>",
+    example: "https://date.nager.at/api/v3/NextPublicHolidays/PH",
+    note: "Only days still ahead, soonest first and across the new year, each with date and name. For the next few, map the whole list and show its first rows.",
+  },
+  {
     topic: "Earthquakes, significant in the last week", path: "metadata.count",
     url: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
     example: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",

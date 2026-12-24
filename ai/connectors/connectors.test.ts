@@ -312,3 +312,11 @@ test("formatted text answers become lists a widget can loop over", async () => {
   assert.equal(textRecords("# Search Results for: x\n\nNo results found."), "# Search Results for: x\n\nNo results found.");
   assert.equal(textRecords("Just a sentence: with a colon."), "Just a sentence: with a colon.");
 });
+
+test("data step: fixed values an edited widget already shows count as read", async () => {
+  const facts = [{ need: "hours", from: "page", ref: "09:30 to 23:00 Europe/Paris" }];
+  const finish = () => scripted([{ text: "", calls: [{ callId: "1", name: "finish_data", arguments: JSON.stringify({ facts }) }] }]);
+  const run = (known?: string) => gatherData({ model: finish(), tools: [tool], prompt: "is it open now", known, call: async () => 1 });
+  assert.deepEqual((await run('{"open":"9:30","close":"23:00"}')).facts, facts);
+  assert.notDeepEqual((await run()).facts, facts, "nobody read these hours");
+});

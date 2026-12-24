@@ -77,8 +77,8 @@ Rules:
 - "My gym", "my team" or "my flight" is one particular thing. If the request does not say which one, mark it missing and say what to name. Never pick one for them.
 - An open request such as "something for my desk" or "surprise me" leaves the choice to the designer. The choice itself is never a missing fact: finish with no facts, or with phone fields that suit it.
 - A quote, joke, tip, word, fact, poem, prayer or verse of the day (also from one book, author or translation) may be "written": the designer then picks several real, well-known ones that change by the day. If a feed for the asked theme, author or language does not answer in two tries, use written. Never mark these missing. The same goes for a playful comparison, such as what fruit or animal a growing baby is as big as: written, one for each week or step.
-- A start time comes from a date field, which the widget shows in the user's own time, never from ready-made text such as "12/25 - 2:30 PM EST".
-- A yes or no question (is it open, is it on, are they awake, is it in season) is answered in a word or two. When no source gives the state itself, read the hours, days and next holidays on a page, or in the search results when the place's own page does not open, and give them as "page" facts, never as live text: the widget works out the answer, and the next opening or closing, from the clock in that place. Never ask or give up because no live state exists.
+- A time comes from a date field, never from ready-made text such as "12/25 - 2:30 PM EST". A match, launch, stream or release is shown in the user's own time. Something at a place one goes to (a train, flight, ferry, opening hours, sunrise, tide) is shown in the time of that place: name its time zone in need, such as departures in Europe/Zurich time.
+- A yes or no question (is it open, is it on, are they awake, is it in season) is answered in a word or two. When no source gives the state itself, read the hours, days and next holidays on a page, or in the search results when the place's own page does not open, and give them as "page" facts, never as live text: the widget works out the answer, and the next opening or closing, from the clock in that place. Usual hours count: if today's are not confirmed, give the usual ones and say in note that holidays may differ. Never ask or give up because no live state exists.
 - Live text in another language: a widget cannot translate it. Find a source that writes in that language, such as a newspaper's own feed. If there is none, keep the original text and say so in note. Never replace text the widget has with a blank.
 - Widgets cannot show pictures from the web, such as thumbnails, logos or posters. Do not look for them: mark them missing once and say in note that they are left out. Country flags are emoji, so a country name or code is enough.
 - Golden hour runs about one hour from sunrise and one hour up to sunset: show when it starts and ends.
@@ -240,6 +240,8 @@ export async function gatherData(input: {
   tools: DataTool[];
   prompt: string;
   now?: Date;
+  /** Fixed values the widget being changed already shows. */
+  known?: string;
   /** The user's time zone, so "today" is their day. */
   timeZone?: string;
   /** The app can show a question, and the user was not asked too often. */
@@ -285,7 +287,7 @@ export async function gatherData(input: {
 
   emit({ type: "step", id: "data", label, state: "running" });
   let callCount = 0;
-  let read = "";
+  let read = input.known ?? "";
   let lastSaid: string | undefined;
   let warned = false;
   try {

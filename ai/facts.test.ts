@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
-import { bindingIssues, fixedPlaceIssues, homeText, rawDateIssues, weatherFollowIssues } from "./live-data.ts";
+import { bindingIssues, fixedPlaceIssues, homeText, rawDateIssues, shiftedTimeIssues, weatherFollowIssues } from "./live-data.ts";
 import { emptyNote, withoutTraps } from "./web/tools.ts";
 import { repairLabel } from "./generate.ts";
 import { gatherData, plainNeed, takeSay, todayText, unitsText, type DataTool } from "./agent.ts";
@@ -30,6 +30,15 @@ test("an empty list for today is an answer, not a missing source", () => {
 
 test("a field that reads as a wrong previous close never reaches the designer", () => {
   assert.deepEqual(withoutTraps({ meta: { price: 342, chartPreviousClose: 326 }, rows: [{ close: 1 }] }), { meta: { price: 342 }, rows: [{ close: 1 }] });
+});
+
+test("a place's own clock time is not shifted again", () => {
+  const design = (value: string) => ({ layouts: { medium: { type: "text", value } } });
+  const zoned = design('{{ dateFormat(web.sunrise, "HH:mm", "Atlantic/Reykjavik") }}');
+  assert.equal(shiftedTimeIssues(zoned, { sunrise: "2026-12-24T11:22" })[0].code, "time-shifted");
+  assert.deepEqual(shiftedTimeIssues(zoned, { sunrise: "2026-12-24T11:22:00Z" }), []);
+  assert.deepEqual(shiftedTimeIssues(design('{{ dateFormat(web.sunrise, "HH:mm") }}'), { sunrise: "2026-12-24T11:22" }), []);
+  assert.equal(shiftedTimeIssues(design('{{ dateFormat(item.dep, "HH:mm", "Europe/Zurich") }}'), { rows: [{ dep: "2026-12-24T09:32" }] }).length, 1);
 });
 
 test("a date is written the way people do", () => {

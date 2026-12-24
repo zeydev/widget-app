@@ -12,6 +12,9 @@ struct DesignEntry: TimelineEntry {
         case design(WidgetDesign)
         case noSelection
         case removed
+        /// Access ended. Carries only the name, so nothing of the design can
+        /// reach the Home Screen.
+        case paused(name: String)
     }
 
     let date: Date
@@ -22,38 +25,42 @@ struct DesignEntry: TimelineEntry {
     /// `placeholder(in:)`, never as the live view.
     let placeholderPreviewID: String?
     /// Latest weather snapshot values for the design, when one exists.
-    let weather: WeatherSnapshotValues?
+    var weather: WeatherSnapshotValues? = nil
     /// Latest health snapshot for the design, when one exists. Carried only
     /// on `.design` entries, like weather.
-    let health: WidgetHealthSnapshot?
+    var health: WidgetHealthSnapshot? = nil
     /// Latest web snapshot for the design, when one exists. Carried only
     /// on `.design` entries, like weather.
-    let web: WidgetWebSnapshot?
+    var web: WidgetWebSnapshot? = nil
     /// Latest calendar snapshot for the design, when one exists.
-    let calendar: WidgetCalendarSnapshot?
+    var calendar: WidgetCalendarSnapshot? = nil
     /// Latest location snapshot for the design, when one exists.
-    let location: WidgetLocationSnapshot?
+    var location: WidgetLocationSnapshot? = nil
     /// Latest contacts snapshot for the design, when one exists.
-    let contacts: WidgetContactsSnapshot?
+    var contacts: WidgetContactsSnapshot? = nil
     /// Latest photo snapshot for the design, when one exists.
-    let photo: WidgetPhotoSnapshot?
+    var photo: WidgetPhotoSnapshot? = nil
     /// Latest motion snapshot for the design, when one exists.
-    let motion: WidgetMotionSnapshot?
+    var motion: WidgetMotionSnapshot? = nil
     /// Latest Focus snapshot for the design, when one exists.
-    let focus: WidgetFocusSnapshot?
+    var focus: WidgetFocusSnapshot? = nil
     /// Latest music snapshot for the design, when one exists.
-    let music: WidgetMusicSnapshot?
+    var music: WidgetMusicSnapshot? = nil
     /// Device-global Apple Home snapshot from the last app open, when one
     /// exists. HomeKit cannot be read here, so values can be stale.
-    let home: WidgetHomeSnapshot?
+    var home: WidgetHomeSnapshot? = nil
     /// Latest feed data for the design, when one exists.
-    let feed: WidgetFeedData?
+    var feed: WidgetFeedData? = nil
     /// Latest button interaction state for the design, when one exists.
-    let state: WidgetInteractionState?
+    var state: WidgetInteractionState? = nil
 
-    var drawsDesign: Bool {
-        if case .design = content { return true }
-        return false
+    static func paused(_ summary: PublishedDesignSummary, at date: Date) -> DesignEntry {
+        DesignEntry(
+            date: date,
+            content: .paused(name: summary.name),
+            designID: summary.id,
+            placeholderPreviewID: nil
+        )
     }
 }
 
@@ -72,32 +79,24 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         // The gallery shows the first design that fits this family. This reads a
         // small file instead of decoding every design, and only ever for the
         // placeholder. `// ponytail:`
-        let first = store?.readIndex()?.designs.first { $0.sizes.contains(size.rawValue) }
+        let first = WidgetPause.hidesDesign
+            ? nil
+            : store?.readIndex()?.designs.first { $0.sizes.contains(size.rawValue) }
         return DesignEntry(
             date: .now,
             content: .noSelection,
             designID: nil,
-            placeholderPreviewID: first?.id,
-            weather: nil,
-            health: nil,
-            web: nil,
-            calendar: nil,
-            location: nil,
-            contacts: nil,
-            photo: nil,
-            motion: nil,
-            focus: nil,
-            music: nil,
-            home: nil,
-            feed: nil,
-            state: nil
+            placeholderPreviewID: first?.id
         )
     }
 
     // VERIFY: AppIntentTimelineProvider resolves Context to
     // AppIntentTimelineProviderContext and requires these async signatures.
     func snapshot(for configuration: Intent, in context: Context) async -> DesignEntry {
-        entry(for: configuration, at: .now)
+        if let summary = chosenSummary(for: configuration), await WidgetPause.current().isPaused {
+            return .paused(summary, at: .now)
+        }
+        return entry(for: configuration, at: .now)
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<DesignEntry> {
@@ -110,6 +109,20 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             // new publish heals without waiting an hour.
             let retry = now.addingTimeInterval(15 * 60)
             return Timeline(entries: [entry(for: configuration, at: now)], policy: .after(retry))
+        }
+
+        let summary = chosenSummary(for: configuration)
+        let pause = await WidgetPause.current(now: now)
+        if case let .paused(checkAgainAt) = pause {
+            // Before LiveRefresh, so a paused widget fetches nothing. A design
+            // deleted during the check shows as removed, never as the design.
+            let entry = summary.map { DesignEntry.paused($0, at: now) } ?? DesignEntry(
+                date: now,
+                content: .removed,
+                designID: configuration.designID,
+                placeholderPreviewID: nil
+            )
+            return Timeline(entries: [entry], policy: .after(checkAgainAt))
         }
 
         var nextLive: Date?
@@ -151,7 +164,13 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             )
         }
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
-        return Timeline(entries: entries, policy: .after(min(reload, nextLive ?? reload)))
+        let next = [reload, nextLive, pause.checkAgainAt].compactMap { $0 }.min() ?? reload
+        return Timeline(entries: entries, policy: .after(next))
+    }
+
+    /// Nil when there is no choice or the chosen design is gone.
+    private func chosenSummary(for configuration: Intent) -> PublishedDesignSummary? {
+        configuration.designID.flatMap { store?.readIndex()?.summary(id: $0) }
     }
 
     /// Nil when there is no choice or the chosen design is gone.
@@ -181,20 +200,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             date: date,
             content: .noSelection,
             designID: configuration.designID,
-            placeholderPreviewID: nil,
-            weather: nil,
-            health: nil,
-            web: nil,
-            calendar: nil,
-            location: nil,
-            contacts: nil,
-            photo: nil,
-            motion: nil,
-            focus: nil,
-            music: nil,
-            home: nil,
-            feed: nil,
-            state: nil
+            placeholderPreviewID: nil
         )
         guard let store, let designID = configuration.designID else { return noSelectionEntry }
         guard let index = store.readIndex(), index.summary(id: designID) != nil else {
@@ -202,20 +208,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 date: date,
                 content: .removed,
                 designID: designID,
-                placeholderPreviewID: nil,
-                weather: nil,
-                health: nil,
-                web: nil,
-                calendar: nil,
-                location: nil,
-                contacts: nil,
-                photo: nil,
-                motion: nil,
-                focus: nil,
-                music: nil,
-                home: nil,
-                feed: nil,
-                state: nil
+                placeholderPreviewID: nil
             )
         }
         guard let data = store.readDesign(id: designID),
@@ -374,6 +367,7 @@ struct SillWidgetView: View {
     /// Nil for placeholder states, so those taps just open the app.
     private var widgetURL: URL? {
         guard let designID = entry.designID else { return nil }
+        if case .paused = entry.content { return URL(string: "sill://paused/\(designID)") }
         return URL(string: "sill://widget/\(designID)")
     }
 
@@ -387,7 +381,11 @@ struct SillWidgetView: View {
             // stays clear when a design is drawn. Placeholder states get the
             // system background they were designed against.
             .containerBackground(for: .widget) {
-                entry.drawsDesign ? Color.clear : Color(.systemBackground)
+                switch entry.content {
+                case .design: Color.clear
+                case .paused: PausedWidgetCard.background(colorScheme)
+                case .noSelection, .removed: Color(.systemBackground)
+                }
             }
     }
 
@@ -435,6 +433,8 @@ struct SillWidgetView: View {
                 message("Choose a design in Edit Widget", systemImage: "square.grid.2x2")
             case .removed:
                 message("This widget was removed", systemImage: "trash")
+            case let .paused(name):
+                PausedWidgetCard(name: name, size: size)
             }
         }
     }

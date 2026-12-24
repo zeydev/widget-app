@@ -172,6 +172,9 @@ targets:
         excludes: ["*.md", "*.plist", "*.entitlements"]
       # The network clients, shared with the app target.
       - path: App/LiveClients.swift
+      # Whether placed widgets are paused, shared with the app target.
+      - path: App/WidgetPause.swift
+      - path: App/SillPalette.swift
     entitlements:
       path: Widget/WidgetExtension.entitlements
       # XcodeGen regenerates this file from these properties on every
@@ -195,6 +198,8 @@ targets:
         # Manual signing (see App target): explicit profile so the
         # application-groups entitlement is stamped on device builds.
         TestFlight:
+          # Lets the Developer menu simulate paused widgets.
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) SILL_TESTFLIGHT"
           PROVISIONING_PROFILE_SPECIFIER: "Sill Widget App Store Manual"
     dependencies:
       - package: SharedStore

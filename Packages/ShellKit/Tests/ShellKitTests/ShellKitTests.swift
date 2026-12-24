@@ -130,6 +130,18 @@ final class RouterTests: XCTestCase {
         XCTAssertEqual(router.widgetID, "abc-123")
     }
 
+    func testPausedLinkIsItsOwnRoute() {
+        XCTAssertEqual(Router.route(for: URL(string: "sill://paused/abc-123")!, scheme: "sill"), .paused("abc-123"))
+        XCTAssertNil(Router.route(for: URL(string: "sill://paused")!, scheme: "sill"))
+        XCTAssertNil(Router.route(for: URL(string: "sill://paused/a/b")!, scheme: "sill"))
+
+        let router = Router()
+        XCTAssertTrue(router.handle(URL(string: "sill://paused/abc-123")!, scheme: "sill"))
+        XCTAssertEqual(router.pausedWidgetID, "abc-123")
+        XCTAssertNil(router.widgetID)
+        XCTAssertFalse(router.showsPaywall)
+    }
+
     func testHandleUpdatesStateAndReportsOwnership() {
         let router = Router()
         XCTAssertTrue(router.handle(URL(string: "sill://paywall")!, scheme: "sill"))

@@ -36,10 +36,12 @@ const PICK_TOOL: ToolSpec = {
     type: "object",
     properties: {
       number: { type: "integer", description: "The number of the best picture, or 0 when none shows what was asked for." },
+      top: { type: "number", description: "In that whole picture, how far down the subject begins (the top of the head, peak or roof), from 0 at the upper edge to 1 at the lower one. 0 when it fills the picture, such as a pattern, a sky or a landscape without one subject." },
+      next: { type: "array", description: "Up to 3 other good pictures, best first, each with its own top.", items: { type: "object", properties: { number: { type: "integer" }, top: { type: "number" } }, required: ["number", "top"] } },
       colors: { type: "array", items: { type: "string" }, description: "Its 3 to 5 main colours as #RRGGBB, most common first." },
       shows: { type: "string", description: "What it shows and which part is calm enough for text, in at most 20 words." },
     },
-    required: ["number", "colors", "shows"],
+    required: ["number", "top", "colors", "shows"],
   },
 };
 
@@ -138,7 +140,7 @@ async function fromPages(query: string, search: (query: string) => Promise<strin
   }))).flat();
 }
 
-export async function findPicture(input: { args: Record<string, unknown>; wide?: boolean; request: string; model: ToolModel; get: PictureFetch; search?: (query: string) => Promise<string>; signal?: AbortSignal }): Promise<FoundPicture> {
+export async function findPicture(input: { args: Record<string, unknown>; sizes?: string[]; request: string; model: ToolModel; get: PictureFetch; search?: (query: string) => Promise<string>; signal?: AbortSignal }): Promise<FoundPicture> {
   const { get, signal } = input;
   const query = plain(input.args["query"], 100), link = plain(input.args["url"], 1000);
   if (!query && !link) throw new Error("Give a query.");
@@ -157,6 +159,9 @@ export async function findPicture(input: { args: Record<string, unknown>; wide?:
       return ask(source, tries - 1);
     }
   };
+  /** Width over height of the widest widget being made. */
+  const shape = Math.max(...(input.sizes?.length ? input.sizes : ["small"]).map((size) => size === "medium" ? 2.14 : 1));
+  const wide = shape > 1;
   const lists = link ? [await linked(link, get, signal)] : await Promise.all([
     ...(input.search ? [fromPages(query, input.search, get, signal)] : []),
     ...[WIKIPEDIA, WIKIMEDIA, ...(NASA.test(query) ? [SPACE] : [])].map((source) => ask(source)),
@@ -166,7 +171,7 @@ export async function findPicture(input: { args: Record<string, unknown>; wide?:
   const mixed = Array.from({ length: 12 }, (_, i) => lists.map((list) => list[i])).flat().filter((c): c is Candidate => c !== undefined).filter((c, i, all) => all.findIndex((other) => fileOf(other.url) === fileOf(c.url)) === i).slice(0, SHOWN * 2);
   // A medium widget is twice as wide as high, so a tall picture would lose its top and bottom.
   const fitting = mixed.filter((c) => !c.width || !c.height || c.width / c.height >= 1.3);
-  const shown = (input.wide && fitting.length >= 3 ? fitting : mixed).slice(0, SHOWN);
+  const shown = (wide && fitting.length >= 3 ? fitting : mixed).slice(0, SHOWN);
   const seen = (await Promise.all(shown.map(async (candidate) => {
     try {
       const { bytes } = await get(candidate.small, signal);
@@ -184,7 +189,7 @@ export async function findPicture(input: { args: Record<string, unknown>; wide?:
     input: [{
       role: "user",
       content: [
-        { type: "input_text", text: `${input.wide ? "The widget is a strip twice as wide as high: only the middle band of each picture stays. Never pick one whose head, face or top falls outside it.\n" : ""}Widget request: ${input.request.slice(0, 600)}\nPicture wanted: ${query || "the linked one"}${look ? `\nWhat matters: ${look}` : ""}` },
+        { type: "input_text", text: `${wide ? "The widget is a strip twice as wide as high: only the middle band of each picture stays. Never pick one whose head, face or top falls outside it.\n" : ""}Widget request: ${input.request.slice(0, 600)}\nPicture wanted: ${query || "the linked one"}${look ? `\nWhat matters: ${look}` : ""}` },
         ...seen.flatMap((candidate, i) => [{ type: "input_text", text: `Picture ${i + 1}: ${candidate.title}` }, { type: "input_image", image_url: candidate.image }]),
       ],
     }],
@@ -195,7 +200,14 @@ export async function findPicture(input: { args: Record<string, unknown>; wide?:
   try {
     pick = JSON.parse(turn.calls.find((call) => call.name === PICK_TOOL.name)?.arguments ?? "{}");
   } catch { /* handled below */ }
-  const chosen = seen[link ? 0 : Number(pick["number"]) - 1];
+  // The crop keeps the middle. A head above that band is cut off, so the next best picture without that fault wins.
+  const ranked = [pick, ...items(pick["next"])].map((choice) => ({ picture: seen[Number(choice["number"]) - 1], top: Number(choice["top"]) || 0 })).filter((choice) => choice.picture);
+  const whole = ({ picture, top }: { picture: Candidate; top: number }): boolean => {
+    if (!picture.width || !picture.height || top <= 0) return true;
+    const kept = Math.min(1, picture.width / picture.height / shape);
+    return top >= (1 - kept) / 2;
+  };
+  const chosen = link ? seen[0] : (ranked.find(whole) ?? ranked[0])?.picture;
   if (!chosen) throw new Error("None of the pictures showed that. Try other words, or go on without one.");
   let credit = chosen.credit;
   if (chosen.file) {

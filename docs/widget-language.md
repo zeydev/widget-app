@@ -33,6 +33,7 @@ A design is one JSON object.
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
 | `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
+| `art` | No | object | The picture drawn behind a size, over the root background, as SVG text. At most 16000 characters and 140 shapes. The subset is in `lang/art.ts` and `ArtScene.swift`: basic shapes, paths, groups, clips and gradients, with `#RRGGBB` colours. No text, images, styles, filters, scripts or addresses. iOS removes the background and the art on a tinted Home Screen. |
 
 Unknown fields are rejected at every level. The schema sets `additionalProperties: false` on node objects and on the top level object. A renderer must not guess at a field it does not know.
 

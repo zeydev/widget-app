@@ -243,6 +243,13 @@ export function buttonFills(design: unknown): unknown {
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root, false)])) };
 }
 
+/** What the person reads when the AI service fails. Its own words go to the log. */
+export function plainFailure(message: string): string {
+  if (/\b(429|402)\b|usage.?limit|rate.?limit|quota|cooldown|cooling down|insufficient/i.test(message)) return "Sill can't make widgets right now. Try again later.";
+  if (/did not finish|timed? ?out|aborted/i.test(message)) return "This took too long. Try again.";
+  return "Something went wrong while making this widget. Try again.";
+}
+
 export type GenerateResult = {
   design: unknown;
   attempts: number;
@@ -990,7 +997,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       return { design: fallback.design, attempts, ok: true, check: fallback.check };
     }
     const message = error instanceof Error ? error.message : String(error);
-    emit({ type: "error", message });
+    emit({ type: "error", message: plainFailure(message) });
     return { design, attempts, ok: false, check: checked, error: message };
   }
 

@@ -492,4 +492,6 @@ export type DesignDocument = {
   palette?: Palette;
   paletteDark?: Palette;
   layouts: Layouts;
+  /** The picture drawn behind each size, as the SVG subset in lang/art.ts. */
+  art?: { small?: string; medium?: string; large?: string };
 };

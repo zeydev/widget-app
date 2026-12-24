@@ -161,6 +161,9 @@ public struct WidgetView: View {
     /// Nil keeps buttons inert (previews and image rendering).
     public let designID: String?
 
+    /// False when the system draws the background itself. See WidgetBackdrop.
+    private var drawsBackdrop = true
+
     private let engine = ExpressionEngine()
 
     public init(
@@ -217,12 +220,17 @@ public struct WidgetView: View {
         )
     }
 
-    var rootBackgroundView: AnyView {
-        let resolver = ColorResolver(design: design, colorScheme: colorScheme)
-        guard let fill = design.layout(for: size)?.modifiers.background else {
-            return AnyView(EmptyView())
+    /// The same widget with only its content when `draws` is false.
+    public func drawingBackdrop(_ draws: Bool) -> WidgetView {
+        var copy = self
+        copy.drawsBackdrop = draws
+        return copy
+    }
+
+    @ViewBuilder var rootBackgroundView: some View {
+        if drawsBackdrop {
+            WidgetBackdrop(design: design, size: size, colorScheme: colorScheme)
         }
-        return resolver.backgroundView(fill)
     }
 
     public var body: some View {
@@ -248,7 +256,8 @@ public struct WidgetView: View {
             // off on both sides, so the whole layout shrinks a little instead.
             let fit = max(1, root.leastWidth / size.referenceWidth)
             NodeView(
-                node: root, context: context, design: design, engine: engine,
+                // The backdrop draws the ground, with the picture on it.
+                node: root.withoutBackground, context: context, design: design, engine: engine,
                 colorScheme: colorScheme, imageResolver: imageResolver,
                 designID: designID, rootBackground: root.modifiers.background
             )

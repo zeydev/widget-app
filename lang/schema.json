@@ -228,6 +228,15 @@
     "paletteDark": {
       "$ref": "#/$defs/palette"
     },
+    "art": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "small": { "type": "string", "maxLength": 16000 },
+        "medium": { "type": "string", "maxLength": 16000 },
+        "large": { "type": "string", "maxLength": 16000 }
+      }
+    },
     "layouts": {
       "type": "object",
       "additionalProperties": false,

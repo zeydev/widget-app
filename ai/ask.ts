@@ -112,9 +112,9 @@ ${ON_PICTURE}`;
 export const hasAttachment = (prompt: string): boolean => prompt.includes(`\n\n${PICTURE}`);
 
 /** What the app that asked can do. Older builds say nothing. */
-export function parseSupports(raw: unknown): { fonts: boolean; pictures: boolean } {
+export function parseSupports(raw: unknown): { fonts: boolean; pictures: boolean; art: boolean } {
   const has = (name: string): boolean => Array.isArray(raw) && raw.includes(name);
-  return { fonts: has("fonts"), pictures: has("pictures") };
+  return { fonts: has("fonts"), pictures: has("pictures"), art: has("art") };
 }
 
 /** Keeps an attached picture in the design: asks once when it is missing, and always when a later draft loses it. */

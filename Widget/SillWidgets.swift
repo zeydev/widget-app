@@ -363,6 +363,14 @@ struct SillWidgetView: View {
     let size: WidgetSize
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.showsWidgetContainerBackground) private var showsContainer
+
+    /// StandBy takes the background away but keeps the colours, so there the
+    /// design draws its own, or dark words would sit on black.
+    private var contentDrawsBackdrop: Bool {
+        !showsContainer && renderingMode == .fullColor
+    }
 
     /// Nil for placeholder states, so those taps just open the app.
     private var widgetURL: URL? {
@@ -377,12 +385,13 @@ struct SillWidgetView: View {
             // literal must match APP_URL_SCHEME in the app target.
             .widgetURL(widgetURL)
             .accessibilityElement(children: .combine)
-            // The design's root background fills the widget, so the container
-            // stays clear when a design is drawn. Placeholder states get the
-            // system background they were designed against.
+            // The design's ground and picture are the container, so a tinted
+            // Home Screen can remove them. Drawn as content they would turn
+            // into one solid block. Placeholder states get the system
+            // background they were designed against.
             .containerBackground(for: .widget) {
                 switch entry.content {
-                case .design: Color.clear
+                case let .design(design): WidgetBackdrop(design: featured(design), size: size, colorScheme: colorScheme)
                 case .paused: PausedWidgetCard.background(colorScheme)
                 case .noSelection, .removed: Color(.systemBackground)
                 }
@@ -403,7 +412,7 @@ struct SillWidgetView: View {
                 // entry instead of showing the fetch day's numbers as
                 // today's.
                 WidgetView(
-                    design: (entry.photo?.values).flatMap { $0.assetID.isEmpty ? nil : design.featuringPhotoData(assetID: $0.assetID) } ?? design,
+                    design: featured(design),
                     size: size,
                     now: entry.date,
                     timeZone: .current,
@@ -428,6 +437,7 @@ struct SillWidgetView: View {
                     designID: entry.designID,
                     state: entry.state
                 )
+                .drawingBackdrop(contentDrawsBackdrop)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .noSelection:
                 message("Choose a design in Edit Widget", systemImage: "square.grid.2x2")
@@ -437,6 +447,10 @@ struct SillWidgetView: View {
                 PausedWidgetCard(name: name, size: size)
             }
         }
+    }
+
+    private func featured(_ design: WidgetDesign) -> WidgetDesign {
+        (entry.photo?.values).flatMap { $0.assetID.isEmpty ? nil : design.featuringPhotoData(assetID: $0.assetID) } ?? design
     }
 
     // WidgetKit drops a widget whose images hold too many pixels, and the

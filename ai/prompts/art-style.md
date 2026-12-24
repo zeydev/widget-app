@@ -29,3 +29,7 @@ The words need a calm area: sky, wall, water, dark ground. Compose the subject a
 - Attributes only, no style, class, filter, mask, text, image, use, animation or comments. Colours are #RRGGBB, none or url(#id). Transparency is opacity, fill-opacity or stop-opacity.
 - Set fill="none" on every line or stroked path.
 - At most 140 shapes and 16000 characters. The viewBox is given. Fill all of it.
+
+## Answer
+
+Exactly one fenced block, ```svg with the picture, and nothing after it.

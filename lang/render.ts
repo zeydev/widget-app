@@ -1429,7 +1429,6 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
     content = div(errorBox());
   }
 
-  // Draft, previewer only. See art.ts.
   if (isObj(d["art"])) content = `<div style="position:relative;width:100%;height:100%;isolation:isolate">${artHtml(d["art"][size], canvas.w, canvas.h, `art${state.uid}`)}${content}</div>`;
 
   const outerStyle: Style = {

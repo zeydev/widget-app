@@ -452,7 +452,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
             "canAsk": true,
             // What this build understands, so an older one never gets it.
-            "supports": ["fonts", "pictures"],
+            "supports": ["fonts", "pictures", "art"],
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,
@@ -506,7 +506,8 @@ public enum BridgeGenerationError: Error, LocalizedError, Equatable, Sendable {
         case .httpStatus(let status):
             return "The bridge returned an error (\(status)). Try again."
         case .remote(let message):
-            return message
+            // A server code, such as generation_failed, is not for people.
+            return message.contains(" ") ? message : "Something went wrong while making this widget. Try again."
         case .missingDesign:
             return "The bridge finished without a design. Try again."
         case .renderBackFailed:

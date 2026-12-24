@@ -12,6 +12,9 @@ struct DesignEntry: TimelineEntry {
         case design(WidgetDesign)
         case noSelection
         case removed
+        /// Access ended. Carries only the name, so nothing of the design can
+        /// reach the Home Screen.
+        case paused(name: String)
     }
 
     let date: Date
@@ -51,9 +54,26 @@ struct DesignEntry: TimelineEntry {
     /// Latest button interaction state for the design, when one exists.
     let state: WidgetInteractionState?
 
-    var drawsDesign: Bool {
-        if case .design = content { return true }
-        return false
+    static func paused(_ summary: PublishedDesignSummary, at date: Date) -> DesignEntry {
+        DesignEntry(
+            date: date,
+            content: .paused(name: summary.name),
+            designID: summary.id,
+            placeholderPreviewID: nil,
+            weather: nil,
+            health: nil,
+            web: nil,
+            calendar: nil,
+            location: nil,
+            contacts: nil,
+            photo: nil,
+            motion: nil,
+            focus: nil,
+            music: nil,
+            home: nil,
+            feed: nil,
+            state: nil
+        )
     }
 }
 
@@ -97,7 +117,10 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     // VERIFY: AppIntentTimelineProvider resolves Context to
     // AppIntentTimelineProviderContext and requires these async signatures.
     func snapshot(for configuration: Intent, in context: Context) async -> DesignEntry {
-        entry(for: configuration, at: .now)
+        if let summary = chosenSummary(for: configuration), await WidgetPause.current().isPaused {
+            return .paused(summary, at: .now)
+        }
+        return entry(for: configuration, at: .now)
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<DesignEntry> {
@@ -110,6 +133,15 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             // new publish heals without waiting an hour.
             let retry = now.addingTimeInterval(15 * 60)
             return Timeline(entries: [entry(for: configuration, at: now)], policy: .after(retry))
+        }
+
+        let pause = await WidgetPause.current(now: now)
+        if pause.isPaused, let summary = chosenSummary(for: configuration) {
+            // Before LiveRefresh, so a paused widget fetches nothing.
+            return Timeline(
+                entries: [.paused(summary, at: now)],
+                policy: .after(pause.checkAgainAt ?? now.addingTimeInterval(60 * 60))
+            )
         }
 
         var nextLive: Date?
@@ -151,7 +183,13 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
             )
         }
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
-        return Timeline(entries: entries, policy: .after(min(reload, nextLive ?? reload)))
+        let next = [reload, nextLive, pause.checkAgainAt].compactMap { $0 }.min() ?? reload
+        return Timeline(entries: entries, policy: .after(next))
+    }
+
+    /// Nil when there is no choice or the chosen design is gone.
+    private func chosenSummary(for configuration: Intent) -> PublishedDesignSummary? {
+        configuration.designID.flatMap { store?.readIndex()?.summary(id: $0) }
     }
 
     /// Nil when there is no choice or the chosen design is gone.
@@ -374,6 +412,7 @@ struct SillWidgetView: View {
     /// Nil for placeholder states, so those taps just open the app.
     private var widgetURL: URL? {
         guard let designID = entry.designID else { return nil }
+        if case .paused = entry.content { return URL(string: "sill://paused/\(designID)") }
         return URL(string: "sill://widget/\(designID)")
     }
 
@@ -387,7 +426,11 @@ struct SillWidgetView: View {
             // stays clear when a design is drawn. Placeholder states get the
             // system background they were designed against.
             .containerBackground(for: .widget) {
-                entry.drawsDesign ? Color.clear : Color(.systemBackground)
+                switch entry.content {
+                case .design: Color.clear
+                case .paused: PausedWidgetCard.background(colorScheme)
+                case .noSelection, .removed: Color(.systemBackground)
+                }
             }
     }
 
@@ -435,6 +478,8 @@ struct SillWidgetView: View {
                 message("Choose a design in Edit Widget", systemImage: "square.grid.2x2")
             case .removed:
                 message("This widget was removed", systemImage: "trash")
+            case let .paused(name):
+                PausedWidgetCard(name: name, size: size)
             }
         }
     }

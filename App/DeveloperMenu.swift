@@ -30,6 +30,7 @@ struct DeveloperMenu: View {
 
     @State private var widgetSummary = "None"
     @State private var publishedSummary = "Not loaded yet"
+    @State private var simulatesPause = false
     @State private var note: String?
 
     private var config: AppConfig { environment.config }
@@ -108,6 +109,18 @@ struct DeveloperMenu: View {
                         WidgetBridge.clear(appGroup: config.appGroupID)
                         refreshWidget()
                     }
+                }
+
+                Section {
+                    Toggle("Show widgets as paused", isOn: Binding(
+                        get: { simulatesPause }, set: { setSimulatesPause($0) }
+                    ))
+                    .accessibilityIdentifier("simulate-paused-widgets")
+                    LabeledContent("Pause when access ends", value: WidgetAccessRule.isEnforced ? "On" : "Off")
+                } header: {
+                    Text("Paused widgets")
+                } footer: {
+                    Text("Your Home Screen widgets show the paused card and stop refreshing. Turn it off to bring them back.")
                 }
 
                 Section("Paywall") {
@@ -190,7 +203,21 @@ struct DeveloperMenu: View {
         }
     }
 
+    private func setSimulatesPause(_ on: Bool) {
+        do {
+            guard let store = WidgetAccessStore(appGroup: config.appGroupID) else {
+                throw SharedStoreError.missingAppGroup
+            }
+            try store.setSimulatesPause(on)
+            simulatesPause = on
+            WidgetBridge.reload()
+        } catch {
+            note = "Could not change the widgets: \(error.localizedDescription)"
+        }
+    }
+
     private func refreshWidget() {
+        simulatesPause = WidgetAccessStore(appGroup: config.appGroupID)?.simulatesPause ?? false
         let snapshot = SharedStore(appGroup: config.appGroupID)?.read()
         widgetSummary = snapshot.map { "\($0.title), \($0.rows.count) row(s)" } ?? "None"
         publishedSummary = Self.publishedSummaryText(appGroup: config.appGroupID)

@@ -262,6 +262,8 @@
         "App"
       ],
       "sources": [
+        "App/LiveClients.swift",
+        "App/WidgetPause.swift",
         "Widget"
       ]
     }

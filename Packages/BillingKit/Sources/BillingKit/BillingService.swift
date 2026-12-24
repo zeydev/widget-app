@@ -38,6 +38,16 @@ public struct BillingPackage: Identifiable, Equatable, Sendable {
     public let trial: TrialEligibility
 }
 
+/// The dates behind `isPremium`, for the paused state of placed widgets. Display
+/// only: gate features on `BillingService.isPremium`, never on this.
+public struct EntitlementStatus: Equatable, Sendable {
+    public let isActive: Bool
+    /// Nil for lifetime access, and for someone who never had `premium`.
+    public let expiresAt: Date?
+    /// When RevenueCat's server answered. A cached answer keeps its old date.
+    public let checkedAt: Date
+}
+
 /// RevenueCat wrapper. The `premium` entitlement is the only source of
 /// `isPremium`; never derive it from a stored preference.
 @MainActor @Observable
@@ -48,6 +58,8 @@ public final class BillingService {
     /// False until the first `CustomerInfo` arrives. A paywall gate should wait
     /// for this instead of treating the initial `false` as "not subscribed".
     public private(set) var hasLoadedEntitlement = false
+    /// Nil until the first `CustomerInfo` arrives, which means unknown.
+    public private(set) var entitlementStatus: EntitlementStatus?
     public private(set) var packages: [BillingPackage] = []
     /// False when the key was missing or refused; every call then throws `.notConfigured`.
     public let isConfigured: Bool
@@ -211,7 +223,11 @@ public final class BillingService {
     }
 
     private func apply(_ info: CustomerInfo) {
-        isPremium = info.entitlements[Self.entitlementId]?.isActive == true
+        let entitlement = info.entitlements[Self.entitlementId]
+        isPremium = entitlement?.isActive == true
+        entitlementStatus = EntitlementStatus(
+            isActive: isPremium, expiresAt: entitlement?.expirationDate, checkedAt: info.requestDate
+        )
         hasLoadedEntitlement = true
         #if DEBUG
         if !warnedAboutEntitlement, info.entitlements[Self.entitlementId] == nil, !info.entitlements.all.isEmpty {

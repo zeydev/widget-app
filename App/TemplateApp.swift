@@ -230,6 +230,9 @@ struct TemplateApp: App {
                             }
                         }
                     }
+                    .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
+                        shareAccess(status)
+                    }
                     .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
                         Task { @MainActor in
                             await healthFetcher?.refreshAll()
@@ -343,11 +346,24 @@ struct TemplateApp: App {
         switch route {
         case let .widget(id):
             pendingWidgetID = id
+        case let .paused(id):
+            // The paywall will answer this. Until then Sill just opens.
+            router.pausedWidgetID = id
         case let .feed(widgetID):
             handleFeedURL(url, widgetID: widgetID)
         case .library, .paywall:
             break
         }
+    }
+
+    /// Tells the placed widgets what RevenueCat said. Nil means unknown, and
+    /// unknown leaves the last answer alone.
+    private func shareAccess(_ status: EntitlementStatus?) {
+        guard let status, let store = WidgetAccessStore(appGroup: Bundle.main.appGroupID) else { return }
+        let changed = try? store.save(WidgetAccessRecord(
+            isActive: status.isActive, expiresAt: status.expiresAt, checkedAt: status.checkedAt
+        ))
+        if changed == true { WidgetBridge.reload() }
     }
 
     /// Appends one Shortcut-pushed item to a widget's feed snapshot.

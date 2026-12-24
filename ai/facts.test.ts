@@ -223,6 +223,10 @@ test("amounts for more people follow from the ones on the page", () => {
   assert.equal(page("flour 400 g (200 x 2 = 400)"), undefined);
   assert.equal(page("salt 3 tsp (1 1/2 x 2 = 3)"), undefined);
   assert.equal(page("2 eggs (3 x 0.5 = 2)"), undefined);
+  const half = (ref: string) => factProblems([{ need: "soy sauce", from: "page", ref }], [], "adobo", "\u00bd cup soy sauce, 1\u00bc cups water")[0]?.problem;
+  assert.equal(half("1/2 cup"), undefined);
+  assert.equal(half("1 cup (1/2 x 2 = 1)"), undefined);
+  assert.equal(half("\u00bd cup"), undefined);
   assert.match(page("flour 900 g (200 x 2 = 900)")!, /900/);
   assert.match(page("flour 700 g (350 x 2 = 700)")!, /350/);
   assert.match(page("flour 400 g")!, /400/);

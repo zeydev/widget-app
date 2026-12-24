@@ -162,7 +162,7 @@ export function alignFrames(design: unknown): unknown {
     const out = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" || key === "child" ? walk(value, node["type"] === "foreach" ? side : inner) : value]));
     const frame = node["frame"];
     // A text says its own side with align, a zstack with its alignment. Both are lost when the frame centers.
-    const own = node["type"] === "text" ? node["align"] : node["type"] === "zstack" ? node["alignment"] : undefined;
+    const own = node["type"] === "text" ? node["align"] : node["type"] === "zstack" || node["type"] === "vstack" ? node["alignment"] : undefined;
     const sized = isObject(frame) && ["width", "height", "maxWidth", "maxHeight"].some((key) => frame[key] !== undefined);
     if (isObject(frame) && sized && frame["alignment"] === undefined && typeof own === "string" && own !== "center") return { ...out, frame: { ...frame, alignment: own } };
     if (side === undefined || !isObject(frame) || frame["alignment"] !== undefined || (frame["width"] === undefined && frame["maxWidth"] === undefined)) return out;

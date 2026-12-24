@@ -2182,9 +2182,15 @@ class Checker {
     const spacing = isNum(node["spacing"]) ? node["spacing"] : 0;
     let width = 0;
     if (node["type"] === "hstack") {
-      width = children.reduce<number>((sum, c) => sum + this.leastWidth(c), 0) + spacing * Math.max(0, children.length - 1);
+      // Two or more parts with an if are alternatives, such as a full and an empty dot: one of them shows.
+      const either = (Array.isArray(node["children"]) ? node["children"] : []).filter((c) => isObj(c) && c["if"] !== undefined).map((c) => this.leastWidth(c));
+      if (either.length > 1) width = Math.min(...either) + (children.length > 0 ? spacing : 0);
+      width += children.reduce<number>((sum, c) => sum + this.leastWidth(c), 0) + spacing * Math.max(0, children.length - 1);
     } else if (node["type"] === "vstack") {
-      width = Math.max(0, ...children.map((c) => this.leastWidth(c)));
+      // One above the other, so a part with an if is cut off whenever it does show.
+      width = Math.max(0, ...(Array.isArray(node["children"]) ? node["children"] : []).map((c) => this.leastWidth(c)));
+    } else if (node["type"] === "foreach") {
+      width = this.leastWidth(node["child"]);
     } else if (node["type"] === "button") {
       const word = typeof node["label"] === "string" && !node["label"].includes("{{") ? Math.max(0, ...node["label"].split(/\s+/).map((part) => part.length)) : 0;
       width = word * 13 * 0.55 + (node["symbol"] === undefined ? 0 : word > 0 ? 19 : 15);

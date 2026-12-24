@@ -263,8 +263,21 @@ export function tableRows(tables: string[][][], columns: string[], match: string
 
 function matching<T>(rows: T[], match: string): T[] {
   if (match.length === 0) return rows;
-  const kept = rows.filter((row) => JSON.stringify(row).toLowerCase().includes(match.toLowerCase()));
+  const words = match.toLowerCase().split("|").map((word) => word.trim()).filter(Boolean);
+  const kept = rows.filter((row) => { const text = JSON.stringify(row).toLowerCase(); return words.some((word) => text.includes(word)); });
   if (kept.length === 0) throw new Error(`None of the ${rows.length} rows mention "${match}".`);
+  return kept;
+}
+
+/** Leaves out rows that mention an unwanted word, and rows whose date is over, soonest first. */
+export function wanted(rows: unknown[], skip: string, dateField: string, today: string): unknown[] {
+  const words = skip.toLowerCase().split(",").map((word) => word.trim()).filter(Boolean);
+  let kept = rows.filter((row) => { const text = Object.values(row ?? {}).filter((v) => typeof v === "string").join("\n").toLowerCase(); return !words.some((word) => text.includes(word)); });
+  if (dateField.length > 0) {
+    const dayOf = (row: unknown): string => /^\d{4}-\d\d-\d\d/.exec(String((row as Record<string, unknown> | null)?.[dateField] ?? ""))?.[0] ?? "";
+    if (rows.length > 0 && !rows.some(dayOf)) throw new Error(`No row has a date like 2026-12-31 in "${dateField}".`);
+    kept = kept.filter((row) => dayOf(row) >= today).sort((a, b) => String((a as any)[dateField]) < String((b as any)[dateField]) ? -1 : 1);
+  }
   return kept;
 }
 
@@ -334,6 +347,13 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
       value = path.length > 0 ? readPath(json, path) : json;
       if (value === undefined || value === null) throw new Error(`Nothing at path "${path}". Top level keys: ${Object.keys(json as object).slice(0, 20).join(", ")}.`);
       if (typeof value === "object" && Object.keys(value).length === 0) throw new Error("The source answered with no data.");
+      const skip = String(args["skip"] ?? "").trim(), coming = String(args["upcoming"] ?? "").trim();
+      if (skip.length > 0 || coming.length > 0) {
+        if (!Array.isArray(value)) throw new Error("skip and upcoming need a list. Set path to the list.");
+        // A day earlier in UTC still is today somewhere.
+        value = wanted(value, skip, coming, new Date(now() - 12 * 3_600_000).toISOString().slice(0, 10));
+        if (args["limit"] !== undefined && match.length === 0) value = (value as unknown[]).slice(0, limit);
+      }
       if (match.length > 0) {
         if (!Array.isArray(value)) throw new Error("match needs a list. Set path to the list.");
         value = matching(value, match).slice(0, limit);
@@ -397,7 +417,9 @@ export function createWebTools(options: FetchOptions & { search?: Search }): Web
           },
           columns: { type: "array", items: { type: "string" }, description: "Pages only: header names of the table to read. Rows arrive as rows[]." },
           table: { type: "integer", description: "Pages only: which of the tables with these columns, counted from 1, for a page with one per group, conference or day. Default 1. For all groups call once per table." },
-          match: text("Lists, feeds and tables: keep only rows that contain this text, for example Tokyo. Use it when the wanted row is not near the top."),
+          match: text("Lists, feeds and tables: keep only rows that contain this text, for example Tokyo, or one of several: Italy | Spain | France. Use it when the wanted row is not near the top."),
+          skip: text("JSON lists: leave out rows that contain any of these words, for example: practice, qualifying, sprint."),
+          upcoming: text("JSON lists: the name of the date field. Rows before today are left out and the soonest comes first, so the first rows are the next ones, every day. A widget only sees the first 20 rows of a list, so use this for a season, a schedule or holidays."),
           limit: { type: "integer", description: "Most rows or feed items, up to 20." },
           last: { type: "integer", description: "JSON and CSV lists: keep only this many rows from the end, up to 400. For a long history whose newest row comes last." },
         },

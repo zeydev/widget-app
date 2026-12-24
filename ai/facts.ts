@@ -60,12 +60,15 @@ export function readRef(value: unknown, path: string): unknown {
   return current;
 }
 
+/** A page writes a half as one sign, and the widget as 1/2. */
+const plainFractions = (text: string): string => text.replace(/[\u00bc-\u00be\u2150-\u215e]/g, (sign) => ` ${sign.normalize("NFKD").replace("\u2044", "/")}`);
+
 /** "400 g flour (200 x 2 = 400)": the numbers that follow from ones the page states. */
 function scaled(ref: string, known: Set<string>): Set<string> {
   const out = new Set<string>();
   const value = (text: string): number => text.trim().split(/\s+/).reduce((sum, part) => sum + (part.includes("/") ? Number(part.split("/")[0]) / Number(part.split("/")[1]) : Number(part)), 0);
   const amount = "(\\d+(?:\\.\\d+)?(?:\\s+\\d+\\/\\d+|\\/\\d+)?)";
-  for (const [, base, by, result] of ref.matchAll(new RegExp(`${amount}\\s*[a-z]*\\s*[x\u00d7*]\\s*${amount}\\s*=\\s*${amount}`, "gi"))) {
+  for (const [, base, by, result] of plainFractions(ref).matchAll(new RegExp(`${amount}\\s*[a-z]*\\s*[x\u00d7*]\\s*${amount}\\s*=\\s*${amount}`, "gi"))) {
     // Eggs and spoons are rounded, so it need not be exact.
     if (!numbersIn(base).every((n) => stated(n, known)) || Math.abs(value(base) * value(by) - value(result)) > Math.max(0.5, value(result) * 0.1)) continue;
     for (const n of numbersIn(`${by} ${result}`)) out.add(n);
@@ -98,9 +101,9 @@ function problemWith(fact: Fact, calls: GatheredCall[], prompt: string, read: st
     case "written": return /\d/.test(fact.ref) ? "Numbers cannot be written from memory. Find a source or mark it missing." : undefined;
     case "page": {
       if (read === "") return "No page was read. Open one that states it, or mark it missing.";
-      const known = new Set(numbersIn(`${read} ${prompt}`));
+      const known = new Set(numbersIn(plainFractions(`${read} ${prompt}`)));
       for (const n of scaled(fact.ref, known)) known.add(n);
-      const strange = numbersIn(fact.ref).filter((n) => Number(n) !== 0 && !stated(n, known));
+      const strange = numbersIn(plainFractions(fact.ref)).filter((n) => Number(n) !== 0 && !stated(n, known));
       if (strange.length > 0) return `No page you read says ${strange.join(", ")}.`;
       // A measured value of today is typed once and wrong tomorrow. Clock times such as 9.30 am are fine.
       const measured = fact.ref.replace(/\b\d{1,2}[.:]\d\d\s*(?:am|pm|a\.m|p\.m)/gi, "").match(/\d[\d,]*\.\d+/);

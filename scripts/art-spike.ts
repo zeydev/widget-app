@@ -17,7 +17,7 @@ import type { WidgetSize } from "../lang/types.ts";
 
 type Job = { id: string; size: WidgetSize; ask: string; facts: string; from?: string };
 type Piece = { svg: string; layout: unknown };
-const [specPath, out, rounds = "2"] = process.argv.slice(2);
+const [specPath, out, rounds = "1"] = process.argv.slice(2);
 const jobs = JSON.parse(readFileSync(specPath, "utf8")) as Job[];
 mkdirSync(out, { recursive: true });
 const dir = new URL("../ai/art/", import.meta.url);
@@ -55,6 +55,35 @@ async function shoot(piece: Piece, size: WidgetSize, file: string): Promise<stri
   return png.toString("base64");
 }
 
+/** Words that are hard to read on the picture: contrast against the pixels under them, worst tenth, below 4.5 (3 for large words). */
+async function unreadable(piece: Piece, size: WidgetSize): Promise<string[]> {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 1250 } });
+  const html = (layout: unknown) => `<!doctype html><meta charset="utf-8"><style>${widgetCss()}body{margin:0}</style>${renderWidget({ version: 1, name: "art", palette: {}, art: { [size]: piece.svg }, layouts: { [size]: layout } }, size, { ctx: {} as never, scale: 3 })}`;
+  await page.setContent(html({ type: "spacer" }));
+  const bare: Buffer = await page.locator(".sill-widget").screenshot();
+  await page.setContent(html(piece.layout));
+  const found = await page.evaluate(async (src: string) => {
+    const image = new Image(); image.src = src; await image.decode();
+    const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
+    const g = canvas.getContext("2d")!; g.drawImage(image, 0, 0);
+    const light = (c: ArrayLike<number>) => [0.2126, 0.7152, 0.0722].reduce((sum, k, i) => { const v = c[i] / 255; return sum + k * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
+    const bad: string[] = [], walk = document.createTreeWalker(document.querySelector(".sill-widget")!, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const node = walk.currentNode; if (!node.textContent?.trim()) continue;
+      const range = document.createRange(); range.selectNodeContents(node);
+      const box = range.getBoundingClientRect(), style = getComputedStyle(node.parentElement!), ink = light(style.color.match(/[\d.]+/g)!.map(Number));
+      if (box.left < 0 || box.top < 0 || box.right > canvas.width || box.bottom > canvas.height) { bad.push(`"${node.textContent}" runs past the edge`); continue; }
+      const data = g.getImageData(box.left, box.top, Math.max(1, box.width), Math.max(1, box.height)).data, all: number[] = [];
+      for (let i = 0; i < data.length; i += 16) { const l = light(data.subarray(i, i + 3)); all.push((Math.max(l, ink) + 0.05) / (Math.min(l, ink) + 0.05)); }
+      const worst = all.sort((a, b) => a - b)[Math.floor(all.length / 10)];
+      if (worst < (parseFloat(style.fontSize) >= 18 ? 3 : 4.5)) bad.push(`"${node.textContent}" is hard to read on what lies under it (contrast ${worst.toFixed(1)})`);
+    }
+    return bad;
+  }, `data:image/png;base64,${bare.toString("base64")}`) as string[];
+  await page.close();
+  return found;
+}
+
 async function draw(job: Job): Promise<string> {
   const provider = createProxyProvider({ model: "muse-ember-1.1#max", timeoutMs: 420_000 });
   const { w, h } = CANVAS[job.size], started = Date.now();
@@ -62,7 +91,7 @@ async function draw(job: Job): Promise<string> {
   const before = old && existsSync(old) ? JSON.parse(readFileSync(old, "utf8")) as Piece : undefined;
   let ask = `Widget: ${job.ask}\nFacts: ${job.facts}\nviewBox: 0 0 ${w} ${h}`;
   if (before) ask += `\n\nThis changes an existing widget. Keep everything the request does not touch.\n\`\`\`svg\n${before.svg}\n\`\`\`\n\`\`\`json\n${JSON.stringify(before.layout)}\n\`\`\``;
-  let piece: Piece | undefined, image = "", calls = 0, tokens = 0, first = 0;
+  let best: { piece: Piece; round: number; faults: number } | undefined, faults: string[] = [], piece: Piece | undefined, image = "", calls = 0, tokens = 0, first = 0;
   if (existsSync(join(out, `${job.id}.json`))) {
     piece = JSON.parse(readFileSync(join(out, `${job.id}.json`), "utf8")) as Piece;
     while (existsSync(join(out, `${job.id}-r${first}.txt`))) first++;
@@ -70,7 +99,7 @@ async function draw(job: Job): Promise<string> {
   }
   for (let round = first; round <= Number(rounds); round++) {
     const look = piece === undefined ? ask : [
-      { type: "text", text: `${ask}\n\nYour picture so far:\n\`\`\`svg\n${piece.svg}\n\`\`\`\n\`\`\`json\n${JSON.stringify(piece.layout)}\n\`\`\`\nThe image shows how it looks. Look at it as a strict art director. Find what reads as a sticker, a flat cut-out, a wrong proportion, a blunt end, a gap, something floating, light that does not agree, or words that are hard to read. Name the three worst in one line each, then redraw to fix them. Keep what works. Reshape paths, do not add more things.` },
+      { type: "text", text: `${ask}\n\nYour picture so far:\n\`\`\`svg\n${piece.svg}\n\`\`\`\n\`\`\`json\n${JSON.stringify(piece.layout)}\n\`\`\`\nThe image shows how it looks. Look at it as a strict art director. Find what reads as a sticker, a flat cut-out, a wrong proportion, a blunt end, a gap, something floating, light that does not agree, or words that are hard to read. Name the three worst in one line each, then redraw to fix them. Keep what works. Reshape paths, do not add more things.${faults.length > 0 ? `\nMeasured faults to fix first: ${faults.join("; ")}.` : ""}` },
       { type: "image", mediaType: "image/png", data: image },
     ];
     let answer = "", problem = "";
@@ -84,11 +113,21 @@ async function draw(job: Job): Promise<string> {
     if (piece === undefined) return `${job.id}: FAILED ${problem}`;
     image = await shoot(piece, job.size, join(out, `${job.id}-r${round}.png`));
     writeFileSync(join(out, `${job.id}-r${round}.txt`), answer);
-    writeFileSync(join(out, `${job.id}.json`), JSON.stringify(piece));
+    faults = await unreadable(piece, job.size);
+    if (best === undefined || faults.length <= best.faults) best = { piece, round, faults: faults.length };
+    writeFileSync(join(out, `${job.id}.json`), JSON.stringify(best.piece));
   }
-  return `${job.id}: ${calls} calls, ${tokens} output tokens, ${Math.round((Date.now() - started) / 1000)}s`;
+  return `${job.id}: kept version ${best?.round ?? "before"}, ${best?.faults ?? 0} unreadable, ${calls} calls, ${tokens} output tokens, ${Math.round((Date.now() - started) / 1000)}s`;
 }
 
+if (process.env["CHECK"]) {
+  // CHECK=1 only measures what is already in <out-dir>, without the model.
+  for (const job of jobs) for (const file of readdirSync(out).filter((f) => f.startsWith(`${job.id}-r`) && f.endsWith(".txt"))) {
+    try { console.log(file, await unreadable(read(readFileSync(join(out, file), "utf8"), job.size), job.size)); } catch (error) { console.log(file, (error as Error).message); }
+  }
+  await browser.close();
+  process.exit();
+}
 const results = await Promise.allSettled(jobs.map(draw));
 for (const [i, r] of results.entries()) console.log(r.status === "fulfilled" ? r.value : `${jobs[i].id}: FAILED ${r.reason}`);
 await browser.close();

@@ -16,6 +16,7 @@ final class RendererTests: XCTestCase {
         let light = ColorResolver(design: design, colorScheme: .light)
         XCTAssertFalse(dark.buttonLabelIsWhite(on: .color("#EAF2F8")))
         XCTAssertTrue(light.buttonLabelIsWhite(on: .color("#10243A")))
+        XCTAssertTrue(light.buttonLabelIsWhite(on: .color("#3E7A2E")))
         XCTAssertTrue(dark.buttonLabelIsWhite(on: .color("#EAF2F822")))
         XCTAssertTrue(dark.buttonLabelIsWhite(on: nil))
         XCTAssertFalse(light.buttonLabelIsWhite(on: nil))

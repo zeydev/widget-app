@@ -56,7 +56,7 @@ struct ColorResolver {
                 return white ? 1.05 / (luminance + 0.05) : (luminance + 0.05) / 0.05
             }.min() ?? 0
         }
-        if worst(prefersWhite) >= 3 { return prefersWhite }
+        if worst(prefersWhite) >= 4.5 { return prefersWhite }
         return worst(!prefersWhite) > worst(prefersWhite) ? !prefersWhite : prefersWhite
     }
 

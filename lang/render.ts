@@ -1054,7 +1054,7 @@ function buttonLabelColor(state: RenderState, fill: unknown): string {
   const fills = specs.map((s) => parseHex(resolveColor(state, s))).filter((c): c is Rgb => c !== null && c.a >= 0.5);
   if (fills.length === 0) return preferred;
   const worst = (label: string): number => Math.min(...fills.map((c) => contrastRatio(parseHex(label)!, c)));
-  return worst(preferred) >= 3 || worst(preferred) >= worst(other) ? preferred : other;
+  return worst(preferred) >= 4.5 || worst(preferred) >= worst(other) ? preferred : other;
 }
 
 function baseButton(node: Node, ctx: Ctx, state: RenderState): Box {

@@ -296,7 +296,7 @@ test("a button label uses adaptive primary in dark mode", () => {
         action: "increment",
         stateKey: "glasses",
         amount: 1,
-        background: "accent",
+        background: "#767676", // Black and white are both easy to read on it.
         cornerRadius: 10,
         padding: { horizontal: 12, vertical: 8 },
       },
@@ -541,4 +541,9 @@ test("a filling picture leaves the layers after it in place", () => {
   const html = renderWidget(design, "small", { ctx: {}, dark: false, scale: 1, imageResolver: () => "data:image/png;base64,AA" } as any);
   assert.match(html, /<img[^>]*position:absolute;inset:0/);
   assert.ok((html.match(/z-index:\s*0/g) ?? []).length >= 3);
+});
+
+test("a button label takes the colour that reads better on a mid-tone fill", () => {
+  const html = render(minimal({ type: "button", label: "Done", action: "toggle", stateKey: "done", background: "#3E7A2E" }), "small");
+  assert.match(html, /color:\s*#FFFFFF[^>]*>\s*<span>Done/i);
 });

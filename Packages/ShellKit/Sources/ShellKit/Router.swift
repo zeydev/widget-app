@@ -6,6 +6,9 @@ public enum AppRoute: Equatable, Sendable {
     case paywall
     /// A placed widget deep link: `sill://widget/<widget id>`.
     case widget(String)
+    /// A paused widget was tapped: `sill://paused/<widget id>`. Apart from
+    /// `widget`, so the paywall can answer it.
+    case paused(String)
     /// A Shortcuts push: `sill://feed/<widget id>?key=<k>&value=<v>`.
     /// The path carries the widget id; the query carries the item.
     /// `value` is raw text when the Shortcut supplies plain text (see
@@ -22,6 +25,8 @@ public final class Router {
     public var showsPaywall = false
     /// The widget a placed-widget tap asked for, until the app consumes it.
     public var widgetID: String?
+    /// The paused widget that was tapped, until the paywall consumes it.
+    public var pausedWidgetID: String?
 
     public init() {}
 
@@ -36,6 +41,8 @@ public final class Router {
             showsPaywall = true
         case let .widget(id):
             widgetID = id
+        case let .paused(id):
+            pausedWidgetID = id
         case .feed:
             // Feed pushes are handled by the app target (they write
             // shared data, which is not router state). The route is
@@ -52,27 +59,22 @@ public final class Router {
         switch url.host?.lowercased() {
         case "library": return .library
         case "premium", "paywall": return .paywall
-        case "widget":
-            // Exactly one path component: the saved widget id. Ids are
-            // lowercase UUID strings, so anything else is not ours.
-            let components = url.pathComponents.filter { $0 != "/" }
-            guard components.count == 1,
-                  let id = components.first?.lowercased(),
-                  !id.isEmpty,
-                  id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" })
-            else { return nil }
-            return .widget(id)
-        case "feed":
-            // Exactly one path component: the saved widget id, same
-            // shape as the widget route.
-            let components = url.pathComponents.filter { $0 != "/" }
-            guard components.count == 1,
-                  let id = components.first?.lowercased(),
-                  !id.isEmpty,
-                  id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" })
-            else { return nil }
-            return .feed(id)
+        case "widget": return widgetID(in: url).map(AppRoute.widget)
+        case "paused": return widgetID(in: url).map(AppRoute.paused)
+        case "feed": return widgetID(in: url).map(AppRoute.feed)
         default: return nil
         }
+    }
+
+    /// Exactly one path component: the saved widget id. Ids are lowercase UUID
+    /// strings, so anything else is not ours.
+    private static func widgetID(in url: URL) -> String? {
+        let components = url.pathComponents.filter { $0 != "/" }
+        guard components.count == 1,
+              let id = components.first?.lowercased(),
+              !id.isEmpty,
+              id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" })
+        else { return nil }
+        return id
     }
 }

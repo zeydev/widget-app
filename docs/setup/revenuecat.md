@@ -9,6 +9,7 @@ BillingKit reads `REVENUECAT_API_KEY`. The entitlement must be named `premium`. 
 3. Add products, for example `premium_monthly` and `premium_annual`. Set duration, price, and at least one localization.
 4. Optional: add an introductory offer (free trial) on a product. BillingKit shows "free trial" only when RevenueCat confirms the user is eligible.
 5. Add a review screenshot for each product. Status must reach Ready to Submit.
+6. Turn on Billing Grace Period on the Subscriptions page: 16 days, Only Paid to Paid Renewals, first in the sandbox and then in production. When a payment fails, the person keeps the whole app while Apple retries, including the AI with the same limits as any subscriber. The AI gate is not built yet; when it is, gate it on `isPremium`, which stays true during this time.
 
 ## 2. In-App Purchase key
 

@@ -2,9 +2,10 @@
 
 The bridge between the app and its home screen widgets.
 
-Two things cross the process boundary:
+What crosses the process boundary:
 
 - **Designs.** `DesignStore` writes one JSON file per saved design under `designs/`, an index at `designs/index.json`, small tombstones at `designs/removed.json`, and gallery previews under `previews/`. The widget extension reads these files and never the app database.
+- **Access.** `WidgetAccessStore` writes `widget-access.json`: RevenueCat's last answer, and the Developer menu's simulated pause. `WidgetAccessRule` turns it and StoreKit's answer into "running" or "paused". Display only, never a gate: `BillingService.isPremium` decides what someone may use.
 - **The legacy snapshot.** `SharedStore` plus `WidgetBridge.publish` still write `widget-snapshot.json`. The Sill widgets no longer use it, but the template's developer menu and the template tests do.
 
 ## Designs
@@ -52,4 +53,4 @@ try WidgetBridge.publish(snapshot, appGroup: Bundle.main.appGroupID)
 
 ## Tests
 
-`SharedStoreTests` covers the legacy snapshot round trip, corrupt files, `clear`, a missing group, and every `TimelinePlan` branch. `DesignStoreTests` covers design write, read, delete, index round trip, previews, orphan cleanup, tombstones, filename safety, and every `DesignTimeline` branch. Everything runs on the simulator without a device or an App Group entitlement.
+`SharedStoreTests` covers the legacy snapshot round trip, corrupt files, `clear`, a missing group, and every `TimelinePlan` branch. `DesignStoreTests` covers design write, read, delete, index round trip, previews, orphan cleanup, tombstones, filename safety, and every `DesignTimeline` branch. `WidgetAccessTests` covers when widgets pause and how StoreKit answers are read. Everything runs on the simulator without a device or an App Group entitlement.

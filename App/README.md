@@ -7,7 +7,7 @@ The Sill app target for phase A4. It opens the local store, owns saved widgets a
 | File | Owns |
 |---|---|
 | `TemplateApp.swift` | App entry. Opens `LocalStore`, builds `WidgetLibrary`, shows `DebugScreen`. Builds account, billing and analytics only when their keys are present. |
-| `DebugScreen.swift` | Lists the bundled examples and the saved library. Draws a design at small, medium and large with the real renderer, toggles light and dark, and offers save, clipboard update, revert, delete and reload. The shipped widget detail also offers history and revert, rename, duplicate, JSON share/import, and a countdown date editor. |
+| `DebugScreen.swift` | Lists the bundled examples and the saved library. Draws a design at small, medium and large with the real renderer, toggles light and dark, and offers save, clipboard update, revert, delete and reload. The shipped widget detail also offers history and revert, rename, duplicate, JSON import, and a countdown date editor. |
 | `WidgetLibrary.swift` | `SavedWidget` and `WidgetVersion` rows in DataKit, the save, update, revert and permanent delete paths, preview rendering, and the App Group publish. |
 | `ExampleLibrary.swift` | Loads `App/Examples/*.json` from the bundle. |
 | `Examples/` | 18 example designs copied from `lang/examples/` by `scripts/sync-app-examples.mjs`. Wired as a folder resource in `project.yml`. |

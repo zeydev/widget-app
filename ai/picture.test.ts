@@ -3,6 +3,7 @@ import test from "node:test";
 import { check } from "../lang/checker.ts";
 import { basicFonts, FONTS } from "../lang/fonts.ts";
 import { parseSupports, pictureGuard } from "./ask.ts";
+import { keepsPicture } from "./live-data.ts";
 import { findPicture } from "./picture.ts";
 import type { ToolModel } from "./providers/muse.ts";
 
@@ -56,6 +57,11 @@ test("only a link the user gave is opened", async () => {
   assert.equal(found.url, "https://blog.example/pic.jpg?a=1&b=2");
   assert.equal(found.credit, "blog.example");
   await assert.rejects(findPicture({ args: { url: "https://evil.example/x" }, request: "a cat", model: picker(1), get }), /Only a link/);
+});
+
+test("a picture the user wants to keep is not searched again", () => {
+  for (const said of ["sleep last night instead, keep the photo", "same background but bigger text", "don\u2019t change the picture"]) assert.ok(keepsPicture(said), said);
+  for (const said of ["different photo, a husky", "keep the text but use another photo", "bigger text", "keep the same style, new background picture"]) assert.ok(!keepsPicture(said), said);
 });
 
 test("a found picture has to be on the widget", () => {

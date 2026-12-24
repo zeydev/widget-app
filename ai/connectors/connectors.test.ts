@@ -224,7 +224,8 @@ test("data step: tool results become aliases; errors and unknown tools go back t
   const looping = scripted(Array.from({ length: MAX_STEPS }, (_, i) => ({ text: "", calls: [{ callId: String(i), name: "todoist_find", arguments: "{}" }] })));
   let ran = 0;
   await gatherData({ model: looping, tools: [tool], prompt: "x", call: async () => ++ran });
-  assert.equal(looping.seen.length, MAX_STEPS);
+  assert.deepEqual(looping.seen.slice(-2), [2, 1], "past the last step only finish_data is left");
+  assert.equal(looping.seen.length, MAX_STEPS + 1);
   assert.equal(ran, 1, "the same lookup never runs twice");
 });
 

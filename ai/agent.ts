@@ -55,7 +55,7 @@ export type Gathered = {
 export const MAX_STEPS = 9;
 const SLOW_MS = 120_000;
 const MAX_REJECTIONS = 2;
-const LAST_STEP = "Last step: call finish_data now. Mark anything without a source as missing.";
+const LAST_STEP = "Last step: call finish_data now. Give fixed facts that a page or search result above states as page. Mark anything without a source as missing.";
 export const MAX_CALLS = 20;
 /** After this many calls the model is told to stop browsing and fetch. */
 const BROWSING_CALLS = 9;
@@ -280,7 +280,9 @@ export async function gatherData(input: {
   let lastSaid: string | undefined;
   let warned = false;
   try {
-    for (let step = 1; step <= MAX_STEPS + (nudged ? 1 : 0) && facts === undefined; step++) {
+    // One turn past the last can only finish. A model that spends its last turn on another lookup would lose all it read.
+    for (let step = 1; step <= MAX_STEPS + (nudged ? 1 : 0) + 1 && facts === undefined; step++) {
+      const closingTurn = step > MAX_STEPS + (nudged ? 1 : 0);
       const last = step >= MAX_STEPS || callCount >= MAX_CALLS || Date.now() - started > SLOW_MS;
       // Tools and instructions never change, so the cached prefix still matches.
       if (last && !nudged) items.push(say(LAST_STEP));
@@ -288,7 +290,7 @@ export async function gatherData(input: {
         warned = true;
         items.push(say(`${MAX_CALLS - callCount} lookups left. Opened pages and search results do not reach the widget. Call fetch_source now on the best source you have seen, then finish_data.`));
       }
-      const turn = await input.model.respond({ instructions, input: items, tools: specs, signal: input.signal });
+      const turn = await input.model.respond({ instructions, input: items, tools: closingTurn ? [FINISH_TOOL] : specs, signal: input.signal });
       if (turn.calls.length === 0) {
         // One reminder. After that the plain reply counts.
         if (closing !== undefined || last) {

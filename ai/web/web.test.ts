@@ -278,7 +278,7 @@ test("league standings become plain rows with names, best first", () => {
 
 test("a season schedule becomes the team's next and last games", () => {
   const game = (date: string, state: string, us?: number, them?: number) => ({ date, competitions: [{
-    status: { type: { state, completed: state === "post", shortDetail: state === "post" ? "Final" : "7:30 PM" } }, venue: { fullName: "Chase Center" },
+    status: { type: { state, completed: state === "post", shortDetail: state === "post" ? "Final" : "7:30 PM", description: state === "post" ? "Final" : "Scheduled" } }, venue: { fullName: "Chase Center" },
     competitors: [{ homeAway: "away", winner: us !== undefined && them! > us, score: them === undefined ? undefined : { value: them }, team: { id: "6", displayName: "Dallas Mavericks", shortDisplayName: "Mavericks" } },
       { homeAway: "home", winner: us !== undefined && us > them!, score: us === undefined ? undefined : { value: us }, team: { id: "9", displayName: "Golden State Warriors" } }],
   }] });
@@ -286,6 +286,7 @@ test("a season schedule becomes the team's next and last games", () => {
     game("2026-12-20T03:30Z", "post", 110, 100), game("2026-12-23T03:30Z", "post", 118, 128), game("2026-11-01T03:30Z", "pre"), game("2026-12-24T03:30Z", "pre"),
   ] }, new Date("2026-12-23T17:00:00Z")) as any;
   assert.equal(got.next.date, "2026-12-24T03:30:00Z");
+  assert.equal(got.next.status, "Scheduled", "the short text is a clock time in US Eastern time");
   assert.deepEqual([got.last.score, got.last.opponentScore, got.last.result, got.last.place], [118, 128, "Loss", "Home"]);
   assert.equal(got.upcoming.length, 1);
   assert.equal(got.live, undefined);

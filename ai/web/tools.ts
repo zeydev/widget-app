@@ -149,7 +149,8 @@ export function teamGames(value: unknown, now: Date): unknown {
       state: String(kind.state),
       game: {
         date: at.toISOString().replace(".000Z", "Z"), opponent: String(them.team.displayName), opponentShort: String(them.team.shortDisplayName ?? them.team.displayName),
-        place: us.homeAway === "home" ? "Home" : "Away", ...(played.venue?.fullName ? { venue: String(played.venue.fullName) } : {}), status: String(kind.shortDetail ?? kind.description ?? ""),
+        place: us.homeAway === "home" ? "Home" : "Away", ...(played.venue?.fullName ? { venue: String(played.venue.fullName) } : {}), // Before a game the short text is its start in US Eastern time. The date says that in the user's own time.
+        status: String((kind.state === "pre" ? kind.description : kind.shortDetail) ?? kind.description ?? ""),
         ...(ours !== undefined && theirs !== undefined ? { score: ours, opponentScore: theirs, ...(kind.completed === true ? { result: us.winner === true ? "Win" : them.winner === true ? "Loss" : "Draw" } : {}) } : {}),
       },
     }];

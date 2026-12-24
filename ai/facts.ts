@@ -7,7 +7,7 @@ import { phoneFieldProblem } from "../lang/capabilities.ts";
 import type { GatheredCall } from "./agent.ts";
 import type { ToolSpec } from "./providers/muse.ts";
 
-const ORIGINS = ["phone", "live", "user", "tap", "written", "missing"] as const;
+const ORIGINS = ["phone", "live", "user", "tap", "written", "page", "missing"] as const;
 export type Fact = { need: string; from: typeof ORIGINS[number]; ref: string };
 
 export const FINISH_TOOL: ToolSpec = {
@@ -25,7 +25,7 @@ export const FINISH_TOOL: ToolSpec = {
             from: { type: "string", enum: [...ORIGINS] },
             ref: {
               type: "string",
-              description: "phone: the field, such as health.steps. live: the result and path, such as s1.hourly.precipitation_probability. user: the words from the request. tap: a short key for a value the user changes with buttons on the widget. written: a quote, joke, tip, verse or word the user asked you to choose, or general advice that does not change, in short whole sentences. Never a current number or a fact about today. missing: why no source has it.",
+              description: "phone: the field, such as health.steps. live: the result and path, such as s1.hourly.precipitation_probability. user: the words from the request. tap: a short key for a value the user changes with buttons on the widget. written: a quote, joke, tip, verse or word the user asked you to choose, or general advice that does not change, in short whole sentences. Never a current number or a fact about today. page: something fixed that a page you read here states, such as opening or trading hours, open days, holiday dates, a height or a limit: the value itself, short, with its time zone, such as Mon to Fri 8:00 to 16:30 Europe/London, closed 25 Dec, 28 Dec. Never a value that changes from day to day. missing: why no source has it.",
             },
           },
           required: ["need", "from", "ref"],
@@ -59,15 +59,18 @@ export function readRef(value: unknown, path: string): unknown {
   return current;
 }
 
+/** 16:30 on the widget may be 4:30 pm on the page. */
+const stated = (n: string, read: Set<string>): boolean => [n, String(Number(n)), n.padStart(2, "0"), ...(Number(n) > 12 && Number(n) < 24 ? [String(Number(n) - 12)] : [])].some((form) => read.has(form));
+
 const numbersIn = (text: string): string[] => text.match(/\d+/g) ?? [];
 
-function problemWith(fact: Fact, calls: GatheredCall[], prompt: string): string | undefined {
+function problemWith(fact: Fact, calls: GatheredCall[], prompt: string, read: string): string | undefined {
   switch (fact.from) {
     case "phone": return phoneFieldProblem(fact.ref);
     case "live": {
       // Models join fields: "s1.rows[].Time and s1.rows[].Date".
       const parts = fact.ref.split(/\s*(?:,|;|\band\b|\+)\s*(?=s\d)/);
-      if (parts.length > 1) return parts.map((ref) => problemWith({ ...fact, ref }, calls, prompt)).find(Boolean);
+      if (parts.length > 1) return parts.map((ref) => problemWith({ ...fact, ref }, calls, prompt, read)).find(Boolean);
       const [, alias, path] = /^(s\d+)\.?(\S*)/.exec(fact.ref) ?? [];
       const call = calls.find((c) => c.alias === alias);
       if (call === undefined) return `"${fact.ref}" names no fetched result. A live ref looks like s1.path. Results: ${calls.map((c) => c.alias).join(", ") || "none yet, so call fetch_source first"}.`;
@@ -79,6 +82,12 @@ function problemWith(fact: Fact, calls: GatheredCall[], prompt: string): string 
       return strange.length > 0 ? `The user did not say ${strange.join(", ")}.` : undefined;
     }
     case "written": return /\d/.test(fact.ref) ? "Numbers cannot be written from memory. Find a source or mark it missing." : undefined;
+    case "page": {
+      if (read === "") return "No page was read. Open one that states it, or mark it missing.";
+      const known = new Set(numbersIn(`${read} ${prompt}`));
+      const strange = numbersIn(fact.ref).filter((n) => Number(n) !== 0 && !stated(n, known));
+      return strange.length > 0 ? `No page you read says ${strange.join(", ")}.` : undefined;
+    }
     default: return undefined;
   }
 }
@@ -94,9 +103,10 @@ export function parseFacts(args: Record<string, unknown> | undefined): Fact[] | 
   });
 }
 
-export function factProblems(facts: Fact[], calls: GatheredCall[], prompt: string): { fact: Fact; problem: string }[] {
+/** `read` is the text of every page and source that answered. */
+export function factProblems(facts: Fact[], calls: GatheredCall[], prompt: string, read = ""): { fact: Fact; problem: string }[] {
   return facts.flatMap((fact) => {
-    const problem = problemWith(fact, calls, prompt);
+    const problem = problemWith(fact, calls, prompt, read);
     return problem === undefined ? [] : [{ fact, problem }];
   });
 }
@@ -107,6 +117,7 @@ const TELL: Record<Fact["from"], (ref: string) => string> = {
   user: (ref) => `the user said: ${ref}`,
   tap: (ref) => `state "${ref}", changed by a button on the widget and starting at zero or empty (at 1 when something is divided by it, such as people sharing a bill, so the first look already works). Something that is used up, such as hit points, lives, slots or a budget, starts full: keep the amount used and show the total minus it`,
   written: (ref) => `write at least 7 real, well-known ones in full in a data list and show data.list[date.dayOfYear % len(data.list)], so it changes by the day: ${ref}`,
+  page: (ref) => `fixed, a page states it: ${ref}. Type these values into data. For hours, work the answer out from the clock there and show it in a word or two, such as Open or Closed, with the next opening or closing time: num(dateFormat(date.now, "HH", "Europe/London")) * 60 + num(dateFormat(date.now, "mm", "Europe/London")) is the minute of the day in that place and dateFormat(date.now, "EEE", "Europe/London") its weekday, and "MMM d" its date for holidays. Never show the hours as a sentence`,
   missing: (ref) => `NO SOURCE (${ref}). Show "--" or leave it out`,
 };
 

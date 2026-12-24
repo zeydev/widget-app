@@ -1045,8 +1045,12 @@ class Checker {
     // A bare capsule may be pushed out along its own length; a frame that holds one may not.
     const pushed = Array.isArray(needle["children"]) && (shift(needle, "x") !== 0 || shift(needle, "y") !== 0);
     // In a frame that is not square the arc is squashed, and a needle of one length leaves it.
-    if (off > 3 || pushed || Math.abs(width - height) > 3) {
-      this.warn(`${path}.children[${at}]`, "needle-off-centre", "The needle does not turn about the centre of the arc, or the arc is squashed, so the needle floats beside the gauge. Give the zstack, the arc and the needle's own stack the same square frame, set the arc's center to 0.5, 0.5, use no offset on either, and move the whole zstack if it has to move.");
+    // It has to reach the hub: from the top of its frame down to the middle.
+    const only = needle["type"] === "vstack" && isObj(needle["frame"]) && needle["frame"]["alignment"] === "top" && Array.isArray(needle["children"]) && needle["children"].length === 1 ? needle["children"][0] : undefined;
+    const reach = isObj(only) && isObj(only["frame"]) && isNum(only["frame"]["height"]) ? this.paddingInsets(needle).t + (only["frame"]["height"] as number) + shift(only, "y") : Infinity;
+    const short = isObj(needle["frame"]) && isNum(needle["frame"]["height"]) && reach < (needle["frame"]["height"] as number) / 2 - 5;
+    if (off > 3 || pushed || short || Math.abs(width - height) > 3) {
+      this.warn(`${path}.children[${at}]`, "needle-off-centre", "The needle does not turn about the centre of the arc, or the arc is squashed, so the needle floats beside the gauge. Give the zstack, the arc and the needle's own stack the same square frame, set the arc's center to 0.5, 0.5, use no offset on either, make the needle long enough to reach the middle (top padding plus its length is half the frame), and move the whole zstack if it has to move.");
     }
   }
 

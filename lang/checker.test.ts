@@ -2045,7 +2045,7 @@ test("a needle turns about the centre of its arc", () => {
     d.layouts.small.children[0] = {
       type: "zstack", frame: { width: 120, height: 120 }, children: [
         { type: "arc", center: { x: 0.5, y: 0.5 }, radius: 0.4, start: 180, end: 360, stroke: "#111111", strokeWidth: 6, frame: { width: 120, height: 120 }, ...arc },
-        { type: "vstack", rotation: "date.minute * 3 - 90", frame: { width: 120, height: 120, alignment: "top" }, children: [{ type: "shape", shape: "capsule", fill: "#111111", frame: { width: 4, height: 40 } }], ...needle },
+        { type: "vstack", rotation: "date.minute * 3 - 90", frame: { width: 120, height: 120, alignment: "top" }, children: [{ type: "shape", shape: "capsule", fill: "#111111", frame: { width: 4, height: 58 } }], ...needle },
       ],
     };
     return check(d).warnings.some((w) => w.code === "needle-off-centre");
@@ -2054,4 +2054,5 @@ test("a needle turns about the centre of its arc", () => {
   assert.ok(off({ center: { x: 0.5, y: 1 }, frame: { width: 120, height: 60 } }, {}));
   assert.ok(off({ frame: { width: 120, height: 60 } }, {}));
   assert.ok(off({}, { offset: { x: 0, y: 15 } }));
+  assert.ok(off({}, { children: [{ type: "shape", shape: "capsule", fill: "#111111", frame: { width: 4, height: 40 } }] }), "it stops short of the hub");
 });

@@ -115,7 +115,7 @@ Each layout is a separate root node. A design for several sizes must hold a sepa
 
 ## Color
 
-- Define `palette` for light mode and `paletteDark` for dark mode. Both must define the same names.
+- A background or colour the user names ("black with gold text") is the same in light and dark mode, unless they say otherwise. Define `palette` for light mode and `paletteDark` for dark mode. Both must define the same names.
 - Define at least `ground`, `ink`, `muted`, and `accent`. Four to six colors is usually right.
 - Every color in a layout must be a palette name, never a raw hex value. Gradients use palette names too.
 - Light and dark must both pass contrast. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1.

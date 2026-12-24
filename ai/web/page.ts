@@ -189,10 +189,11 @@ export function extractRows(tables: string[][][], columns: string[], limit: numb
       const at = columns.map((column) => header.indexOf(norm(column)));
       if (at.some((i) => i < 0)) continue;
       return table.slice(h + 1)
-        .filter((row) => at.every((i) => (row[i] ?? "").length > 0))
+        // A tied player has no rank of its own, so one empty cell keeps the row.
+        .filter((row) => at.length === 1 ? (row[at[0]] ?? "").length > 0 : at.filter((i) => (row[i] ?? "").length === 0).length <= 1)
         .slice(0, limit)
         .map((row) => Object.fromEntries(columns.flatMap((column, i) => {
-          const cell = row[at[i]];
+          const cell = row[at[i]] ?? "";
           // "₹11,560 (+20)" stays as text to show, and its number comes along for a chart.
           const [, plain, extra] = /^([-+\u2212\p{Sc}\d][-+\u2212\p{Sc}\d.,\s]*%?)(\s*\([^()]*\))?$/u.exec(cell) ?? [];
           const number = plain === undefined ? undefined : parseNumber(plain.replace(/\p{Sc}/gu, ""));

@@ -18,7 +18,7 @@ export const FONTS: Record<string, FontFace> = {
   rounded: { css: `ui-rounded, "SF Pro Rounded", "Nunito", ${SYSTEM}`, width: [0.55, 0.6], basic: "rounded" },
   serif: { css: 'ui-serif, "New York", Georgia, serif', width: [0.62, 0.62], basic: "serif" },
   monospaced: { css: 'ui-monospace, "SF Mono", Consolas, monospace', width: [0.62, 0.62], basic: "monospaced" },
-  avenir: { css: `"Avenir Next", "Nunito Sans", "Corbel", ${SYSTEM}`, width: [0.57, 0.61], basic: "default" },
+  avenir: { css: `"Avenir Next", "Nunito Sans", "Trebuchet MS", ${SYSTEM}`, width: [0.57, 0.61], basic: "default" },
   futura: { css: `Futura, "Century Gothic", "Jost", ${SYSTEM}`, width: [0.58, 0.63], basic: "default" },
   condensed: { css: '"Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", Impact, sans-serif', width: [0.46, 0.5], basic: "default" },
   didot: { css: 'Didot, "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif', width: [0.56, 0.62], basic: "serif" },

@@ -262,7 +262,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     ...(input.pictures && input.web?.bytes && !hasAttachment(input.prompt) ? [{ ...PICTURE_TOOL, tool: PICTURE_TOOL.name, explore: true, connectionId: WEB_CONNECTION, web: true }] : []),
   ];
   async function picture(args: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
-    const found = await findPicture({ args, request: input.prompt, model: input.model, get: input.web!.bytes!, signal });
+    const found = await findPicture({ args, request: input.prompt, model: input.model, get: input.web!.bytes!, search: input.web!.tools.some((tool) => tool.tool === "web_search") ? async (query) => String(await input.web!.call("web_search", { query }, signal)) : undefined, signal });
     onPicture(found);
     return { found: found.shows, note: "It is on the widget now. Do not list it in finish_data." };
   }

@@ -169,6 +169,26 @@ export function alignFrames(design: unknown): unknown {
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"] as object).map(([size, root]) => [size, walk(root)])) };
 }
 
+const STRIP = /^#000000[0-9A-F]{2}$/i;
+
+/** The dark strip under text on a picture starts with a soft fade instead of a hard edge. */
+export function softStrips(design: unknown): unknown {
+  if (!isObject(design) || !isObject(design["layouts"])) return design;
+  const walk = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (!isObject(node)) return node;
+    const out = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" ? walk(value) : value]));
+    const kids = out["children"];
+    if (out["type"] !== "zstack" || !String(out["alignment"]).startsWith("bottom") || !Array.isArray(kids) || kids.length !== 2) return out;
+    const [picture, strip] = kids;
+    if (!isObject(picture) || !isObject(strip) || picture["type"] !== "image" || typeof picture["ref"] !== "string") return out;
+    if (typeof strip["background"] !== "string" || !STRIP.test(strip["background"]) || !isObject(strip["frame"]) || strip["frame"]["maxWidth"] !== "infinity" || strip["frame"]["maxHeight"] !== undefined) return out;
+    const fade = { type: "gradient", gradient: { kind: "linear", angle: 90, stops: [{ color: "#00000000", at: 0 }, { color: strip["background"], at: 1 }] }, frame: { maxWidth: "infinity", height: 28 } };
+    return { ...out, children: [picture, { type: "vstack", spacing: 0, children: [fade, strip] }] };
+  };
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root)])) };
+}
+
 export type GenerateResult = {
   design: unknown;
   attempts: number;
@@ -695,7 +715,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         options.signal,
       );
 
-      const parsed = known(await drawLogos(alignFrames(plainDashes(extractJsonObject(lastText)))));
+      const parsed = known(await drawLogos(alignFrames(softStrips(plainDashes(extractJsonObject(lastText))))));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
         emit({ type: "done", design: fallback.design, attempts, ok: true });

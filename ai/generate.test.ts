@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { check } from "../lang/checker.ts";
 import type { CheckResult } from "../lang/checker.ts";
-import { alignFrames, buildRequest, buildVisionRevisionRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues } from "./generate.ts";
+import { alignFrames, buildRequest, buildVisionRevisionRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues, softStrips } from "./generate.ts";
 import type { GenerateEvent, Provider, StreamRequest } from "./generate.ts";
 
 const EXAMPLES = new URL("../lang/examples/", import.meta.url);
@@ -564,4 +564,17 @@ test("a text with a width keeps to the side of its stack", () => {
 test("the picture review knows what the user asked for", () => {
   const request = buildVisionRevisionRequest({ prompt: "black background with gold text", sizes: ["small"], current: smallDesign(), images: [] });
   assert.match(JSON.stringify(request.messages), /What the user asked for: black background with gold text/);
+});
+
+test("the dark strip on a picture gets a soft edge once, and other stacks stay", () => {
+  const strip = { type: "hstack", background: "#000000B8", frame: { maxWidth: "infinity" }, children: [{ type: "text", value: "Mars", font: { size: 20 }, color: "#FFFFFF" }] };
+  const design = (first: object) => ({ version: 1, name: "x", layouts: { small: { type: "zstack", alignment: "bottom", children: [first, strip] } } });
+  const once = softStrips(design({ type: "image", ref: "attached", contentMode: "fill" })) as any;
+  const [fade, kept] = once.layouts.small.children[1].children;
+  assert.equal(fade.type, "gradient");
+  assert.deepEqual(kept, strip);
+  assert.deepEqual(softStrips(once), once);
+  assert.deepEqual(check(once).errors, []);
+  const plain = design({ type: "shape", shape: "rect", fill: "#112233" });
+  assert.deepEqual(softStrips(plain), plain);
 });

@@ -35,7 +35,7 @@ The App is being tested and is not publicly available yet. This section describe
 
 **Place names.** To show the name of a place for your location or for a photo, the App asks Apple's geocoding service, so Apple receives those coordinates.
 
-**Pictures from the web.** When a widget uses a picture that Sill found for it, your iPhone downloads that picture once from the site that hosts it, such as Flickr, Wikimedia or NASA, and keeps a copy. That site receives your IP address. The words used to search for the picture go to Openverse, Wikimedia and NASA from our server, without anything that identifies you.
+**Pictures from the web.** When a widget uses a picture that Sill found for it, your iPhone downloads that picture once from the site that hosts it, such as a public web page, Wikimedia or NASA, and keeps a copy. That site receives your IP address. The words used to search for the picture go to a web search, Wikimedia, NASA and Openverse from our server, without anything that identifies you.
 
 **Weather.** If a widget shows weather, the App sends the place you typed, and that place's coordinates, to Open-Meteo, a weather service. Open-Meteo also receives your IP address. The App does not send Open-Meteo your iPhone's location unless you ask for weather that follows you. For such a widget, it sends your location rounded to about one kilometer. You can stop this by choosing a place for the widget, removing location from it, or turning off location access in iPhone Settings.
 

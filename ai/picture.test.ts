@@ -15,7 +15,7 @@ const openverse = { results: [
 const get = async (url: string) => {
   const json = url.includes("openverse.org/v1") ? openverse : undefined;
   if (url === "https://blog.example/post") return { url, contentType: "text/html", bytes: new TextEncoder().encode('<meta property="og:image" content="/pic.jpg?a=1&amp;b=2">') };
-  if (json === undefined && url.includes("wikimedia")) throw new Error("busy");
+  if (json === undefined && /wikimedia|wikipedia/.test(url)) return { url, contentType: "", bytes: new TextEncoder().encode('{"error":{"code":"too-busy"}}') };
   return { url, contentType: "", bytes: json ? new TextEncoder().encode(JSON.stringify(json)) : JPEG };
 };
 const picker = (number: number, seen: string[] = []): ToolModel => ({
@@ -28,10 +28,19 @@ const picker = (number: number, seen: string[] = []): ToolModel => ({
 test("a picture is chosen by looking, with its maker, and small ones are left out", async () => {
   const seen: string[] = [];
   const found = await findPicture({ args: { query: "Mayon volcano" }, request: "mayon", model: picker(2, seen), get });
-  assert.deepEqual(found, { url: "https://x.org/b.jpg", credit: "Bo, CC0, museum", shape: "tall", colors: ["#112233"], shows: "A volcano" });
+  assert.deepEqual(found, { url: "https://x.org/bt.jpg?full_size=true&compressed=true", credit: "Bo, CC0, museum", shape: "tall", colors: ["#112233"], shows: "A volcano" });
   assert.equal(seen[0].match(/input_image/g)?.length, 2);
   assert.ok(!seen[0].includes("<b>"));
   await assert.rejects(findPicture({ args: { query: "Mayon" }, request: "mayon", model: picker(0), get }), /None of the pictures/);
+});
+
+test("pictures come from ordinary web pages too, unless the site says no", async () => {
+  const search = async () => "Try https://blog.example/post. Also https://closed.example/post";
+  const guarded = async (url: string) => url === "https://closed.example/robots.txt" ? { url, contentType: "", bytes: new TextEncoder().encode("User-agent: *\nDisallow: /") } : await get(url);
+  const seen: string[] = [];
+  const found = await findPicture({ args: { query: "ramen" }, request: "ramen", model: picker(1, seen), get: guarded, search });
+  assert.equal(found.credit, "blog.example");
+  assert.ok(!seen[0].includes("closed.example"));
 });
 
 test("only a link the user gave is opened", async () => {

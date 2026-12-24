@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phoneFieldProblem, PHONE_SOURCES } from "../lang/capabilities.ts";
 import { bindingIssues, fixedPlaceIssues, homeText, rawDateIssues, weatherFollowIssues } from "./live-data.ts";
-import { emptyNote } from "./web/tools.ts";
+import { emptyNote, withoutTraps } from "./web/tools.ts";
 import { repairLabel } from "./generate.ts";
 import { gatherData, plainNeed, takeSay, todayText, unitsText, type DataTool } from "./agent.ts";
 import { factProblems, factUseIssues, parseFacts, parseNote, readRef, type Fact } from "./facts.ts";
@@ -26,6 +26,10 @@ test("an empty list for today is an answer, not a missing source", () => {
   assert.match(emptyNote(none), /None so far today/);
   assert.equal(emptyNote({ features: [{ mag: 5 }], alerts: [] }), "");
   assert.equal(emptyNote({ rate: 5 }), "");
+});
+
+test("a field that reads as a wrong previous close never reaches the designer", () => {
+  assert.deepEqual(withoutTraps({ meta: { price: 342, chartPreviousClose: 326 }, rows: [{ close: 1 }] }), { meta: { price: 342 }, rows: [{ close: 1 }] });
 });
 
 test("a date is written the way people do", () => {

@@ -74,6 +74,13 @@ function markUtc(url: string, body: string): string {
 }
 
 /** Reads `a.b[0].c`. A leading index such as `[0].c` is allowed here. */
+/** Yahoo's chartPreviousClose is the close before the whole chart, not yesterday's, and reads as a wrong "previous close". */
+export function withoutTraps(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutTraps);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== "chartPreviousClose").map(([key, inner]) => [key, withoutTraps(inner)]));
+}
+
 /** `rows[0].name` while `rows` has nothing in it: a real path with no answer right now, such as no earthquake yet today. */
 export function readsEmptyList(value: unknown, path: string): boolean {
   let current = value;

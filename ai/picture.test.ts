@@ -3,7 +3,7 @@ import test from "node:test";
 import { check } from "../lang/checker.ts";
 import { basicFonts, FONTS } from "../lang/fonts.ts";
 import { parseSupports, pictureGuard } from "./ask.ts";
-import { keepsPicture, pictureLost } from "./live-data.ts";
+import { keepsPicture, lookFlipped, pictureLost } from "./live-data.ts";
 import { findPicture } from "./picture.ts";
 import type { ToolModel } from "./providers/muse.ts";
 
@@ -94,4 +94,14 @@ test("an edit that silently loses the picture is asked once to put it back", () 
   assert.deepEqual(pictureLost("add ticks", plain)(plain), []);
   const cover = { layouts: { large: { type: "image", ref: "music-artwork" } } };
   assert.deepEqual(pictureLost("add the artist", cover)(plain), []);
+});
+
+test("an added detail does not turn a dark widget light", () => {
+  const on = (ground: string) => ({ palette: { ground }, layouts: { medium: { type: "vstack", background: "ground" } } });
+  const flipped = lookFlipped("nasa logo in the corner", on("#0B0C0F"));
+  assert.equal(flipped(on("#E9EEF2"))[0].code, "look-changed");
+  assert.deepEqual(flipped(on("#E9EEF2")), []);
+  assert.deepEqual(lookFlipped("nasa logo in the corner", on("#0B0C0F"))(on("#101820")), []);
+  for (const said of ["make it light", "sunset colours", "retro look"]) assert.deepEqual(lookFlipped(said, on("#0B0C0F"))(on("#E9EEF2")), [], said);
+  assert.deepEqual(lookFlipped("a clock", undefined)(on("#E9EEF2")), []);
 });

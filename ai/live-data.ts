@@ -60,7 +60,7 @@ function siteName(url: string): string {
   return labels.slice((labels.at(-2) ?? "").length <= 3 && (labels.at(-1) ?? "").length === 2 ? -3 : -2).join(".");
 }
 
-const MISSING_RULE = "Never show an invented number, name, score or price as if it were real. Show \"--\" where the value would go, with a short line such as \"No live source\". That line is only for the missing thing. When a real source answered and simply has nothing yet, say that instead, such as \"Next date not announced\", and leave out the \"--\". When it lives in an app Sill can connect that is not connected, the line is \"Connect Linear in Sill\" with that app's name. Phone data without access says what to allow, such as \"Allow Music in Sill\". Title the widget for what it can really show: \"Recently played\", not \"Now playing\".";
+const MISSING_RULE = "Never show an invented number, name, score or price as if it were real. Show \"--\" where the value would go, with a short line such as \"Not available right now\". That line is only for the missing thing. When only one row or cell of several is missing, show \"--\" there with no line, or leave the row out. When a real source answered and simply has nothing yet, say that instead, such as \"Next date not announced\", and leave out the \"--\". When it lives in an app Sill can connect that is not connected, the line is \"Connect Linear in Sill\" with that app's name. Phone data without access says what to allow, such as \"Allow Music in Sill\". Title the widget for what it can really show: \"Recently played\", not \"Now playing\".";
 
 export function bindingIssues(design: unknown, input: { url?: string; value?: unknown; allowed: string }): Issue[] {
   const web = webBinding(design);
@@ -215,6 +215,29 @@ export function rawDateIssues(prompt: string, design: unknown, web?: Record<stri
   return raw === undefined || /20\d\d-\d\d|\biso\b/i.test(prompt) ? [] : [{ path: "layouts", code: "raw-date", message: `The widget shows the date as ${raw}. Write it the way people do: dateFormat(value, "MMM d").` }];
 }
 
+const luminance = (hex: string): number => [1, 3, 5].reduce((sum, at, i) => sum + parseInt(hex.slice(at, at + 2), 16) / 255 * [0.3, 0.59, 0.11][i], 0);
+
+/** A dark widget that turns light, or the other way round, when the edit was about something else. Asked once. */
+export function lookFlipped(prompt: string, current: unknown): (design: unknown) => Issue[] {
+  const grounds = (design: unknown): Record<string, string> => {
+    const { palette, layouts } = (design ?? {}) as { palette?: Record<string, unknown>; layouts?: Record<string, { background?: unknown }> };
+    return Object.fromEntries(Object.entries(layouts ?? {}).flatMap(([size, root]) => {
+      const named = root?.background, colour = typeof named === "string" ? palette?.[named] ?? named : undefined;
+      return typeof colour === "string" && /^#[0-9a-f]{6}/i.test(colour) ? [[size, colour]] : [];
+    }));
+  };
+  const before = grounds(current);
+  let asked = /\b(dark|light|bright\w*|black|white|colou?rs?|coloured|look|style|theme|mood|vibe|design|different|photo|picture|background|red|blue|green|yellow|pink|purple|orange|brown|gr[ea]y|gold|neon|retro|vintage|instead)\b/i.test(prompt);
+  return (design) => {
+    if (asked) return [];
+    const after = grounds(design);
+    const size = Object.keys(before).find((key) => after[key] !== undefined && Math.abs(luminance(before[key]) - luminance(after[key])) > 0.5);
+    if (size === undefined) return [];
+    asked = true;
+    return [{ path: `layouts.${size}.background`, code: "look-changed", message: `The background was ${before[size]} and is now ${after[size]}, though the user only asked for something else. Keep the palette, paletteDark and backgrounds as they were, and give what is new a colour that reads well on them.` }];
+  };
+}
+
 /** An edit that says nothing about the picture and loses it is asked once to put it back. */
 export function pictureLost(prompt: string, current: unknown): (design: unknown) => Issue[] {
   const picture = /\{[^{}]*"type":"image"[^{}]*"ref":"(?!music-)[^"]*"/;
@@ -235,11 +258,12 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   let accepted: string | undefined;
   const pictureIssues = pictureGuard(input.prompt, picture !== undefined);
   const lostIssues = picture ? () => [] : pictureLost(input.prompt, input.current);
+  const lookIssues = lookFlipped(input.prompt, input.current);
   return {
     ...live,
     picture,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...rawDateIssues(input.prompt, design, live.values(design))];
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...lookIssues(design), ...rawDateIssues(input.prompt, design, live.values(design))];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");

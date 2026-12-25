@@ -312,7 +312,11 @@ class Checker {
   nodesReported = false;
   paletteLight: { [k: string]: string } = {};
   paletteDark: { [k: string]: string } = {};
+  paletteLightKeys: Set<string> = new Set();
+  paletteDarkKeys: Set<string> = new Set();
   paletteNames: Set<string> = new Set();
+  /** A name must resolve in both palettes only when both palettes are shipped. */
+  hasBothPalettes = false;
   now: Date;
   sampleCtx: ReturnType<typeof buildContext>;
   /** The same, with live web values when the caller has them. */
@@ -334,15 +338,18 @@ class Checker {
     if (isObj(design["palette"])) {
       for (const [k, v] of Object.entries(design["palette"])) {
         if (typeof v === "string") this.paletteLight[k] = v;
+        this.paletteLightKeys.add(k);
         this.paletteNames.add(k);
       }
     }
     if (isObj(design["paletteDark"])) {
       for (const [k, v] of Object.entries(design["paletteDark"])) {
         if (typeof v === "string") this.paletteDark[k] = v;
+        this.paletteDarkKeys.add(k);
         this.paletteNames.add(k);
       }
     }
+    this.hasBothPalettes = isObj(design["palette"]) && isObj(design["paletteDark"]);
   }
 
   error(path: string, code: string, message: string): void {
@@ -957,7 +964,20 @@ class Checker {
       this.error(path, "schema-wrong-type", "Color must be a string.");
       return;
     }
-    if (HEX_RE.test(v)) return;
+    if (HEX_RE.test(v)) {
+      // Fully transparent colors are generated fades, and the dark scrim under
+      // a button label is generated too. Any other raw hex belongs in a palette.
+      const transparent = /^#[0-9A-Fa-f]{6}00$/.test(v);
+      const buttonScrim = v.toUpperCase() === "#000000A6";
+      if (!transparent && !buttonScrim) {
+        this.warn(
+          path,
+          "color-raw-hex",
+          `Raw color "${v}" is written directly in the layout. Define it in palette and paletteDark under a name and use that name so both modes can theme it.`,
+        );
+      }
+      return;
+    }
     if (!NAME_RE.test(v)) {
       this.error(path, "schema-bad-color", `Color "${v}" is not #RRGGBB, #RRGGBBAA, or a palette name.`);
       return;
@@ -965,6 +985,19 @@ class Checker {
     if (!this.paletteNames.has(v)) {
       const known = this.knownPaletteList();
       this.error(path, "palette-unknown-color", `Unknown palette color "${v}". ${known ? `Known: ${known}.` : "Add it to palette."}`);
+      return;
+    }
+    if (this.hasBothPalettes) {
+      const missing: string[] = [];
+      if (!this.paletteLightKeys.has(v)) missing.push("palette");
+      if (!this.paletteDarkKeys.has(v)) missing.push("paletteDark");
+      if (missing.length > 0) {
+        this.error(
+          path,
+          "palette-missing-in-mode",
+          `Palette color "${v}" is missing from ${missing.join(" and ")}. Add it to both palettes so light and dark mode both resolve it.`,
+        );
+      }
     }
   }
 

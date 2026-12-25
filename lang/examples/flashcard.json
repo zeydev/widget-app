@@ -23,8 +23,7 @@
     "ink": "#E8F1F4",
     "muted": "#93A9B4",
     "accent": "#2E93A8",
-    "line": "#27404C",
-    "track": "#27404C"
+    "line": "#27404C"
   },
   "layouts": {
     "small": {

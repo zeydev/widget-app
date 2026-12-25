@@ -14,7 +14,6 @@ function loadJson(path: string): any {
 
 const schema = loadJson(join(root, "lang", "schema.json"));
 const index = loadJson(join(here, "examples", "index.json"));
-const LEGACY_WITH_HEX_IN_LAYOUTS = new Set(["countdown.json", "weather.json"]);
 const HEX_RE = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
@@ -180,14 +179,14 @@ test("every node in every example uses only schema-defined types and properties,
   }
 });
 
-test("every color name in layouts resolves in both palettes, hex only in palettes for new examples", () => {
+test("every color name in layouts resolves in both palettes, with no raw hex in layouts", () => {
   for (const { file, doc } of entries) {
     const colors: string[] = [];
     for (const layout of Object.values(doc.layouts)) collectColors(layout, colors);
     for (const c of colors) {
       if (c.startsWith("#")) {
         assert.ok(HEX_RE.test(c), `${file}: ${c} is not a valid hex color`);
-        assert.ok(LEGACY_WITH_HEX_IN_LAYOUTS.has(file), `${file}: raw hex ${c} in layout, use a palette name`);
+        assert.fail(`${file}: raw hex ${c} in layout, use a palette name`);
       } else {
         assert.ok(NAME_RE.test(c), `${file}: ${c} is not a valid color name`);
         assert.ok(c in doc.palette, `${file}: color ${c} not in palette`);

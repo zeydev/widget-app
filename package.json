@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"lang/**/*.test.ts\" \"ai/**/*.test.ts\" \"studio/**/*.test.ts\" \"evals/**/*.test.ts\"",
+    "test": "node --test \"lang/**/*.test.ts\" \"ai/**/*.test.ts\" \"studio/**/*.test.ts\" \"evals/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "check": "node scripts/widget-check.ts",
     "build-prompts": "node scripts/build-prompts.ts",
     "generate": "node scripts/generate.ts",
     "gallery": "node scripts/gallery.ts",

@@ -2175,3 +2175,71 @@ test("a row wider than its own column is caught", () => {
   assert.ok(spills(160));
   assert.equal(spills(182), false);
 });
+
+function paletteDesign(
+  children: unknown[],
+  palette: Record<string, string> = {},
+  paletteDark?: Record<string, string> | null,
+): any {
+  const light = { ground: "#0A0A0B", ink: "#FFFFFF", accent: "#C9653E", ...palette };
+  const dark = paletteDark === null ? undefined : { ground: "#0A0A0B", ink: "#FFFFFF", accent: "#E07A52", ...(paletteDark ?? palette) };
+  return {
+    version: 1,
+    name: "Palette rules",
+    palette: light,
+    ...(dark === undefined ? {} : { paletteDark: dark }),
+    layouts: {
+      small: {
+        type: "vstack",
+        background: "ground",
+        padding: 16,
+        children,
+      },
+    },
+  };
+}
+
+test("raw hex in a layout warns, except transparent fades and the button scrim", () => {
+  const text = { type: "text", value: "Hi", font: { size: 16 }, color: "#FFFFFF" };
+  const warned = check(paletteDesign([text]));
+  assert.deepEqual(warned.errors, []);
+  assert.equal(warned.ok, true);
+  const raw = warned.warnings.find((warning) => warning.code === "color-raw-hex");
+  assert.ok(raw !== undefined, JSON.stringify(warned.warnings));
+  assert.equal(raw.path, "layouts.small.children[0].color");
+
+  const transparent = check(paletteDesign([{ type: "shape", shape: "rect", fill: "#12345600" }]));
+  assert.ok(!transparent.warnings.some((warning) => warning.code === "color-raw-hex"), JSON.stringify(transparent.warnings));
+
+  const scrim = check(paletteDesign([{ type: "shape", shape: "rect", fill: "#000000A6" }]));
+  assert.ok(!scrim.warnings.some((warning) => warning.code === "color-raw-hex"), JSON.stringify(scrim.warnings));
+
+  const almostScrim = check(paletteDesign([{ type: "shape", shape: "rect", fill: "#000000A5" }]));
+  assert.ok(almostScrim.warnings.some((warning) => warning.code === "color-raw-hex"), JSON.stringify(almostScrim.warnings));
+});
+
+test("a palette name missing from one of two palettes errors", () => {
+  const text = (color: string) => ({ type: "text", value: "Hi", font: { size: 16 }, color });
+  const palette = { ground: "#0A0A0B", ink: "#FFFFFF", onlyLight: "#C9653E" };
+  const paletteDark = { ground: "#0A0A0B", ink: "#FFFFFF", onlyDark: "#E07A52" };
+
+  const lightOnly = check(paletteDesign([text("onlyLight")], palette, paletteDark));
+  assert.equal(lightOnly.ok, false);
+  const missingDark = lightOnly.errors.find((error) => error.code === "palette-missing-in-mode");
+  assert.ok(missingDark !== undefined, JSON.stringify(lightOnly.errors));
+  assert.equal(missingDark.path, "layouts.small.children[0].color");
+  assert.match(missingDark.message, /missing from paletteDark/);
+  assert.ok(!lightOnly.errors.some((error) => error.code === "palette-unknown-color"));
+
+  const darkOnly = check(paletteDesign([text("onlyDark")], palette, paletteDark));
+  const missingLight = darkOnly.errors.find((error) => error.code === "palette-missing-in-mode");
+  assert.ok(missingLight !== undefined, JSON.stringify(darkOnly.errors));
+  assert.match(missingLight.message, /missing from palette\b/);
+
+  const unknown = check(paletteDesign([text("nope")], palette, paletteDark));
+  assert.ok(unknown.errors.some((error) => error.code === "palette-unknown-color"), JSON.stringify(unknown.errors));
+  assert.ok(!unknown.errors.some((error) => error.code === "palette-missing-in-mode"), JSON.stringify(unknown.errors));
+
+  const singlePalette = check(paletteDesign([text("onlyLight")], palette, null));
+  assert.deepEqual(singlePalette.errors, []);
+});

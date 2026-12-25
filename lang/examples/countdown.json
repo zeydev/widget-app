@@ -17,13 +17,15 @@
     "ground": "#0A0A0B",
     "ink": "#FFFFFF",
     "accent": "#C9653E",
-    "muted": "#A2A6AF"
+    "muted": "#A2A6AF",
+    "line": "#2A2A2F"
   },
   "paletteDark": {
     "ground": "#0A0A0B",
     "ink": "#FFFFFF",
     "accent": "#E07A52",
-    "muted": "#A2A6AF"
+    "muted": "#A2A6AF",
+    "line": "#2A2A2F"
   },
   "layouts": {
     "small": {
@@ -249,7 +251,7 @@
             }
           ]
         },
-        { "type": "divider", "color": "#2A2A2F" },
+        { "type": "divider", "color": "line" },
         {
           "type": "foreach",
           "items": "data.habits",

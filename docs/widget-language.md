@@ -51,7 +51,7 @@ Each layout root fills the whole widget. The root node may set `background`, whi
 
 ### Colors
 
-Any color field accepts `#RRGGBB`, `#RRGGBBAA`, or a palette name such as `ground`, `ink`, or `accent`. Palette names match the pattern of a letter followed by letters, digits, underscore, or hyphen. A name that is not in `palette` (or `paletteDark` in dark mode) is a checker error. The checker resolves each name before contrast lint runs.
+Any color field accepts `#RRGGBB`, `#RRGGBBAA`, or a palette name such as `ground`, `ink`, or `accent`. Palette names match the pattern of a letter followed by letters, digits, underscore, or hyphen. A name that is not in `palette` (or `paletteDark` in dark mode) is a checker error. When both palettes are present, every name used by a layout must exist in both (`palette-missing-in-mode`). The checker resolves each name before contrast lint runs. Raw hex colors belong in the palettes; a raw hex color in a layout warns `color-raw-hex`, except a fully transparent fade (`#RRGGBB00`) and the dark button scrim (`#000000A6`).
 
 ## Nodes
 
@@ -313,7 +313,7 @@ The TypeScript engine in `lang/expr.ts` fixes the points the grammar above leave
 Checker lint defaults that the spec leaves open:
 
 - A text node with no `color` is treated as `#000000` and a missing background as `#FFFFFF` for contrast.
-- Palette resolution reads `palette` first, then `paletteDark`. Contrast lint runs on the light palette only.
+- Palette resolution reads `palette` first, then `paletteDark`. Contrast lint runs on both the light and dark palettes.
 - A gradient background warns when the contrast ratio between its first and last stops is over 3 to 1.
 - The overflow lint is an estimate. It uses an average advance of 0.55 em for regular text, 0.6 em for semibold and heavier, 0.62 em for monospaced and serif designs, and its own estimate for each named typeface, plus tracking, wrapped greedily by words at the width left by frames, padding, and stack siblings.
 - Rule 10 checks that `ref` matches the per-user photo asset id form (see Image) and that `asset` appears in `KNOWN_ASSETS`, which is empty until the bundled asset catalog lands. Photo size caps are enforced by the app at store time, not by the checker.
@@ -777,7 +777,7 @@ A2 builds the checker. The rules it must enforce are fixed here so A2 and A4 agr
 2. Node, depth, string, list, image, and expression limits from the table above.
 3. Minimum text size. Any `font.size` or `fontSize` under 9 points is an error.
 4. Unknown identifiers and type errors in expressions are errors, even though the evaluator falls back to `null` at render time.
-5. Palette names must resolve in `palette` or `paletteDark`. Hex colors need no lookup.
+5. Palette names must resolve in both `palette` and `paletteDark` when both are present (`palette-missing-in-mode`). Hex colors resolve directly, and raw hex in a layout warns `color-raw-hex` unless it is a transparent fade or the button scrim.
 6. Contrast lint. Text under 18 points needs 4.5 to 1 against the nearest background. Text at 18 points or more needs 3 to 1. The nearest background is the closest ancestor `background` or gradient stop, or the root background. A gradient background uses its first stop for the lint and warns when stops differ widely.
 7. Text overflow lint. For each size with a layout, the checker estimates text width from font size, tracking, and the reference canvas, and flags text that overflows its frame or its line limit. This is a lint with measured font metrics in A2, not a guess in the schema.
 8. `countdown.*` used without `bindings.countdown.target` is an error. `sun.*` used without `bindings.sun` {lat, lon} is an error (`sun-missing-binding`). `health.*` used without `bindings.health.metrics` is likewise an error (`health-missing-binding`). `web.*` used without `bindings.web.mappings` is likewise an error (`web-missing-binding`), and a `web` alias outside the mappings is an `expr-unknown-field` error. `calendar.*` without `bindings.calendar` (`calendar-missing-binding`), `reminders.*` without `bindings.reminders` (`reminders-missing-binding`), `location.*` without `bindings.location` (`location-missing-binding`), and `contacts.*` without `bindings.contacts` (`contacts-missing-binding`) are errors the same way. `photos.*` without `bindings.photos` (`photos-missing-binding`), `motion.*` without `bindings.motion` (`motion-missing-binding`), `focus.*` without `bindings.focus` (`focus-missing-binding`), `music.*` without `bindings.music` (`music-missing-binding`), `home.*` without `bindings.home` (`home-missing-binding`), and `feed.*` without `bindings.feed.mappings` (`feed-missing-binding`, with a `feed` alias outside the mappings an `expr-unknown-field` error) are errors the same way. `battery.*` needs no binding and has no missing-binding error; unknown battery fields are still `expr-unknown-field`.
@@ -796,6 +796,7 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `schema-bad-value` | A value is outside its enum, range, pattern, or the fixed `version` 1. |
 | `schema-bad-color` | A color is not `#RRGGBB`, `#RRGGBBAA`, or a palette name. |
 | `palette-unknown-color` | A palette name is in neither `palette` nor `paletteDark`. |
+| `palette-missing-in-mode` | A palette name is in only one of `palette` and `paletteDark` when both are present. |
 | `limit-nodes` | The design has more than `MAX_NODES` nodes. |
 | `limit-depth` | Node nesting is deeper than `MAX_DEPTH`. |
 | `limit-children` | A stack has more than `MAX_CHILDREN` children. |
@@ -836,7 +837,28 @@ Each error carries the node path, for example `layouts.small.children[2]`, so th
 | `image-source` | An image has neither or both of `asset` and `ref` (rule 10). |
 | `unknown-asset` | An image `asset` is not in `KNOWN_ASSETS` (rule 10). |
 
-Warnings do not block a design. The warning codes are `contrast-low` for text under its contrast threshold, `contrast-gradient` for gradient stops that differ widely, `text-overflow` for estimated text that exceeds its line limit or the canvas, `shape-empty` for a shape with no fill or stroke, `symbol-unknown` for an SF Symbol name outside the known fallback map, `arc-hairline` and `arc-empty` for an arc stroke under 2.5pt or with neither stroke nor marker, `path-hairline` and `path-jagged` for path strokes and sawtooth bands, `scene-tree-fruit` for fruit dots in a tree canopy, and `scene-tree-row` for a scene with 3 or more trees.
+Warnings do not block `check()`. The warning codes are `contrast-low` for text under its contrast threshold, `contrast-gradient` for gradient stops that differ widely, `content-too-tall` and `content-too-wide` for content that exceeds its stack, `text-overflow` for estimated text that exceeds its line limit or the canvas, `color-raw-hex` for palette-less layout colors, `shape-empty` for a shape with no fill or stroke, `symbol-unknown` for an SF Symbol name outside the known fallback map, `arc-hairline` and `arc-empty` for an arc stroke under 2.5pt or with neither stroke nor marker, `path-hairline` and `path-jagged` for path strokes and sawtooth bands, `scene-stripes` for flat horizontal scene bands, `scene-tree-fruit` for fruit dots in a tree canopy, `scene-tree-row` for a scene with 3 or more trees, `foreach-axis` for a decorative foreach stacking vertically, and `appearance-same-both-modes` when light and dark resolve identically.
+
+`validate()` adds five layout geometry warnings when the instant checker has no errors: `text-clipped`, `text-ellipsis`, `content-overflow`, `content-off-canvas`, and `text-collision`. Fit codes are `contrast*`, `content-too-tall`, `content-too-wide`, and the five geometry codes; `text-overflow` is advisory and is not a fit code.
+
+### Findings and actions
+
+Every error and warning becomes a finding through `lang/policy.ts`: `{ code, severity, path, message, fix, action }`. `action` is `block` for errors, `repair` for findings that must be fixed before a design is accepted, and `advisory` for optional review notes.
+
+- `repair`: fit and contrast findings, the five geometry findings, `color-raw-hex`, the structural warnings (`scene-stripes`, `path-jagged`, `foreach-axis`), and the semantic warnings `state-never-set`, `state-not-daily`, `zone-label`, `countdown-days`, `fixed-next`, `all-day-time`, `count-without-access`, `fixed-day`, `empty-not-handled`, `symbol-unknown`, `live-value-blank`, `arc-lopsided`, `moon-fixed`, `needle-off-centre`, and `typed-live`.
+- `advisory`: `text-overflow`, `symbol-contrast-low`, `appearance-same-both-modes`, `shape-empty`, `arc-empty`, `arc-hairline`, `path-hairline`, `scene-tree-fruit`, and `scene-tree-row`.
+
+The generation pipeline groups repair findings by action and fix text in the repair prompt, the studio panel lists findings, the eval fit score counts `isFitCode` findings, and the bridge asks for a render only when no repair finding remains.
+
+Check a design file from the command line:
+
+```powershell
+npm run check -- lang/examples/countdown.json
+npm run check -- lang/examples/countdown.json --json
+npm run check -- lang/examples/countdown.json --now 2026-12-10T09:30:00Z
+```
+
+Exit code `0` means no `block` or `repair` findings (advisories may still print), `1` means rule failures, and `2` means a usage or JSON parse error. `--json` prints one report for one file and an array for several; each report is `{ file, ok, findings }`.
 
 ## Edits and versioning
 
@@ -933,5 +955,10 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `lang/schema.test.ts` | Structural tests for the schema and the examples. |
 | `lang/expr.ts` | Expression parser, evaluator, interpolator, and static checker. |
 | `lang/context.ts` | Builds the per entry expression context (date, countdown, weather, health, calendar, reminders, data, state). |
-| `lang/checker.ts` | The design checker for rules 1 to 9 plus contrast and overflow lints. |
+| `lang/checker.ts` | The instant design checker for rules 1 to 10 plus palette, contrast, overflow, and structural lints. |
+| `lang/glyphs.ts` | Glyph width table used by the layout estimate. |
+| `lang/layout.ts` | Pure TypeScript layout solver and the five geometry checks. |
+| `lang/policy.ts` | Finding shape, action policy, fix text, and grouping shared by generation, studio, evals, and the CLI. |
+| `lang/validator.ts` | Full validation: instant checker plus layout geometry, returning `findings`. |
+| `scripts/widget-check.ts` | Command line checker (`npm run check`). |
 | `lang/fixtures/` | Parity fixtures the Swift tests in A4 replay. Regenerate with `node scripts/gen-fixtures.ts`. |

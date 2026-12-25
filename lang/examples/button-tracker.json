@@ -87,7 +87,7 @@
       "alignment": "center",
       "background": "ground",
       "padding": {
-        "horizontal": 20,
+        "horizontal": 18,
         "vertical": 16
       },
       "frame": {

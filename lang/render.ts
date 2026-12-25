@@ -38,6 +38,8 @@ export type RenderOptions = {
   dark?: boolean;
   scale?: number;
   imageResolver?: (ref: string) => string | null;
+  /** When true, each design node's outer element carries data-sill-path for layout checks. */
+  paths?: boolean;
 };
 
 type Palette = Record<string, string>;
@@ -46,7 +48,7 @@ type Axis = "row" | "column" | "none";
 type Align = "leading" | "center" | "trailing" | "top" | "bottom" |
   "topLeading" | "topTrailing" | "bottomLeading" | "bottomTrailing";
 type Style = Record<string, string | number | undefined>;
-type Box = { style: Style; html: string };
+type Box = { style: Style; html: string; path?: string };
 
 type RenderState = {
   ctx: Ctx;
@@ -54,6 +56,7 @@ type RenderState = {
   palette: Palette;
   paletteDark: Palette;
   imageResolver?: (ref: string) => string | null;
+  paths: boolean;
   uid: number;
 };
 
@@ -105,7 +108,12 @@ function styleAttr(style: Style): string {
 }
 
 function div(box: Box): string {
-  return `<div style="${styleAttr(box.style)}">${box.html}</div>`;
+  const path = box.path === undefined ? "" : ` data-sill-path="${escapeHtml(box.path)}"`;
+  return `<div style="${styleAttr(box.style)}"${path}>${box.html}</div>`;
+}
+
+function tagBox(box: Box, state: RenderState, path: string | undefined): Box {
+  return state.paths && path !== undefined ? { ...box, path } : box;
 }
 
 function wrap(box: Box, style: Style): Box {
@@ -352,7 +360,7 @@ function estimatedLineCount(
 
 // ---------- base nodes ----------
 
-function baseStack(node: Node, axis: "row" | "column", ctx: Ctx, state: RenderState, availW: number | null): Box {
+function baseStack(node: Node, axis: "row" | "column", ctx: Ctx, state: RenderState, availW: number | null, path?: string): Box {
   const spacing = numOr(node["spacing"], 8);
   const align = axis === "column"
     ? justifyFrom(node["alignment"])
@@ -370,14 +378,14 @@ function baseStack(node: Node, axis: "row" | "column", ctx: Ctx, state: RenderSt
   };
   if (fillsWidth(node)) style["width"] = "100%";
   if (fillsHeight(node)) style["height"] = "100%";
-  const html = renderChildren(node, axis, innerW, ctx, state);
+  const html = renderChildren(node, axis, innerW, ctx, state, path);
   return { style, html };
 }
 
-function baseZStack(node: Node, ctx: Ctx, state: RenderState, availW: number | null): Box {
+function baseZStack(node: Node, ctx: Ctx, state: RenderState, availW: number | null, path?: string): Box {
   const align = alignmentParts(node["alignment"]);
   const innerW = contentWidth(node, availW);
-  const boxes = expandChildren(node, "none", innerW, state, ctx);
+  const boxes = expandChildren(node, "none", innerW, state, ctx, path);
   const html = boxes.map((b) => {
     b.style["gridArea"] = "1 / 1";
     // A see-through layer would otherwise cover the ones after it.
@@ -1132,11 +1140,11 @@ function baseSpacer(node: Node, axis: Axis): Box {
   return { style, html: "" };
 }
 
-function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | null, axis: Axis): Box | null {
+function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | null, axis: Axis, path?: string): Box | null {
   switch (node["type"]) {
-    case "vstack": return baseStack(node, "column", ctx, state, availW);
-    case "hstack": return baseStack(node, "row", ctx, state, availW);
-    case "zstack": return baseZStack(node, ctx, state, availW);
+    case "vstack": return baseStack(node, "column", ctx, state, availW, path);
+    case "hstack": return baseStack(node, "row", ctx, state, availW, path);
+    case "zstack": return baseZStack(node, ctx, state, availW, path);
     case "text": return baseText(node, ctx, state, availW);
     case "symbol": return baseSymbol(node, ctx, state);
     case "shape": return baseShape(node, state);
@@ -1156,7 +1164,7 @@ function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | n
 
 // ---------- modifiers ----------
 
-function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, availW: number | null, skipBackground: boolean): Box {
+function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, availW: number | null, skipBackground: boolean, path?: string): Box {
   let out = box;
 
   const padding = paddingOf(node);
@@ -1224,7 +1232,7 @@ function applyModifiers(state: RenderState, node: Node, box: Box, ctx: Ctx, avai
 
   if (node["overlay"] !== undefined && isObj(node["overlay"])) {
     const innerW = contentWidth(node, availW);
-    const overlayBoxes = renderNode(state, node["overlay"] as Node, ctx, "none", innerW, false);
+    const overlayBoxes = renderNode(state, node["overlay"] as Node, ctx, "none", innerW, false, path === undefined ? undefined : `${path}.overlay`);
     if (overlayBoxes.length > 0) {
       const content = div(out);
       const overlay = overlayBoxes.map(div).join("");
@@ -1294,8 +1302,8 @@ function applyParentProps(box: Box, node: Node, parentAxis: Axis): Box {
 
 // ---------- tree ----------
 
-function renderChildren(node: Node, axis: "row" | "column", availW: number | null, ctx: Ctx, state: RenderState): string {
-  return expandChildren(node, axis, availW, state, ctx).map(div).join("");
+function renderChildren(node: Node, axis: "row" | "column", availW: number | null, ctx: Ctx, state: RenderState, path?: string): string {
+  return expandChildren(node, axis, availW, state, ctx, path).map(div).join("");
 }
 
 /** The width each part of a row gets beside the others, so text shrinks as it does on the phone. Parts it cannot tell keep the whole row. */
@@ -1323,42 +1331,44 @@ function rowWidths(node: Node, availW: number, ctx: Ctx): Map<Node, number> {
   return out;
 }
 
-function expandChildren(node: Node, toAxis: "row" | "column" | "none", rowW: number | null, state: RenderState, ctx?: Ctx): Box[] {
+function expandChildren(node: Node, toAxis: "row" | "column" | "none", rowW: number | null, state: RenderState, ctx?: Ctx, path?: string): Box[] {
   const context = ctx ?? state.ctx;
   const boxes: Box[] = [];
   const shares = toAxis === "row" && rowW !== null ? rowWidths(node, rowW, context) : undefined;
-  for (const child of childList(node)) {
+  childList(node).forEach((child, i) => {
     const availW = shares?.get(child) ?? rowW;
+    const childPath = path === undefined ? undefined : `${path}.children[${i}]`;
     if (child["type"] === "foreach") {
-      boxes.push(...renderForeach(state, child, context, toAxis, availW));
+      boxes.push(...renderForeach(state, child, context, toAxis, availW, childPath));
     } else {
-      boxes.push(...renderNode(state, child, context, toAxis, availW, false));
+      boxes.push(...renderNode(state, child, context, toAxis, availW, false, childPath));
     }
-  }
+  });
   return boxes;
 }
 
-function renderForeach(state: RenderState, node: Node, ctx: Ctx, parentAxis: Axis, availW: number | null): Box[] {
+function renderForeach(state: RenderState, node: Node, ctx: Ctx, parentAxis: Axis, availW: number | null, path?: string): Box[] {
   const raw = evaluate(typeof node["items"] === "string" ? node["items"] : "", ctx);
   if (!Array.isArray(raw)) return [];
   const items = raw.slice(0, MAX_LIST_ITEMS);
   const out: Box[] = [];
+  const childPath = path === undefined ? undefined : `${path}.child`;
   items.forEach((item, index) => {
     const childCtx: Ctx = { ...ctx, item, index };
     const child = node["child"];
     if (!isObj(child)) return;
-    for (const rendered of renderNode(state, child as Node, childCtx, parentAxis, availW, false)) {
+    for (const rendered of renderNode(state, child as Node, childCtx, parentAxis, availW, false, childPath)) {
       let box = rendered;
       // Common modifiers on the foreach apply to each repeated child.
-      box = applyModifiers(state, node, box, ctx, availW, false);
+      box = applyModifiers(state, node, box, ctx, availW, false, path);
       box = applyParentProps(box, node, parentAxis);
-      out.push(box);
+      out.push(tagBox(box, state, path));
     }
   });
   return out;
 }
 
-function renderNode(state: RenderState, node: Node, ctx: Ctx, parentAxis: Axis, availW: number | null, skipBackground: boolean): Box[] {
+function renderNode(state: RenderState, node: Node, ctx: Ctx, parentAxis: Axis, availW: number | null, skipBackground: boolean, path?: string): Box[] {
   try {
     if (!isObj(node) || typeof node["type"] !== "string") return [errorBox()];
     if (typeof node["if"] === "string") {
@@ -1366,13 +1376,13 @@ function renderNode(state: RenderState, node: Node, ctx: Ctx, parentAxis: Axis, 
       if (!isTruthy(condition)) return [];
     }
     if (node["type"] === "foreach") {
-      return renderForeach(state, node, ctx, parentAxis, availW);
+      return renderForeach(state, node, ctx, parentAxis, availW, path);
     }
-    const base = renderBase(node, ctx, state, availW, parentAxis);
+    const base = renderBase(node, ctx, state, availW, parentAxis, path);
     if (base === null) return [];
-    let box = applyModifiers(state, node, base, ctx, availW, skipBackground);
+    let box = applyModifiers(state, node, base, ctx, availW, skipBackground, path);
     box = applyParentProps(box, node, parentAxis);
-    return [box];
+    return [tagBox(box, state, path)];
   } catch {
     return [errorBox()];
   }
@@ -1409,6 +1419,7 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
     palette,
     paletteDark,
     imageResolver: opts.imageResolver,
+    paths: opts.paths === true,
     uid: (renderSequence++ % 100000) * 64,
   };
 
@@ -1420,7 +1431,7 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
   try {
     if (root !== null) {
       if (root["background"] !== undefined) rootFill = fillStyle(state, root["background"]);
-      const boxes = renderNode(state, root, state.ctx, "none", canvas.w, true);
+      const boxes = renderNode(state, root, state.ctx, "none", canvas.w, true, `layouts.${size}`);
       content = boxes.map(div).join("");
     } else {
       content = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#8A8A8E;font-family:${escapeHtml(DEFAULT_FONT)};font-size:12px;font-weight:500;background-color:#ECECEF">No ${escapeHtml(size)} layout</div>`;

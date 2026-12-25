@@ -563,3 +563,22 @@ test("a filling frame places its whole stack, as on the phone", () => {
   // A part that fills the width still stretches the stack.
   for (const part of [{ type: "divider" }, { type: "hstack", children: [text, { type: "spacer" }, text] }, { ...text, frame: { maxWidth: "infinity" } }]) assert.match(column(html([part])), /(^|;)\s*width:\s*100%/);
 });
+
+test("path tracing tags design nodes and leaves the default output untouched", () => {
+  const design = minimal({
+    type: "vstack",
+    background: "ground",
+    padding: 12,
+    children: [
+      { type: "text", value: "One", font: { size: 16 }, color: "ink" },
+      { type: "hstack", spacing: 4, children: [{ type: "text", value: "Two", font: { size: 12 }, color: "ink" }] },
+    ],
+  });
+  const plain = render(design, "small");
+  const traced = renderWidget(design, "small", { ctx: buildContext(design, { now: NOW }), paths: true });
+  assert.ok(!plain.includes("data-sill-path"));
+  assert.ok(traced.includes('data-sill-path="layouts.small"'));
+  assert.ok(traced.includes('data-sill-path="layouts.small.children[0]"'));
+  assert.ok(traced.includes('data-sill-path="layouts.small.children[1].children[0]"'));
+  assert.equal(traced.replace(/ data-sill-path="[^"]*"/g, ""), plain);
+});

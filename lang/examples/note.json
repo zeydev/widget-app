@@ -37,7 +37,10 @@
       "spacing": 4,
       "alignment": "leading",
       "background": "ground",
-      "padding": 16,
+      "padding": {
+        "horizontal": 16,
+        "vertical": 13
+      },
       "frame": {
         "maxWidth": "infinity",
         "maxHeight": "infinity",

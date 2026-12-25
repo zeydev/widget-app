@@ -5,7 +5,8 @@
 
 import { renderWidget, widgetCss } from "/lang/render.ts";
 import { buildContext } from "/lang/context.ts";
-import { check } from "/lang/checker.ts";
+import { findingFor } from "/lang/policy.ts";
+import { validate } from "/lang/validator.ts";
 
 const SIZE_ORDER = ["small", "medium", "large"];
 const SIZE_WORD = { small: "Small", medium: "Medium", large: "Large" };
@@ -254,15 +255,35 @@ window.addEventListener("resize", () => {
 
 // ---------- checker panel ----------
 
-function issueNode(issue, severity) {
+function issueNode(finding) {
+  const severity = finding.severity === "error" ? "error" : "warning";
+  const label = severity === "error" ? "Error" : finding.action === "repair" ? "Repair" : "Advisory";
   const node = element("div", `issue ${severity}`);
-  node.append(element("span", "issue-severity", severity === "error" ? "Error" : "Warning"));
+  node.append(element("span", "issue-severity", label));
   const head = element("div", "issue-head");
-  head.append(element("span", "issue-code", issue.code));
-  head.append(element("span", "issue-path", issue.path));
+  head.append(element("span", "issue-code", finding.code));
+  head.append(element("span", "issue-path", finding.path));
   node.append(head);
-  node.append(element("p", "issue-message", issue.message));
+  node.append(element("p", "issue-message", finding.message));
+  if (typeof finding.fix === "string" && finding.fix.length > 0) {
+    node.append(element("p", "issue-fix", finding.fix));
+  }
   return node;
+}
+
+function collectFindings(result, errors, warnings) {
+  const findings = Array.isArray(result.findings) ? result.findings.slice() : [];
+  const seen = new Set();
+  const remember = (finding) => {
+    const key = `${finding.code}|${finding.path}|${finding.message}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    findings.push(finding);
+  };
+  for (const finding of findings) seen.add(`${finding.code}|${finding.path}|${finding.message}`);
+  for (const issue of errors) remember(findingFor(issue, "error"));
+  for (const issue of warnings) remember(findingFor(issue, "warning"));
+  return findings;
 }
 
 function renderChecker(result, design, metaText) {
@@ -276,6 +297,7 @@ function renderChecker(result, design, metaText) {
 
   const errors = Array.isArray(result.errors) ? result.errors : [];
   const warnings = Array.isArray(result.warnings) ? result.warnings : [];
+  const findings = collectFindings(result, errors, warnings);
   const sizes = design === null || design === undefined ? [] : designSizes(design);
 
   if (errors.length === 0) {
@@ -285,16 +307,16 @@ function renderChecker(result, design, metaText) {
   }
   checkerMetaEl.textContent = metaText ?? (sizes.length > 0 ? sizes.join(" · ") : "");
 
+  const actionable = findings.some((finding) => finding.action === "block" || finding.action === "repair");
   checkerBodyEl.append(
     element(
       "p",
-      errors.length === 0 ? "checker-summary-ok" : "checker-summary-bad",
-      errors.length === 0 ? "The design passes the checker." : "The design needs a repair.",
+      actionable ? "checker-summary-bad" : "checker-summary-ok",
+      actionable ? "The design needs a repair." : "The design passes the checker.",
     ),
   );
-  for (const issue of errors) checkerBodyEl.append(issueNode(issue, "error"));
-  for (const issue of warnings) checkerBodyEl.append(issueNode(issue, "warning"));
-  if (errors.length === 0 && warnings.length === 0) {
+  for (const finding of findings) checkerBodyEl.append(issueNode(finding));
+  if (findings.length === 0) {
     checkerBodyEl.append(element("p", "checker-empty", "Nothing to fix."));
   }
 }
@@ -609,7 +631,7 @@ function addExampleTurn(item) {
   turn.append(card.el);
   threadEl.append(turn);
   renderCard(card);
-  const result = check(item.design, { now: new Date() });
+  const result = validate(item.design, { now: new Date() });
   card.check = result;
   card.checkEl.hidden = false;
   card.checkEl.textContent = result.ok
@@ -728,7 +750,7 @@ async function sendPrompt() {
         const finalSizes = designSizes(event.design);
         if (!finalSizes.includes(state.stage.size)) state.stage.size = finalSizes[0] ?? state.stage.size;
         showOnStage(event.design, state.currentTitle);
-        const result = card.check ?? check(event.design, { now: new Date() });
+        const result = card.check ?? validate(event.design, { now: new Date() });
         card.checked(result);
         renderChecker(result, event.design);
         setStatus(`Done in ${seconds(performance.now() - startedAt)}. ${plural(event.attempts, "attempt")}.`);
@@ -831,7 +853,7 @@ exampleEl.addEventListener("change", () => {
   state.stage.dark = false;
   showOnStage(item.design, `Example \u00b7 ${item.title ?? "untitled"}`);
   setSizes(designSizes(item.design));
-  renderChecker(check(item.design, { now: new Date() }), item.design);
+  renderChecker(validate(item.design, { now: new Date() }), item.design);
   updateBusyUi();
   setStatus("Example loaded. Your next message edits it.");
   promptEl.focus();

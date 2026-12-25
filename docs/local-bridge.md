@@ -11,8 +11,10 @@ to it over your private network.
 ## What runs where
 
 - PC: `studio/server.ts --bridge` runs the full measured loop (generate,
-  checker repair, 2 vision revisions, dual-judge ensemble). Models route by
-  prefix: `proxy:` (CLIProxyAPI pool, default Ember 1.1), `opencode:`
+  checker repair with grouped findings, 1 vision revision, 1 judge round).
+  Visual review is gated: the bridge asks for a render only when the design
+  has no block or repair findings. Models route by prefix: `proxy:`
+  (CLIProxyAPI pool, default Ember 1.1), `opencode:`
   (`ai/providers/opencode-cli.ts`), `claude:` (Claude Code CLI, no tools),
   `codex:` (Codex CLI, ephemeral read-only). Pick one on the phone in
   Settings, Developer menu (debug builds), or restart the bridge with

@@ -137,13 +137,23 @@ test("a repaired design is counted as valid after repair, not first try", async 
   assert.equal(scoreDesign(repaired.design, ["medium"]).rubric.renders, true);
 });
 
-test("the fits score drops on text overflow but renders stays true", () => {
+test("advisory text overflow leaves fits true, a contrast warning drops it", () => {
   const habits = pruneDesign(design("habits.json"), ["medium"]);
   const scored = scoreDesign(habits, ["medium"]);
   assert.equal(scored.check.ok, true);
   assert.equal(scored.rubric.renders, true);
-  assert.equal(scored.rubric.fits, false);
-  assert.ok(fitWarnings(scored.check.warnings).some((issue) => issue.code === "text-overflow"));
+  assert.equal(scored.rubric.fits, true);
+  assert.equal(fitWarnings(scored.check.warnings).length, 0);
+
+  const dimBase = design("habits.json");
+  const palette = dimBase["palette"] as { [key: string]: string };
+  const dim = scoreDesign(
+    pruneDesign({ ...dimBase, palette: { ...palette, muted: palette["ground"] } }, ["medium"]),
+    ["medium"],
+  );
+  assert.equal(dim.rubric.renders, true);
+  assert.equal(dim.rubric.fits, false);
+  assert.ok(fitWarnings(dim.check.warnings).some((issue) => issue.code === "contrast-low"));
 });
 
 test("a design without a requested layout does not render", () => {

@@ -38,13 +38,15 @@
         "ground": "#0A0A0B",
         "ink": "#FFFFFF",
         "accent": "#C9653E",
-        "muted": "#A2A6AF"
+        "muted": "#A2A6AF",
+        "line": "#2A2A2F"
       },
       "paletteDark": {
         "ground": "#0A0A0B",
         "ink": "#FFFFFF",
         "accent": "#E07A52",
-        "muted": "#A2A6AF"
+        "muted": "#A2A6AF",
+        "line": "#2A2A2F"
       },
       "layouts": {
         "small": {
@@ -277,23 +279,10 @@
               ]
             },
             {
-              "type": "zstack",
-              "frame": {
-                "maxWidth": "infinity",
-                "alignment": "leading"
-              },
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
               "children": [
-                {
-                  "type": "text",
-                  "value": "{{ countdown.totalHours }}",
-                  "font": {
-                    "size": 80,
-                    "weight": "ultraLight"
-                  },
-                  "color": "ink",
-                  "monospacedDigits": true,
-                  "opacity": 0.18
-                },
                 {
                   "type": "vstack",
                   "spacing": 2,
@@ -320,12 +309,42 @@
                       "color": "muted"
                     }
                   ]
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 2,
+                  "alignment": "trailing",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ countdown.totalHours }}",
+                      "font": {
+                        "size": 44,
+                        "weight": "ultraLight"
+                      },
+                      "color": "muted",
+                      "monospacedDigits": true
+                    },
+                    {
+                      "type": "text",
+                      "value": "hours total",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted"
+                    }
+                  ]
                 }
               ]
             },
             {
               "type": "divider",
-              "color": "#2A2A2F"
+              "color": "line"
             },
             {
               "type": "foreach",
@@ -410,14 +429,18 @@
         "ink": "#0A0A0B",
         "accent": "#2447F9",
         "muted": "#4B4E55",
-        "card": "#FFFFFF"
+        "card": "#FFFFFF",
+        "glow": "#FFFFFF",
+        "line": "#FFFFFF"
       },
       "paletteDark": {
         "ground": "#0B1120",
         "ink": "#FFFFFF",
         "accent": "#8FA2FF",
         "muted": "#A2A6AF",
-        "card": "#17171A"
+        "card": "#17171A",
+        "glow": "#23345A",
+        "line": "#3A3A44"
       },
       "layouts": {
         "small": {
@@ -602,14 +625,14 @@
           "alignment": "topLeading",
           "background": {
             "kind": "linear",
-            "angle": 160,
+            "angle": 70,
             "stops": [
               {
                 "color": "ground",
                 "at": 0
               },
               {
-                "color": "#EDF0FF",
+                "color": "card",
                 "at": 1
               }
             ]
@@ -632,7 +655,7 @@
                 "radius": 0.7,
                 "stops": [
                   {
-                    "color": "#FFFFFF",
+                    "color": "glow",
                     "at": 0
                   },
                   {
@@ -641,14 +664,19 @@
                   }
                 ]
               },
-              "opacity": 0.55,
+              "opacity": 0.4,
               "cornerRadius": 20,
               "clip": true
             },
             {
               "type": "vstack",
-              "spacing": 10,
+              "spacing": 8,
               "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity",
+                "maxHeight": "infinity",
+                "alignment": "leading"
+              },
               "children": [
                 {
                   "type": "hstack",
@@ -734,121 +762,91 @@
                           "color": "muted"
                         }
                       ]
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "ring",
+                      "progress": "min(1, max(0, (weather.temp - weather.low) / max(1, weather.high - weather.low)))",
+                      "lineWidth": 6,
+                      "color": "accent",
+                      "track": "ground",
+                      "frame": {
+                        "width": 72,
+                        "height": 72
+                      },
+                      "overlay": {
+                        "type": "text",
+                        "value": "{{ format((weather.temp - weather.low) / max(1, weather.high - weather.low) * 100, \"0\") }}%",
+                        "font": {
+                          "size": 11,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "align": "center"
+                      }
                     }
                   ]
                 },
                 {
-                  "type": "ring",
-                  "progress": "min(1, max(0, (weather.temp - weather.low) / max(1, weather.high - weather.low)))",
-                  "lineWidth": 6,
-                  "color": "accent",
-                  "track": "#FFFFFF",
-                  "frame": {
-                    "width": 72,
-                    "height": 72
-                  },
-                  "overlay": {
-                    "type": "text",
-                    "value": "{{ format((weather.temp - weather.low) / max(1, weather.high - weather.low) * 100, \"0\") }}%",
-                    "font": {
-                      "size": 11,
-                      "weight": "semibold"
-                    },
-                    "color": "ink",
-                    "align": "center"
-                  }
-                },
-                {
                   "type": "divider",
-                  "color": "#FFFFFF"
+                  "color": "line"
                 },
                 {
-                  "type": "foreach",
-                  "items": "weather.hourly",
-                  "child": {
-                    "type": "hstack",
-                    "spacing": 10,
-                    "alignment": "center",
-                    "padding": {
-                      "vertical": 4
-                    },
-                    "children": [
-                      {
-                        "type": "text",
-                        "value": "{{ item.hour }}",
-                        "font": {
-                          "size": 13,
-                          "weight": "regular"
+                  "type": "vstack",
+                  "spacing": 2,
+                  "alignment": "leading",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "weather.hourly",
+                      "child": {
+                        "type": "hstack",
+                        "spacing": 10,
+                        "alignment": "center",
+                        "padding": {
+                          "vertical": 4
                         },
-                        "color": "muted",
-                        "frame": {
-                          "width": 52,
-                          "alignment": "leading"
-                        }
-                      },
-                      {
-                        "type": "symbol",
-                        "name": "cloud.sun.fill",
-                        "color": "accent",
-                        "fontSize": 16
-                      },
-                      {
-                        "type": "text",
-                        "value": "{{ item.temp }}°",
-                        "font": {
-                          "size": 13,
-                          "weight": "medium"
-                        },
-                        "color": "ink",
-                        "monospacedDigits": true
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ item.hour }}",
+                            "font": {
+                              "size": 13,
+                              "weight": "regular"
+                            },
+                            "color": "muted",
+                            "frame": {
+                              "width": 52,
+                              "alignment": "leading"
+                            }
+                          },
+                          {
+                            "type": "symbol",
+                            "name": "cloud.sun.fill",
+                            "color": "accent",
+                            "fontSize": 16
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.temp }}°",
+                            "font": {
+                              "size": 13,
+                              "weight": "medium"
+                            },
+                            "color": "ink",
+                            "monospacedDigits": true
+                          }
+                        ]
                       }
-                    ]
-                  }
-                },
-                {
-                  "type": "path",
-                  "commands": [
-                    {
-                      "move": [
-                        0.05,
-                        0.7
-                      ]
-                    },
-                    {
-                      "line": [
-                        0.35,
-                        0.3
-                      ]
-                    },
-                    {
-                      "quad": [
-                        0.65,
-                        0.1,
-                        0.95,
-                        0.45
-                      ]
-                    },
-                    {
-                      "close": true
                     }
-                  ],
-                  "fill": "accent",
-                  "opacity": 0.25,
-                  "frame": {
-                    "height": 36,
-                    "maxWidth": "infinity"
-                  }
+                  ]
                 },
                 {
-                  "type": "shape",
-                  "shape": "roundedRect",
-                  "radius": 10,
-                  "fill": "card",
-                  "frame": {
-                    "height": 6,
-                    "maxWidth": "infinity"
-                  },
-                  "if": "weather.temp > 15"
+                  "type": "spacer",
+                  "minLength": 4
                 },
                 {
                   "type": "text",
@@ -1024,7 +1022,7 @@
                   "type": "text",
                   "value": "{{ count(data.habits, \"done\") }} of {{ len(data.habits) }}",
                   "font": {
-                    "size": 40,
+                    "size": 36,
                     "weight": "regular"
                   },
                   "color": "ink",
@@ -1051,7 +1049,7 @@
               "spacing": 6,
               "alignment": "leading",
               "frame": {
-                "width": 180
+                "width": 170
               },
               "children": [
                 {
@@ -1236,7 +1234,7 @@
         "ground": "#2447F9",
         "ink": "#FFFFFF",
         "accent": "#FFFFFF",
-        "muted": "#C7D2FF",
+        "muted": "#E3E9FF",
         "line": "#5B7CFF",
         "track": "#5B7CFF"
       },
@@ -1244,7 +1242,7 @@
         "ground": "#16267A",
         "ink": "#FFFFFF",
         "accent": "#FFFFFF",
-        "muted": "#A9B8F5",
+        "muted": "#C6D1FF",
         "line": "#2E44A8",
         "track": "#2E44A8"
       },
@@ -1276,7 +1274,7 @@
               "type": "text",
               "value": "{{ data.line }}",
               "font": {
-                "size": 20,
+                "size": 18,
                 "weight": "medium",
                 "design": "serif"
               },
@@ -1300,7 +1298,7 @@
         },
         "medium": {
           "type": "hstack",
-          "spacing": 20,
+          "spacing": 16,
           "alignment": "center",
           "background": "ground",
           "padding": {
@@ -1316,55 +1314,33 @@
               "type": "symbol",
               "name": "text.quote",
               "color": "ink",
-              "fontSize": 34
+              "fontSize": 30
             },
             {
               "type": "vstack",
-              "spacing": 4,
+              "spacing": 6,
               "alignment": "leading",
               "children": [
                 {
                   "type": "text",
                   "value": "{{ data.line }}",
                   "font": {
-                    "size": 23,
+                    "size": 20,
                     "weight": "medium",
                     "design": "serif"
                   },
                   "color": "ink",
-                  "lineLimit": 3,
-                  "frame": {
-                    "width": 210
-                  }
-                }
-              ]
-            },
-            {
-              "type": "spacer",
-              "minLength": 8
-            },
-            {
-              "type": "vstack",
-              "spacing": 2,
-              "alignment": "leading",
-              "children": [
-                {
-                  "type": "text",
-                  "value": "{{ data.author }}",
-                  "font": {
-                    "size": 13,
-                    "weight": "semibold"
-                  },
-                  "color": "ink"
+                  "lineLimit": 3
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.source }}",
+                  "value": "{{ data.author }} · {{ data.source }}",
                   "font": {
                     "size": 12,
                     "weight": "regular"
                   },
-                  "color": "muted"
+                  "color": "muted",
+                  "lineLimit": 1
                 }
               ]
             }
@@ -1516,7 +1492,10 @@
           "spacing": 6,
           "alignment": "leading",
           "background": "ground",
-          "padding": 16,
+          "padding": {
+            "horizontal": 16,
+            "vertical": 15
+          },
           "frame": {
             "maxWidth": "infinity",
             "maxHeight": "infinity",
@@ -1579,7 +1558,7 @@
         },
         "medium": {
           "type": "hstack",
-          "spacing": 20,
+          "spacing": 12,
           "alignment": "center",
           "background": "ground",
           "padding": {
@@ -1617,7 +1596,7 @@
                   "color": "ink",
                   "lineLimit": 2,
                   "frame": {
-                    "width": 150
+                    "width": 104
                   }
                 },
                 {
@@ -1640,7 +1619,7 @@
               "spacing": 8,
               "alignment": "leading",
               "frame": {
-                "width": 170
+                "width": 195
               },
               "children": [
                 {
@@ -1708,7 +1687,12 @@
                           "weight": "regular"
                         },
                         "color": "muted",
-                        "monospacedDigits": true
+                        "monospacedDigits": true,
+                        "lineLimit": 1,
+                        "frame": {
+                          "width": 40,
+                          "alignment": "trailing"
+                        }
                       }
                     ]
                   }
@@ -1719,7 +1703,7 @@
         },
         "large": {
           "type": "vstack",
-          "spacing": 10,
+          "spacing": 8,
           "alignment": "leading",
           "background": "ground",
           "padding": 20,
@@ -1783,7 +1767,7 @@
                 "spacing": 10,
                 "alignment": "center",
                 "padding": {
-                  "vertical": 5
+                  "vertical": 3
                 },
                 "children": [
                   {
@@ -1909,7 +1893,9 @@
         "ridgeFar": "#96606E",
         "ridgeMid": "#56334C",
         "water": "#2C1E38",
-        "deep": "#1B1226"
+        "deep": "#1B1226",
+        "arcCool": "#6FA8D8",
+        "arcWarm": "#F59A3C"
       },
       "paletteDark": {
         "skyTop": "#17102E",
@@ -1924,12 +1910,15 @@
         "ridgeFar": "#4A2C46",
         "ridgeMid": "#2C1B33",
         "water": "#170F24",
-        "deep": "#0D0817"
+        "deep": "#0D0817",
+        "arcCool": "#6FA8D8",
+        "arcWarm": "#F59A3C"
       },
       "layouts": {
         "small": {
           "type": "zstack",
           "alignment": "center",
+          "background": "skyTop",
           "children": [
             {
               "type": "scene",
@@ -2028,11 +2017,11 @@
                 "kind": "linear",
                 "stops": [
                   {
-                    "color": "#6FA8D8",
+                    "color": "arcCool",
                     "at": 0
                   },
                   {
-                    "color": "#F59A3C",
+                    "color": "arcWarm",
                     "at": 1
                   }
                 ]
@@ -2927,7 +2916,7 @@
         "ground": "#1E40AF",
         "ink": "#FFFFFF",
         "accent": "#FDE68A",
-        "muted": "#DBEAFE",
+        "muted": "#F0F6FF",
         "card": "#2563EB",
         "glow": "#3B82F6",
         "line": "#FFFFFF"
@@ -3021,15 +3010,14 @@
           {
             "name": "Lisbon",
             "code": "LIS",
-            "offset": 0
+            "zone": "Europe/Lisbon"
           },
           {
             "name": "Kyoto",
             "code": "KYO",
-            "offset": 8
+            "zone": "Asia/Tokyo"
           }
-        ],
-        "note": "Kyoto is 8 hours ahead of Lisbon."
+        ]
       },
       "palette": {
         "ground": "#FFFFFF",
@@ -3073,7 +3061,7 @@
             },
             {
               "type": "text",
-              "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
+              "value": "{{ dateFormat(date.now, \"HH:mm\", \"Europe/Lisbon\") }}",
               "font": {
                 "size": 40,
                 "weight": "regular"
@@ -3084,7 +3072,7 @@
             },
             {
               "type": "text",
-              "value": "Kyoto {{ pad((date.hour + 8) % 24, 2) }}:{{ pad(date.minute, 2) }}",
+              "value": "Kyoto {{ dateFormat(date.now, \"HH:mm\", \"Asia/Tokyo\") }}",
               "font": {
                 "size": 13,
                 "weight": "regular"
@@ -3098,7 +3086,7 @@
             },
             {
               "type": "text",
-              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\", \"Europe/Lisbon\") }}",
               "font": {
                 "size": 11,
                 "weight": "regular"
@@ -3139,7 +3127,7 @@
                 },
                 {
                   "type": "text",
-                  "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
+                  "value": "{{ dateFormat(date.now, \"HH:mm\", \"Europe/Lisbon\") }}",
                   "font": {
                     "size": 36,
                     "weight": "regular"
@@ -3150,7 +3138,7 @@
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.note }}",
+                  "value": "{{ dateFormat(date.now, \"EEE, MMM d\", \"Asia/Tokyo\") }} in Kyoto",
                   "font": {
                     "size": 12,
                     "weight": "regular"
@@ -3209,7 +3197,7 @@
                       },
                       {
                         "type": "text",
-                        "value": "{{ pad((date.hour + item.offset + 24) % 24, 2) }}:{{ pad(date.minute, 2) }}",
+                        "value": "{{ dateFormat(date.now, \"HH:mm\", item.zone) }}",
                         "font": {
                           "size": 19,
                           "weight": "regular"
@@ -3258,7 +3246,7 @@
                 },
                 {
                   "type": "text",
-                  "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+                  "value": "{{ dateFormat(date.now, \"EEE, MMM d\", \"Europe/Lisbon\") }}",
                   "font": {
                     "size": 12,
                     "weight": "regular"
@@ -3309,7 +3297,7 @@
                   },
                   {
                     "type": "text",
-                    "value": "{{ pad((date.hour + item.offset + 24) % 24, 2) }}:{{ pad(date.minute, 2) }}",
+                    "value": "{{ dateFormat(date.now, \"HH:mm\", item.zone) }}",
                     "font": {
                       "size": 44,
                       "weight": "regular"
@@ -3320,7 +3308,7 @@
                   },
                   {
                     "type": "text",
-                    "value": "{{ item.offset == 0 ? \"Local time\" : \"8 hours ahead\" }}",
+                    "value": "{{ dateFormat(date.now, \"EEE, MMM d\", item.zone) }}",
                     "font": {
                       "size": 12,
                       "weight": "regular"
@@ -3336,7 +3324,7 @@
             },
             {
               "type": "text",
-              "value": "{{ data.note }}",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\", \"Asia/Tokyo\") }} in Kyoto",
               "font": {
                 "size": 12,
                 "weight": "regular"
@@ -3377,7 +3365,7 @@
         "accent": "#1F6F5B",
         "muted": "#6C7079",
         "onAccent": "#FFFFFF",
-        "coverA": "#C9653E",
+        "coverA": "#A94F2B",
         "coverB": "#1F6F5B",
         "line": "#E7E7EA",
         "track": "#E7E7EA"
@@ -3388,8 +3376,8 @@
         "accent": "#7FC8A9",
         "muted": "#A2A6AF",
         "onAccent": "#FFFFFF",
-        "coverA": "#E07A52",
-        "coverB": "#2E8B6E",
+        "coverA": "#B4532F",
+        "coverB": "#2A7F66",
         "line": "#2A2A2F",
         "track": "#2A2A2F"
       },
@@ -3547,7 +3535,7 @@
               "spacing": 5,
               "alignment": "leading",
               "frame": {
-                "width": 180
+                "width": 166
               },
               "children": [
                 {
@@ -3793,7 +3781,7 @@
         "fore": "#21402A",
         "trail": "#DECFA6",
         "ink": "#17291C",
-        "muted": "#3F5947",
+        "muted": "#2E4A39",
         "accent": "#B03A1E",
         "fruit": "#C93A22",
         "leaf": "#2F6136",
@@ -3822,6 +3810,7 @@
         "medium": {
           "type": "zstack",
           "alignment": "center",
+          "background": "skyTop",
           "children": [
             {
               "type": "scene",
@@ -4019,9 +4008,12 @@
         "ground": "#F6E9D8",
         "ink": "#2A1E17",
         "accent": "#C75B21",
-        "muted": "#7A6A5C",
+        "muted": "#6B5B4E",
         "line": "#E3D3B8",
-        "track": "#E3D3B8"
+        "track": "#E3D3B8",
+        "glow": "#F7D9A8",
+        "arcCool": "#6FA8D8",
+        "arcWarm": "#F59A3C"
       },
       "paletteDark": {
         "ground": "#101E38",
@@ -4029,7 +4021,10 @@
         "accent": "#F08A3C",
         "muted": "#A9B4CC",
         "line": "#26365A",
-        "track": "#26365A"
+        "track": "#26365A",
+        "glow": "#243A63",
+        "arcCool": "#6FA8D8",
+        "arcWarm": "#F59A3C"
       },
       "layouts": {
         "small": {
@@ -4044,7 +4039,7 @@
             },
             "stops": [
               {
-                "color": "#F7D9A8",
+                "color": "glow",
                 "at": 0
               },
               {
@@ -4096,11 +4091,11 @@
                 "kind": "linear",
                 "stops": [
                   {
-                    "color": "#6FA8D8",
+                    "color": "arcCool",
                     "at": 0
                   },
                   {
-                    "color": "#F59A3C",
+                    "color": "arcWarm",
                     "at": 1
                   }
                 ]

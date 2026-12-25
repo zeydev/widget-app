@@ -13,7 +13,7 @@ export const LANGUAGE_MD = "# Sill widget language reference\n\nA design is one 
 
 export const EDIT_MD = "# Editing a Sill widget\n\nYou receive the current design and a change request. Return the complete new design.\n\nRules:\n\n1. Return exactly one JSON object. No prose, no fences, no diff, no patch.\n2. Change only what the request asks for. Keep every untouched field identical: `data`, `bindings`, `palette`, `paletteDark`, and every layout the request does not touch.\n3. Keep the same set of sizes. Do not add a size, remove a size, or return a design with different layout keys.\n4. If the request names a color mood (warmer, cooler, darker, lighter), change the palette. Keep the layout structure and geometry.\n5. If the request names type size, change the font sizes that matter. Do not restyle the whole widget.\n6. If the request names corners, change `cornerRadius` where the surface has corners.\n7. If the request names content (a word, a date, a name), change the matching `data` value or the matching text. Every other item of a list keeps its exact words and its place in the order. \"Fewer\" or \"shorter\" keeps about half, never one (a poem, verse or quote is never cut: choose other whole pieces that are short, and when the request names a subject, every piece is about it), and bigger text means shorter wording before fewer rows.\n8. If the request names a size, produce a new layout for that size and keep the other layouts as they were.\n9. Keep the design valid against the language reference and the hard limits.\n10. `name` says what the widget shows now. Copy it letter for letter for a change of looks or an added detail. When the content changes (another subject, a part swapped or removed), take the old part out everywhere, also from small print, rename it, and update every header, label, unit, icon and source line that still describes the old content. Delete `data`, `bindings` and state nothing reads any more.\n11. Keep the facts and live fields the design already has, and never put \"--\" over one. An amount for more or fewer people is worked out from the one there. Never add an invented number, name or time.\n\nThe new design must pass the checker. Return only the JSON object.\n";
 
-export const REPAIR_MD = "# Repairing a Sill widget\n\nThe previous design failed the checker, or passed with fit warnings for overflow or contrast. You receive the design and the checker issues with their paths. Return the full corrected design.\n\nRules:\n\n1. Return exactly one JSON object. No prose, no fences, no explanation.\n2. Fix every reported issue at the reported path. An issue path points at the exact field, for example `layouts.small.children[2].font.size`. For a fit warning, shorten the text, reduce the font size, widen or shorten the frame, reduce spacing or drop a decorative row in the flagged stack, or darken or lighten the color until the warning clears. Never just remove required content to make a warning go away.\n3. Do not redesign. Keep the composition, colors, data, and every valid field exactly as they were. Never restructure stacks, grids, or `foreach` constructs while repairing: a repair that changes fit warnings must not change how many rows or columns the layout has. For a fit warning, change only font size, tracking, line limit, frame, padding, spacing, or color at the flagged paths. For `content-too-wide`, narrow the fixed frames until they fit. The one exception to the row rule is `content-too-tall`: there, show fewer `foreach` rows and update the \"N more\" count to match.\n4. If an error is a missing field, add it. If an error is an unknown field, remove it. If an error is a bad value, replace it with a valid one.\n5. Keep the same set of sizes. Never add or remove a layout while repairing.\n6. After fixing, re-read the design against the language reference. Do not introduce a new error while fixing an old one.\n7. Return only the JSON object.\n";
+export const REPAIR_MD = "# Repairing a Sill widget\n\nThe previous design failed the checker, or passed with fit, geometry, palette, or structural warnings that need repair. You receive the design and grouped checker issues with their paths and a fix for each group. Return the full corrected design.\n\nRules:\n\n1. Return exactly one JSON object. No prose, no fences, no explanation.\n2. Fix every reported issue at the reported path, following the Fix line for its group. An issue path points at the exact field, for example `layouts.small.children[2].font.size`. For a fit or geometry issue, shorten the text, reduce the font size, widen or shorten the frame, reduce spacing or drop a decorative row in the flagged stack, or darken or lighten the color until the warning clears. Never just remove required content to make a warning go away.\n3. Do not redesign. Keep the composition, colors, data, and every valid field exactly as they were. Never restructure stacks, grids, or `foreach` constructs while repairing: a repair that changes fit warnings must not change how many rows or columns the layout has. For a fit warning, change only font size, tracking, line limit, frame, padding, spacing, or color at the flagged paths. For `content-too-wide`, narrow the fixed frames until they fit. The one exception to the row rule is `content-too-tall`: there, show fewer `foreach` rows and update the \"N more\" count to match. For `color-raw-hex`, move the raw hex value into both palettes under a name and use that name in the layout.\n4. If an error is a missing field, add it. If an error is an unknown field, remove it. If an error is a bad value, replace it with a valid one.\n5. Keep the same set of sizes. Never add or remove a layout while repairing.\n6. After fixing, re-read the design against the language reference. Do not introduce a new error while fixing an old one.\n7. Return only the JSON object.\n";
 
 export const REVISE_MD = "# Revising a Sill widget after seeing it rendered\n\nYou receive the current design as JSON and renders of it in light and dark mode for every requested size. The checker already passed this design; your job is craft you can only see in the pictures.\n\nLook at each render against the intent: one hero, the picture carries the answer where the subject has a natural encoding, nothing floats or is clipped, type is legible at a glance, and no large area of dead ground.\n\nFix visible defects, including: pictograms melted into lines or clipped by shapes (replace a glyph fused into an arc with a separate disc or symbol seated clear of the stroke); elements floating beside the plane they stand on (seat hulls at waterlines, fruit on vines, glyphs in their chips); detached glyphs (a degree sign, minus sign, or percent sign separated from its numeral); truncated or ellipsised text; dark grounds shipped in the light render; oversized or undersized heroes leaving dead ground; adjacent text on different alignment axes; status words or labels stranded far from what they label; advice or verdict text contradicting the condition, temperature, or level rendered beside it (rewrite the sentence to agree with the rendered values).\n\nWhat the user asked for comes first, above every rule here. Check it against the pictures: each part, chart, colour and look they named must be there and be recognisable, such as a needle and scale when they said gauge. Add what is missing. Never take out, recolour or replace what they asked for. A background they named, such as black, stays that colour in light mode too.\n\nRules:\n\n1. Return exactly one JSON object: the full revised design, or {\"keep\": true} under rule 5. No prose, no fences, no explanation.\n2. Keep the same set of sizes, the same data values, and every required content word. Fixing a defect never removes required content.\n3. Restructure freely inside the language where the render demands it: change stacks, frames, colors, and motifs. Keep the patterns and craft rules from the main prompt.\n4. Both appearances must be designed: the light render needs a visibly light ground unless the tile is intentionally dark in both modes with differing accents, and every text and glyph must read in both renders against its actual background.\n5. If every render is already clean and you are not sure of a visible improvement, return exactly {\"keep\": true} instead of the design. Never use it to skip a defect you can see. Do not redesign for taste alone.\n6. Preserve working mechanisms: if the scene subjects, chart form, or encoding already match the reference's construction (bush clusters on beds, a pace line pair, a filled gauge), keep that mechanism and fix around it. Never replace a varied mechanism with a repeated pictogram (bushes back to identical stakes), and never hardcode an advice or verdict sentence beside bound values that can contradict it; derive the sentence from the same bound condition and number, or drop it.\n7. A sun path whose marker floats off the stroke, melts into it, or quantizes into offset symbols at estimated positions is a construction defect: rebuild the whole assembly as one arc node (center, radius, start, end, thin gradient stroke, small rayed marker lifted just above the line at sun.progress) so the marker sits on the descent by construction with both arc endpoints visible inside the card, and let that marker be the sun rather than a second disc the stroke crosses. An arc running off the card edge, a thick stroke, or an oversized halo disc obscuring the gradient are the same defect in new clothes: contain the endpoints, thin the stroke, shrink the marker.\n8. Return only the JSON object.\n";
 
@@ -73,13 +73,15 @@ export const EXAMPLES: PromptExample[] = [
         "ground": "#0A0A0B",
         "ink": "#FFFFFF",
         "accent": "#C9653E",
-        "muted": "#A2A6AF"
+        "muted": "#A2A6AF",
+        "line": "#2A2A2F"
       },
       "paletteDark": {
         "ground": "#0A0A0B",
         "ink": "#FFFFFF",
         "accent": "#E07A52",
-        "muted": "#A2A6AF"
+        "muted": "#A2A6AF",
+        "line": "#2A2A2F"
       },
       "layouts": {
         "small": {
@@ -312,23 +314,10 @@ export const EXAMPLES: PromptExample[] = [
               ]
             },
             {
-              "type": "zstack",
-              "frame": {
-                "maxWidth": "infinity",
-                "alignment": "leading"
-              },
+              "type": "hstack",
+              "spacing": 8,
+              "alignment": "bottom",
               "children": [
-                {
-                  "type": "text",
-                  "value": "{{ countdown.totalHours }}",
-                  "font": {
-                    "size": 80,
-                    "weight": "ultraLight"
-                  },
-                  "color": "ink",
-                  "monospacedDigits": true,
-                  "opacity": 0.18
-                },
                 {
                   "type": "vstack",
                   "spacing": 2,
@@ -355,12 +344,42 @@ export const EXAMPLES: PromptExample[] = [
                       "color": "muted"
                     }
                   ]
+                },
+                {
+                  "type": "spacer",
+                  "minLength": 8
+                },
+                {
+                  "type": "vstack",
+                  "spacing": 2,
+                  "alignment": "trailing",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "{{ countdown.totalHours }}",
+                      "font": {
+                        "size": 44,
+                        "weight": "ultraLight"
+                      },
+                      "color": "muted",
+                      "monospacedDigits": true
+                    },
+                    {
+                      "type": "text",
+                      "value": "hours total",
+                      "font": {
+                        "size": 12,
+                        "weight": "regular"
+                      },
+                      "color": "muted"
+                    }
+                  ]
                 }
               ]
             },
             {
               "type": "divider",
-              "color": "#2A2A2F"
+              "color": "line"
             },
             {
               "type": "foreach",
@@ -445,14 +464,18 @@ export const EXAMPLES: PromptExample[] = [
         "ink": "#0A0A0B",
         "accent": "#2447F9",
         "muted": "#4B4E55",
-        "card": "#FFFFFF"
+        "card": "#FFFFFF",
+        "glow": "#FFFFFF",
+        "line": "#FFFFFF"
       },
       "paletteDark": {
         "ground": "#0B1120",
         "ink": "#FFFFFF",
         "accent": "#8FA2FF",
         "muted": "#A2A6AF",
-        "card": "#17171A"
+        "card": "#17171A",
+        "glow": "#23345A",
+        "line": "#3A3A44"
       },
       "layouts": {
         "small": {
@@ -637,14 +660,14 @@ export const EXAMPLES: PromptExample[] = [
           "alignment": "topLeading",
           "background": {
             "kind": "linear",
-            "angle": 160,
+            "angle": 70,
             "stops": [
               {
                 "color": "ground",
                 "at": 0
               },
               {
-                "color": "#EDF0FF",
+                "color": "card",
                 "at": 1
               }
             ]
@@ -667,7 +690,7 @@ export const EXAMPLES: PromptExample[] = [
                 "radius": 0.7,
                 "stops": [
                   {
-                    "color": "#FFFFFF",
+                    "color": "glow",
                     "at": 0
                   },
                   {
@@ -676,14 +699,19 @@ export const EXAMPLES: PromptExample[] = [
                   }
                 ]
               },
-              "opacity": 0.55,
+              "opacity": 0.4,
               "cornerRadius": 20,
               "clip": true
             },
             {
               "type": "vstack",
-              "spacing": 10,
+              "spacing": 8,
               "alignment": "leading",
+              "frame": {
+                "maxWidth": "infinity",
+                "maxHeight": "infinity",
+                "alignment": "leading"
+              },
               "children": [
                 {
                   "type": "hstack",
@@ -769,121 +797,91 @@ export const EXAMPLES: PromptExample[] = [
                           "color": "muted"
                         }
                       ]
+                    },
+                    {
+                      "type": "spacer",
+                      "minLength": 8
+                    },
+                    {
+                      "type": "ring",
+                      "progress": "min(1, max(0, (weather.temp - weather.low) / max(1, weather.high - weather.low)))",
+                      "lineWidth": 6,
+                      "color": "accent",
+                      "track": "ground",
+                      "frame": {
+                        "width": 72,
+                        "height": 72
+                      },
+                      "overlay": {
+                        "type": "text",
+                        "value": "{{ format((weather.temp - weather.low) / max(1, weather.high - weather.low) * 100, \"0\") }}%",
+                        "font": {
+                          "size": 11,
+                          "weight": "semibold"
+                        },
+                        "color": "ink",
+                        "align": "center"
+                      }
                     }
                   ]
                 },
                 {
-                  "type": "ring",
-                  "progress": "min(1, max(0, (weather.temp - weather.low) / max(1, weather.high - weather.low)))",
-                  "lineWidth": 6,
-                  "color": "accent",
-                  "track": "#FFFFFF",
-                  "frame": {
-                    "width": 72,
-                    "height": 72
-                  },
-                  "overlay": {
-                    "type": "text",
-                    "value": "{{ format((weather.temp - weather.low) / max(1, weather.high - weather.low) * 100, \"0\") }}%",
-                    "font": {
-                      "size": 11,
-                      "weight": "semibold"
-                    },
-                    "color": "ink",
-                    "align": "center"
-                  }
-                },
-                {
                   "type": "divider",
-                  "color": "#FFFFFF"
+                  "color": "line"
                 },
                 {
-                  "type": "foreach",
-                  "items": "weather.hourly",
-                  "child": {
-                    "type": "hstack",
-                    "spacing": 10,
-                    "alignment": "center",
-                    "padding": {
-                      "vertical": 4
-                    },
-                    "children": [
-                      {
-                        "type": "text",
-                        "value": "{{ item.hour }}",
-                        "font": {
-                          "size": 13,
-                          "weight": "regular"
+                  "type": "vstack",
+                  "spacing": 2,
+                  "alignment": "leading",
+                  "children": [
+                    {
+                      "type": "foreach",
+                      "items": "weather.hourly",
+                      "child": {
+                        "type": "hstack",
+                        "spacing": 10,
+                        "alignment": "center",
+                        "padding": {
+                          "vertical": 4
                         },
-                        "color": "muted",
-                        "frame": {
-                          "width": 52,
-                          "alignment": "leading"
-                        }
-                      },
-                      {
-                        "type": "symbol",
-                        "name": "cloud.sun.fill",
-                        "color": "accent",
-                        "fontSize": 16
-                      },
-                      {
-                        "type": "text",
-                        "value": "{{ item.temp }}°",
-                        "font": {
-                          "size": 13,
-                          "weight": "medium"
-                        },
-                        "color": "ink",
-                        "monospacedDigits": true
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "{{ item.hour }}",
+                            "font": {
+                              "size": 13,
+                              "weight": "regular"
+                            },
+                            "color": "muted",
+                            "frame": {
+                              "width": 52,
+                              "alignment": "leading"
+                            }
+                          },
+                          {
+                            "type": "symbol",
+                            "name": "cloud.sun.fill",
+                            "color": "accent",
+                            "fontSize": 16
+                          },
+                          {
+                            "type": "text",
+                            "value": "{{ item.temp }}°",
+                            "font": {
+                              "size": 13,
+                              "weight": "medium"
+                            },
+                            "color": "ink",
+                            "monospacedDigits": true
+                          }
+                        ]
                       }
-                    ]
-                  }
-                },
-                {
-                  "type": "path",
-                  "commands": [
-                    {
-                      "move": [
-                        0.05,
-                        0.7
-                      ]
-                    },
-                    {
-                      "line": [
-                        0.35,
-                        0.3
-                      ]
-                    },
-                    {
-                      "quad": [
-                        0.65,
-                        0.1,
-                        0.95,
-                        0.45
-                      ]
-                    },
-                    {
-                      "close": true
                     }
-                  ],
-                  "fill": "accent",
-                  "opacity": 0.25,
-                  "frame": {
-                    "height": 36,
-                    "maxWidth": "infinity"
-                  }
+                  ]
                 },
                 {
-                  "type": "shape",
-                  "shape": "roundedRect",
-                  "radius": 10,
-                  "fill": "card",
-                  "frame": {
-                    "height": 6,
-                    "maxWidth": "infinity"
-                  },
-                  "if": "weather.temp > 15"
+                  "type": "spacer",
+                  "minLength": 4
                 },
                 {
                   "type": "text",
@@ -1059,7 +1057,7 @@ export const EXAMPLES: PromptExample[] = [
                   "type": "text",
                   "value": "{{ count(data.habits, \"done\") }} of {{ len(data.habits) }}",
                   "font": {
-                    "size": 40,
+                    "size": 36,
                     "weight": "regular"
                   },
                   "color": "ink",
@@ -1086,7 +1084,7 @@ export const EXAMPLES: PromptExample[] = [
               "spacing": 6,
               "alignment": "leading",
               "frame": {
-                "width": 180
+                "width": 170
               },
               "children": [
                 {
@@ -1271,7 +1269,7 @@ export const EXAMPLES: PromptExample[] = [
         "ground": "#2447F9",
         "ink": "#FFFFFF",
         "accent": "#FFFFFF",
-        "muted": "#C7D2FF",
+        "muted": "#E3E9FF",
         "line": "#5B7CFF",
         "track": "#5B7CFF"
       },
@@ -1279,7 +1277,7 @@ export const EXAMPLES: PromptExample[] = [
         "ground": "#16267A",
         "ink": "#FFFFFF",
         "accent": "#FFFFFF",
-        "muted": "#A9B8F5",
+        "muted": "#C6D1FF",
         "line": "#2E44A8",
         "track": "#2E44A8"
       },
@@ -1311,7 +1309,7 @@ export const EXAMPLES: PromptExample[] = [
               "type": "text",
               "value": "{{ data.line }}",
               "font": {
-                "size": 20,
+                "size": 18,
                 "weight": "medium",
                 "design": "serif"
               },
@@ -1335,7 +1333,7 @@ export const EXAMPLES: PromptExample[] = [
         },
         "medium": {
           "type": "hstack",
-          "spacing": 20,
+          "spacing": 16,
           "alignment": "center",
           "background": "ground",
           "padding": {
@@ -1351,55 +1349,33 @@ export const EXAMPLES: PromptExample[] = [
               "type": "symbol",
               "name": "text.quote",
               "color": "ink",
-              "fontSize": 34
+              "fontSize": 30
             },
             {
               "type": "vstack",
-              "spacing": 4,
+              "spacing": 6,
               "alignment": "leading",
               "children": [
                 {
                   "type": "text",
                   "value": "{{ data.line }}",
                   "font": {
-                    "size": 23,
+                    "size": 20,
                     "weight": "medium",
                     "design": "serif"
                   },
                   "color": "ink",
-                  "lineLimit": 3,
-                  "frame": {
-                    "width": 210
-                  }
-                }
-              ]
-            },
-            {
-              "type": "spacer",
-              "minLength": 8
-            },
-            {
-              "type": "vstack",
-              "spacing": 2,
-              "alignment": "leading",
-              "children": [
-                {
-                  "type": "text",
-                  "value": "{{ data.author }}",
-                  "font": {
-                    "size": 13,
-                    "weight": "semibold"
-                  },
-                  "color": "ink"
+                  "lineLimit": 3
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.source }}",
+                  "value": "{{ data.author }} · {{ data.source }}",
                   "font": {
                     "size": 12,
                     "weight": "regular"
                   },
-                  "color": "muted"
+                  "color": "muted",
+                  "lineLimit": 1
                 }
               ]
             }
@@ -1551,7 +1527,10 @@ export const EXAMPLES: PromptExample[] = [
           "spacing": 6,
           "alignment": "leading",
           "background": "ground",
-          "padding": 16,
+          "padding": {
+            "horizontal": 16,
+            "vertical": 15
+          },
           "frame": {
             "maxWidth": "infinity",
             "maxHeight": "infinity",
@@ -1614,7 +1593,7 @@ export const EXAMPLES: PromptExample[] = [
         },
         "medium": {
           "type": "hstack",
-          "spacing": 20,
+          "spacing": 12,
           "alignment": "center",
           "background": "ground",
           "padding": {
@@ -1652,7 +1631,7 @@ export const EXAMPLES: PromptExample[] = [
                   "color": "ink",
                   "lineLimit": 2,
                   "frame": {
-                    "width": 150
+                    "width": 104
                   }
                 },
                 {
@@ -1675,7 +1654,7 @@ export const EXAMPLES: PromptExample[] = [
               "spacing": 8,
               "alignment": "leading",
               "frame": {
-                "width": 170
+                "width": 195
               },
               "children": [
                 {
@@ -1743,7 +1722,12 @@ export const EXAMPLES: PromptExample[] = [
                           "weight": "regular"
                         },
                         "color": "muted",
-                        "monospacedDigits": true
+                        "monospacedDigits": true,
+                        "lineLimit": 1,
+                        "frame": {
+                          "width": 40,
+                          "alignment": "trailing"
+                        }
                       }
                     ]
                   }
@@ -1754,7 +1738,7 @@ export const EXAMPLES: PromptExample[] = [
         },
         "large": {
           "type": "vstack",
-          "spacing": 10,
+          "spacing": 8,
           "alignment": "leading",
           "background": "ground",
           "padding": 20,
@@ -1818,7 +1802,7 @@ export const EXAMPLES: PromptExample[] = [
                 "spacing": 10,
                 "alignment": "center",
                 "padding": {
-                  "vertical": 5
+                  "vertical": 3
                 },
                 "children": [
                   {
@@ -1944,7 +1928,9 @@ export const EXAMPLES: PromptExample[] = [
         "ridgeFar": "#96606E",
         "ridgeMid": "#56334C",
         "water": "#2C1E38",
-        "deep": "#1B1226"
+        "deep": "#1B1226",
+        "arcCool": "#6FA8D8",
+        "arcWarm": "#F59A3C"
       },
       "paletteDark": {
         "skyTop": "#17102E",
@@ -1959,12 +1945,15 @@ export const EXAMPLES: PromptExample[] = [
         "ridgeFar": "#4A2C46",
         "ridgeMid": "#2C1B33",
         "water": "#170F24",
-        "deep": "#0D0817"
+        "deep": "#0D0817",
+        "arcCool": "#6FA8D8",
+        "arcWarm": "#F59A3C"
       },
       "layouts": {
         "small": {
           "type": "zstack",
           "alignment": "center",
+          "background": "skyTop",
           "children": [
             {
               "type": "scene",
@@ -2063,11 +2052,11 @@ export const EXAMPLES: PromptExample[] = [
                 "kind": "linear",
                 "stops": [
                   {
-                    "color": "#6FA8D8",
+                    "color": "arcCool",
                     "at": 0
                   },
                   {
-                    "color": "#F59A3C",
+                    "color": "arcWarm",
                     "at": 1
                   }
                 ]
@@ -2962,7 +2951,7 @@ export const EXAMPLES: PromptExample[] = [
         "ground": "#1E40AF",
         "ink": "#FFFFFF",
         "accent": "#FDE68A",
-        "muted": "#DBEAFE",
+        "muted": "#F0F6FF",
         "card": "#2563EB",
         "glow": "#3B82F6",
         "line": "#FFFFFF"
@@ -3056,15 +3045,14 @@ export const EXAMPLES: PromptExample[] = [
           {
             "name": "Lisbon",
             "code": "LIS",
-            "offset": 0
+            "zone": "Europe/Lisbon"
           },
           {
             "name": "Kyoto",
             "code": "KYO",
-            "offset": 8
+            "zone": "Asia/Tokyo"
           }
-        ],
-        "note": "Kyoto is 8 hours ahead of Lisbon."
+        ]
       },
       "palette": {
         "ground": "#FFFFFF",
@@ -3108,7 +3096,7 @@ export const EXAMPLES: PromptExample[] = [
             },
             {
               "type": "text",
-              "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
+              "value": "{{ dateFormat(date.now, \"HH:mm\", \"Europe/Lisbon\") }}",
               "font": {
                 "size": 40,
                 "weight": "regular"
@@ -3119,7 +3107,7 @@ export const EXAMPLES: PromptExample[] = [
             },
             {
               "type": "text",
-              "value": "Kyoto {{ pad((date.hour + 8) % 24, 2) }}:{{ pad(date.minute, 2) }}",
+              "value": "Kyoto {{ dateFormat(date.now, \"HH:mm\", \"Asia/Tokyo\") }}",
               "font": {
                 "size": 13,
                 "weight": "regular"
@@ -3133,7 +3121,7 @@ export const EXAMPLES: PromptExample[] = [
             },
             {
               "type": "text",
-              "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\", \"Europe/Lisbon\") }}",
               "font": {
                 "size": 11,
                 "weight": "regular"
@@ -3174,7 +3162,7 @@ export const EXAMPLES: PromptExample[] = [
                 },
                 {
                   "type": "text",
-                  "value": "{{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}",
+                  "value": "{{ dateFormat(date.now, \"HH:mm\", \"Europe/Lisbon\") }}",
                   "font": {
                     "size": 36,
                     "weight": "regular"
@@ -3185,7 +3173,7 @@ export const EXAMPLES: PromptExample[] = [
                 },
                 {
                   "type": "text",
-                  "value": "{{ data.note }}",
+                  "value": "{{ dateFormat(date.now, \"EEE, MMM d\", \"Asia/Tokyo\") }} in Kyoto",
                   "font": {
                     "size": 12,
                     "weight": "regular"
@@ -3244,7 +3232,7 @@ export const EXAMPLES: PromptExample[] = [
                       },
                       {
                         "type": "text",
-                        "value": "{{ pad((date.hour + item.offset + 24) % 24, 2) }}:{{ pad(date.minute, 2) }}",
+                        "value": "{{ dateFormat(date.now, \"HH:mm\", item.zone) }}",
                         "font": {
                           "size": 19,
                           "weight": "regular"
@@ -3293,7 +3281,7 @@ export const EXAMPLES: PromptExample[] = [
                 },
                 {
                   "type": "text",
-                  "value": "{{ dateFormat(date.now, \"EEE, MMM d\") }}",
+                  "value": "{{ dateFormat(date.now, \"EEE, MMM d\", \"Europe/Lisbon\") }}",
                   "font": {
                     "size": 12,
                     "weight": "regular"
@@ -3344,7 +3332,7 @@ export const EXAMPLES: PromptExample[] = [
                   },
                   {
                     "type": "text",
-                    "value": "{{ pad((date.hour + item.offset + 24) % 24, 2) }}:{{ pad(date.minute, 2) }}",
+                    "value": "{{ dateFormat(date.now, \"HH:mm\", item.zone) }}",
                     "font": {
                       "size": 44,
                       "weight": "regular"
@@ -3355,7 +3343,7 @@ export const EXAMPLES: PromptExample[] = [
                   },
                   {
                     "type": "text",
-                    "value": "{{ item.offset == 0 ? \"Local time\" : \"8 hours ahead\" }}",
+                    "value": "{{ dateFormat(date.now, \"EEE, MMM d\", item.zone) }}",
                     "font": {
                       "size": 12,
                       "weight": "regular"
@@ -3371,7 +3359,7 @@ export const EXAMPLES: PromptExample[] = [
             },
             {
               "type": "text",
-              "value": "{{ data.note }}",
+              "value": "{{ dateFormat(date.now, \"EEE, MMM d\", \"Asia/Tokyo\") }} in Kyoto",
               "font": {
                 "size": 12,
                 "weight": "regular"
@@ -3412,7 +3400,7 @@ export const EXAMPLES: PromptExample[] = [
         "accent": "#1F6F5B",
         "muted": "#6C7079",
         "onAccent": "#FFFFFF",
-        "coverA": "#C9653E",
+        "coverA": "#A94F2B",
         "coverB": "#1F6F5B",
         "line": "#E7E7EA",
         "track": "#E7E7EA"
@@ -3423,8 +3411,8 @@ export const EXAMPLES: PromptExample[] = [
         "accent": "#7FC8A9",
         "muted": "#A2A6AF",
         "onAccent": "#FFFFFF",
-        "coverA": "#E07A52",
-        "coverB": "#2E8B6E",
+        "coverA": "#B4532F",
+        "coverB": "#2A7F66",
         "line": "#2A2A2F",
         "track": "#2A2A2F"
       },
@@ -3582,7 +3570,7 @@ export const EXAMPLES: PromptExample[] = [
               "spacing": 5,
               "alignment": "leading",
               "frame": {
-                "width": 180
+                "width": 166
               },
               "children": [
                 {
@@ -3828,7 +3816,7 @@ export const EXAMPLES: PromptExample[] = [
         "fore": "#21402A",
         "trail": "#DECFA6",
         "ink": "#17291C",
-        "muted": "#3F5947",
+        "muted": "#2E4A39",
         "accent": "#B03A1E",
         "fruit": "#C93A22",
         "leaf": "#2F6136",
@@ -3857,6 +3845,7 @@ export const EXAMPLES: PromptExample[] = [
         "medium": {
           "type": "zstack",
           "alignment": "center",
+          "background": "skyTop",
           "children": [
             {
               "type": "scene",
@@ -4054,9 +4043,12 @@ export const EXAMPLES: PromptExample[] = [
         "ground": "#F6E9D8",
         "ink": "#2A1E17",
         "accent": "#C75B21",
-        "muted": "#7A6A5C",
+        "muted": "#6B5B4E",
         "line": "#E3D3B8",
-        "track": "#E3D3B8"
+        "track": "#E3D3B8",
+        "glow": "#F7D9A8",
+        "arcCool": "#6FA8D8",
+        "arcWarm": "#F59A3C"
       },
       "paletteDark": {
         "ground": "#101E38",
@@ -4064,7 +4056,10 @@ export const EXAMPLES: PromptExample[] = [
         "accent": "#F08A3C",
         "muted": "#A9B4CC",
         "line": "#26365A",
-        "track": "#26365A"
+        "track": "#26365A",
+        "glow": "#243A63",
+        "arcCool": "#6FA8D8",
+        "arcWarm": "#F59A3C"
       },
       "layouts": {
         "small": {
@@ -4079,7 +4074,7 @@ export const EXAMPLES: PromptExample[] = [
             },
             "stops": [
               {
-                "color": "#F7D9A8",
+                "color": "glow",
                 "at": 0
               },
               {
@@ -4131,11 +4126,11 @@ export const EXAMPLES: PromptExample[] = [
                 "kind": "linear",
                 "stops": [
                   {
-                    "color": "#6FA8D8",
+                    "color": "arcCool",
                     "at": 0
                   },
                   {
-                    "color": "#F59A3C",
+                    "color": "arcWarm",
                     "at": 1
                   }
                 ]

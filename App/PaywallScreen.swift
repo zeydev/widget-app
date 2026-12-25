@@ -104,16 +104,21 @@ struct PaywallScreen: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            header
-                            mainContent
+                    GeometryReader { proxy in
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                header
+                                mainContent
+                            }
+                            .frame(maxWidth: 520)
+                            .frame(maxWidth: .infinity)
+                            .padding(.bottom, 12)
+                            // On a tall iPhone the spacers share the spare
+                            // height, instead of one gap above the prices.
+                            .frame(minHeight: proxy.size.height, alignment: .top)
                         }
-                        .frame(maxWidth: 520)
-                        .frame(maxWidth: .infinity)
-                        .padding(.bottom, 12)
+                        .scrollBounceBehavior(.basedOnSize)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
                     // The prices stay in view on every iPhone.
                     footer
                         .frame(maxWidth: 520)
@@ -146,10 +151,7 @@ struct PaywallScreen: View {
         if showingTimeline {
             theme.surface
         } else {
-            // A dark widget gets the lavender evening glow, a light one the rose.
-            SillWarmWashBackground(
-                evening: hero.map { $0.design.hasDarkGround($0.size) } ?? (moment == .keepChanging)
-            )
+            SillWidgetGlowBackground(design: hero?.design, size: hero?.size)
         }
     }
 
@@ -246,10 +248,15 @@ struct PaywallScreen: View {
     /// The first visit: the widget, what a plan gives, then the plans.
     private var offerSection: some View {
         VStack(spacing: 0) {
-            if let hero { heroTile(hero, isLarge: false) }
+            Spacer(minLength: 0)
+            if let hero {
+                heroTile(hero, isLarge: false)
+                Spacer(minLength: 12)
+            }
             headline(moment == .keepChanging ? "Keep changing it."
                 : moment == .ready ? "Your widget is ready." : "Make any widget.")
-                .padding(.top, hero == nil ? 24 : 12)
+                .padding(.top, hero == nil ? 24 : 0)
+            Spacer(minLength: 18)
             VStack(alignment: .leading, spacing: 14) {
                 if moment == .keepChanging { changeRow }
                 benefitRow(
@@ -267,7 +274,7 @@ struct PaywallScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 8)
-            .padding(.top, 18)
+            Spacer(minLength: 0)
         }
     }
 
@@ -281,16 +288,18 @@ struct PaywallScreen: View {
     private var returnSection: some View {
         VStack(spacing: 0) {
             if let hero {
-                heroTile(hero, isLarge: true).padding(.top, 10)
+                Spacer(minLength: 10)
+                heroTile(hero, isLarge: true)
             }
+            Spacer(minLength: 28)
             headline(returnTitle, size: 40)
-                .padding(.top, 44)
             Text(returnDetail)
                 .font(theme.body(size: 17))
                 .foregroundStyle(theme.textMuted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 300)
                 .padding(.top, 8)
+            Spacer(minLength: 0)
         }
     }
 

@@ -763,7 +763,7 @@ struct SillOnboardingReminderView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
         }
-        .background(SillWarmWashBackground(evening: design.hasDarkGround(size)).ignoresSafeArea())
+        .background(SillWidgetGlowBackground(design: design, size: size).ignoresSafeArea())
     }
 
     private var detail: String {
@@ -899,28 +899,29 @@ private struct SillHeadline: ViewModifier {
     }
 }
 
-/// Soft rose wash fading into the screen surface, used by the paywall and the
-/// reminder step, or lavender for the evening version. Dark mode uses muted
-/// tones so the same layout stays legible.
-struct SillWarmWashBackground: View {
-    var evening = false
+/// The widget's own colour, fading into the screen. Used by the paywall and
+/// the reminder step. Rose when the widget has no colour to take.
+struct SillWidgetGlowBackground: View {
+    let design: WidgetDesign?
+    let size: WidgetSize?
 
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var colorScheme
 
+    private var top: Color {
+        if let design, let size, let glow = design.glow(size, in: colorScheme) { return glow }
+        return Color(hex: colorScheme == .dark ? 0x3B2429 : 0xF8C6C8)
+    }
+
     var body: some View {
-        let base = theme.surface
-        let top = colorScheme == .dark
-            ? Color(hex: evening ? 0x292341 : 0x3B2429)
-            : Color(hex: evening ? 0xCFC6E0 : 0xF8C6C8)
         LinearGradient(
             stops: [
                 .init(color: top, location: 0),
-                .init(color: base, location: 0.40),
+                .init(color: theme.surface, location: 0.40),
             ],
             startPoint: .top,
             endPoint: .bottom
         )
-        .background(base)
+        .background(theme.surface)
     }
 }

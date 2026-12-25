@@ -1556,10 +1556,12 @@ struct NodeView: View {
 }
 
 public extension WidgetDesign {
-    /// Whether white words read better than black ones on this widget's own
-    /// background. False when the design sets no background.
-    func hasDarkGround(_ size: WidgetSize) -> Bool {
-        ColorResolver(design: self, colorScheme: .light)
-            .buttonLabelIsWhite(on: layout(for: size)?.modifiers.background)
+    /// A soft colour taken from the widget's own ground, for the screen
+    /// around it. Nil when the design fills nothing.
+    func glow(_ size: WidgetSize, in scheme: ColorScheme) -> Color? {
+        guard let fill = layout(for: size)?.firstFill else { return nil }
+        let paper = RGBA(red: 1, green: 1, blue: 1, alpha: 1)
+        let glow = ColorResolver(design: self, colorScheme: scheme).ground(fill, on: paper).glow(dark: scheme == .dark)
+        return Color(hue: glow.hue, saturation: glow.saturation, brightness: glow.brightness)
     }
 }

@@ -504,8 +504,8 @@ struct SillRootScreen: View {
     private func simulate(_ request: SillSimulationRequest) {
         closeSheets()
         switch request {
-        case let .onboarding(trialUsed):
-            simulatedOnboarding = PaywallSimulation(trialUsed: trialUsed)
+        case let .onboarding(simulation):
+            simulatedOnboarding = simulation
         case let .paywall(moment):
             let hero = widgets.first.flatMap(planHero)
                 ?? ExampleLibrary.design(kind: .countdown).map { PaywallScreen.Hero(design: $0, size: .medium) }

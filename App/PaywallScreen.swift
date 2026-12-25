@@ -7,7 +7,11 @@ import WidgetCore
 /// The Developer menu's pretend store. Nothing is bought and nothing unlocks;
 /// it only shows what the paywall looks like in each case.
 struct PaywallSimulation: Equatable {
+    /// Screens that otherwise need a tap on a purchase button first.
+    enum Screen { case timeline, placement }
+
     var trialUsed = false
+    var opens: Screen? = nil
 
     var packages: [BillingPackage] {
         let trial: TrialEligibility = trialUsed ? .ineligible : .eligible
@@ -719,6 +723,7 @@ struct PaywallScreen: View {
         attempted = true
         if let simulation {
             show(PaywallPlan(packages: simulation.packages))
+            showingTimeline = simulation.opens == .timeline
             return
         }
         guard billing.isConfigured else {

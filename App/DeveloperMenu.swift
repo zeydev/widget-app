@@ -11,6 +11,7 @@ import SwiftUI
 enum SillSimulationRequest {
     case onboarding(PaywallSimulation)
     case paywall(PaywallScreen.Moment)
+    case planSwitch(String)
 }
 
 /// Switches that make the awkward states reachable without deleting the app.
@@ -55,6 +56,8 @@ struct DeveloperMenu: View {
                     Button("Paywall: out of free changes") { simulate(.paywall(.keepChanging)) }
                     Button("Paywall: reopened without a plan") { simulate(.paywall(.waiting)) }
                     Button("Paywall: plan ended") { simulate(.paywall(.ended)) }
+                    Button("Your plan: yearly active") { simulate(.planSwitch("simulated.annual")) }
+                    Button("Your plan: monthly active") { simulate(.planSwitch("simulated.monthly")) }
                 } header: {
                     Text("Simulate")
                 } footer: {

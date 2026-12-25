@@ -1,4 +1,5 @@
 import AccountKit
+import BillingKit
 import DesignKit
 import SwiftUI
 import UIKit
@@ -12,6 +13,8 @@ struct SettingsScreen: View {
     /// Developer simulations, owned by the root; defaults to no-op so Settings
     /// previews stay standalone.
     var onSimulate: (SillSimulationRequest) -> Void = { _ in }
+    /// The first library widget, so a lapsed plan's paywall can show it.
+    var planHero: PaywallScreen.Hero? = nil
 
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
@@ -92,21 +95,31 @@ struct SettingsScreen: View {
                     EmptyView()
                     #endif
                 case .paywall:
-                    PaywallScreen(
-                        billing: environment.billing,
-                        privacyURL: environment.config.privacyPolicyURL,
-                        termsURL: environment.config.termsOfServiceURL,
-                        onClose: { sheet = nil },
-                        preparePurchase: {
-                            await SillPurchaseIdentity.prepare(
-                                account: environment.account,
-                                billing: environment.billing
-                            )
-                        }
-                    )
+                    paywallSheet(environment)
                 }
             }
         }
+    }
+
+    private func paywallSheet(_ environment: AppEnvironment) -> some View {
+        let billing = environment.billing
+        // Only someone whose plan really ended has an end date.
+        let ended = !billing.isPremium && billing.entitlementStatus?.expiresAt != nil
+        return PaywallScreen(
+            billing: billing,
+            privacyURL: environment.config.privacyPolicyURL,
+            termsURL: environment.config.termsOfServiceURL,
+            onClose: { sheet = nil },
+            hero: ended ? planHero : nil,
+            moment: ended ? .ended : .general,
+            managesPlan: billing.isPremium,
+            preparePurchase: {
+                await SillPurchaseIdentity.prepare(
+                    account: environment.account,
+                    billing: billing
+                )
+            }
+        )
     }
 
     // MARK: Account usage

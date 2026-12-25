@@ -12,6 +12,8 @@ struct PaywallSimulation: Equatable {
 
     var trialUsed = false
     var opens: Screen? = nil
+    /// Developer-only: show "Your plan." with this store product active.
+    var activeProductId: String? = nil
 
     var packages: [BillingPackage] {
         let trial: TrialEligibility = trialUsed ? .ineligible : .eligible
@@ -61,6 +63,10 @@ struct PaywallScreen: View {
     var onClose: (() -> Void)?
     var hero: Hero? = nil
     var moment: Moment = .general
+    /// Active subscribers opening this from Settings switch plans instead of
+    /// choosing one. Falls back to the premium state when the active product
+    /// is unknown or plans cannot be loaded.
+    var managesPlan: Bool = false
     /// Called after a purchase or restore activates premium. When nil,
     /// success closes like the settings sheet always did.
     var onPurchased: (() -> Void)? = nil
@@ -75,6 +81,7 @@ struct PaywallScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var plan: PaywallPlan?
     @State private var selectedId: String?
@@ -88,6 +95,23 @@ struct PaywallScreen: View {
     private var rows: [PaywallPlan.Row] { plan?.subscriptionRows ?? [] }
     private var selectedRow: PaywallPlan.Row? { rows.first { $0.id == selectedId } }
     private var offersTrial: Bool { rows.contains { $0.trialText != nil } }
+    /// Active subscribers from Settings see "Your plan."; simulation covers
+    /// both directions without a real purchase.
+    private var isManagingPlan: Bool {
+        if let simulation { return simulation.activeProductId != nil }
+        return managesPlan && billing.isPremium
+    }
+    private var activeProductId: String? {
+        if let simulation { return simulation.activeProductId }
+        return billing.activeProductId
+    }
+    private var planSwitch: PlanSwitch? {
+        guard isManagingPlan, let plan else { return nil }
+        return plan.planSwitch(activeProductId: activeProductId)
+    }
+    private var isLoadingManagedPlan: Bool {
+        isManagingPlan && plan == nil && (loading || !attempted)
+    }
     /// While a purchase finishes the flow moves on by itself, without this
     /// screen flashing in between.
     private var showsPremium: Bool { simulation == nil && billing.isPremium && !working }
@@ -95,7 +119,9 @@ struct PaywallScreen: View {
 
     var body: some View {
         Group {
-            if textSize.isAccessibilitySize {
+            if let activeSwitch = planSwitch {
+                planSwitchLayout(activeSwitch)
+            } else if textSize.isAccessibilitySize {
                 ScrollView {
                     VStack(spacing: 0) {
                         header
@@ -142,7 +168,20 @@ struct PaywallScreen: View {
     }
 
     @ViewBuilder private var mainContent: some View {
-        if showsPremium {
+        if isManagingPlan {
+            if isLoadingManagedPlan {
+                ProgressView("Loading plans")
+                    .tint(theme.accent)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 120)
+            } else {
+                VStack(spacing: 0) {
+                    premiumState
+                    messageText
+                        .padding(.horizontal, 24)
+                }
+            }
+        } else if showsPremium {
             premiumState
         } else if showingTimeline, let row = selectedRow {
             timelineContent(row)
@@ -152,7 +191,7 @@ struct PaywallScreen: View {
     }
 
     @ViewBuilder private var paywallBackground: some View {
-        if showingTimeline {
+        if showingTimeline || isManagingPlan {
             theme.surface
         } else {
             SillWidgetGlowBackground(design: hero?.design, size: hero?.size)
@@ -240,6 +279,27 @@ struct PaywallScreen: View {
             health: hero.health, web: hero.web, phone: hero.phone, state: hero.state
         )
         .frame(maxWidth: width)
+        .overlay {
+            // In dark mode a black widget disappears into the background.
+            // Match the approved hairline ring plus a faint edge light.
+            if colorScheme == .dark {
+                GeometryReader { proxy in
+                    let width = proxy.size.width
+                    let height = proxy.size.height
+                    let radius = 22 * width / CGFloat(hero.size.referenceWidth)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: radius + 2.5, style: .continuous)
+                            .stroke(Color.white.opacity(0.035), lineWidth: 5)
+                            .frame(width: width + 5, height: height + 5)
+                        RoundedRectangle(cornerRadius: radius + 0.5, style: .continuous)
+                            .stroke(Color.white.opacity(0.22), lineWidth: 1)
+                            .frame(width: width + 1, height: height + 1)
+                    }
+                    .position(x: width / 2, y: height / 2)
+                }
+                .allowsHitTesting(false)
+            }
+        }
         .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 10)
     }
 
@@ -260,7 +320,7 @@ struct PaywallScreen: View {
                     .padding(.horizontal, 8)
                     .padding(.top, 12)
             }
-            headline(moment == .keepChanging ? "Keep changing it."
+            headline(moment == .keepChanging ? "Want more changes."
                 : moment == .ready ? "Your widget is ready." : "Make any widget.")
                 .padding(.top, hero == nil ? 24 : 18)
             VStack(alignment: .leading, spacing: 18) {
@@ -371,45 +431,7 @@ struct PaywallScreen: View {
                 selectedId = row.id
             }
         } label: {
-            VStack(spacing: 0) {
-                Text(row.title)
-                    .font(theme.body(size: 15).weight(.semibold))
-                    .foregroundStyle(theme.text)
-                Text(row.price)
-                    .font(theme.body(size: 28).weight(.bold).monospacedDigit())
-                    .foregroundStyle(theme.text)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                    .padding(.top, 6)
-                    .accessibilityIdentifier("paywall-price-\(row.period.rawValue)")
-                Group {
-                    Text(row.periodLabel)
-                    if let monthly = row.monthlyEquivalent {
-                        Text("\(monthly) a month")
-                    } else if !textSize.isAccessibilitySize {
-                        // Keep the note on the same baseline as the yearly
-                        // tile without borrowing a line from the price block.
-                        Text(" ").accessibilityHidden(true)
-                    }
-                }
-                .font(theme.body(size: 13))
-                .foregroundStyle(theme.textMuted)
-                .minimumScaleFactor(0.8)
-                .lineLimit(textSize.isAccessibilitySize ? nil : 1)
-                Spacer(minLength: 6)
-                Text(tileNote(row))
-                    .font(theme.body(size: 13))
-                    .foregroundStyle(theme.textMuted)
-                    .minimumScaleFactor(0.8)
-                    .lineLimit(textSize.isAccessibilitySize ? nil : 1)
-                    .accessibilityIdentifier(row.isRecommended ? "paywall-trial" : "paywall-trial-\(row.period.rawValue)")
-            }
-            .multilineTextAlignment(.center)
-            .padding(.top, 26)
-            .padding(.horizontal, 14)
-            .padding(.bottom, 16)
-            .frame(maxWidth: .infinity, minHeight: 162)
-            .fixedSize(horizontal: false, vertical: true)
+            planTileBody(row, note: tileNote(row), showsTrialNote: true)
             .background(
                 selected ? theme.accent.opacity(0.09) : .clear,
                 in: RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -430,22 +452,73 @@ struct PaywallScreen: View {
         .accessibilityIdentifier("paywall-plan-\(row.period.rawValue)")
     }
 
+    private func planTileBody(_ row: PaywallPlan.Row, note: String, showsTrialNote: Bool) -> some View {
+        VStack(spacing: 0) {
+            Text(row.title)
+                .font(theme.body(size: 15).weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text(row.price)
+                .font(theme.body(size: 28).weight(.bold).monospacedDigit())
+                .foregroundStyle(theme.text)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+                .padding(.top, 6)
+                .accessibilityIdentifier("paywall-price-\(row.period.rawValue)")
+            Group {
+                Text(row.periodLabel)
+                if let monthly = row.monthlyEquivalent {
+                    Text("\(monthly) a month")
+                } else if !textSize.isAccessibilitySize {
+                    // Keep the note on the same baseline as the yearly
+                    // tile without borrowing a line from the price block.
+                    Text(" ").accessibilityHidden(true)
+                }
+            }
+            .font(theme.body(size: 13))
+            .foregroundStyle(theme.textMuted)
+            .minimumScaleFactor(0.8)
+            .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+            Spacer(minLength: 6)
+            Text(note)
+                .font(theme.body(size: 13))
+                .foregroundStyle(theme.textMuted)
+                .minimumScaleFactor(0.8)
+                .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+                .accessibilityIdentifier(
+                    showsTrialNote
+                        ? (row.isRecommended ? "paywall-trial" : "paywall-trial-\(row.period.rawValue)")
+                        : "paywall-plan-note-\(row.period.rawValue)"
+                )
+        }
+        .multilineTextAlignment(.center)
+        .padding(.top, 26)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, minHeight: 162)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     /// Centered on the border, with the title set low enough to leave a clear gap.
     @ViewBuilder private func savingsPill(_ row: PaywallPlan.Row) -> some View {
         if let percent = row.savingsPercent, row.savingsBasis == .comparedToMonthly {
-            GeometryReader { proxy in
-                Text("\(percent)% off")
-                    .font(theme.body(size: 11).weight(.semibold))
-                    .foregroundStyle(theme.accent)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 22)
-                    .background(theme.surface, in: Capsule())
-                    .overlay { Capsule().strokeBorder(theme.accent, lineWidth: 1) }
-                    .fixedSize()
-                    .position(x: proxy.size.width / 2, y: 0)
-            }
-            .accessibilityHidden(true)
+            pillOnBorder("\(percent)% off")
         }
+    }
+
+    private func pillOnBorder(_ label: String) -> some View {
+        GeometryReader { proxy in
+            Text(label)
+                .font(theme.body(size: 11).weight(.semibold))
+                // White reads on the dark tile; cobalt stays for light mode.
+                .foregroundStyle(colorScheme == .dark ? theme.text : theme.accent)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 22)
+                .background(theme.surface, in: Capsule())
+                .overlay { Capsule().strokeBorder(theme.accent, lineWidth: 1) }
+                .fixedSize()
+                .position(x: proxy.size.width / 2, y: 0)
+        }
+        .accessibilityHidden(true)
     }
 
     private func tileNote(_ row: PaywallPlan.Row) -> String {
@@ -468,6 +541,133 @@ struct PaywallScreen: View {
         if let savings = savingsSummary(for: row) { parts.append(savings) }
         if let trial = row.trialBadgeText { parts.append(trial) }
         return parts.joined(separator: ", ")
+    }
+
+    // MARK: Your plan
+
+    private func planSwitchLayout(_ planSwitch: PlanSwitch) -> some View {
+        VStack(spacing: 0) {
+            header
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        headline("Your plan.")
+                            .padding(.top, min(132, max(24, proxy.size.height * 0.17)))
+                        Text(planSwitch.activeDetail)
+                            .font(theme.body(size: 17))
+                            .foregroundStyle(theme.textMuted)
+                            .multilineTextAlignment(.center)
+                            .padding(.top, 10)
+                        planSwitchGrid(planSwitch)
+                            .padding(.top, 52)
+                        SillPrimaryButton(title: planSwitch.actionTitle) {
+                            Task { await purchase(planSwitch.next) }
+                        }
+                        .disabled(working || loading)
+                        .accessibilityIdentifier("paywall-purchase")
+                        .padding(.top, 22)
+                        messageText
+                        Text("Apple confirms the change and shows any credit or new date before you switch. Switching does not start a new free trial.")
+                            .font(theme.body(size: 13))
+                            .foregroundStyle(theme.textMuted)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(2.5)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 10)
+                            .accessibilityIdentifier("paywall-switch-fine-print")
+                        planLinks
+                            .padding(.top, 8)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: proxy.size.height, alignment: .top)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+    }
+
+    private func planSwitchGrid(_ planSwitch: PlanSwitch) -> some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 28)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            planSwitchTile(planSwitch.current, isCurrent: true)
+            planSwitchTile(planSwitch.next, isCurrent: false)
+        }
+        // Room for the badge on the border, which grows with Dynamic Type.
+        .padding(.top, textSize.isAccessibilitySize ? 20 : 11)
+    }
+
+    private func planSwitchTile(_ row: PaywallPlan.Row, isCurrent: Bool) -> some View {
+        let selected = !isCurrent
+        let badge = switchBadgeText(for: row, isCurrent: isCurrent)
+        let note = isCurrent ? "Active now"
+            : row.period == .annual ? "Billed every year" : "Billed every month"
+        return planTileBody(row, note: note, showsTrialNote: false)
+            .background(
+                selected ? theme.accent.opacity(0.09) : .clear,
+                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(selected ? theme.accent : theme.rule, lineWidth: selected ? 2 : 1)
+            }
+            .overlay {
+                if let badge { pillOnBorder(badge) }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(switchAccessibilityLabel(for: row, isCurrent: isCurrent))
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityIdentifier("paywall-plan-\(row.period.rawValue)")
+    }
+
+    private func switchBadgeText(for row: PaywallPlan.Row, isCurrent: Bool) -> String? {
+        if isCurrent { return "Current plan" }
+        if let percent = row.savingsPercent, row.savingsBasis == .comparedToMonthly {
+            return "\(percent)% off"
+        }
+        return nil
+    }
+
+    private var planLinks: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 24))
+        return layout {
+            Button("Manage subscription") { openSubscriptionSettings() }
+                .accessibilityIdentifier("paywall-manage-subscription")
+            if let termsURL {
+                Button("Terms") { openURL(termsURL) }
+            }
+            if let privacyURL {
+                Button("Privacy") { openURL(privacyURL) }
+            }
+        }
+        .font(theme.body(size: 13))
+        .foregroundStyle(theme.textMuted)
+        .frame(minHeight: 36)
+    }
+
+    private func switchAccessibilityLabel(for row: PaywallPlan.Row, isCurrent: Bool) -> String {
+        var parts = ["\(row.title)", "\(row.price) \(row.periodLabel)"]
+        if let monthly = row.monthlyEquivalent { parts.append("\(monthly) a month") }
+        if isCurrent {
+            parts.append("Current plan")
+            parts.append("Active now")
+        } else {
+            if let savings = savingsSummary(for: row) { parts.append(savings) }
+            parts.append(row.period == .annual ? "Billed every year" : "Billed every month")
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    private func openSubscriptionSettings() {
+        if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
+            openURL(url)
+        }
     }
 
     private var unavailableState: some View {
@@ -617,12 +817,8 @@ struct PaywallScreen: View {
                 .font(theme.body(size: 14))
                 .foregroundStyle(theme.textMuted)
                 .multilineTextAlignment(.center)
-            Button("Manage subscription") {
-                if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
-                    openURL(url)
-                }
-            }
-            .buttonStyle(SecondaryButtonStyle())
+            Button("Manage subscription") { openSubscriptionSettings() }
+                .buttonStyle(SecondaryButtonStyle())
             if onPurchased != nil {
                 SillPrimaryButton(title: "Continue") {
                     finish()
@@ -637,7 +833,7 @@ struct PaywallScreen: View {
     // MARK: Footer
 
     @ViewBuilder private var footer: some View {
-        if !showsPremium {
+        if !showsPremium && !isManagingPlan {
             VStack(spacing: 0) {
                 if showsPlans, !rows.isEmpty { plansGrid }
 
@@ -768,7 +964,10 @@ struct PaywallScreen: View {
 
     private func show(_ next: PaywallPlan) {
         plan = next
-        if !next.subscriptionRows.contains(where: { $0.id == selectedId }) {
+        if isManagingPlan, let planSwitch = next.planSwitch(activeProductId: activeProductId) {
+            // The other plan is preselected for switching.
+            selectedId = planSwitch.next.id
+        } else if !next.subscriptionRows.contains(where: { $0.id == selectedId }) {
             // Yearly comes first.
             selectedId = next.subscriptionRows.first?.id
         }

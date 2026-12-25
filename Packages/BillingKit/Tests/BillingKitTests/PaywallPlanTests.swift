@@ -45,6 +45,53 @@ final class PaywallPlanTests: XCTestCase {
         XCTAssertTrue(PaywallPlan(packages: [makePackage("$rc_lifetime", price: "$149.99")]).subscriptionRows.isEmpty)
     }
 
+    // MARK: Plan switch
+
+    func testRowsCarryPackageProductId() {
+        let plan = PaywallPlan(packages: [
+            BillingPackage(id: "$rc_annual", productId: "premium_annual", localizedPrice: "$29.99", trial: .ineligible),
+            BillingPackage(id: "$rc_monthly", productId: "premium_monthly", localizedPrice: "$4.99", trial: .ineligible),
+        ])
+        XCTAssertEqual(plan.rows.map(\.productId), ["premium_annual", "premium_monthly"])
+        XCTAssertEqual(plan.rows.map(\.packageId), ["$rc_annual", "$rc_monthly"])
+    }
+
+    func testPlanSwitchPreselectsTheOtherSubscription() {
+        let plan = PaywallPlan(packages: [
+            makePackage("$rc_monthly", price: "$4.99"),
+            makePackage("$rc_annual", price: "$29.99"),
+        ])
+
+        let yearly = plan.planSwitch(activeProductId: "com.zeydev.sill_annual")
+        XCTAssertEqual(yearly?.current.period, .annual)
+        XCTAssertEqual(yearly?.next.period, .monthly)
+        XCTAssertEqual(yearly?.actionTitle, "Switch to Monthly")
+        XCTAssertEqual(yearly?.activeDetail, "Yearly is active on this Apple ID.")
+
+        let monthly = plan.planSwitch(activeProductId: "com.zeydev.sill_monthly")
+        XCTAssertEqual(monthly?.current.period, .monthly)
+        XCTAssertEqual(monthly?.next.period, .annual)
+        XCTAssertEqual(monthly?.actionTitle, "Switch to Yearly")
+        XCTAssertEqual(monthly?.activeDetail, "Monthly is active on this Apple ID.")
+    }
+
+    func testPlanSwitchMatchesProductIdAndRefusesUnknownOrSinglePlan() {
+        let plan = PaywallPlan(packages: [
+            BillingPackage(id: "$rc_annual", productId: "premium_annual", localizedPrice: "$29.99", trial: .ineligible),
+            BillingPackage(id: "$rc_monthly", productId: "premium_monthly", localizedPrice: "$4.99", trial: .ineligible),
+            makePackage("$rc_lifetime", price: "$149.99"),
+        ])
+        XCTAssertNil(plan.planSwitch(activeProductId: "$rc_annual"), "package id is not the store product id")
+        XCTAssertNil(plan.planSwitch(activeProductId: nil))
+        XCTAssertNil(plan.planSwitch(activeProductId: ""))
+        XCTAssertNil(plan.planSwitch(activeProductId: "other.product"))
+        XCTAssertNil(plan.planSwitch(activeProductId: "com.zeydev.sill_lifetime"))
+        XCTAssertEqual(plan.planSwitch(activeProductId: "premium_annual")?.next.productId, "premium_monthly")
+
+        let monthlyOnly = PaywallPlan(packages: [makePackage("$rc_monthly", price: "$4.99")])
+        XCTAssertNil(monthlyOnly.planSwitch(activeProductId: "com.zeydev.sill_monthly"))
+    }
+
     // MARK: Recommendation
 
     func testAnnualRecommendedWhenTrialAvailable() {

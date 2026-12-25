@@ -104,14 +104,36 @@ struct SillInstallSheet: View {
     }
 
     private var guide: some View {
+        SillInstallGuide(design: design, size: size)
+    }
+}
+
+/// The three-step add-to-Home-Screen guide, shared by the saved sheet and
+/// first-run onboarding. Illustrations use the bundled iOS app icons and
+/// real jiggle motion, which Reduce Motion holds still.
+struct SillInstallGuide: View {
+    let design: WidgetDesign
+    let size: WidgetSize
+    var showsHeader: Bool = true
+    var title: String = "Add it to your Home Screen"
+    var subtitle: String = "Place your widget in three steps."
+    /// Onboarding names the saved widget here; the saved-widget sheet keeps
+    /// the generic copy.
+    var designStepTitle: String? = nil
+
+    @Environment(\.theme) private var theme
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 21) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Add it to your Home Screen")
-                    .font(theme.display(size: 28))
-                    .accessibilityAddTraits(.isHeader)
-                Text("Place your widget in three steps.")
-                    .font(theme.body(size: 15))
-                    .foregroundStyle(theme.textMuted)
+            if showsHeader {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(title)
+                        .font(theme.display(size: 28))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(subtitle)
+                        .font(theme.body(size: 15))
+                        .foregroundStyle(theme.textMuted)
+                }
             }
             step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
                 HStack(spacing: 11) {
@@ -128,7 +150,7 @@ struct SillInstallSheet: View {
                     VStack(alignment: .leading, spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
                 }
             }
-            step(3, "Choose your design", "Touch and hold the new widget, tap Edit Widget, then choose \(design.name).") {
+            step(3, designStepTitle ?? "Choose your design", "Touch and hold the new widget, tap Edit Widget, then choose \(design.name).") {
                 ViewThatFits(in: .horizontal) {
                     HStack { Text("Design"); Spacer(minLength: 12); Text(design.name).foregroundStyle(theme.accent) }
                     VStack(alignment: .leading, spacing: 5) { Text("Design"); Text(design.name).foregroundStyle(theme.accent) }

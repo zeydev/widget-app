@@ -1,0 +1,396 @@
+import AccountKit
+import BillingKit
+import DesignKit
+import Foundation
+import SharedStore
+import ShellKit
+import SwiftUI
+import WidgetCore
+
+private enum SillOnboardingStep: Int {
+    case welcome, sentence, size, prompt, build, preview, paywall, place, reminder
+}
+
+/// First-run flow from the approved Doop page "Final onboarding": intro, demo,
+/// size, first prompt, build in chat, Home Screen preview, paywall, placement,
+/// then an optional trial reminder. It reuses the real chat session, billing
+/// and add-to-Home-Screen guide.
+///
+/// The paywall is hard: the first widget and three changes are free, and the
+/// library opens only once a plan is active. `FirstRunRules` decides that.
+struct SillOnboardingFlow: View {
+    let testOptions: SillUITestOptions
+    let billing: BillingService
+    let account: AccountService?
+    let allowance: BuildAllowanceController?
+    let privacyURL: URL?
+    let termsURL: URL?
+    /// Someone asked for onboarding again, so a plan does not skip it.
+    var isReplay = false
+    /// Developer menu: a pretend store, and nothing is saved.
+    var simulation: PaywallSimulation? = nil
+    var onDeveloper: (() -> Void)? = nil
+    /// The unpaid first widget changed; keep it for the next launch.
+    let onDraft: (SillChatSession) -> Void
+    /// Puts the first widget in the library once it is paid for. Nil when it
+    /// could not be saved.
+    let commitWidget: (SillChatSession, String?) -> SavedWidget?
+    let onComplete: () -> Void
+
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var step: SillOnboardingStep = .welcome
+    @State private var isGoingBack = false
+    @State private var moment: PaywallScreen.Moment = .ready
+    @State private var sizeChoice: WidgetSizeChoice = .medium
+    @State private var promptText = ""
+    @State private var session: SillChatSession?
+    @State private var savedWidgetID: String?
+    @State private var savedWidgetName: String?
+    @State private var didStart = false
+    /// Set from the verified entitlement before showing the reminder step.
+    @State private var trialEnd: Date?
+    @State private var reminderDate: Date?
+
+    /// In a simulation the real plan must not matter.
+    private var isPremium: Bool { simulation == nil && billing.isPremium }
+
+    private var offersTrial: Bool {
+        (simulation?.packages ?? billing.packages).contains { $0.trial == .eligible }
+    }
+
+    private var trialExpiry: Date? {
+        if let simulation {
+            return simulation.trialUsed ? nil : TrialPeriod(value: 1, unit: .week).endDate(from: .now)
+        }
+        guard billing.isPremium, billing.premiumPhase == .trial,
+              let expiry = billing.entitlementStatus?.expiresAt,
+              expiry > .now else { return nil }
+        return expiry
+    }
+
+    var body: some View {
+        ZStack {
+            stepView
+                .id(step)
+                .transition(stepTransition)
+        }
+        .background(theme.background.ignoresSafeArea())
+        .onAppear(perform: start)
+        .task {
+            // So the prices and the trial wording are ready before the paywall.
+            if simulation == nil, billing.isConfigured, billing.packages.isEmpty {
+                try? await billing.loadOfferings()
+            }
+        }
+        .onChange(of: session?.onboardingDraft) { _, draft in
+            guard draft != nil, simulation == nil, let session else { return }
+            // Paid for already: a finished change goes straight to the library.
+            if savedWidgetID != nil { _ = save(session) } else { onDraft(session) }
+        }
+        .onChange(of: billing.isPremium) { _, isPremium in
+            // A plan that turns up late: a slow answer at launch, or a restore.
+            // Once there is a widget, the paywall moves on by itself.
+            if isPremium, simulation == nil, !isReplay, session == nil { onComplete() }
+        }
+        .onDisappear { session?.stop() }
+    }
+
+    private var stepTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(x: isGoingBack ? -14 : 14)),
+            removal: .opacity
+        )
+    }
+
+    @ViewBuilder private var stepView: some View {
+        switch step {
+        case .welcome:
+            SillOnboardingWelcomeView(
+                onContinue: { go(.sentence) },
+                onRestore: restore,
+                onDeveloper: onDeveloper
+            )
+
+        case .sentence:
+            SillOnboardingSentenceView(
+                onBack: { go(.welcome) },
+                onSkip: { go(.prompt) },
+                onContinue: { go(.size) }
+            )
+
+        case .size:
+            SillOnboardingSizeView(
+                selection: $sizeChoice,
+                onBack: { go(.sentence) },
+                onSkip: { go(.prompt) },
+                onContinue: { go(.prompt) }
+            )
+
+        case .prompt:
+            SillOnboardingPromptView(
+                prompt: $promptText,
+                sizeTitle: sizeChoice.title,
+                privacyURL: privacyURL,
+                offersTrial: offersTrial,
+                onBack: { go(.size) },
+                onSend: startBuild
+            )
+
+        case .build:
+            if let session {
+                SillChatScreen(
+                    session: session,
+                    account: account,
+                    onPreview: { if session.canSave { go(.preview) } },
+                    onSave: {},
+                    titleWhenEmpty: "Your first widget",
+                    onExit: exitBuild,
+                    isOnboarding: true,
+                    onboardingNote: note(for: session)
+                )
+            }
+
+        case .preview:
+            if let session, let design = session.design {
+                let live = liveValues(session)
+                SillOnboardingPreviewView(
+                    design: displayDesign(design),
+                    size: session.size,
+                    weather: live.weather,
+                    health: live.health,
+                    web: live.web,
+                    phone: live.phone,
+                    state: live.state,
+                    onBack: { go(.build) },
+                    onPutOnHomeScreen: putOnHomeScreen
+                )
+            }
+
+        case .paywall:
+            if let session, let design = session.design {
+                paywall(session, design: design)
+            }
+
+        case .place:
+            if let session, let design = session.design {
+                SillOnboardingPlacementView(
+                    design: displayDesign(design),
+                    size: session.size,
+                    name: displayDesign(design).name,
+                    live: liveValues(session),
+                    trialEnd: trialExpiry,
+                    onPlaced: placed
+                )
+            }
+
+        case .reminder:
+            if let session, let design = session.design, let trialEnd, let reminderDate {
+                SillOnboardingReminderView(
+                    design: displayDesign(design),
+                    size: session.size,
+                    name: displayDesign(design).name,
+                    live: liveValues(session),
+                    trialEnd: trialEnd,
+                    reminderDate: reminderDate,
+                    isSimulated: simulation != nil,
+                    onDone: onComplete
+                )
+            }
+        }
+    }
+
+    private func paywall(_ session: SillChatSession, design: WidgetDesign) -> some View {
+        let live = liveValues(session)
+        return PaywallScreen(
+            billing: billing,
+            privacyURL: privacyURL,
+            termsURL: termsURL,
+            onClose: paywallBack,
+            hero: PaywallScreen.Hero(
+                design: displayDesign(design), size: session.size, weather: live.weather,
+                health: live.health, web: live.web, phone: live.phone, state: live.state
+            ),
+            moment: moment,
+            onPurchased: planStarted,
+            onContinueFree: allowsNoStore ? planStarted : nil,
+            closeSymbol: "chevron.left",
+            preparePurchase: {
+                await SillPurchaseIdentity.prepare(account: account, billing: billing)
+            },
+            simulation: simulation
+        )
+    }
+
+    /// Test builds without a store key can still reach the library.
+    private var allowsNoStore: Bool {
+        #if DEBUG || SILL_TESTFLIGHT
+        return !billing.isConfigured
+        #else
+        return false
+        #endif
+    }
+
+    /// Back leads only to the person's own widget. A reopened Sill has nothing
+    /// before the paywall.
+    private var paywallBack: (() -> Void)? {
+        switch moment {
+        case .ready: return { go(.preview) }
+        case .keepChanging: return { go(.build) }
+        case .waiting, .ended, .general: return nil
+        }
+    }
+
+    private func note(for session: SillChatSession) -> String? {
+        if isPremium || savedWidgetID != nil { return nil }
+        if FirstRunRules.changeNeedsPlan(changes: session.changes, isPremium: isPremium) {
+            return "To keep changing it, start a \(offersTrial ? "free trial" : "plan")."
+        }
+        return session.changes == 0
+            ? "That's your first widget! Change anything, or see it on your Home Screen." : nil
+    }
+
+    private func liveValues(_ session: SillChatSession) -> SillLiveValues {
+        SillLiveValues(
+            weather: session.shownWeather, health: session.shownHealth,
+            web: session.shownWeb, phone: session.phoneValues, state: session.shownState
+        )
+    }
+
+    private func displayDesign(_ design: WidgetDesign) -> WidgetDesign {
+        var copy = design
+        if let savedWidgetName, !savedWidgetName.isEmpty { copy.name = savedWidgetName }
+        if copy.name.isEmpty { copy.name = "Your widget" }
+        return copy
+    }
+
+    // MARK: Steps
+
+    private func go(_ next: SillOnboardingStep) {
+        isGoingBack = next.rawValue < step.rawValue
+        withAnimation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion)) {
+            step = next
+        }
+    }
+
+    private func start() {
+        guard !didStart else { return }
+        didStart = true
+        let draft = simulation == nil ? SillOnboardingDraft.load() : nil
+        switch FirstRunRules.start(hasDraft: draft != nil, isPremium: isPremium, isReplay: isReplay || simulation != nil) {
+        case .intro:
+            break
+        case .library:
+            onComplete()
+        case .waiting, .place:
+            guard let draft else { return }
+            adopt(SillChatSession(draft: draft, testOptions: testOptions, billing: billing, allowance: allowance))
+            moment = .waiting
+            step = .paywall
+            if isPremium { planStarted() }
+        }
+    }
+
+    private func adopt(_ next: SillChatSession) {
+        next.onNeedsPlan = {
+            moment = .keepChanging
+            go(.paywall)
+        }
+        session = next
+    }
+
+    private func startBuild() {
+        let trimmed = promptText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        // A simulation spends no real builds and ignores a real plan.
+        let created = SillChatSession(
+            choice: sizeChoice,
+            prompt: trimmed,
+            testOptions: testOptions,
+            billing: simulation == nil ? billing : nil,
+            allowance: simulation == nil ? allowance : nil
+        )
+        adopt(created)
+        created.send()
+        go(.build)
+    }
+
+    private func exitBuild() {
+        if let session, session.design != nil, session.errorMessage != nil {
+            // A failed change must not hide the widget that was already there.
+            session.editFailedPrompt()
+            return
+        }
+        session?.stop()
+        switch FirstRunRules.chatExit(hasWidget: session?.design != nil, isSaved: savedWidgetID != nil) {
+        case .stay:
+            break
+        case .library:
+            onComplete()
+        case .prompt:
+            session = nil
+            go(.prompt)
+        }
+    }
+
+    private func putOnHomeScreen() {
+        guard let session, session.canSave else { return }
+        if savedWidgetID != nil || (isPremium && save(session)) {
+            go(.place)
+        } else if !isPremium {
+            moment = .ready
+            go(.paywall)
+        }
+    }
+
+    /// False when the library could not keep it. The root says so, and the
+    /// person can try again from the same screen.
+    private func save(_ session: SillChatSession) -> Bool {
+        guard simulation == nil else {
+            savedWidgetID = "simulated"
+            return true
+        }
+        guard let saved = commitWidget(session, savedWidgetID) else { return false }
+        savedWidgetID = saved.id
+        savedWidgetName = saved.name
+        return true
+    }
+
+    private func planStarted() {
+        guard let session, save(session) else { return }
+        if moment == .keepChanging {
+            // They asked for one more change, so that comes first.
+            session.onNeedsPlan = nil
+            go(.build)
+            session.send()
+        } else {
+            go(.place)
+        }
+    }
+
+    private func restore() async -> String? {
+        guard simulation == nil else { return BillingError.nothingToRestore.localizedDescription }
+        await SillPurchaseIdentity.prepare(account: account, billing: billing)
+        do {
+            try await billing.restore()
+            onComplete()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    private func placed() {
+        guard let expiry = trialExpiry,
+              let remindAt = TrialReminder.date(before: expiry, now: .now, calendar: .current)
+        else {
+            onComplete()
+            return
+        }
+        trialEnd = expiry
+        reminderDate = remindAt
+        go(.reminder)
+    }
+}

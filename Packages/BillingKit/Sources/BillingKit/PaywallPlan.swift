@@ -19,7 +19,7 @@ public struct PaywallPlan: Sendable {
         public let id: String
         /// Pass this to `BillingService.purchase(packageId:)`.
         public let packageId: String
-        /// A default label: "Annual", "Monthly", "Lifetime" or "Plan". Replace it
+        /// A default label: "Yearly", "Monthly", "Lifetime" or "Plan". Replace it
         /// when the offering carries better display names.
         public let title: String
         /// The package's own localized price string, copied unchanged.
@@ -31,6 +31,9 @@ public struct PaywallPlan: Sendable {
         /// Free trial copy. Non-nil only for `.eligible`, so `.ineligible` and
         /// `.unknown` never read as a free trial.
         public let trialText: String?
+        /// The store's free-trial length, only when `.eligible`. Nil when the
+        /// offer has no readable free-trial period, so copy stays generic.
+        public let trialPeriod: TrialPeriod?
         /// Neutral copy for `.unknown`, where the SDK could not answer. It makes no
         /// claim about a trial, a price or a charge.
         public let eligibilityNote: String?
@@ -39,7 +42,30 @@ public struct PaywallPlan: Sendable {
         public let savingsPercent: Int?
         /// What `savingsPercent` is measured against, so a view can label it.
         public let savingsBasis: SavingsBasis?
+        /// Annual price divided by twelve, formatted in the same locale style
+        /// and currency marker as `price`. Nil for other periods or unparseable prices.
+        public let monthlyEquivalent: String?
         public let period: Period
+
+        /// Duration such as "7 days" for an eligible plan with a readable trial.
+        public var trialDurationText: String? {
+            trialPeriod?.durationText
+        }
+
+        /// Short tile line such as "7 days free", or "Free trial" when the
+        /// offer is eligible but its length is unknown.
+        public var trialBadgeText: String? {
+            guard trialText != nil else { return nil }
+            if let trialPeriod { return "\(trialPeriod.durationText) free" }
+            return "Free trial"
+        }
+
+        /// Primary action label for the selected plan.
+        public var trialActionText: String? {
+            guard trialText != nil else { return nil }
+            if let trialPeriod { return "Try it free for \(trialPeriod.durationText)" }
+            return "Start free trial"
+        }
     }
 
     public enum Period: String, Equatable, Sendable {
@@ -65,6 +91,11 @@ public struct PaywallPlan: Sendable {
     public let rows: [Row]
 
     public var isEmpty: Bool { rows.isEmpty }
+
+    /// One yearly and one monthly plan, for a paywall with two tiles.
+    public var subscriptionRows: [Row] {
+        [Period.annual, .monthly].compactMap { period in rows.first { $0.period == period } }
+    }
 
     public var recommendedRow: Row? {
         rows.first { $0.isRecommended }
@@ -138,6 +169,13 @@ public struct PaywallPlan: Sendable {
                 }
             }
 
+            let monthlyEquivalent: String?
+            if entry.period == .annual, let amount = entry.amount {
+                monthlyEquivalent = Self.monthlyEquivalent(from: entry.package.localizedPrice, amount: amount)
+            } else {
+                monthlyEquivalent = nil
+            }
+
             return Row(
                 id: entry.package.id,
                 packageId: entry.package.id,
@@ -146,10 +184,12 @@ public struct PaywallPlan: Sendable {
                 periodLabel: Self.periodLabel(for: entry.period),
                 badge: isRecommended ? Self.recommendedBadgeCopy : nil,
                 trialText: entry.state == .eligible ? Self.freeTrialCopy : nil,
+                trialPeriod: entry.state == .eligible ? entry.package.trialPeriod : nil,
                 eligibilityNote: entry.state == .unknown ? Self.neutralEligibilityCopy : nil,
                 isRecommended: isRecommended,
                 savingsPercent: savingsPercent,
                 savingsBasis: savingsBasis,
+                monthlyEquivalent: monthlyEquivalent,
                 period: entry.period
             )
         }
@@ -220,7 +260,7 @@ extension PaywallPlan {
 
     private static func title(for period: Period) -> String {
         switch period {
-        case .annual: return "Annual"
+        case .annual: return "Yearly"
         case .monthly: return "Monthly"
         case .lifetime: return "Lifetime"
         case .other: return "Plan"
@@ -263,6 +303,89 @@ extension PaywallPlan {
                 && !character.isWhitespace
         }
         .lowercased()
+    }
+
+    /// Formats one twelfth of an annual price in the same currency marker and
+    /// locale punctuation as the localized price. Returns nil instead of
+    /// guessing when the input has no parseable amount.
+    static func monthlyEquivalent(from localizedPrice: String, amount: Decimal) -> String? {
+        guard amount > 0, let layout = priceLayout(localizedPrice) else { return nil }
+        let monthly = amount / 12
+        guard monthly > 0 else { return nil }
+
+        var value = monthly
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &value, layout.fractionDigits, .plain)
+        guard rounded > 0 else { return nil }
+        let text = NSDecimalNumber(decimal: rounded)
+            .description(withLocale: Locale(identifier: "en_US_POSIX"))
+        let parts = text.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        var whole = String(parts[0])
+        var fraction = parts.count > 1 ? String(parts[1]) : ""
+        if fraction.count < layout.fractionDigits {
+            fraction += String(repeating: "0", count: layout.fractionDigits - fraction.count)
+        } else if fraction.count > layout.fractionDigits {
+            fraction = String(fraction.prefix(layout.fractionDigits))
+        }
+
+        // Insert grouping marks from the right so the currency placement and
+        // locale punctuation of the store's price string stay intact.
+        let grouping = layout.groupingSeparator ?? (layout.decimalSeparator == "," ? "." : ",")
+        var grouped = ""
+        for (offset, character) in whole.reversed().enumerated() {
+            if offset > 0, offset % 3 == 0 { grouped.append(contentsOf: grouping) }
+            grouped.append(character)
+        }
+        whole = String(grouped.reversed())
+        let number = layout.fractionDigits > 0
+            ? "\(whole)\(layout.decimalSeparator ?? ".")\(fraction)"
+            : whole
+        return layout.prefix + number + layout.suffix
+    }
+
+    private struct PriceLayout {
+        let prefix: String
+        let suffix: String
+        let decimalSeparator: String?
+        let groupingSeparator: String?
+        let fractionDigits: Int
+    }
+
+    private static func priceLayout(_ localizedPrice: String) -> PriceLayout? {
+        guard let firstDigit = localizedPrice.firstIndex(where: { $0.isASCII && $0.isNumber }),
+              let lastDigit = localizedPrice.lastIndex(where: { $0.isASCII && $0.isNumber }) else {
+            return nil
+        }
+        let prefix = String(localizedPrice[..<firstDigit])
+        let suffix = String(localizedPrice[localizedPrice.index(after: lastDigit)...])
+        let numeric = Array(localizedPrice[firstDigit...lastDigit])
+        func isDigit(_ character: Character) -> Bool { character.isASCII && character.isNumber }
+
+        // Every non-digit inside the amount is a candidate separator. That keeps
+        // grouping marks such as an apostrophe (CHF 12'000.00) or a space
+        // (12 000,00 €) instead of substituting a comma or dot.
+        let nonDigits = numeric.enumerated().filter { !isDigit($0.element) }
+        var decimalSeparator: Character?
+        var fractionDigits = 0
+        var groupingSeparator: Character?
+        if let lastSeparator = nonDigits.last {
+            let tail = numeric[(lastSeparator.offset + 1)...]
+            if (tail.count == 1 || tail.count == 2), tail.allSatisfy(isDigit) {
+                decimalSeparator = lastSeparator.element
+                fractionDigits = tail.count
+                groupingSeparator = numeric[..<lastSeparator.offset].last(where: { !isDigit($0) })
+            } else {
+                groupingSeparator = lastSeparator.element
+            }
+        }
+
+        return PriceLayout(
+            prefix: prefix,
+            suffix: suffix,
+            decimalSeparator: decimalSeparator.map(String.init),
+            groupingSeparator: groupingSeparator.map(String.init),
+            fractionDigits: fractionDigits
+        )
     }
 
     /// Parses a localized price such as "$4.99", "4,99 €" or "US$1,299.00".

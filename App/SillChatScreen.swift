@@ -27,6 +27,17 @@ struct SillChatScreen: View {
     var account: AccountService? = nil
     let onPreview: () -> Void
     let onSave: () -> Void
+    /// Header title before a design names itself. Onboarding uses
+    /// "Your first widget"; the normal chat keeps the default "New widget".
+    var titleWhenEmpty: String? = nil
+    /// Replaces the navigation dismiss when the chat is hosted outside a
+    /// navigation stack, as in onboarding.
+    var onExit: (() -> Void)? = nil
+    /// First-run onboarding: back chevron, white canvas, and a Preview pill
+    /// instead of Save.
+    var isOnboarding: Bool = false
+    /// Sill's closing line under a finished first widget.
+    var onboardingNote: String? = nil
 
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -75,8 +86,14 @@ struct SillChatScreen: View {
     ]
 
     private var titleText: String {
+        if let design = session.design, !design.name.isEmpty { return design.name }
+        if let titleWhenEmpty, !titleWhenEmpty.isEmpty { return titleWhenEmpty }
         if !session.title.isEmpty { return session.title }
         return session.isEditing ? "Edit widget" : "New widget"
+    }
+
+    private func exitScreen() {
+        if let onExit { onExit() } else { dismiss() }
     }
 
     private var sizeLabelText: String {
@@ -109,6 +126,8 @@ struct SillChatScreen: View {
     /// `chatPlaceholder`); these aliases keep the call sites below unchanged.
     private var fillColor: Color { SillTheme().chatFill }
     private var placeholderColor: Color { SillTheme().chatPlaceholder }
+    private var canvasBackground: Color { isOnboarding ? theme.surface : theme.background }
+    private var usesBackChevron: Bool { session.isEditing || isOnboarding }
 
     private var trimmedPrompt: String {
         session.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -120,7 +139,8 @@ struct SillChatScreen: View {
 
     private var placeholderText: String {
         if session.question != nil { return "Type your answer" }
-        if session.isEditing || session.design != nil {
+        if isOnboarding, session.errorMessage != nil { return "Or say it another way" }
+        if session.isEditing || session.design != nil || session.isGenerating {
             return "Describe a change"
         }
         return "Describe a widget"
@@ -146,6 +166,11 @@ struct SillChatScreen: View {
 
     private var buildingStatusText: String {
         session.design == nil ? "Building your widget" : "Updating your widget"
+    }
+
+    /// Doop shows "Checking" while the last pass reviews how the widget looks.
+    private var generatingStageLabel: String {
+        session.steps.last { $0.status == .running }?.id == "look" ? "Checking" : "Building"
     }
 
     var body: some View {
@@ -260,7 +285,7 @@ struct SillChatScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        .background(theme.background.ignoresSafeArea(edges: .top))
+        .background(canvasBackground.ignoresSafeArea(edges: .top))
     }
 
     private var headerTitle: some View {
@@ -280,20 +305,43 @@ struct SillChatScreen: View {
         .accessibilityAddTraits(.isHeader)
     }
 
+    private var hidesLeadingHeaderButton: Bool {
+        isOnboarding && session.canSave
+    }
+
     private var headerButtons: some View {
         HStack(alignment: .center, spacing: 12) {
-            SillRoundButton(
-                symbol: session.isEditing ? "chevron.left" : "xmark",
-                label: session.isEditing ? "Back" : "Close"
-            ) {
-                dismiss()
+            if !hidesLeadingHeaderButton {
+                SillRoundButton(
+                    symbol: usesBackChevron ? "chevron.left" : "xmark",
+                    label: usesBackChevron ? "Back" : "Close"
+                ) {
+                    exitScreen()
+                }
             }
             Spacer(minLength: 0)
             if session.canSave {
-                saveButton
+                if isOnboarding { previewHeaderButton } else { saveButton }
             }
         }
         .accessibilitySortPriority(1)
+    }
+
+    private var headerCapsuleButton: some View {
+        Text("Preview")
+            .font(theme.body(size: 17).weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 44)
+            .background(SillTheme().actionFill, in: Capsule())
+            .contentShape(Capsule())
+    }
+
+    private var previewHeaderButton: some View {
+        Button { onPreview() } label: { headerCapsuleButton }
+            .buttonStyle(PressButtonStyle())
+            .accessibilityLabel("Preview widget")
+            .accessibilityIdentifier("preview-chat-widget")
     }
 
     private var saveButton: some View {
@@ -336,7 +384,7 @@ struct SillChatScreen: View {
                         composerFocused = false
                     }
                 )
-                .background(theme.background.ignoresSafeArea())
+                .background(canvasBackground.ignoresSafeArea())
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     composerArea
                 }
@@ -399,13 +447,19 @@ struct SillChatScreen: View {
                         }
                     }
                     buildCard(design: design)
+                    if let onboardingNote, !session.isGenerating, session.question == nil, session.errorMessage == nil {
+                        Text(onboardingNote)
+                            .font(theme.body(size: 17))
+                            .foregroundStyle(theme.text)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 } else if session.isGenerating {
                     buildingCard
                 }
             }
 
             if session.errorMessage != nil {
-                errorCard
+                if isOnboarding { onboardingError } else { errorCard }
             }
 
             Color.clear
@@ -472,6 +526,11 @@ struct SillChatScreen: View {
                     steps: session.steps, isBuilding: session.isGenerating,
                     started: session.buildStarted, seconds: session.buildSeconds
                 )
+                if isOnboarding, session.isGenerating {
+                    Text("Usually about a minute.")
+                        .font(theme.body(size: 13))
+                        .foregroundStyle(theme.textMuted)
+                }
             }
 
             if let reply = turn.reply {
@@ -571,7 +630,7 @@ struct SillChatScreen: View {
                     ProgressView()
                         .controlSize(.small)
                         .tint(theme.accent)
-                    Text("Building")
+                    Text(generatingStageLabel)
                         .font(theme.body(size: 13).weight(.semibold))
                         .foregroundStyle(theme.accent)
                 } else {
@@ -645,7 +704,7 @@ struct SillChatScreen: View {
                     .foregroundStyle(theme.text)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Text("Building")
+                Text(generatingStageLabel)
                     .font(theme.body(size: 13).weight(.semibold))
                     .foregroundStyle(theme.accent)
             }
@@ -745,6 +804,23 @@ struct SillChatScreen: View {
         .sillCardChrome()
     }
 
+    private var onboardingError: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("That one didn't finish. Your sentence is saved, so you can try it again as it is.")
+                .font(theme.body(size: 17))
+                .foregroundStyle(theme.text)
+                .accessibilityIdentifier("generation-error")
+            // A daily limit or a missing connection needs its own words.
+            if let message = session.errorMessage {
+                Text(message)
+                    .font(theme.body(size: 15))
+                    .foregroundStyle(theme.textMuted)
+            }
+            SillPrimaryButton(title: "Try again") { session.retry() }
+                .accessibilityIdentifier("retry-generation")
+        }
+    }
+
     @ViewBuilder private var recoveryActions: some View {
         Button { session.retry() } label: {
             Label("Try again", systemImage: "arrow.clockwise")
@@ -793,7 +869,7 @@ struct SillChatScreen: View {
         }
         .padding(.top, 10)
         .padding(.bottom, 8)
-        .background(theme.background)
+        .background(canvasBackground)
         .animation(
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
             value: suggestions.isEmpty

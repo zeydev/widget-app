@@ -138,11 +138,15 @@ public struct WidgetChatState {
     /// Finished designs before the current one, newest last.
     private var earlier: [WidgetDesign] = []
     public let original: WidgetDesign?
+    /// Finished changes to a design that was already there. An undo does not
+    /// give one back, and a build that failed or was stopped does not count.
+    public private(set) var changes: Int
 
     public init(
         original: WidgetDesign? = nil, design: WidgetDesign? = nil,
-        turns: [WidgetChatTurn] = []
+        turns: [WidgetChatTurn] = [], changes: Int = 0
     ) {
+        self.changes = changes
         self.original = original
         self.design = design ?? original
         settledDesign = design ?? original
@@ -286,7 +290,10 @@ public struct WidgetChatState {
         // duplicate or late callback is a no-op and cannot overwrite the
         // reply and design or clear a later error.
         guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
-        if let settledDesign { earlier.append(settledDesign) }
+        if let settledDesign {
+            earlier.append(settledDesign)
+            if settledDesign != result.design { changes += 1 }
+        }
         design = result.design
         settledDesign = result.design
         question = nil

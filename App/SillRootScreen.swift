@@ -1,6 +1,8 @@
+import BillingKit
 import Combine
 import Foundation
 import SharedStore
+import ShellKit
 import SwiftUI
 import WidgetCore
 
@@ -9,8 +11,12 @@ struct SillRootScreen: View {
     let testOptions: SillUITestOptions
     /// A widget id from a placed-widget tap, owned by the app entry point.
     @Binding var pendingWidgetID: String?
+    /// A paused widget that was tapped, also owned by the app entry point.
+    @Binding var pausedWidgetID: String?
     /// Nil when the build has no usable config; Settings hides those rows.
     var settingsEnvironment: AppEnvironment?
+    /// Stable billing service even when Settings has no config environment.
+    let billing: BillingService
 
     private enum Route: Hashable {
         case detail(String)
@@ -30,6 +36,15 @@ struct SillRootScreen: View {
         var web: [String: JSONValue]? = nil
         var phone = PhoneValues()
         var state: WidgetInteractionState? = nil
+    }
+
+    /// A paywall over the library. `simulation` comes only from the Developer
+    /// menu and buys nothing.
+    private struct PlanRequest: Identifiable {
+        let id = UUID()
+        var moment: PaywallScreen.Moment = .general
+        var hero: PaywallScreen.Hero? = nil
+        var simulation: PaywallSimulation? = nil
     }
 
     // B1 is local-only with no account switching, so one device-wide flag
@@ -54,6 +69,37 @@ struct SillRootScreen: View {
     @State private var didLoadLibrary = false
     /// Goes up when new live values are stored, so previews are drawn again.
     @State private var valuesVersion = 0
+    /// First-run onboarding replaces the library until the gate is completed.
+    @State private var onboardingActive: Bool
+    /// Developer menu: onboarding over the library, with nothing saved.
+    @State private var simulatedOnboarding: PaywallSimulation?
+    @State private var planRequest: PlanRequest?
+
+    init(
+        library: WidgetLibrary,
+        testOptions: SillUITestOptions,
+        pendingWidgetID: Binding<String?>,
+        pausedWidgetID: Binding<String?>,
+        settingsEnvironment: AppEnvironment?,
+        billing: BillingService
+    ) {
+        self.library = library
+        self.testOptions = testOptions
+        self._pendingWidgetID = pendingWidgetID
+        self._pausedWidgetID = pausedWidgetID
+        self.settingsEnvironment = settingsEnvironment
+        self.billing = billing
+        if testOptions.enabled {
+            _onboardingActive = State(initialValue: testOptions.forceOnboarding)
+        } else {
+            let gate = OnboardingGate()
+            // An install with widgets but no gate decision is migrated in
+            // `.task`. Starting in the library avoids flashing onboarding first.
+            let legacyLibrary = !gate.hasDecision
+                && UserDefaults.standard.bool(forKey: "sill.hasEverHadWidget")
+            _onboardingActive = State(initialValue: !gate.hasCompleted && !legacyLibrary)
+        }
+    }
 
     /// Any live source stored new values. Detail listens to it too.
     static let valuesDidChange = Publishers.MergeMany(
@@ -65,39 +111,46 @@ struct SillRootScreen: View {
     ).receive(on: DispatchQueue.main)
 
     var body: some View {
-        NavigationStack(path: $path) {
-            SillLibraryScreen(
-                widgets: widgets,
-                drafts: drafts,
-                problem: problem,
-                valuesVersion: valuesVersion,
-                isFirstRun: !hasEverHadWidget,
-                onReload: reload,
-                onCreate: {
-                    starter = $0
-                    showingSizes = true
-                },
-                onOpen: { path.append(.detail($0)) },
-                onResume: { resume($0) },
-                onDiscard: { discard($0) },
-                onImport: { importWidget(data: $0) },
-                onSettings: { showingSettings = true }
-            )
-            .navigationDestination(for: Route.self) { route in
-                // Chat hides the system bar behind its custom header. Applying
-                // visible here would override that and stack a system back
-                // button above the custom one, so only force it elsewhere.
-                if case .chat = route {
-                    destination(route)
-                } else {
-                    destination(route).toolbar(.visible, for: .navigationBar)
-                }
+        Group {
+            if let simulatedOnboarding {
+                onboardingView(simulation: simulatedOnboarding)
+            } else if onboardingActive {
+                onboardingView(simulation: nil)
+            } else {
+                libraryRoot
             }
         }
         .task {
+            // Before publishing, which sweeps photos no saved widget uses.
+            if let draft = SillOnboardingDraft.load() {
+                library.draftAssetIDs.formUnion(draft.design.referencedAssetIDs)
+            }
             reload()
             library.publish()
+            if !testOptions.enabled, !OnboardingGate().hasDecision, hasEverHadWidget {
+                // The onboarding gate postdates an existing library. Treat
+                // that library as already onboarded instead of replaying it.
+                OnboardingGate().markCompleted()
+                onboardingActive = false
+            }
             openPendingWidget()
+            openPausedWidget()
+        }
+        .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
+        .onChange(of: billing.hasLoadedEntitlement) { _, _ in openPausedWidget() }
+        .fullScreenCover(item: $planRequest) { request in
+            PaywallScreen(
+                billing: billing,
+                privacyURL: onboardingPrivacyURL,
+                termsURL: onboardingTermsURL,
+                onClose: { planRequest = nil },
+                hero: request.hero,
+                moment: request.moment,
+                preparePurchase: {
+                    await SillPurchaseIdentity.prepare(account: settingsEnvironment?.account, billing: billing)
+                },
+                simulation: request.simulation
+            )
         }
         .onChange(of: pendingWidgetID) { _, _ in
             openPendingWidget()
@@ -155,7 +208,7 @@ struct SillRootScreen: View {
             )
         }
         .sheet(isPresented: $showingSettings) {
-            SettingsScreen(environment: settingsEnvironment)
+            SettingsScreen(environment: settingsEnvironment, onSimulate: simulate)
         }
         .alert("Something went wrong", isPresented: Binding(
             get: { failure != nil },
@@ -165,6 +218,81 @@ struct SillRootScreen: View {
         } message: {
             Text(failure ?? "")
         }
+    }
+
+    private var libraryRoot: some View {
+        NavigationStack(path: $path) {
+            SillLibraryScreen(
+                widgets: widgets,
+                drafts: drafts,
+                problem: problem,
+                valuesVersion: valuesVersion,
+                isFirstRun: !hasEverHadWidget,
+                onReload: reload,
+                onCreate: { text in
+                    withPlan {
+                        starter = text
+                        showingSizes = true
+                    }
+                },
+                onOpen: { path.append(.detail($0)) },
+                onResume: { draft in withPlan { resume(draft) } },
+                onDiscard: { discard($0) },
+                onImport: { data in withPlan { importWidget(data: data) } },
+                onSettings: { showingSettings = true }
+            )
+            .navigationDestination(for: Route.self) { route in
+                // Chat hides the system bar behind its custom header. Applying
+                // visible here would override that and stack a system back
+                // button above the custom one, so only force it elsewhere.
+                if case .chat = route {
+                    destination(route)
+                } else {
+                    destination(route).toolbar(.visible, for: .navigationBar)
+                }
+            }
+        }
+    }
+
+    private func onboardingView(simulation: PaywallSimulation?) -> some View {
+        SillOnboardingFlow(
+            testOptions: testOptions,
+            billing: billing,
+            account: settingsEnvironment?.account,
+            allowance: settingsEnvironment?.allowance,
+            privacyURL: onboardingPrivacyURL,
+            termsURL: onboardingTermsURL,
+            isReplay: OnboardingGate().hasDecision,
+            simulation: simulation,
+            onDeveloper: developerEntry,
+            onDraft: keepOnboardingDraft,
+            commitWidget: commitOnboardingWidget,
+            onComplete: simulation == nil ? finishOnboarding : { simulatedOnboarding = nil }
+        )
+    }
+
+    /// Settings holds the bridge address, which test builds may need first.
+    private var developerEntry: (() -> Void)? {
+        #if DEBUG || SILL_TESTFLIGHT
+        return { showingSettings = true }
+        #else
+        return nil
+        #endif
+    }
+
+    private var onboardingPrivacyURL: URL? {
+        settingsEnvironment?.config.privacyPolicyURL ?? Self.infoURL("PRIVACY_POLICY_URL")
+    }
+
+    private var onboardingTermsURL: URL? {
+        settingsEnvironment?.config.termsOfServiceURL ?? Self.infoURL("TERMS_OF_SERVICE_URL")
+    }
+
+    /// Legal links survive a build with no config, matching Settings.
+    private static func infoURL(_ key: String) -> URL? {
+        guard let text = Bundle.main.object(forInfoDictionaryKey: key) as? String,
+              let url = URL(string: text), url.scheme == "https" else { return nil }
+        return url
     }
 
     @ViewBuilder
@@ -177,11 +305,11 @@ struct SillRootScreen: View {
                     widget: widget,
                     createdAt: versions.last?.createdAt,
                     versions: versions,
-                    onEdit: { openEdit(widget, size: $0) },
+                    onEdit: { size in withPlan(for: widget) { openEdit(widget, size: size) } },
                     onPreview: { path.append(.libraryPreview(id, $0)) },
-                    onGuide: { openGuide(widget, size: $0) },
+                    onGuide: { size in withPlan(for: widget) { openGuide(widget, size: size) } },
                     onDelete: { delete(widget) },
-                    onDuplicate: { duplicate(widget) },
+                    onDuplicate: { withPlan(for: widget) { duplicate(widget) } },
                     onRename: { rename(widget, to: $0) },
                     onRevert: { revert(widget, to: $0) },
                     onCountdownChange: { setCountdown(widget, target: $0) },
@@ -247,15 +375,8 @@ struct SillRootScreen: View {
                     web: snapshotWeb(id: widget.id),
                     phone: PhoneValues.saved(id: widget.id),
                     state: snapshotState(id: widget.id)
-                ) {
-                    install = Install(
-                        design: design, size: $0, isNew: false, showsSaved: false,
-                        weather: snapshotWeather(id: widget.id),
-                        health: snapshotHealth(id: widget.id),
-                        web: snapshotWeb(id: widget.id),
-                        phone: PhoneValues.saved(id: widget.id),
-                        state: snapshotState(id: widget.id)
-                    )
+                ) { size in
+                    withPlan(for: widget) { openGuide(widget, size: size) }
                 }
             }
         }
@@ -272,17 +393,141 @@ struct SillRootScreen: View {
         didLoadLibrary = true
     }
 
+    private func keepOnboardingDraft(_ session: SillChatSession) {
+        session.onboardingDraft?.save()
+        library.draftAssetIDs.formUnion(session.assetIDs)
+    }
+
+    /// Saves the first widget once a plan is active, or updates it after one
+    /// more change. Only here does onboarding count as done.
+    private func commitOnboardingWidget(_ session: SillChatSession, existingID: String?) -> SavedWidget? {
+        guard session.canSave, var design = session.design else { return nil }
+        // Saving sweeps unused photos. One attached to the next change is not
+        // in any design yet.
+        library.draftAssetIDs.formUnion(session.assetIDs)
+        do {
+            let saved: SavedWidget
+            if let id = existingID, let stored = try library.widget(id: id) {
+                // Keep the free name the first save picked.
+                design.name = stored.name
+                try library.update(
+                    id: id, design: try encode(design), note: "Edited in chat",
+                    name: design.name, chat: session.completedTurns, live: session.live
+                )
+                saved = stored
+            } else {
+                design.name = try library.freeName(design.name.isEmpty ? "Your widget" : design.name)
+                saved = try library.save(
+                    design: try encode(design), name: design.name,
+                    chat: session.completedTurns, live: session.live
+                )
+            }
+            session.isSaved = true
+            SillOnboardingDraft.clear()
+            OnboardingGate().markCompleted()
+            reload()
+            return saved
+        } catch {
+            failure = "Your widget couldn't be saved. Try again."
+            return nil
+        }
+    }
+
+    private func finishOnboarding() {
+        OnboardingGate().markCompleted()
+        SillOnboardingDraft.clear()
+        library.draftAssetIDs = []
+        onboardingActive = false
+        path = []
+        reload()
+        openPendingWidget()
+        openPausedWidget()
+    }
+
+    // MARK: Plan
+
+    /// Runs an action that needs a plan, or shows the paywall instead. Looking
+    /// at widgets, renaming and deleting stay free.
+    private func withPlan(for widget: SavedWidget? = nil, _ action: () -> Void) {
+        guard FirstRunRules.libraryNeedsPlan(
+            isConfigured: billing.isConfigured,
+            hasLoaded: billing.hasLoadedEntitlement,
+            isPremium: billing.isPremium
+        ) else {
+            action()
+            return
+        }
+        // Only someone whose plan really ended has an end date.
+        let ended = billing.entitlementStatus?.expiresAt != nil
+        planRequest = PlanRequest(
+            moment: ended ? .ended : .general, hero: (widget ?? widgets.first).flatMap(planHero)
+        )
+    }
+
+    private func planHero(_ widget: SavedWidget) -> PaywallScreen.Hero? {
+        guard var design = decoded(widget),
+              let size = [WidgetSize.medium, .small, .large].first(where: { design.layout(for: $0) != nil })
+        else { return nil }
+        design.name = widget.name
+        return PaywallScreen.Hero(
+            design: design, size: size,
+            weather: snapshotWeather(id: widget.id), health: snapshotHealth(id: widget.id),
+            web: snapshotWeb(id: widget.id), phone: PhoneValues.saved(id: widget.id),
+            state: snapshotState(id: widget.id)
+        )
+    }
+
+    /// A paused widget was tapped: offer to turn it back on, or open it when
+    /// the plan is already active again.
+    private func openPausedWidget() {
+        guard didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pausedWidgetID,
+              billing.hasLoadedEntitlement || !billing.isConfigured else { return }
+        pausedWidgetID = nil
+        guard let widget = widgets.first(where: { $0.id == id }) else { return }
+        let sheetWasOpen = install != nil || showingSizes || showingSettings
+        closeSheets()
+        // SwiftUI drops a screen that comes up while a sheet is still closing.
+        Task { @MainActor in
+            if sheetWasOpen { try? await Task.sleep(for: .milliseconds(600)) }
+            withPlan(for: widget) { path = [.detail(id)] }
+        }
+    }
+
+    private func closeSheets() {
+        returnToLibrary = false
+        install = nil
+        showingSizes = false
+        showingSettings = false
+    }
+
+    /// Developer menu only. The library, chats and the real plan stay as they are.
+    private func simulate(_ request: SillSimulationRequest) {
+        closeSheets()
+        switch request {
+        case let .onboarding(trialUsed):
+            simulatedOnboarding = PaywallSimulation(trialUsed: trialUsed)
+        case let .paywall(moment):
+            let hero = widgets.first.flatMap(planHero)
+                ?? ExampleLibrary.design(kind: .countdown).map { PaywallScreen.Hero(design: $0, size: .medium) }
+            // The sheet has to be gone before the next screen can come up.
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(600))
+                planRequest = PlanRequest(
+                    moment: moment, hero: hero, simulation: PaywallSimulation(trialUsed: moment == .ended)
+                )
+            }
+        }
+    }
+
     /// Consumes a placed-widget tap once the library is loaded. An id that
     /// is not in the library (deleted since placement) is dropped quietly.
     private func openPendingWidget() {
-        guard didLoadLibrary, let id = pendingWidgetID else { return }
+        guard didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pendingWidgetID else { return }
         pendingWidgetID = nil
         if widgets.contains(where: { $0.id == id }) {
+            planRequest = nil
             // A sheet left open would hide the widget that was tapped.
-            returnToLibrary = false
-            install = nil
-            showingSizes = false
-            showingSettings = false
+            closeSheets()
             path = [.detail(id)]
         }
     }

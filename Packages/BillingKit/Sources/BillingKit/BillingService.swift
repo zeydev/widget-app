@@ -36,6 +36,24 @@ public struct BillingPackage: Identifiable, Equatable, Sendable {
     public let productId: String
     public let localizedPrice: String
     public let trial: TrialEligibility
+    /// Free-trial length from the store's introductory offer. Nil when the
+    /// product has no free trial, the offer is not a free trial, or the period
+    /// could not be read.
+    public let trialPeriod: TrialPeriod?
+
+    public init(
+        id: String,
+        productId: String,
+        localizedPrice: String,
+        trial: TrialEligibility,
+        trialPeriod: TrialPeriod? = nil
+    ) {
+        self.id = id
+        self.productId = productId
+        self.localizedPrice = localizedPrice
+        self.trial = trial
+        self.trialPeriod = trialPeriod
+    }
 }
 
 /// The dates behind `isPremium`, for the paused state of placed widgets. Display
@@ -156,12 +174,14 @@ public final class BillingService {
             let eligibility = await Purchases.shared.checkTrialOrIntroDiscountEligibility(packages: available)
             rcPackages = Dictionary(available.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
             packages = available.map { pkg in
-                BillingPackage(
+                let intro = pkg.storeProduct.introductoryDiscount
+                return BillingPackage(
                     id: pkg.identifier,
                     productId: pkg.storeProduct.productIdentifier,
                     localizedPrice: pkg.localizedPriceString,
                     trial: Self.map(eligibility[pkg]?.status,
-                                    hasIntro: pkg.storeProduct.introductoryDiscount != nil)
+                                    hasIntro: intro?.paymentMode == .freeTrial),
+                    trialPeriod: Self.trialPeriod(from: intro)
                 )
             }
           }
@@ -263,6 +283,28 @@ public final class BillingService {
         case .paymentPendingError: return BillingError.pending
         default: return BillingError.generic
         }
+    }
+
+    /// Reads the free-trial length from the introductory offer. Only a free
+    /// trial offer carries a duration; paid intro offers return nil so copy can
+    /// never call them a free trial.
+    // VERIFY: purchases-ios v5 `StoreProductDiscount.subscriptionPeriod` is a
+    // `SubscriptionPeriod` with `value`, `unit` and `numberOfPeriods`.
+    nonisolated static func trialPeriod(from discount: StoreProductDiscount?) -> TrialPeriod? {
+        guard let discount, discount.paymentMode == .freeTrial else { return nil }
+        let unit: TrialPeriod.Unit
+        switch discount.subscriptionPeriod.unit {
+        case .day: unit = .day
+        case .week: unit = .week
+        case .month: unit = .month
+        case .year: unit = .year
+        @unknown default: return nil
+        }
+        return TrialPeriod(
+            value: discount.subscriptionPeriod.value,
+            unit: unit,
+            count: discount.numberOfPeriods
+        )
     }
 
     /// An unanswered or failed check stays `.unknown`, never `.eligible`.

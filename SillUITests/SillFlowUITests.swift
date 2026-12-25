@@ -186,9 +186,9 @@ final class SillFlowUITests: XCTestCase {
     /// another. This therefore asserts scoped to the SELECTED row only:
     /// the row button carries its trial/note state as its accessibility
     /// value (`PaywallScreen`), eligible shows the trial copy and a
-    /// "Start free trial" purchase button; unknown shows the neutral
-    /// note and "Continue"; ineligible shows an empty value and
-    /// "Continue". The copy strings are the literals from `PaywallPlan`
+    /// "Start free trial" or "Try it free for ..." purchase button; unknown
+    /// shows the neutral note and "Continue"; ineligible shows an empty value
+    /// and "Continue". The copy strings are the literals from `PaywallPlan`
     /// (`freeTrialCopy`, `neutralEligibilityCopy`), internal to
     /// BillingKit and so restated here.
     func testPaywallTrialCopyMatchesEligibility() throws {
@@ -231,7 +231,11 @@ final class SillFlowUITests: XCTestCase {
         let purchase = sillWaitFor(app, SillID.paywallPurchase)
         let value = (selectedRow.value as? String) ?? ""
         if value == "Includes a free trial" {
-            XCTAssertEqual(purchase.label, "Start free trial")
+            XCTAssertTrue(
+                purchase.label == "Start free trial"
+                    || purchase.label.hasPrefix("Try it free for "),
+                "Eligible plan should offer a free trial, got \(purchase.label)"
+            )
         } else if value == "Trial availability is confirmed at checkout." {
             XCTAssertEqual(
                 purchase.label,

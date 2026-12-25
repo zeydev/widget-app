@@ -26,6 +26,7 @@ struct TemplateApp: App {
     private let musicFetcher: MusicFetcher?
     private let homeFetcher: HomeFetcher?
     private let allowance: BuildAllowanceController
+    private let fallbackBilling: BillingService
     private let setupProblem: String?
     private let testOptions: SillUITestOptions
 
@@ -43,17 +44,25 @@ struct TemplateApp: App {
     init() {
         let testOptions = SillUITestOptions()
         self.testOptions = testOptions
+        let fallbackBilling = BillingService(apiKey: "")
+        self.fallbackBilling = fallbackBilling
         if testOptions.enabled,
             ProcessInfo.processInfo.arguments.contains("-sill-ui-reset-gates") {
             // Fresh launch gates for UI-test flow tests. Keys are the
             // exact UserDefaults keys used by ConsentGate
             // ("legalConsentVersion"), WhatsNewGate
-            // ("whatsNewSeenVersion") and the @AppStorage analytics
+            // ("whatsNewSeenVersion"), OnboardingGate
+            // ("sill.onboarding.v1.state") and the @AppStorage analytics
             // choice ("analyticsConsent").
             let defaults = UserDefaults.standard
             defaults.removeObject(forKey: "legalConsentVersion")
             defaults.removeObject(forKey: "whatsNewSeenVersion")
             defaults.removeObject(forKey: "analyticsConsent")
+            defaults.removeObject(forKey: OnboardingGate.key)
+            SillOnboardingDraft.clear()
+        }
+        if testOptions.forceOnboarding {
+            OnboardingGate().reset()
         }
         let store: LocalStore?
         do {
@@ -240,6 +249,7 @@ struct TemplateApp: App {
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
                         shareAccess(status)
+                        dropTrialReminder(status)
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
                         Task { @MainActor in
@@ -285,7 +295,7 @@ struct TemplateApp: App {
             return AppEnvironment(
                 config: loadedConfig,
                 account: account,
-                billing: billing ?? BillingService(apiKey: ""),
+                billing: billing ?? fallbackBilling,
                 allowance: allowance,
                 store: library?.store,
                 sync: nil,
@@ -316,7 +326,7 @@ struct TemplateApp: App {
         return AppEnvironment(
             config: fallback,
             account: fallbackAccount,
-            billing: billing ?? BillingService(apiKey: ""),
+            billing: billing ?? fallbackBilling,
             allowance: allowance,
             store: library?.store,
             sync: nil,
@@ -334,10 +344,24 @@ struct TemplateApp: App {
         if !testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-debug") {
             DebugScreen(library: library)
         } else {
-            SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, settingsEnvironment: settingsEnvironment)
+            SillRootScreen(
+                library: library,
+                testOptions: testOptions,
+                pendingWidgetID: $pendingWidgetID,
+                pausedWidgetID: $router.pausedWidgetID,
+                settingsEnvironment: settingsEnvironment,
+                billing: billing ?? fallbackBilling
+            )
         }
         #else
-        SillRootScreen(library: library, testOptions: testOptions, pendingWidgetID: $pendingWidgetID, settingsEnvironment: settingsEnvironment)
+        SillRootScreen(
+            library: library,
+            testOptions: testOptions,
+            pendingWidgetID: $pendingWidgetID,
+            pausedWidgetID: $router.pausedWidgetID,
+            settingsEnvironment: settingsEnvironment,
+            billing: billing ?? fallbackBilling
+        )
         #endif
     }
 
@@ -357,13 +381,19 @@ struct TemplateApp: App {
         case let .widget(id):
             pendingWidgetID = id
         case let .paused(id):
-            // The paywall will answer this. Until then Sill just opens.
             router.pausedWidgetID = id
         case let .feed(widgetID):
             handleFeedURL(url, widgetID: widgetID)
         case .library, .paywall:
             break
         }
+    }
+
+    /// A trial that became a paid plan, or ended, needs no reminder. Without an
+    /// end date the answer only means "not signed in yet".
+    private func dropTrialReminder(_ status: EntitlementStatus?) {
+        guard let status, billing?.premiumPhase != .trial, status.expiresAt != nil || status.isActive else { return }
+        Task { _ = await Notify.cancel(ids: [SillTrialReminder.id]) }
     }
 
     /// Tells the placed widgets what RevenueCat said. Nil means unknown, and

@@ -47,16 +47,17 @@ Public API:
 
 - `init(packages: [BillingPackage], eligibility: [String: TrialEligibility] = [:])`
 - `rows: [PaywallPlan.Row]`, `recommendedRow: PaywallPlan.Row?`, `isEmpty: Bool`
-- `PaywallPlan.Row`: `id`, `packageId`, `title`, `price`, `periodLabel`, `badge: String?`, `trialText: String?`, `eligibilityNote: String?`, `isRecommended: Bool`, `savingsPercent: Int?`, `savingsBasis: SavingsBasis?`, `period: Period`
+- `PaywallPlan.Row`: `id`, `packageId`, `title`, `price`, `periodLabel`, `badge: String?`, `trialText: String?`, `trialPeriod: TrialPeriod?`, `eligibilityNote: String?`, `isRecommended: Bool`, `savingsPercent: Int?`, `savingsBasis: SavingsBasis?`, `monthlyEquivalent: String?`, `period: Period`, plus derived `trialDurationText`, `trialBadgeText` and `trialActionText`
 - `PaywallPlan.Period`: `.annual`, `.monthly`, `.lifetime`, `.other`
 - `PaywallPlan.SavingsBasis`: `.comparedToMonthly`, `.comparedToAnnual`
+- `TrialPeriod` (value, unit, count; `durationText`, `lengthAdjective`, `totalDays`, `endDate(from:calendar:)`, `reminderDate(from:calendar:)`) and `TrialReminder` (`date(before:now:calendar:)`, `isLeadDaysReminder(_:expiry:calendar:)`)
 
 Behaviour:
 
 - Rows are ordered annual, monthly, lifetime, then unrecognized periods. The period comes from the package and product identifiers, since the service exposes no period field. The offering's own order is kept inside a rank.
 - The annual row is recommended when its eligibility is `.eligible`. Otherwise the cheapest per month wins, comparing the annual price divided by 12 with the monthly price. A lone row is recommended on its own.
-- `trialText` is set only for `.eligible`. `.unknown` gets `eligibilityNote`, which promises nothing. `.ineligible` gets neither, so no state can read as a free trial it does not have.
-- `price` is always the package's own `localizedPrice` string. Nothing is reformatted and no currency is hardcoded.
+- `trialText` is set only for `.eligible`. `.unknown` gets `eligibilityNote`, which promises nothing. `.ineligible` gets neither, so no state can read as a free trial it does not have. `trialPeriod` is read from the store's free-trial introductory offer (`StoreProductDiscount.paymentMode == .freeTrial`) and is also set only for `.eligible`; paid intro offers are not treated as free trials.
+- `price` is always the package's own `localizedPrice` string. Nothing is reformatted and no currency is hardcoded. `monthlyEquivalent` divides an annual price by 12 and formats it in the same currency marker and locale punctuation as that localized price, rounded to the same fraction digits; it is nil for other periods or unparseable prices.
 - `savingsPercent` is set only when two price strings parse to comparable numbers in the same currency: annual against monthly per month, and lifetime against one year of annual, and only when that is actually cheaper. `savingsBasis` says which comparison it is. Otherwise both are nil, so a view never shows a saving the strings cannot support.
 - An `eligibility` entry overrides `package.trial` for that package id.
 - Row titles and period labels are English defaults. Replace them with your own copy if the offering has better names.

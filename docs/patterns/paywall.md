@@ -8,8 +8,8 @@ Keep all paywall copy in one function of the trial eligibility, so the button, b
 
 | Eligibility | Button | Badge | Fine print under the plan |
 |---|---|---|---|
-| `.eligible` | "Start 7-day free trial" | "7-day free trial" | "7-day free trial, then $39.99/year. Renews automatically. Cancel anytime in Apple settings." |
-| `.ineligible` | "Continue to purchase" | none, or "Subscription plan" | "Billed today at $39.99/year. Renews automatically. Cancel anytime in Apple settings." |
+| `.eligible` | "Start 7-day free trial" | "7-day free trial" | "7-day free trial, then $29.99/year. Renews automatically. Cancel anytime in Apple settings." |
+| `.ineligible` | "Continue to purchase" | none, or "Subscription plan" | "Billed today at $29.99/year. Renews automatically. Cancel anytime in Apple settings." |
 | `.unknown` | "Continue to purchase" | none | "The App Store will show the final price and any free trial before you confirm." |
 
 - Only a confirmed `.eligible` from BillingKit (`package.trial.mayShowFreeTrial`) may mention a trial, "free", or "no charge today". Treat a failed or missing answer as `.unknown`, never as eligible.
@@ -20,14 +20,15 @@ Keep all paywall copy in one function of the trial eligibility, so the button, b
 
 - Show the localized StoreKit price that BillingKit exposes as `package.localizedPrice`. Never hard-code prices; a hard-coded price is wrong in every other storefront.
 - While prices load, show "Loading App Store price..." and disable purchase. If loading fails, show "App Store price unavailable" and turn the button into "Retry price".
-- State the billing period next to every price ("$39.99/year") and say it renews automatically on the purchase screen itself.
+- State the billing period next to every price ("$29.99/year") and say it renews automatically on the purchase screen itself.
 - A per-week or per-month breakdown of an annual price may appear only as secondary text beside the real billed amount.
 
 ## Required controls
 
 - A "Restore purchases" button, with a busy state while it runs and a clear message for "nothing to restore".
 - Terms of Use (EULA) and Privacy Policy links on the paywall, opening in-app or in Safari.
-- A visible way to continue free or close. Never hide it, delay it, or make it low contrast.
+- Sill's paywall is hard, by the owner's decision: the first widget and three changes are free, then a plan is needed. Back leads to the person's own widget. A failed price load offers "Try again" and Restore, never a way around. Over the library the paywall always has a visible close button.
+- The pause promise ("your widgets pause") may appear only while `WidgetAccessRule.isEnforced` is on.
 - Disable the purchase button while purchasing, restoring, refreshing prices, or waiting for Ask to Buy approval, and label each state.
 
 ## What not to claim

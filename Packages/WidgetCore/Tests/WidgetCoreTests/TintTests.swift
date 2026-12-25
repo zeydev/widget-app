@@ -24,6 +24,19 @@ final class TintTests: XCTestCase {
         XCTAssertGreaterThan(tint.opacity(of: rgb(0xFF9F0A)), tint.opacity(of: rgb(0x2C2C2E)))
     }
 
+    func testBrightTrackUnderAStrongFillGoesFaint() {
+        let track = Tint(ground: rgb(0x000000), layered: true).opacity(of: rgb(0xFFFFFF))
+        XCTAssertLessThanOrEqual(track, 0.4)
+        XCTAssertGreaterThan(Tint(ground: rgb(0x000000)).opacity(of: rgb(0xFF9F0A)), 2 * track)
+    }
+
+    func testFirstFillIsFoundThroughARow() {
+        let fill = Node.shape(ShapeFields(shape: .capsule, fill: .color("accent")), Modifiers())
+        let spacer = Node.spacer(SpacerFields(), Modifiers())
+        XCTAssertEqual(Node.hstack(HStackFields(children: [spacer, fill]), Modifiers()).firstFill, .color("accent"))
+        XCTAssertNil(spacer.firstFill)
+    }
+
     func testOwnOpacityIsTheMost() {
         let tint = Tint(ground: rgb(0x000000))
         XCTAssertEqual(tint.opacity(of: rgb(0xFFFFFF, 0)), 0)

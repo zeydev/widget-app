@@ -27,6 +27,8 @@ struct Tint: Equatable, Sendable {
     var ground: RGBA
     /// Words sit on top, and they are always solid, so this has to stay faint.
     var covered = false
+    /// Another strong shape sits on top, such as a bar's fill on its track.
+    var layered = false
 
     /// The opacity that stands in for a colour. Never more than its own.
     func opacity(of color: RGBA, atLeast floor: Double = 0) -> Double {
@@ -35,12 +37,27 @@ struct Tint: Equatable, Sendable {
         // Half way across the colour cube already reads as a full contrast.
         // ponytail: two equally strong colours side by side still look the same.
         let step = min(1, distance / 0.5)
-        let strength = covered ? 0.1 + 0.25 * step * step : 0.12 + 0.88 * step * step
+        let most = covered ? 0.35 : layered ? 0.4 : 1
+        let least = covered ? 0.1 : 0.12
+        let strength = least + (most - least) * step * step
         return min(color.alpha, max(floor, strength))
     }
 }
 
 extension Node {
+    /// The first filled area this node paints, not counting its overlay.
+    var firstFill: Fill? {
+        if let background = modifiers.background { return background }
+        switch self {
+        case let .shape(fields, _): return fields.fill
+        case let .path(fields, _): return fields.fill
+        case let .vstack(fields, _): return fields.children.lazy.compactMap(\.firstFill).first
+        case let .hstack(fields, _): return fields.children.lazy.compactMap(\.firstFill).first
+        case let .zstack(fields, _): return fields.children.lazy.compactMap(\.firstFill).first
+        default: return nil
+        }
+    }
+
     /// Text, icons and photos: what has to stay readable on a ground.
     var holdsContent: Bool {
         if modifiers.overlay?.holdsContent == true { return true }

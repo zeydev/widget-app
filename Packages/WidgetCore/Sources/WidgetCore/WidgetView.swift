@@ -17,6 +17,10 @@ private struct TintCoveredKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct TintLayeredKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     /// The colour behind a node, for the rules in Tint.swift.
     var tintGround: RGBA? {
@@ -28,6 +32,12 @@ extension EnvironmentValues {
     var tintCovered: Bool {
         get { self[TintCoveredKey.self] }
         set { self[TintCoveredKey.self] = newValue }
+    }
+
+    /// True when another strong shape is drawn on top of a shape.
+    var tintLayered: Bool {
+        get { self[TintLayeredKey.self] }
+        set { self[TintLayeredKey.self] = newValue }
     }
 }
 
@@ -357,6 +367,7 @@ struct NodeView: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.tintGround) private var tintGround
     @Environment(\.tintCovered) private var tintCovered
+    @Environment(\.tintLayered) private var tintLayered
 
     private var plainResolver: ColorResolver {
         ColorResolver(design: design, colorScheme: colorScheme)
@@ -388,9 +399,16 @@ struct NodeView: View {
         guard renderingMode != .fullColor else { return plainResolver }
         var resolver = plainResolver
         resolver.tint = Tint(
-            ground: innerGround, covered: tintCovered || node.modifiers.overlay?.holdsContent == true
+            ground: innerGround,
+            covered: tintCovered || node.modifiers.overlay?.holdsContent == true,
+            layered: tintLayered || isStrong(node.modifiers.overlay, on: innerGround)
         )
         return resolver
+    }
+
+    private func isStrong(_ other: Node?, on ground: RGBA) -> Bool {
+        guard let fill = other?.firstFill else { return false }
+        return Tint(ground: ground).opacity(of: plainResolver.ground(fill, on: ground)) > 0.6
     }
 
     /// For the node's own background, which lies under its content.
@@ -634,6 +652,7 @@ struct NodeView: View {
     func layeredViews(_ children: [Node]) -> some View {
         let slots = childSlots(children)
         let lastContent = slots.lastIndex { $0.node.holdsContent } ?? -1
+        let lastStrong = slots.lastIndex { !$0.node.holdsContent && isStrong($0.node, on: innerGround) } ?? -1
         var ground = innerGround
         let grounds = slots.map { slot -> RGBA in
             let under = ground
@@ -647,6 +666,8 @@ struct NodeView: View {
                 designID: designID, rootBackground: rootBackground
             )
             .environment(\.tintGround, grounds[index])
+            // A moved shape is more likely beside the others than under them.
+            .environment(\.tintLayered, index < lastStrong && slots[index].node.modifiers.offset == nil)
             .environment(\.tintCovered, tintCovered || (index < lastContent && !slots[index].node.holdsContent))
         }
     }

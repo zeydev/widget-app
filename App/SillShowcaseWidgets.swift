@@ -16,6 +16,8 @@ struct SillShowcaseWidget: View {
         content
             .frame(width: Self.base, height: Self.base)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            // One flat picture first, or the words get a shadow of their own.
+            .compositingGroup()
             .shadow(color: Color(hex: 0x0F172A).opacity(0.22), radius: 10, x: 0, y: 8)
             .scaleEffect(side / Self.base)
             .frame(width: side, height: side)
@@ -224,6 +226,8 @@ struct SillShowcaseColumns: View {
         .clipped()
         .onAppear { drifting = !reduceMotion }
         .onChange(of: reduceMotion) { _, reduced in drifting = !reduced }
+        // Hiding alone still left every word readable on an iPhone.
+        .accessibilityElement(children: .ignore)
         .accessibilityHidden(true)
     }
 

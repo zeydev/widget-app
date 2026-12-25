@@ -146,7 +146,10 @@ struct PaywallScreen: View {
         if showingTimeline {
             theme.surface
         } else {
-            SillWarmWashBackground(evening: moment == .keepChanging)
+            // A dark widget gets the lavender evening glow, a light one the rose.
+            SillWarmWashBackground(
+                evening: hero.map { $0.design.hasDarkGround($0.size) } ?? (moment == .keepChanging)
+            )
         }
     }
 
@@ -695,7 +698,7 @@ struct PaywallScreen: View {
         let price = "\(row.price) \(sentencePeriod(for: row))"
         if row.trialText != nil {
             let trial = row.trialPeriod.map { "\($0.durationText) free" } ?? "Free trial"
-            return "\(trial), then \(price) until you cancel. \(BuildAllowanceCopy.paywallLine) Cancel anytime in Apple settings."
+            return "\(trial), then \(price) until you cancel in Apple settings. \(BuildAllowanceCopy.paywallLine)"
         }
         let renews = "\(price). \(BuildAllowanceCopy.paywallLine) Renews until you cancel in Apple settings."
         return row.eligibilityNote.map { "\($0) \(renews)" } ?? renews

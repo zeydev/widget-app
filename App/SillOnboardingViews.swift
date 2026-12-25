@@ -146,12 +146,12 @@ struct SillOnboardingSentenceView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 60)
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
             SillPrimaryButton(title: "Build my first widget", action: onContinue)
                 .accessibilityIdentifier("first-run-build-first")
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 8)
         }
         .background(theme.background.ignoresSafeArea())
@@ -180,33 +180,52 @@ struct SillOnboardingSizeView: View {
     var body: some View {
         VStack(spacing: 0) {
             SillOnboardingTopBar(progress: 0.75, onBack: onBack, onSkip: onSkip)
-            ScrollView {
+            // The cards sit in the middle of the space left, and scroll when
+            // the phone or the text size leaves none.
+            ViewThatFits(in: .vertical) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Let's build your first widget")
-                        .font(theme.display(size: 28))
-                        .foregroundStyle(theme.text)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("What size should this one be?")
-                        .font(theme.body(size: 16))
-                        .foregroundStyle(theme.textMuted)
-                        .padding(.top, 6)
-
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(choices) { choice in
-                            sizeCard(choice)
-                        }
-                    }
-                    .padding(.top, textSize.isAccessibilitySize ? 36 : 96)
+                    question
+                    Spacer(minLength: 24)
+                    cards
+                    Spacer(minLength: 24)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 36) {
+                        question
+                        cards
+                    }
+                    .padding(.bottom, 24)
+                }
             }
+            .padding(.horizontal, 20)
             SillPrimaryButton(title: "Continue", action: onContinue)
                 .accessibilityIdentifier("first-run-size-continue")
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 8)
         }
         .background(theme.background.ignoresSafeArea())
+    }
+
+    private var question: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Let's build your first widget")
+                .font(theme.display(size: 28))
+                .foregroundStyle(theme.text)
+                .accessibilityAddTraits(.isHeader)
+            Text("What size should this one be?")
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.textMuted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var cards: some View {
+        LazyVGrid(columns: columns, spacing: 12) {
+            ForEach(choices) { choice in
+                sizeCard(choice)
+            }
+        }
     }
 
     private func sizeCard(_ choice: WidgetSizeChoice) -> some View {
@@ -368,7 +387,7 @@ struct SillOnboardingPromptView: View {
                     legalNote
                         .padding(.top, 18)
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
         }
@@ -382,19 +401,25 @@ struct SillOnboardingPromptView: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField(
-                "",
-                text: $prompt,
-                prompt: Text("A countdown to my Kyoto trip on January 4, with a red sun")
-                    .foregroundStyle(theme.textMuted),
-                axis: .vertical
-            )
+            TextField("", text: $prompt, axis: .vertical)
             .focused($focused)
             .font(theme.body(size: 20))
             .foregroundStyle(theme.text)
             .lineLimit(2...6)
             .textInputAutocapitalization(.sentences)
+            // The field's own hint is cut to one line.
+            .background(alignment: .topLeading) {
+                if prompt.isEmpty {
+                    Text("A countdown to my Kyoto trip on January 4, with a red sun")
+                        .font(theme.body(size: 20))
+                        .foregroundStyle(theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .accessibilityLabel("Describe your first widget")
+            .accessibilityHint("For example, a countdown to a trip")
             .accessibilityIdentifier("first-run-prompt-field")
 
             Spacer(minLength: 0)
@@ -513,25 +538,28 @@ struct SillOnboardingPreviewView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            ScrollView {
-                SillHomeScreenMock(
-                    design: design,
-                    size: size,
-                    isDark: colorScheme == .dark,
-                    weather: weather,
-                    health: health,
-                    web: web,
-                    phone: phone,
-                    state: state
-                )
-                .frame(width: 276)
-                .accessibilityIdentifier("first-run-preview-home")
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 16)
-                .frame(maxWidth: .infinity)
+            GeometryReader { proxy in
+                ScrollView {
+                    SillHomeScreenMock(
+                        design: design,
+                        size: size,
+                        isDark: colorScheme == .dark,
+                        weather: weather,
+                        health: health,
+                        web: web,
+                        phone: phone,
+                        state: state
+                    )
+                    // As large as the space allows, so nothing is left empty below.
+                    .frame(width: min(340, max(240, min(proxy.size.width - 40, (proxy.size.height - 24) * 0.489))))
+                    .accessibilityIdentifier("first-run-preview-home")
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
+                    .frame(maxWidth: .infinity)
+                }
+                .defaultScrollAnchor(.top)
             }
-            .defaultScrollAnchor(.top)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SillPrimaryButton(title: "Put it on my Home Screen", action: onPutOnHomeScreen)
@@ -735,7 +763,7 @@ struct SillOnboardingReminderView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
         }
-        .background(SillWarmWashBackground().ignoresSafeArea())
+        .background(SillWarmWashBackground(evening: design.hasDarkGround(size)).ignoresSafeArea())
     }
 
     private var detail: String {
@@ -829,6 +857,7 @@ struct SillOnboardingTopBar: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, 4)
+        .padding(.bottom, 14)
     }
 }
 

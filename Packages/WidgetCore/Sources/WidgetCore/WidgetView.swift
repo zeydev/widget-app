@@ -1554,3 +1554,12 @@ struct NodeView: View {
         }
     }
 }
+
+public extension WidgetDesign {
+    /// Whether white words read better than black ones on this widget's own
+    /// background. False when the design sets no background.
+    func hasDarkGround(_ size: WidgetSize) -> Bool {
+        ColorResolver(design: self, colorScheme: .light)
+            .buttonLabelIsWhite(on: layout(for: size)?.modifiers.background)
+    }
+}

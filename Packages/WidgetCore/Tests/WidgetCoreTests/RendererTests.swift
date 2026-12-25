@@ -22,6 +22,17 @@ final class RendererTests: XCTestCase {
         XCTAssertFalse(light.buttonLabelIsWhite(on: nil))
     }
 
+    func testDarkGroundFollowsTheWidgetsOwnBackground() throws {
+        func design(_ hex: String?) throws -> WidgetDesign {
+            let background = hex.map { ",\"background\":\"\($0)\"" } ?? ""
+            let json = "{\"version\":1,\"name\":\"t\",\"data\":{},\"layouts\":{\"small\":{\"type\":\"text\",\"value\":\"a\"\(background)}}}"
+            return try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8))
+        }
+        XCTAssertTrue(try design("#0C1424").hasDarkGround(.small))
+        XCTAssertFalse(try design("#FDEAEA").hasDarkGround(.small))
+        XCTAssertFalse(try design(nil).hasDarkGround(.small))
+    }
+
     func testRowsSpreadRepeatedItemsAndChartsReadPairs() throws {
         let child = Node.text(TextFields(value: "{{ item[1] }}", font: FontValue(size: 10), color: "#000000"), Modifiers())
         let row = Node.hstack(HStackFields(children: [

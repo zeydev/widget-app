@@ -1557,11 +1557,16 @@ struct NodeView: View {
 
 public extension WidgetDesign {
     /// A soft colour taken from the widget's own ground, for the screen
-    /// around it. Nil when the design fills nothing.
-    func glow(_ size: WidgetSize, in scheme: ColorScheme) -> Color? {
-        guard let fill = layout(for: size)?.firstFill else { return nil }
-        let paper = RGBA(red: 1, green: 1, blue: 1, alpha: 1)
-        let glow = ColorResolver(design: self, colorScheme: scheme).ground(fill, on: paper).glow(dark: scheme == .dark)
+    /// around it: its background, its drawing, or its first filled area.
+    /// Grey when it has none of them, such as a widget that is all photo.
+    func glow(_ size: WidgetSize, in scheme: ColorScheme) -> Color {
+        let paper = RGBA(red: 1, green: 1, blue: 1)
+        let resolver = ColorResolver(design: self, colorScheme: scheme)
+        let root = layout(for: size)
+        let ground = root?.modifiers.background.map { resolver.ground($0, on: paper) }
+            ?? art?[size].flatMap(ArtScene.init(svg:))?.ground?.over(paper)
+            ?? resolver.ground(root?.firstFill, on: paper)
+        let glow = ground.glow(dark: scheme == .dark)
         return Color(hue: glow.hue, saturation: glow.saturation, brightness: glow.brightness)
     }
 }

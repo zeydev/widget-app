@@ -96,6 +96,24 @@ struct ArtScene: Equatable, Sendable {
         gradients = reader.gradients
         clips = reader.clips
     }
+
+    /// The colour of the first shape, which is the backdrop of the drawing.
+    var ground: RGBA? {
+        func rgba(_ hex: UInt32, _ alpha: Double) -> RGBA {
+            RGBA(
+                red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255,
+                blue: Double(hex & 0xFF) / 255, alpha: alpha
+            )
+        }
+        var next = items.first
+        while case let .group(group)? = next { next = group.items.first }
+        guard case let .shape(shape)? = next else { return nil }
+        switch shape.style.fill {
+        case .none: return nil
+        case let .color(hex): return rgba(hex, shape.style.fillOpacity)
+        case let .gradient(id): return RGBA.average(gradients[id]?.stops.map { rgba($0.color, $0.opacity) } ?? [])
+        }
+    }
 }
 
 // MARK: - Tags

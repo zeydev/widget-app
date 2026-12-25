@@ -900,7 +900,7 @@ private struct SillHeadline: ViewModifier {
 }
 
 /// The widget's own colour, fading into the screen. Used by the paywall and
-/// the reminder step. Rose when the widget has no colour to take.
+/// the reminder step. Rose when there is no widget.
 struct SillWidgetGlowBackground: View {
     let design: WidgetDesign?
     let size: WidgetSize?
@@ -909,7 +909,7 @@ struct SillWidgetGlowBackground: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var top: Color {
-        if let design, let size, let glow = design.glow(size, in: colorScheme) { return glow }
+        if let design, let size { return design.glow(size, in: colorScheme) }
         return Color(hex: colorScheme == .dark ? 0x3B2429 : 0xF8C6C8)
     }
 

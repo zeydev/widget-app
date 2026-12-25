@@ -104,7 +104,7 @@ struct PaywallScreen: View {
                     }
                     .frame(maxWidth: 520)
                     .frame(maxWidth: .infinity)
-                    .padding(.bottom, 18)
+                    .padding(.bottom, 8)
                 }
             } else {
                 VStack(spacing: 0) {
@@ -184,7 +184,8 @@ struct PaywallScreen: View {
             Spacer(minLength: 0)
         }
         .frame(minHeight: 44)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
         .padding(.bottom, 4)
     }
 
@@ -230,7 +231,7 @@ struct PaywallScreen: View {
     private func heroTile(_ hero: Hero, isLarge: Bool) -> some View {
         let width: CGFloat = switch hero.size {
         case .small: isLarge ? 190 : 156
-        case .medium: isLarge ? 345 : 313
+        case .medium: isLarge ? 345 : 364
         // The same height as small, so every size keeps room for three lines.
         case .large: isLarge ? 182 : 149
         }
@@ -249,19 +250,20 @@ struct PaywallScreen: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// The first visit: the widget, what a plan gives, then the plans.
+    /// The first visit: the full widget, what a plan gives, then the plans.
+    /// Gaps follow the approved 428pt Doop page; the final spacer absorbs
+    /// extra height on larger phones.
     private var offerSection: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 0)
             if let hero {
                 heroTile(hero, isLarge: false)
-                Spacer(minLength: 12)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 12)
             }
             headline(moment == .keepChanging ? "Keep changing it."
                 : moment == .ready ? "Your widget is ready." : "Make any widget.")
-                .padding(.top, hero == nil ? 24 : 0)
-            Spacer(minLength: 18)
-            VStack(alignment: .leading, spacing: 14) {
+                .padding(.top, hero == nil ? 24 : 18)
+            VStack(alignment: .leading, spacing: 18) {
                 if moment == .keepChanging { changeRow }
                 benefitRow(
                     symbol: "iphone",
@@ -277,7 +279,8 @@ struct PaywallScreen: View {
                 if moment != .keepChanging { changeRow }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 8)
+            .padding(.horizontal, 8)
+            .padding(.top, 16)
             Spacer(minLength: 0)
         }
     }
@@ -356,7 +359,7 @@ struct PaywallScreen: View {
             ForEach(rows) { row in planTile(row) }
         }
         // Room for the badge on the border.
-        .padding(.top, 10)
+        .padding(.top, 11)
     }
 
     private func planTile(_ row: PaywallPlan.Row) -> some View {
@@ -377,25 +380,35 @@ struct PaywallScreen: View {
                     .foregroundStyle(theme.text)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                    .padding(.top, 10)
+                    .padding(.top, 6)
                     .accessibilityIdentifier("paywall-price-\(row.period.rawValue)")
                 Group {
                     Text(row.periodLabel)
                     if let monthly = row.monthlyEquivalent {
                         Text("\(monthly) a month")
+                    } else if !textSize.isAccessibilitySize {
+                        // Keep the note on the same baseline as the yearly
+                        // tile without borrowing a line from the price block.
+                        Text(" ").accessibilityHidden(true)
                     }
-                    Spacer(minLength: 8)
-                    Text(tileNote(row))
-                        .accessibilityIdentifier(row.isRecommended ? "paywall-trial" : "paywall-trial-\(row.period.rawValue)")
                 }
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
                 .minimumScaleFactor(0.8)
                 .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+                Spacer(minLength: 6)
+                Text(tileNote(row))
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+                    .minimumScaleFactor(0.8)
+                    .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+                    .accessibilityIdentifier(row.isRecommended ? "paywall-trial" : "paywall-trial-\(row.period.rawValue)")
             }
             .multilineTextAlignment(.center)
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 154)
+            .padding(.top, 26)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity, minHeight: 162)
             .fixedSize(horizontal: false, vertical: true)
             .background(
                 selected ? theme.accent.opacity(0.09) : .clear,
@@ -417,19 +430,19 @@ struct PaywallScreen: View {
         .accessibilityIdentifier("paywall-plan-\(row.period.rawValue)")
     }
 
-    /// On the border, right of the middle, so it stays clear of the title.
+    /// Centered on the border, with the title set low enough to leave a clear gap.
     @ViewBuilder private func savingsPill(_ row: PaywallPlan.Row) -> some View {
         if let percent = row.savingsPercent, row.savingsBasis == .comparedToMonthly {
             GeometryReader { proxy in
                 Text("\(percent)% off")
                     .font(theme.body(size: 11).weight(.semibold))
                     .foregroundStyle(theme.accent)
-                    .padding(.horizontal, 9)
-                    .frame(minHeight: 20)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 22)
                     .background(theme.surface, in: Capsule())
                     .overlay { Capsule().strokeBorder(theme.accent, lineWidth: 1) }
                     .fixedSize()
-                    .position(x: proxy.size.width * 0.7, y: 0)
+                    .position(x: proxy.size.width / 2, y: 0)
             }
             .accessibilityHidden(true)
         }
@@ -488,12 +501,11 @@ struct PaywallScreen: View {
         let reminderDate = row.trialPeriod?.reminderDate(from: now, calendar: calendar)
         let name = hero.map { widgetName($0.design) } ?? "your widgets"
 
-        return VStack(alignment: .leading, spacing: 24) {
+        return VStack(alignment: .leading, spacing: 0) {
             Text("How your free trial works")
                 .sillHeadline(size: 38)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 34)
-                .padding(.bottom, 20)
 
             VStack(alignment: .leading, spacing: 0) {
                 timelineStep(
@@ -521,15 +533,18 @@ struct PaywallScreen: View {
             }
             // The lines between the steps must not stretch on a tall iPhone.
             .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 48)
 
             Divider()
                 .overlay(theme.rule)
+                .padding(.top, 30)
 
             Text(pauses ? "Without a plan, your widgets pause. They stay saved, and come back when you do."
                 : "Without a plan you can't make or change widgets. The ones you have stay saved.")
                 .font(theme.body(size: 15))
                 .foregroundStyle(theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 24)
 
             messageText
         }
@@ -565,7 +580,7 @@ struct PaywallScreen: View {
                     .foregroundStyle(theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.bottom, showsLine ? 22 : 0)
+            .padding(.bottom, showsLine ? 28 : 0)
         }
         .accessibilityElement(children: .combine)
     }
@@ -623,8 +638,8 @@ struct PaywallScreen: View {
 
     @ViewBuilder private var footer: some View {
         if !showsPremium {
-            VStack(spacing: 10) {
-                if showsPlans, !rows.isEmpty { plansGrid.padding(.bottom, 4) }
+            VStack(spacing: 0) {
+                if showsPlans, !rows.isEmpty { plansGrid }
 
                 if let row = selectedRow {
                     SillPrimaryButton(title: primaryTitle(for: row)) {
@@ -632,6 +647,7 @@ struct PaywallScreen: View {
                     }
                     .disabled(working || loading)
                     .accessibilityIdentifier("paywall-purchase")
+                    .padding(.top, showsPlans && !rows.isEmpty ? 20 : 0)
                 }
 
                 if let row = selectedRow, let copy = finePrint(for: row) {
@@ -639,7 +655,9 @@ struct PaywallScreen: View {
                         .font(theme.body(size: 13))
                         .foregroundStyle(theme.textMuted)
                         .multilineTextAlignment(.center)
+                        .lineSpacing(2.5)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 10)
                         .accessibilityIdentifier(
                             row.eligibilityNote != nil ? "paywall-eligibility-note" : "paywall-fine-print"
                         )
@@ -652,6 +670,7 @@ struct PaywallScreen: View {
                         .frame(minHeight: 44)
                         .disabled(working)
                         .accessibilityIdentifier("paywall-continue-free")
+                        .padding(.top, 10)
                 }
 
                 HStack(spacing: 24) {
@@ -669,10 +688,10 @@ struct PaywallScreen: View {
                 }
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
-                .frame(minHeight: 32)
+                .frame(minHeight: 36)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
+            .padding(.bottom, 8)
         }
     }
 

@@ -917,7 +917,7 @@ struct SillWidgetGlowBackground: View {
         LinearGradient(
             stops: [
                 .init(color: top, location: 0),
-                .init(color: theme.surface, location: 0.40),
+                .init(color: theme.surface, location: 0.44),
             ],
             startPoint: .top,
             endPoint: .bottom

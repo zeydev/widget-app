@@ -519,6 +519,8 @@ struct PaywallScreen: View {
                     )
                 }
             }
+            // The lines between the steps must not stretch on a tall iPhone.
+            .fixedSize(horizontal: false, vertical: true)
 
             Divider()
                 .overlay(theme.rule)

@@ -9,14 +9,25 @@ public typealias ImageResolver = (String) -> Image?
 
 // MARK: - Tinted and clear Home Screens
 
-/// A button's or panel's own ground, or a fade behind words. A tinted or clear Home Screen paints
-/// everything white by its opacity, so a solid ground would swallow its label.
-struct InnerGround: View {
-    let fill: AnyView
-    @Environment(\.widgetRenderingMode) private var mode
+private struct TintGroundKey: EnvironmentKey {
+    static let defaultValue: RGBA? = nil
+}
 
-    var body: some View {
-        fill.opacity(mode == .fullColor ? 1 : 0.2)
+private struct TintCoveredKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// The colour behind a node, for the rules in Tint.swift.
+    var tintGround: RGBA? {
+        get { self[TintGroundKey.self] }
+        set { self[TintGroundKey.self] = newValue }
+    }
+
+    /// True when words are drawn on top of a node.
+    var tintCovered: Bool {
+        get { self[TintCoveredKey.self] }
+        set { self[TintCoveredKey.self] = newValue }
     }
 }
 
@@ -40,9 +51,42 @@ struct WidgetPhoto: View {
 struct ColorResolver {
     let design: WidgetDesign
     let colorScheme: ColorScheme
+    /// Set only on a tinted or clear Home Screen.
+    var tint: Tint?
 
+    /// The colour as written, for words and lines.
     func color(_ spec: String) -> Color {
         hex(spec).flatMap(parseHex) ?? .primary
+    }
+
+    /// The colour of a filled area. On a tinted or clear Home Screen it is
+    /// fainter the closer it is to its ground.
+    func paint(_ spec: String, atLeast floor: Double = 0) -> Color {
+        guard let tint, let value = hex(spec).flatMap(rgba) else { return color(spec) }
+        return Color(
+            .sRGB, red: value.red, green: value.green, blue: value.blue,
+            opacity: tint.opacity(of: value, atLeast: floor)
+        )
+    }
+
+    /// The unfilled part of a ring, always faint where colours are dropped.
+    func track(_ spec: String) -> Color {
+        guard tint != nil, let value = hex(spec).flatMap(rgba) else { return color(spec) }
+        return Color(
+            .sRGB, red: value.red, green: value.green, blue: value.blue,
+            opacity: min(value.alpha, 0.25)
+        )
+    }
+
+    /// The colour that `fill` leaves behind what is drawn on it.
+    func ground(_ fill: Fill?, on under: RGBA) -> RGBA {
+        let specs: [String] = switch fill {
+        case let .color(spec): [spec]
+        case let .gradient(.linear(stops, _)): stops.map(\.color)
+        case let .gradient(.radial(stops, _, _)): stops.map(\.color)
+        case nil: []
+        }
+        return RGBA.average(specs.compactMap { hex($0).flatMap(rgba) })?.over(under) ?? under
     }
 
     /// Follows palette names to a hex value.
@@ -95,9 +139,7 @@ struct ColorResolver {
         }
     }
 
-    private func rgba(
-        _ text: String
-    ) -> (red: Double, green: Double, blue: Double, alpha: Double)? {
+    private func rgba(_ text: String) -> RGBA? {
         let hex = String(text.dropFirst())
         guard hex.count == 6 || hex.count == 8,
               let value = UInt64(hex, radix: 16) else { return nil }
@@ -113,7 +155,7 @@ struct ColorResolver {
             blue = Double((value >> 8) & 0xFF) / 255
             alpha = Double(value & 0xFF) / 255
         }
-        return (red, green, blue, alpha)
+        return RGBA(red: red, green: green, blue: blue, alpha: alpha)
     }
 
     func gradientStops(_ stops: [GradientStop]) -> [Gradient.Stop] {
@@ -121,7 +163,7 @@ struct ColorResolver {
             let fallback = stops.count > 1
                 ? Double(index) / Double(stops.count - 1) : 0
             return Gradient.Stop(
-                color: color(stop.color),
+                color: paint(stop.color),
                 location: CGFloat(min(1, max(0, stop.at ?? fallback)))
             )
         }
@@ -155,7 +197,7 @@ struct ColorResolver {
     func shapeStyle(_ fill: Fill) -> AnyShapeStyle {
         switch fill {
         case let .color(spec):
-            AnyShapeStyle(color(spec))
+            AnyShapeStyle(paint(spec))
         case let .gradient(gradient):
             // ponytail: unit radial radius is sized against a 300pt reference
             // here, because a shape fill has no known size yet. Standalone
@@ -167,7 +209,7 @@ struct ColorResolver {
     func backgroundView(_ fill: Fill) -> AnyView {
         switch fill {
         case let .color(spec):
-            AnyView(color(spec))
+            AnyView(paint(spec))
         case let .gradient(gradient):
             AnyView(GeometryReader { proxy in
                 Rectangle().fill(gradientStyle(gradient, size: proxy.size))
@@ -312,8 +354,51 @@ struct NodeView: View {
     var designID: String? = nil
     let rootBackground: Fill?
 
-    var resolver: ColorResolver {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.tintGround) private var tintGround
+    @Environment(\.tintCovered) private var tintCovered
+
+    private var plainResolver: ColorResolver {
         ColorResolver(design: design, colorScheme: colorScheme)
+    }
+
+    /// What this node is drawn on.
+    private var outerGround: RGBA {
+        if let tintGround { return tintGround }
+        let blank = colorScheme == .dark
+            ? RGBA(red: 0, green: 0, blue: 0) : RGBA(red: 1, green: 1, blue: 1)
+        return plainResolver.ground(rootBackground, on: blank)
+    }
+
+    /// What this node's own content is drawn on.
+    private var innerGround: RGBA {
+        let ground = plainResolver.ground(node.modifiers.background, on: outerGround)
+        guard case let .scene(fields, _) = node else { return ground }
+        return plainResolver.ground(fields.sky, on: ground)
+    }
+
+    /// What this node's overlay is drawn on.
+    private var overlayGround: RGBA {
+        guard case let .shape(fields, _) = node else { return innerGround }
+        return plainResolver.ground(fields.fill, on: innerGround)
+    }
+
+    /// For what the node draws. See Tint.swift.
+    var resolver: ColorResolver {
+        guard renderingMode != .fullColor else { return plainResolver }
+        var resolver = plainResolver
+        resolver.tint = Tint(
+            ground: innerGround, covered: tintCovered || node.modifiers.overlay?.holdsContent == true
+        )
+        return resolver
+    }
+
+    /// For the node's own background, which lies under its content.
+    private var backgroundResolver: ColorResolver {
+        guard renderingMode != .fullColor else { return plainResolver }
+        var resolver = plainResolver
+        resolver.tint = Tint(ground: outerGround, covered: tintCovered || node.holdsContent)
+        return resolver
     }
 
     var body: some View {
@@ -322,7 +407,8 @@ struct NodeView: View {
            !engine.evaluate(condition, context: context).isTruthy {
             return AnyView(EmptyView())
         }
-        var view = rawContent
+        var view = renderingMode == .fullColor
+            ? rawContent : AnyView(rawContent.environment(\.tintGround, innerGround))
         // Fixed modifier order from the spec:
         // if (above), padding, frame, offset, rotation, opacity, blur,
         // background, overlay, cornerRadius and clip.
@@ -368,7 +454,7 @@ struct NodeView: View {
             view = AnyView(view.blur(radius: CGFloat(blur)))
         }
         if let background = mods.background {
-            view = AnyView(view.background(InnerGround(fill: resolver.backgroundView(background))))
+            view = AnyView(view.background(backgroundResolver.backgroundView(background)))
         }
         if let overlay = mods.overlay {
             let alignment = mods.frame?.alignment.map(Self.alignmentValue) ?? .center
@@ -378,6 +464,7 @@ struct NodeView: View {
                     colorScheme: colorScheme, imageResolver: imageResolver,
                     designID: designID, rootBackground: rootBackground
                 )
+                .environment(\.tintGround, overlayGround)
             })
         }
         if let cornerRadius = mods.cornerRadius {
@@ -433,7 +520,11 @@ struct NodeView: View {
             return AnyView(ZStack(
                 alignment: fields.alignment.map(Self.alignmentValue) ?? .center
             ) {
-                childViews(fields.children)
+                if renderingMode == .fullColor {
+                    childViews(fields.children)
+                } else {
+                    layeredViews(fields.children)
+                }
             })
         case let .foreach(fields, _):
             let items = foreachItems(fields.items)
@@ -462,7 +553,7 @@ struct NodeView: View {
             return arcView(fields)
         case let .gradient(fields, _):
             return AnyView(GeometryReader { proxy in
-                InnerGround(fill: AnyView(Rectangle().fill(resolver.gradientStyle(fields.gradient, size: proxy.size))))
+                Rectangle().fill(resolver.gradientStyle(fields.gradient, size: proxy.size))
             })
         case let .spacer(fields, _):
             return AnyView(Spacer(minLength: fields.minLength.map { CGFloat($0) }))
@@ -535,6 +626,28 @@ struct NodeView: View {
                 engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
                 designID: designID, rootBackground: rootBackground
             )
+        }
+    }
+
+    /// Children on top of each other. A plain shape under words is their
+    /// ground, so it is marked as covered and the words measure against it.
+    func layeredViews(_ children: [Node]) -> some View {
+        let slots = childSlots(children)
+        let lastContent = slots.lastIndex { $0.node.holdsContent } ?? -1
+        var ground = innerGround
+        let grounds = slots.map { slot -> RGBA in
+            let under = ground
+            if case let .shape(fields, _) = slot.node { ground = plainResolver.ground(fields.fill, on: under) }
+            return slot.node.holdsContent ? under : innerGround
+        }
+        return ForEach(slots.indices, id: \.self) { index in
+            NodeView(
+                node: slots[index].node, context: slots[index].context, design: design,
+                engine: engine, colorScheme: colorScheme, imageResolver: imageResolver,
+                designID: designID, rootBackground: rootBackground
+            )
+            .environment(\.tintGround, grounds[index])
+            .environment(\.tintCovered, tintCovered || (index < lastContent && !slots[index].node.holdsContent))
         }
     }
 
@@ -630,7 +743,7 @@ struct NodeView: View {
             if let rootBackground {
                 switch rootBackground {
                 case let .color(spec):
-                    return AnyView(Rectangle().fill(resolver.color(spec)))
+                    return AnyView(Rectangle().fill(resolver.paint(spec)))
                 case let .gradient(gradient):
                     return AnyView(GeometryReader { proxy in
                         Rectangle().fill(resolver.gradientStyle(gradient, size: proxy.size))
@@ -658,7 +771,8 @@ struct NodeView: View {
                 .font(.system(size: CGFloat(fields.fontSize ?? 17)))
         )
         if let spec = fields.color {
-            view = AnyView(view.foregroundStyle(resolver.color(spec)))
+            // A grey icon beside a bright one often means "not done yet".
+            view = AnyView(view.foregroundStyle(resolver.paint(spec, atLeast: 0.35)))
         }
         return view
     }
@@ -838,6 +952,8 @@ struct NodeView: View {
                             lineWidth: CGFloat(fields.strokeWidth ?? 3), lineCap: .round
                         )
                     )
+                    // The marker on the line has to stand out without its colour.
+                    .opacity(resolver.tint != nil && fields.marker != nil ? 0.4 : 1)
                 }
                 if let marker = fields.marker {
                     ArcMarkerView(
@@ -933,7 +1049,7 @@ struct NodeView: View {
         let clamped = min(1, max(0, progress))
         let lineWidth = CGFloat(fields.lineWidth ?? 4)
         let progressColor = fields.color.map { resolver.color($0) } ?? .primary
-        let trackColor = fields.track.map { resolver.color($0) }
+        let trackColor = fields.track.map { resolver.track($0) }
             ?? Color.primary.opacity(0.2)
         return AnyView(ZStack {
             Circle().stroke(trackColor, lineWidth: lineWidth)
@@ -1035,7 +1151,7 @@ struct NodeView: View {
                     Rectangle().fill(resolver.shapeStyle(sky))
                 }
                 if let sun = fields.sun {
-                    let sunColor = resolver.color(sun.color)
+                    let sunColor = resolver.paint(sun.color)
                     let sunR = max(1.0, CGFloat(min(0.6, max(0.01, sun.r))) * h)
                     Circle()
                         .fill(sunColor)
@@ -1073,7 +1189,7 @@ struct NodeView: View {
                         .frame(width: w, height: max(0, h - wy))
                         .position(x: w / 2, y: wy + max(0, h - wy) / 2)
                     if water.reflectSun == true, let sun = fields.sun {
-                        let sunColor = resolver.color(sun.color)
+                        let sunColor = resolver.paint(sun.color)
                         let sunR = max(1.0, CGFloat(min(0.6, max(0.01, sun.r))) * h)
                         let sx = xOf(sun.x)
                         let rw = sunR * 0.5
@@ -1106,8 +1222,8 @@ struct NodeView: View {
             let deck = baseY - hh * 0.18
             let top = baseY - hh
             let sailBase = baseY - hh * 0.3
-            let hullColor = resolver.color(subject.hull ?? "#2A1E17")
-            let sailColor = resolver.color(subject.sail ?? subject.hull ?? "#2A1E17")
+            let hullColor = resolver.paint(subject.hull ?? "#2A1E17")
+            let sailColor = resolver.paint(subject.sail ?? subject.hull ?? "#2A1E17")
             return AnyView(ZStack(alignment: .topLeading) {
                 Path { path in
                     path.move(to: CGPoint(x: bx - hullW / 2, y: deck))
@@ -1139,9 +1255,9 @@ struct NodeView: View {
             })
         }
         if subject.kind == "plant" {
-            let fruitColor = resolver.color(subject.fruitColor ?? "#D64541")
-            let leafColor = resolver.color(subject.leafColor ?? "#3E7C4F")
-            let stemColor = resolver.color(subject.stemColor ?? "#2F5D3A")
+            let fruitColor = resolver.paint(subject.fruitColor ?? "#D64541")
+            let leafColor = resolver.paint(subject.leafColor ?? "#3E7C4F")
+            let stemColor = resolver.paint(subject.stemColor ?? "#2F5D3A")
             let lean = hh * 0.12
             let topX = bx + lean * 1.7
             let topY = baseY - hh
@@ -1193,8 +1309,8 @@ struct NodeView: View {
             })
         }
         if subject.kind == "mound" {
-            let color = resolver.color(subject.color ?? "#4A7A52")
-            let shade = resolver.color(subject.shade ?? subject.color ?? "#4A7A52")
+            let color = resolver.paint(subject.color ?? "#4A7A52")
+            let shade = resolver.paint(subject.shade ?? subject.color ?? "#4A7A52")
             let mw = hh * 2.4
             return AnyView(ZStack(alignment: .topLeading) {
                 Path { path in
@@ -1222,8 +1338,8 @@ struct NodeView: View {
             })
         }
         if subject.kind == "lantern" {
-            let glowColor = resolver.color(subject.color ?? "#FFC46B")
-            let postColor = resolver.color(subject.post ?? "#2A2018")
+            let glowColor = resolver.paint(subject.color ?? "#FFC46B")
+            let postColor = resolver.paint(subject.post ?? "#2A2018")
             let pw = max(1.5, hh * 0.055)
             let headY = baseY - hh
             let headR = hh * 0.16
@@ -1258,10 +1374,10 @@ struct NodeView: View {
             })
         }
         if subject.kind == "vine" {
-            let stemColor = resolver.color(subject.stemColor ?? "#2F5D3A")
-            let leafColor = resolver.color(subject.leafColor ?? "#3E7C4F")
-            let fruitColor = resolver.color(subject.fruitColor ?? "#D64541")
-            let trellisColor = resolver.color(subject.trellis ?? "#6B4A2F")
+            let stemColor = resolver.paint(subject.stemColor ?? "#2F5D3A")
+            let leafColor = resolver.paint(subject.leafColor ?? "#3E7C4F")
+            let fruitColor = resolver.paint(subject.fruitColor ?? "#D64541")
+            let trellisColor = resolver.paint(subject.trellis ?? "#6B4A2F")
             let fruitCount = max(0, min(10, Int((subject.fruit ?? 4).rounded())))
             let vw = hh * 0.85
             let topY = baseY - hh
@@ -1321,10 +1437,10 @@ struct NodeView: View {
             })
         }
         if subject.kind == "bush" {
-            let canopyColor = resolver.color(subject.canopy ?? "#2F6136")
-            let shadeColor = resolver.color(subject.shade ?? subject.canopy ?? "#2F6136")
-            let fruitColor = resolver.color(subject.fruitColor ?? "#D64541")
-            let stemColor = resolver.color(subject.stemColor ?? "#4A3628")
+            let canopyColor = resolver.paint(subject.canopy ?? "#2F6136")
+            let shadeColor = resolver.paint(subject.shade ?? subject.canopy ?? "#2F6136")
+            let fruitColor = resolver.paint(subject.fruitColor ?? "#D64541")
+            let stemColor = resolver.paint(subject.stemColor ?? "#4A3628")
             let fruitCount = max(0, min(10, Int((subject.fruit ?? 0).rounded())))
             let seed = Int((subject.x * 997).rounded())
             let a0 = Double((seed * 47) % 360) * Double.pi / 180
@@ -1361,9 +1477,9 @@ struct NodeView: View {
             })
         }
         // tree (default)
-        let canopyColor = resolver.color(subject.canopy ?? "#3E7C4F")
-        let trunkColor = resolver.color(subject.trunk ?? "#4A3628")
-        let fruitColor = resolver.color(subject.fruitColor ?? "#D64541")
+        let canopyColor = resolver.paint(subject.canopy ?? "#3E7C4F")
+        let trunkColor = resolver.paint(subject.trunk ?? "#4A3628")
+        let fruitColor = resolver.paint(subject.fruitColor ?? "#D64541")
         let fruitCount = max(0, min(10, Int((subject.fruit ?? 0).rounded())))
         let trunkTop = baseY - hh * 0.42
         let tw = hh * 0.07

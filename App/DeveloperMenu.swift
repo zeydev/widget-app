@@ -9,8 +9,9 @@ import SwiftUI
 
 /// What the Developer menu can act out without buying or saving anything.
 enum SillSimulationRequest {
-    case onboarding(trialUsed: Bool)
+    case onboarding(PaywallSimulation)
     case paywall(PaywallScreen.Moment)
+    case planSwitch(String)
 }
 
 /// Switches that make the awkward states reachable without deleting the app.
@@ -47,12 +48,16 @@ struct DeveloperMenu: View {
         NavigationStack {
             Form {
                 Section {
-                    Button("Onboarding, with a free trial") { simulate(.onboarding(trialUsed: false)) }
+                    Button("Onboarding, with a free trial") { simulate(.onboarding(PaywallSimulation())) }
                         .accessibilityIdentifier("replay-onboarding")
-                    Button("Onboarding, trial already used") { simulate(.onboarding(trialUsed: true)) }
+                    Button("Onboarding, trial already used") { simulate(.onboarding(PaywallSimulation(trialUsed: true))) }
+                    Button("Onboarding: trial timeline") { simulate(.onboarding(PaywallSimulation(opens: .timeline))) }
+                    Button("Onboarding: place the widget") { simulate(.onboarding(PaywallSimulation(opens: .placement))) }
                     Button("Paywall: out of free changes") { simulate(.paywall(.keepChanging)) }
                     Button("Paywall: reopened without a plan") { simulate(.paywall(.waiting)) }
                     Button("Paywall: plan ended") { simulate(.paywall(.ended)) }
+                    Button("Your plan: yearly active") { simulate(.planSwitch("simulated.annual")) }
+                    Button("Your plan: monthly active") { simulate(.planSwitch("simulated.monthly")) }
                 } header: {
                     Text("Simulate")
                 } footer: {

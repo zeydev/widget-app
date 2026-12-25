@@ -73,6 +73,9 @@ public final class BillingService {
     public static let entitlementId = "premium"
 
     public private(set) var isPremium = false
+    /// Store product identifier of the active `premium` entitlement, for
+    /// showing which plan is current. Nil unless `isPremium` is true.
+    public private(set) var activeProductId: String?
     /// Trial versus paid phase of the active `premium` entitlement. Display
     /// and allowance-reset use only: `isPremium` stays the truth for access.
     public private(set) var premiumPhase: PremiumPhase = .none
@@ -146,6 +149,7 @@ public final class BillingService {
                     apply(try await Purchases.shared.logOut())
                 } else {
                     isPremium = false
+                    activeProductId = nil
                     entitlementStatus = EntitlementStatus(isActive: false, expiresAt: nil, checkedAt: .now)
                     premiumPhase = .none
                 }
@@ -250,6 +254,10 @@ public final class BillingService {
     private func apply(_ info: CustomerInfo) {
         let entitlement = info.entitlements[Self.entitlementId]
         isPremium = entitlement?.isActive == true
+        activeProductId = Self.resolvedActiveProductId(
+            isPremium: isPremium,
+            productIdentifier: entitlement?.productIdentifier
+        )
         entitlementStatus = EntitlementStatus(
             isActive: isPremium, expiresAt: entitlement?.expirationDate, checkedAt: info.requestDate
         )
@@ -305,6 +313,11 @@ public final class BillingService {
             unit: unit,
             count: discount.numberOfPeriods
         )
+    }
+
+    /// The store product behind an entitlement, or nil when access is inactive.
+    nonisolated static func resolvedActiveProductId(isPremium: Bool, productIdentifier: String?) -> String? {
+        isPremium ? productIdentifier : nil
     }
 
     /// An unanswered or failed check stays `.unknown`, never `.eligible`.

@@ -35,6 +35,13 @@ final class ArtSceneTests: XCTestCase {
         XCTAssertNil(ArtScene(svg: "<svg viewBox=\"0 0 170 170\">"))
     }
 
+    func testGroundIsTheFirstShapesColour() {
+        XCTAssertEqual(scene("<g><rect width=\"170\" height=\"170\" fill=\"#FF0000\"/></g><circle r=\"3\" fill=\"#00FF00\"/>")?.ground, RGBA(red: 1, green: 0, blue: 0))
+        let wash = "<defs><linearGradient id=\"a\"><stop offset=\"0\" stop-color=\"#FF0000\"/><stop offset=\"1\" stop-color=\"#0000FF\"/></linearGradient></defs>"
+        XCTAssertEqual(scene(wash + "<rect width=\"170\" height=\"170\" fill=\"url(#a)\"/>")?.ground, RGBA(red: 0.5, green: 0, blue: 0.5))
+        XCTAssertNil(scene("")?.ground)
+    }
+
     func testPathCommands() {
         XCTAssertEqual(path("M10 10h5v5l-5-5z"), [.move(10, 10), .line(15, 10), .line(15, 15), .line(10, 10), .close])
         // Pairs after a move are lines, and numbers may touch.

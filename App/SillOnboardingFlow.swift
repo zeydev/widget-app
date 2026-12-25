@@ -278,6 +278,12 @@ struct SillOnboardingFlow: View {
     private func start() {
         guard !didStart else { return }
         didStart = true
+        if let screen = simulation?.opens, let design = ExampleLibrary.design(kind: .countdown) {
+            let example = SillOnboardingDraft(design: design, size: WidgetSize.medium.rawValue, turns: [], changes: 0)
+            adopt(SillChatSession(draft: example, testOptions: testOptions, billing: nil, allowance: nil))
+            step = screen == .timeline ? .paywall : .place
+            return
+        }
         let draft = simulation == nil ? SillOnboardingDraft.load() : nil
         switch FirstRunRules.start(hasDraft: draft != nil, isPremium: isPremium, isReplay: isReplay || simulation != nil) {
         case .intro:

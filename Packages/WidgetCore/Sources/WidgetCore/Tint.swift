@@ -22,6 +22,23 @@ struct RGBA: Equatable, Sendable {
     }
 }
 
+extension RGBA {
+    /// This colour as a soft wash: the same hue, pale on a light screen and
+    /// deep on a dark one. A grey stays grey.
+    func glow(dark: Bool) -> (hue: Double, saturation: Double, brightness: Double) {
+        let high = max(red, green, blue), spread = high - min(red, green, blue)
+        guard high > 0, spread > 0 else { return (0, 0, dark ? 0.2 : 0.93) }
+        let sixth = high == red ? (green - blue) / spread
+            : high == green ? (blue - red) / spread + 2 : (red - green) / spread + 4
+        let hue = (sixth / 6).truncatingRemainder(dividingBy: 1)
+        return (
+            hue < 0 ? hue + 1 : hue,
+            min(dark ? 0.45 : 0.22, spread / high * 1.6),
+            dark ? 0.24 : 0.97
+        )
+    }
+}
+
 struct Tint: Equatable, Sendable {
     /// What the colour is painted on.
     var ground: RGBA

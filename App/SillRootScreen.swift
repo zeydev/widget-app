@@ -208,7 +208,11 @@ struct SillRootScreen: View {
             )
         }
         .sheet(isPresented: $showingSettings) {
-            SettingsScreen(environment: settingsEnvironment, onSimulate: simulate)
+            SettingsScreen(
+                environment: settingsEnvironment,
+                onSimulate: simulate,
+                planHero: widgets.compactMap(planHero).first
+            )
         }
         .alert("Something went wrong", isPresented: Binding(
             get: { failure != nil },
@@ -504,8 +508,8 @@ struct SillRootScreen: View {
     private func simulate(_ request: SillSimulationRequest) {
         closeSheets()
         switch request {
-        case let .onboarding(trialUsed):
-            simulatedOnboarding = PaywallSimulation(trialUsed: trialUsed)
+        case let .onboarding(simulation):
+            simulatedOnboarding = simulation
         case let .paywall(moment):
             let hero = widgets.first.flatMap(planHero)
                 ?? ExampleLibrary.design(kind: .countdown).map { PaywallScreen.Hero(design: $0, size: .medium) }
@@ -515,6 +519,12 @@ struct SillRootScreen: View {
                 planRequest = PlanRequest(
                     moment: moment, hero: hero, simulation: PaywallSimulation(trialUsed: moment == .ended)
                 )
+            }
+        case let .planSwitch(productId):
+            let simulation = PaywallSimulation(activeProductId: productId)
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(600))
+                planRequest = PlanRequest(simulation: simulation)
             }
         }
     }

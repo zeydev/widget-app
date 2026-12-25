@@ -30,4 +30,13 @@ final class BillingRulesTests: XCTestCase {
         XCTAssertEqual(mapped as? BillingError, .generic)
         XCTAssertEqual(BillingService.mapPurchaseError(CancellationError()) as? BillingError, .cancelled)
     }
+
+    func testActiveProductIdOnlyWhenPremium() {
+        XCTAssertEqual(
+            BillingService.resolvedActiveProductId(isPremium: true, productIdentifier: "premium_annual"),
+            "premium_annual"
+        )
+        XCTAssertNil(BillingService.resolvedActiveProductId(isPremium: false, productIdentifier: "premium_annual"))
+        XCTAssertNil(BillingService.resolvedActiveProductId(isPremium: true, productIdentifier: nil))
+    }
 }

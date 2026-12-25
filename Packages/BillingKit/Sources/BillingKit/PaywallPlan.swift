@@ -19,6 +19,9 @@ public struct PaywallPlan: Sendable {
         public let id: String
         /// Pass this to `BillingService.purchase(packageId:)`.
         public let packageId: String
+        /// The store product identifier behind the package. Matches
+        /// `BillingService.activeProductId` when this row is the current plan.
+        public let productId: String
         /// A default label: "Yearly", "Monthly", "Lifetime" or "Plan". Replace it
         /// when the offering carries better display names.
         public let title: String
@@ -101,6 +104,18 @@ public struct PaywallPlan: Sendable {
         rows.first { $0.isRecommended }
     }
 
+    /// The current subscription and the other plan it can switch to, matched
+    /// by the store product identifier of the active entitlement. Nil when
+    /// the active product is unknown, not one of these subscription rows, or
+    /// there is no other plan to switch to.
+    public func planSwitch(activeProductId: String?) -> PlanSwitch? {
+        guard let activeProductId, !activeProductId.isEmpty else { return nil }
+        let subscriptions = subscriptionRows
+        guard let current = subscriptions.first(where: { $0.productId == activeProductId }),
+              let next = subscriptions.first(where: { $0.id != current.id }) else { return nil }
+        return PlanSwitch(current: current, next: next)
+    }
+
     // MARK: Init
 
     /// - Parameters:
@@ -179,6 +194,7 @@ public struct PaywallPlan: Sendable {
             return Row(
                 id: entry.package.id,
                 packageId: entry.package.id,
+                productId: entry.package.productId,
                 title: Self.title(for: entry.period),
                 price: entry.package.localizedPrice,
                 periodLabel: Self.periodLabel(for: entry.period),
@@ -194,6 +210,23 @@ public struct PaywallPlan: Sendable {
             )
         }
     }
+}
+
+/// The active subscription and the other plan available to switch to.
+public struct PlanSwitch: Equatable, Sendable {
+    public let current: PaywallPlan.Row
+    public let next: PaywallPlan.Row
+
+    public init(current: PaywallPlan.Row, next: PaywallPlan.Row) {
+        self.current = current
+        self.next = next
+    }
+
+    /// Primary action label: "Switch to Yearly" or "Switch to Monthly".
+    public var actionTitle: String { "Switch to \(next.title)" }
+
+    /// Supporting line under the sheet title.
+    public var activeDetail: String { "\(current.title) is active on this Apple ID." }
 }
 
 // MARK: - Pure helpers

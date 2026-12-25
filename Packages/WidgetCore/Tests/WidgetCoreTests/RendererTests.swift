@@ -22,6 +22,17 @@ final class RendererTests: XCTestCase {
         XCTAssertFalse(light.buttonLabelIsWhite(on: nil))
     }
 
+    func testGlowKeepsTheWidgetsHue() {
+        let navy = RGBA(red: 0.047, green: 0.078, blue: 0.141, alpha: 1).glow(dark: false)
+        XCTAssertEqual(navy.hue, 0.61, accuracy: 0.02)
+        XCTAssertEqual(navy.saturation, 0.22, accuracy: 0.001)
+        let rose = RGBA(red: 0.97, green: 0.78, blue: 0.79, alpha: 1).glow(dark: true)
+        XCTAssertEqual(rose.hue, 0.99, accuracy: 0.02)
+        XCTAssertEqual(rose.brightness, 0.24, accuracy: 0.001)
+        XCTAssertEqual(RGBA(red: 1, green: 1, blue: 1, alpha: 1).glow(dark: false).saturation, 0)
+        XCTAssertEqual(RGBA(red: 0, green: 0, blue: 0, alpha: 1).glow(dark: false).brightness, 0.93, accuracy: 0.001)
+    }
+
     func testRowsSpreadRepeatedItemsAndChartsReadPairs() throws {
         let child = Node.text(TextFields(value: "{{ item[1] }}", font: FontValue(size: 10), color: "#000000"), Modifiers())
         let row = Node.hstack(HStackFields(children: [

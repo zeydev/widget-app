@@ -913,11 +913,15 @@ struct SillWidgetGlowBackground: View {
         return Color(hex: colorScheme == .dark ? 0x3B2429 : 0xF8C6C8)
     }
 
+    /// Full-width tint, kept faint enough that the plan cards and CTA stay
+    /// neutral. Dark mode blends a little more so the wash still reads.
+    private var topOpacity: Double { colorScheme == .dark ? 0.30 : 0.20 }
+
     var body: some View {
         LinearGradient(
             stops: [
-                .init(color: top, location: 0),
-                .init(color: theme.surface, location: 0.44),
+                .init(color: top.opacity(topOpacity), location: 0),
+                .init(color: theme.surface.opacity(0), location: 0.44),
             ],
             startPoint: .top,
             endPoint: .bottom

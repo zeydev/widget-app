@@ -64,6 +64,33 @@ test("validate adds layout geometry and policy findings while check stays instan
   assert.equal(overflow.action, "advisory");
 });
 
+test("validate keeps geometry when a design uses or shows the #FF3B30 error color", () => {
+  const palette = longLineDesign();
+  (palette["palette"] as { [key: string]: string })["alert"] = "#FF3B30";
+  (palette["paletteDark"] as { [key: string]: string })["alert"] = "#FF3B30";
+  (palette["layouts"] as { small: { children: { color?: string }[] } }).small.children[0].color = "alert";
+  assert.ok(
+    validate(palette, { now: NOW }).findings.some((finding) => finding.code === "text-ellipsis" && finding.action === "repair"),
+  );
+
+  const raw = longLineDesign();
+  (raw["layouts"] as { small: { children: { color?: string }[] } }).small.children[0].color = "#FF3B30";
+  const rawFindings = validate(raw, { now: NOW }).findings;
+  assert.ok(rawFindings.some((finding) => finding.code === "color-raw-hex"));
+  assert.ok(rawFindings.some((finding) => finding.code === "text-ellipsis" && finding.action === "repair"));
+
+  const shown = longLineDesign();
+  (shown["layouts"] as { small: { children: unknown[] } }).small.children.unshift({
+    type: "text",
+    value: "code #FF3B30",
+    font: { size: 12 },
+    color: "ink",
+  });
+  assert.ok(
+    validate(shown, { now: NOW }).findings.some((finding) => finding.code === "text-ellipsis" && finding.action === "repair"),
+  );
+});
+
 test("validate maps errors and warnings into ordered findings", () => {
   const design = countdown();
   design["version"] = 2;

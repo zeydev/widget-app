@@ -12,7 +12,7 @@
 import type { CheckResult, Issue } from "../lang/checker.ts";
 import { buildContext } from "../lang/context.ts";
 import { isFitCode } from "../lang/policy.ts";
-import { renderWidget } from "../lang/render.ts";
+import { renderHasErrorBox, renderHasMissingLayout, renderWidget } from "../lang/render.ts";
 import { validate } from "../lang/validator.ts";
 import type { Size } from "../ai/generate.ts";
 import type { RenderScore, RenderSizeResult } from "./types.ts";
@@ -20,8 +20,6 @@ import type { RenderScore, RenderSizeResult } from "./types.ts";
 // The date used by the gallery and by report screenshots. The real eval run
 // also uses this date for scoring so every design is measured the same way.
 export const EVAL_NOW = new Date("2026-12-10T09:30:00Z");
-
-const ERROR_BOX_MARK = "#FF3B30";
 
 export function isFitWarning(issue: Issue): boolean {
   return isFitCode(issue.code);
@@ -63,8 +61,8 @@ export function scoreDesign(
     } catch {
       html = "";
     }
-    const errorBoxes = html.includes(ERROR_BOX_MARK);
-    const missingLayout = html.includes(`No ${size} layout`);
+    const errorBoxes = renderHasErrorBox(html);
+    const missingLayout = renderHasMissingLayout(html);
     const rendered = html.length > 0 && html.includes('class="sill-widget"') && !errorBoxes && !missingLayout;
     bySize[size] = { rendered, errorBoxes, missingLayout };
     if (!rendered) allRendered = false;

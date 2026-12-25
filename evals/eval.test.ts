@@ -156,6 +156,63 @@ test("advisory text overflow leaves fits true, a contrast warning drops it", () 
   assert.ok(fitWarnings(dim.check.warnings).some((issue) => issue.code === "contrast-low"));
 });
 
+test("a multiline line limit that truncates drops fits", () => {
+  const truncated = {
+    version: 1,
+    name: "Truncated lines",
+    palette: { ground: "#0A0A0B", ink: "#FFFFFF" },
+    paletteDark: { ground: "#F5F0E8", ink: "#1A1712" },
+    layouts: {
+      small: {
+        type: "vstack",
+        background: "ground",
+        padding: 16,
+        frame: { maxWidth: "infinity", maxHeight: "infinity" },
+        children: [
+          {
+            type: "text",
+            value: "A long sentence that will wrap across more than two lines in a narrow widget",
+            font: { size: 16 },
+            color: "ink",
+            lineLimit: 2,
+            frame: { width: 120 },
+          },
+        ],
+      },
+    },
+  };
+  const scored = scoreDesign(truncated, ["small"]);
+  assert.equal(scored.check.ok, true);
+  assert.equal(scored.rubric.renders, true);
+  assert.ok(fitWarnings(scored.check.warnings).some((issue) => issue.code === "text-ellipsis"));
+  assert.equal(scored.rubric.fits, false);
+});
+
+test("design colors and text do not look like render failures to the rubric", () => {
+  const base = pruneDesign(design("countdown.json"), ["small"]);
+  const palette = base["palette"] as { [key: string]: unknown };
+  const paletteDark = base["paletteDark"] as { [key: string]: unknown };
+  const red = pruneDesign(
+    {
+      ...base,
+      palette: { ...palette, accent: "#FF3B30" },
+      paletteDark: { ...paletteDark, accent: "#FF3B30" },
+    },
+    ["small"],
+  );
+  const scored = scoreDesign(red, ["small"]);
+  assert.equal(scored.rubric.sizes.small.errorBoxes, false);
+  assert.equal(scored.rubric.sizes.small.rendered, true);
+  assert.equal(scored.rubric.renders, true);
+
+  const spoof = pruneDesign(design("countdown.json"), ["small"]);
+  const layouts = spoof["layouts"] as { small: { children: unknown[] } };
+  layouts.small.children.unshift({ type: "text", value: "No small layout", font: { size: 12 }, color: "ink" });
+  const textScored = scoreDesign(spoof, ["small"]);
+  assert.equal(textScored.rubric.sizes.small.missingLayout, false);
+  assert.equal(textScored.rubric.sizes.small.rendered, true);
+});
+
 test("a design without a requested layout does not render", () => {
   const smallOnly = pruneDesign(design("countdown.json"), ["small"]);
   const scored = scoreDesign(smallOnly, ["small", "medium"]);

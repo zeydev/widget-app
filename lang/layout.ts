@@ -43,6 +43,8 @@ const CLIP_TOLERANCE = 4;
 const COLLISION_TOLERANCE = 4;
 const OFF_CANVAS_TOLERANCE = 4;
 const ELLIPSIS_TOLERANCE = 2;
+// Text at or below this effective opacity reads as decoration behind content.
+const DECORATIVE_TEXT_OPACITY = 0.35;
 
 // ---------- HTML parsing ----------
 
@@ -226,6 +228,7 @@ type ComputedStyle = {
   fontWeight: number;
   lineHeightPx: number;
   letterSpacing: number;
+  effectiveOpacity: number;
   fontFamily: string;
   fontDesign: string;
   whiteSpace: string;
@@ -319,6 +322,15 @@ function computeStyle(node: RawNode, parent: ComputedStyle | null): ComputedStyl
   const parentOverflowWrap = parent?.overflowWrap ?? "normal";
   const parentTextAlign = parent?.textAlign ?? "left";
   const parentDesign = parent?.fontDesign ?? fontDesignOf(parentFamily);
+  const parentOpacity = parent?.effectiveOpacity ?? 1;
+  let effectiveOpacity = parentOpacity;
+  const opacityRaw = get("opacity");
+  if (opacityRaw !== undefined) {
+    const localOpacity = Number(opacityRaw);
+    if (Number.isFinite(localOpacity)) {
+      effectiveOpacity = parentOpacity * Math.min(1, Math.max(0, localOpacity));
+    }
+  }
 
   const fontSizeRaw = get("font-size");
   const fontSizeParsed = fontSizeRaw === undefined ? null : parseLen(fontSizeRaw, parentFontSize);
@@ -394,6 +406,7 @@ function computeStyle(node: RawNode, parent: ComputedStyle | null): ComputedStyl
     fontWeight,
     lineHeightPx,
     letterSpacing,
+    effectiveOpacity,
     fontFamily,
     fontDesign,
     whiteSpace,
@@ -787,6 +800,13 @@ function intrinsicWidth(node: RawNode): number {
     for (const child of kids) if (child.tag === "svg") max = Math.max(max, intrinsicWidth(child));
   }
   return max + extra;
+}
+
+// Text is rendered with bottom padding for descenders and an equal negative
+// margin so that padding takes no layout room. Its margin box is the visible
+// extent used for clipping, canvas bounds, and container overflow.
+function flowBottom(box: LayoutBox): number {
+  return box.y + box.h + Math.min(0, box.cs.margin.b);
 }
 
 function makeBox(node: RawNode, cs: ComputedStyle): LayoutBox {
@@ -1724,8 +1744,9 @@ export function layoutWidgetHtml(html: string, size: WidgetSize): LayoutResult {
     const tm = box.text;
     const path = flatBox.path;
 
-    // Vertical clipping against the text's own box.
-    const neededH = tm.visibleLines * tm.lineHeightPx + box.cs.padding.t + box.cs.padding.b + box.cs.border.t + box.cs.border.b;
+    // Vertical clipping against the text's own box. Bottom padding is inside
+    // the border box and is not required for the line boxes to fit.
+    const neededH = tm.visibleLines * tm.lineHeightPx + box.cs.padding.t + box.cs.border.t + box.cs.border.b;
     if (box.h + CLIP_TOLERANCE < neededH) {
       const diff = neededH - box.h;
       add(
@@ -1745,12 +1766,22 @@ export function layoutWidgetHtml(html: string, size: WidgetSize): LayoutResult {
       );
     }
 
+    // Multiline line-clamp truncation.
+    if (tm.totalLines > tm.visibleLines) {
+      const hidden = tm.totalLines - tm.visibleLines;
+      add(
+        "text-ellipsis",
+        path,
+        `Text "${shortText(tm.rawText)}" is cut off after ${tm.visibleLines} of ${tm.totalLines} lines by its line limit (${hidden} more line${hidden === 1 ? "" : "s"} hidden). Shorten it, lower the font size, or give it more width.`,
+      );
+    }
+
     // Text clipped by a clipping ancestor (other than canvas bounds, which is off-canvas).
     for (const clip of flatBox.clipAncestors) {
       const bx = box.x;
       const by = box.y;
       const right = bx + box.w;
-      const bottom = by + box.h;
+      const bottom = flowBottom(box);
       const cutLeft = clip.x - bx;
       const cutRight = right - (clip.x + clip.w);
       const cutTop = clip.y - by;
@@ -1779,7 +1810,7 @@ export function layoutWidgetHtml(html: string, size: WidgetSize): LayoutResult {
     // Off-canvas text.
     if (
       box.x < -OFF_CANVAS_TOLERANCE || box.y < -OFF_CANVAS_TOLERANCE ||
-      box.x + box.w > canvas.w + OFF_CANVAS_TOLERANCE || box.y + box.h > canvas.h + OFF_CANVAS_TOLERANCE
+      box.x + box.w > canvas.w + OFF_CANVAS_TOLERANCE || flowBottom(box) > canvas.h + OFF_CANVAS_TOLERANCE
     ) {
       add(
         "content-off-canvas",
@@ -1835,7 +1866,7 @@ export function layoutWidgetHtml(html: string, size: WidgetSize): LayoutResult {
         const cy = shifted ? child.y - child.relY : child.y;
         hasFlow = true;
         maxRight = Math.max(maxRight, cx + child.w);
-        maxBottom = Math.max(maxBottom, cy + child.h);
+        maxBottom = Math.max(maxBottom, cy + child.h + Math.min(0, child.cs.margin.b));
         minLeft = Math.min(minLeft, cx);
         minTop = Math.min(minTop, cy);
       }
@@ -1856,8 +1887,9 @@ export function layoutWidgetHtml(html: string, size: WidgetSize): LayoutResult {
     }
   }
 
-  // Text-to-text collisions using line-height content boxes.
-  const textFlats = flat.filter((f) => f.box.isText);
+  // Text-to-text collisions using line-height content boxes. Faint text is
+  // treated as a watermark or glow layer behind the readable content.
+  const textFlats = flat.filter((f) => f.box.isText && f.box.cs.effectiveOpacity > DECORATIVE_TEXT_OPACITY);
   for (let i = 0; i < textFlats.length; i++) {
     for (let j = i + 1; j < textFlats.length; j++) {
       const a = textFlats[i];

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { MAX_DEPTH, MAX_NODES, MAX_TEXT_SIZE, MIN_TEXT_SIZE } from "./limits.ts";
+import { validate } from "./validator.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -224,6 +225,25 @@ test("set uses the required variety of node types and conditionals", () => {
     assert.ok(types.has(required), `example set must use ${required}`);
   }
   assert.ok(hasIf, "example set must use if conditionals");
+});
+
+test("every indexed example has no actionable findings under validate()", () => {
+  const now = new Date("2026-12-10T09:30:00Z");
+  for (const { file, doc } of entries) {
+    const actionable = validate(doc, { now }).findings.filter((finding) => finding.action !== "advisory");
+    assert.deepEqual(
+      actionable,
+      [],
+      `${file} has actionable findings:\n${actionable.map((finding) => `${finding.code} at ${finding.path}`).join("\n")}`,
+    );
+  }
+});
+
+test("App/Examples matches the indexed language examples", () => {
+  for (const { file, doc } of entries) {
+    const appDoc = loadJson(join(root, "App", "Examples", file));
+    assert.deepEqual(appDoc, doc, `${file}: App/Examples is stale. Run node scripts/sync-app-examples.mjs.`);
+  }
 });
 
 test("no example string contains an em or en dash", () => {

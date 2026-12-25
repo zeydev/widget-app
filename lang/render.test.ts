@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildContext } from "./context.ts";
-import { renderWidget, widgetCss } from "./render.ts";
+import { renderHasErrorBox, renderHasMissingLayout, renderWidget, widgetCss } from "./render.ts";
 import type { WidgetSize } from "./types.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -69,6 +69,32 @@ test("text is escaped and never rendered as HTML", () => {
   const html = render(design, "small");
   assert.ok(html.includes("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"), html);
   assert.ok(!html.includes("<script>"), "raw script tag leaked into the output");
+});
+
+test("render failures use dedicated markers rather than color or text substrings", () => {
+  const red = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [{ type: "text", value: "Alert", font: { size: 14 }, color: "ink" }],
+  });
+  red.palette = { ground: "#FFFFFF", ink: "#FF3B30" };
+  const redHtml = render(red, "small");
+  assert.ok(redHtml.includes("#FF3B30"), redHtml);
+  assert.equal(renderHasErrorBox(redHtml), false);
+
+  const spoof = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [{ type: "text", value: 'data-sill-error-box="true" No small layout', font: { size: 12 }, color: "ink" }],
+  });
+  const spoofHtml = render(spoof, "small");
+  assert.equal(renderHasErrorBox(spoofHtml), false);
+  assert.equal(renderHasMissingLayout(spoofHtml), false);
+
+  const broken = render(minimal({ type: "vstack", children: [null] }), "small");
+  assert.equal(renderHasErrorBox(broken), true);
+  const missing = render(red, "medium");
+  assert.equal(renderHasMissingLayout(missing), true);
 });
 
 test("a false if removes the node", () => {

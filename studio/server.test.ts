@@ -468,6 +468,67 @@ test("the bridge does not ask for a render when the design has repair findings",
   }
 });
 
+test("the bridge defaults to one judge round", async () => {
+  const first = smallDesign();
+  const revised = structuredClone(first) as { [key: string]: unknown };
+  revised["name"] = "Revised countdown";
+  let judgeCalls = 0;
+  const provider: Provider = {
+    name: "fake",
+    async *stream(request) {
+      if (request.system.includes("# Judging Sill widget")) {
+        judgeCalls++;
+        yield '{"scores": [9, 2]}';
+        return;
+      }
+      if (request.system.includes("# Revising a Sill widget")) {
+        yield JSON.stringify(revised);
+        return;
+      }
+      yield JSON.stringify(first);
+    },
+  };
+  const running = await startBridge(provider, {});
+  try {
+    const response = await fetch(`${running.url}/api/generate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
+    });
+    assert.equal(response.status, 200);
+    const reader = streamReader(response);
+    const seen: string[] = [];
+    let done: { type: string; ok?: boolean } | undefined;
+    for (;;) {
+      const step = await reader.next();
+      if (step.done) break;
+      const event = step.event as { type: string; id?: string; ok?: boolean };
+      seen.push(event.type);
+      if (event.type === "render-request" && typeof event.id === "string") {
+        const posted = await fetch(`${running.url}/api/render-back`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${TEST_TOKEN}`,
+          },
+          body: JSON.stringify({ id: event.id, images: [bridgeImage()] }),
+        });
+        assert.equal(posted.status, 200);
+      }
+      if (event.type === "done") {
+        done = event;
+        break;
+      }
+    }
+    await reader.cancel();
+    assert.equal(judgeCalls, 1);
+    assert.ok(seen.includes("judge"));
+    assert.ok(done !== undefined && done.ok === true);
+  } finally {
+    await stop(running);
+  }
+});
+
 test("the bridge defaults to one vision revision round", async () => {
   const design = smallDesign();
   const provider: Provider = {

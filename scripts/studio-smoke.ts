@@ -94,6 +94,22 @@ async function main(): Promise<void> {
 
     await page.selectOption("#example", "countdown.json");
     await page.waitForSelector('.card[data-kind="example"]', { timeout: 15000 });
+    const checker = await page.evaluate(`(() => {
+      const issues = Array.from(document.querySelectorAll('#checkerBody .issue')).map((node) => ({
+        label: node.querySelector('.issue-severity')?.textContent ?? '',
+        fix: node.querySelector('.issue-fix')?.textContent ?? '',
+      }));
+      return {
+        summary: document.querySelector('#checkerBody .checker-summary-ok')?.textContent ?? '',
+        issues,
+      };
+    })()`) as { summary: string; issues: { label: string; fix: string }[] };
+    if (!checker.summary.includes("passes the checker")) throw new Error(`Unexpected checker summary: ${checker.summary}`);
+    if (checker.issues.length === 0) throw new Error("Expected advisory findings in the checker panel.");
+    for (const issue of checker.issues) {
+      if (issue.label !== "Advisory") throw new Error(`Expected an Advisory finding, saw ${issue.label || "none"}.`);
+      if (issue.fix.length === 0) throw new Error("Advisory finding is missing its fix text.");
+    }
 
     await page.fill("#prompt", "make the accent cobalt and the number smaller");
     await page.click("#send");

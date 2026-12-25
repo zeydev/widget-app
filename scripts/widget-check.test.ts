@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -54,6 +55,89 @@ const REPAIR_DESIGN = {
     },
   },
 };
+
+const RED_ALERT_DESIGN = {
+  version: 1,
+  name: "Red alert",
+  palette: { ground: "#0A0A0B", ink: "#FFFFFF", alert: "#FF3B30" },
+  paletteDark: { ground: "#0A0A0B", ink: "#FFFFFF", alert: "#FF3B30" },
+  layouts: {
+    small: {
+      type: "vstack",
+      background: "ground",
+      padding: 16,
+      frame: { maxWidth: "infinity", maxHeight: "infinity" },
+      children: [
+        {
+          type: "text",
+          value: "A very long line that cannot fit in a small widget",
+          font: { size: 20, weight: "semibold" },
+          color: "alert",
+          lineLimit: 1,
+        },
+      ],
+    },
+  },
+};
+
+const TRUNCATED_LINES_DESIGN = {
+  version: 1,
+  name: "Truncated lines",
+  palette: { ground: "#0A0A0B", ink: "#FFFFFF" },
+  paletteDark: { ground: "#F5F0E8", ink: "#1A1712" },
+  layouts: {
+    small: {
+      type: "vstack",
+      background: "ground",
+      padding: 16,
+      frame: { maxWidth: "infinity", maxHeight: "infinity" },
+      children: [
+        {
+          type: "text",
+          value: "A long sentence that will wrap across more than two lines in a narrow widget",
+          font: { size: 16 },
+          color: "ink",
+          lineLimit: 2,
+          frame: { width: 120 },
+        },
+      ],
+    },
+  },
+};
+
+test("the CLI executable runs with the documented exit codes", () => {
+  const dir = tempDir();
+  try {
+    const script = join(root, "scripts", "widget-check.ts");
+    const runScript = (args: string[]) => spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+
+    const clean = runScript([join(root, "lang", "examples", "date-tile.json")]);
+    assert.equal(clean.status, 0, clean.stderr || clean.stdout);
+    assert.match(clean.stdout, /date-tile\.json: valid/);
+
+    const redFile = join(dir, "red-alert.json");
+    writeFileSync(redFile, JSON.stringify(RED_ALERT_DESIGN), "utf8");
+    const red = runScript([redFile, "--json"]);
+    assert.equal(red.status, 1, red.stderr || red.stdout);
+    const report = JSON.parse(red.stdout) as CheckReport;
+    assert.equal(report.ok, false);
+    assert.ok(report.findings.some((finding) => finding.code === "text-ellipsis" && finding.action === "repair"));
+
+    const clampedFile = join(dir, "clamped.json");
+    writeFileSync(clampedFile, JSON.stringify(TRUNCATED_LINES_DESIGN), "utf8");
+    const clamped = runScript([clampedFile, "--json"]);
+    assert.equal(clamped.status, 1, clamped.stderr || clamped.stdout);
+    const clampedReport = JSON.parse(clamped.stdout) as CheckReport;
+    assert.equal(clampedReport.ok, false);
+    assert.ok(clampedReport.findings.some((finding) => finding.code === "text-ellipsis" && finding.action === "repair"));
+
+    const usage = runScript(["--wat"]);
+    assert.equal(usage.status, 2, usage.stderr || usage.stdout);
+    assert.match(usage.stderr, /Unknown option "--wat"/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test("a clean file exits 0 and an advisory-only file exits 0 with advisories", () => {
   const clean = join(root, "lang", "examples", "date-tile.json");

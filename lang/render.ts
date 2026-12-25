@@ -48,7 +48,7 @@ type Axis = "row" | "column" | "none";
 type Align = "leading" | "center" | "trailing" | "top" | "bottom" |
   "topLeading" | "topTrailing" | "bottomLeading" | "bottomTrailing";
 type Style = Record<string, string | number | undefined>;
-type Box = { style: Style; html: string; path?: string };
+type Box = { style: Style; html: string; path?: string; errorBox?: boolean };
 
 type RenderState = {
   ctx: Ctx;
@@ -107,9 +107,13 @@ function styleAttr(style: Style): string {
   return escapeHtml(out);
 }
 
+const ERROR_BOX_ATTR = 'data-sill-error-box="true"';
+const MISSING_LAYOUT_ATTR = 'data-sill-missing-layout="true"';
+
 function div(box: Box): string {
   const path = box.path === undefined ? "" : ` data-sill-path="${escapeHtml(box.path)}"`;
-  return `<div style="${styleAttr(box.style)}"${path}>${box.html}</div>`;
+  const error = box.errorBox === true ? ` ${ERROR_BOX_ATTR}` : "";
+  return `<div style="${styleAttr(box.style)}"${path}${error}>${box.html}</div>`;
 }
 
 function tagBox(box: Box, state: RenderState, path: string | undefined): Box {
@@ -1400,7 +1404,18 @@ function errorBox(): Box {
       boxSizing: "border-box",
     },
     html: "",
+    errorBox: true,
   };
+}
+
+/** True when the renderer drew an error box for a node or the whole layout. */
+export function renderHasErrorBox(html: string): boolean {
+  return html.includes(ERROR_BOX_ATTR);
+}
+
+/** True when the renderer drew the neutral placeholder for a missing size. */
+export function renderHasMissingLayout(html: string): boolean {
+  return html.includes(MISSING_LAYOUT_ATTR);
 }
 
 // ---------- public API ----------
@@ -1434,7 +1449,7 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
       const boxes = renderNode(state, root, state.ctx, "none", canvas.w, true, `layouts.${size}`);
       content = boxes.map(div).join("");
     } else {
-      content = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#8A8A8E;font-family:${escapeHtml(DEFAULT_FONT)};font-size:12px;font-weight:500;background-color:#ECECEF">No ${escapeHtml(size)} layout</div>`;
+      content = `<div ${MISSING_LAYOUT_ATTR} style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#8A8A8E;font-family:${escapeHtml(DEFAULT_FONT)};font-size:12px;font-weight:500;background-color:#ECECEF">No ${escapeHtml(size)} layout</div>`;
     }
   } catch {
     content = div(errorBox());

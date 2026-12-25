@@ -11,7 +11,7 @@ import type { Value } from "./expr.ts";
 import { layoutFindings } from "./layout.ts";
 import { findingFor } from "./policy.ts";
 import type { Finding } from "./policy.ts";
-import { renderWidget } from "./render.ts";
+import { renderHasErrorBox, renderWidget } from "./render.ts";
 import type { WidgetSize } from "./types.ts";
 
 export type ValidateOptions = { now?: Date; web?: { [alias: string]: unknown } };
@@ -48,7 +48,7 @@ export function validate(design: unknown, opts?: ValidateOptions): ValidationRes
       } catch {
         continue;
       }
-      if (!html.includes('class="sill-widget"') || html.includes("#FF3B30")) continue;
+      if (!html.includes('class="sill-widget"') || renderHasErrorBox(html)) continue;
       for (const finding of layoutFindings(html, size)) {
         warnings.push({ path: finding.path, code: finding.code, message: finding.message });
       }

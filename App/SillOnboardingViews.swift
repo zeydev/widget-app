@@ -50,7 +50,7 @@ struct SillOnboardingWelcomeView: View {
             .overlay(alignment: .bottom) { fade(from: .bottom).frame(height: 150) }
     }
 
-    private func fade(from edge: UnitPoint) -> some View {
+    private func fade(from edge: SwiftUI.UnitPoint) -> some View {
         LinearGradient(
             stops: [
                 .init(color: theme.surface, location: 0.15),

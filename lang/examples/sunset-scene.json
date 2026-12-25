@@ -9,91 +9,90 @@
     "wind": "Light breeze"
   },
   "palette": {
-    "ground": "#232047",
-    "horizon": "#C65A4A",
-    "glow": "#F2A65A",
+    "ground": "#3A2A56",
     "ink": "#FFF4E0",
-    "accent": "#F7C873",
-    "muted": "#EFC39A",
-    "hill": "#141126",
-    "line": "#4A3A5E",
-    "track": "#4A3A5E"
+    "accent": "#FFD393"
   },
   "paletteDark": {
-    "ground": "#0D0B26",
-    "horizon": "#7A2E3A",
-    "glow": "#D97E4A",
+    "ground": "#3A2A56",
     "ink": "#FFF4E0",
-    "accent": "#F7B873",
-    "muted": "#C9A184",
-    "hill": "#07061A",
-    "line": "#2A2348",
-    "track": "#2A2348"
+    "accent": "#FFD393"
   },
   "layouts": {
     "small": {
       "type": "vstack",
-      "spacing": 5,
+      "spacing": 3,
       "alignment": "leading",
-      "background": {
-        "kind": "linear",
-        "angle": 90,
-        "stops": [
-          {
-            "color": "ground",
-            "at": 0
-          },
-          {
-            "color": "horizon",
-            "at": 0.5
-          },
-          {
-            "color": "glow",
-            "at": 1
-          }
-        ]
+      "background": "ground",
+      "padding": 14,
+      "frame": {
+        "maxWidth": "infinity",
+        "maxHeight": "infinity",
+        "alignment": "topLeading"
       },
+      "children": [
+        {
+          "type": "text",
+          "value": "{{ data.place }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7,
+          "uppercase": true,
+          "tracking": 0.13
+        },
+        {
+          "type": "text",
+          "value": "{{ data.time }}",
+          "font": {
+            "size": 30,
+            "weight": "regular"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7,
+          "monospacedDigits": true
+        },
+        {
+          "type": "text",
+          "value": "{{ data.note }}",
+          "font": {
+            "size": 12,
+            "weight": "medium"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
+        }
+      ]
+    },
+    "medium": {
+      "type": "vstack",
+      "spacing": 3,
+      "alignment": "leading",
+      "background": "ground",
       "padding": 16,
       "frame": {
         "maxWidth": "infinity",
         "maxHeight": "infinity",
-        "alignment": "leading"
+        "alignment": "topLeading"
       },
       "children": [
         {
-          "type": "hstack",
-          "spacing": 8,
-          "alignment": "center",
-          "children": [
-            {
-              "type": "text",
-              "value": "{{ upper(data.place) }}",
-              "font": {
-                "size": 11,
-                "weight": "semibold"
-              },
-              "color": "accent",
-              "tracking": 0.13,
-              "uppercase": true
-            },
-            {
-              "type": "spacer",
-              "minLength": 8
-            },
-            {
-              "type": "shape",
-              "shape": "circle",
-              "frame": {
-                "width": 24,
-                "height": 24
-              },
-              "fill": "accent"
-            }
-          ]
-        },
-        {
-          "type": "spacer",
-          "minLength": 6
+          "type": "text",
+          "value": "{{ data.place }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
+          },
+          "color": "accent",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7,
+          "uppercase": true,
+          "tracking": 0.13
         },
         {
           "type": "text",
@@ -104,353 +103,98 @@
           },
           "color": "ink",
           "lineLimit": 1,
+          "minimumScaleFactor": 0.7,
           "monospacedDigits": true
         },
         {
           "type": "text",
           "value": "{{ data.note }}",
           "font": {
-            "size": 12,
+            "size": 13,
+            "weight": "medium"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}° · {{ data.wind }}",
+          "font": {
+            "size": 13,
             "weight": "regular"
           },
-          "color": "hill"
-        },
-        {
-          "type": "path",
-          "commands": [
-            {
-              "move": [
-                0,
-                0.85
-              ]
-            },
-            {
-              "quad": [
-                0.3,
-                0.15,
-                0.62,
-                0.55
-              ]
-            },
-            {
-              "quad": [
-                0.82,
-                0.8,
-                1,
-                0.45
-              ]
-            },
-            {
-              "line": [
-                1,
-                1
-              ]
-            },
-            {
-              "line": [
-                0,
-                1
-              ]
-            },
-            {
-              "close": true
-            }
-          ],
-          "fill": "hill",
-          "frame": {
-            "height": 24,
-            "maxWidth": "infinity"
-          }
-        }
-      ]
-    },
-    "medium": {
-      "type": "hstack",
-      "spacing": 20,
-      "alignment": "center",
-      "background": {
-        "kind": "linear",
-        "angle": 90,
-        "stops": [
-          {
-            "color": "ground",
-            "at": 0
-          },
-          {
-            "color": "horizon",
-            "at": 0.5
-          },
-          {
-            "color": "glow",
-            "at": 1
-          }
-        ]
-      },
-      "padding": {
-        "horizontal": 20,
-        "vertical": 16
-      },
-      "frame": {
-        "maxWidth": "infinity",
-        "maxHeight": "infinity"
-      },
-      "children": [
-        {
-          "type": "vstack",
-          "spacing": 5,
-          "alignment": "leading",
-          "children": [
-            {
-              "type": "text",
-              "value": "{{ upper(data.place) }}",
-              "font": {
-                "size": 11,
-                "weight": "semibold"
-              },
-              "color": "accent",
-              "tracking": 0.13,
-              "uppercase": true
-            },
-            {
-              "type": "text",
-              "value": "{{ data.time }}",
-              "font": {
-                "size": 38,
-                "weight": "regular"
-              },
-              "color": "ink",
-              "lineLimit": 1,
-              "monospacedDigits": true
-            },
-            {
-              "type": "text",
-              "value": "{{ data.note }} · {{ data.wind }}",
-              "font": {
-                "size": 12,
-                "weight": "regular"
-              },
-              "color": "hill"
-            }
-          ]
-        },
-        {
-          "type": "spacer",
-          "minLength": 8
-        },
-        {
-          "type": "vstack",
-          "spacing": 4,
-          "alignment": "center",
-          "frame": {
-            "width": 130
-          },
-          "children": [
-            {
-              "type": "shape",
-              "shape": "circle",
-              "frame": {
-                "width": 76,
-                "height": 76
-              },
-              "fill": "accent"
-            },
-            {
-              "type": "path",
-              "commands": [
-                {
-                  "move": [
-                    0,
-                    0.85
-                  ]
-                },
-                {
-                  "quad": [
-                    0.3,
-                    0.15,
-                    0.62,
-                    0.55
-                  ]
-                },
-                {
-                  "quad": [
-                    0.82,
-                    0.8,
-                    1,
-                    0.45
-                  ]
-                },
-                {
-                  "line": [
-                    1,
-                    1
-                  ]
-                },
-                {
-                  "line": [
-                    0,
-                    1
-                  ]
-                },
-                {
-                  "close": true
-                }
-              ],
-              "fill": "hill",
-              "frame": {
-                "height": 30,
-                "maxWidth": "infinity"
-              }
-            }
-          ]
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
         }
       ]
     },
     "large": {
       "type": "vstack",
-      "spacing": 8,
+      "spacing": 3,
       "alignment": "leading",
-      "background": {
-        "kind": "linear",
-        "angle": 90,
-        "stops": [
-          {
-            "color": "ground",
-            "at": 0
-          },
-          {
-            "color": "horizon",
-            "at": 0.5
-          },
-          {
-            "color": "glow",
-            "at": 1
-          }
-        ]
-      },
+      "background": "ground",
       "padding": 20,
       "frame": {
         "maxWidth": "infinity",
         "maxHeight": "infinity",
-        "alignment": "leading"
+        "alignment": "topLeading"
       },
       "children": [
         {
-          "type": "hstack",
-          "spacing": 8,
-          "alignment": "center",
-          "children": [
-            {
-              "type": "text",
-              "value": "{{ upper(data.place) }}",
-              "font": {
-                "size": 12,
-                "weight": "semibold"
-              },
-              "color": "accent",
-              "tracking": 0.13,
-              "uppercase": true
-            },
-            {
-              "type": "spacer",
-              "minLength": 8
-            },
-            {
-              "type": "text",
-              "value": "{{ data.wind }}",
-              "font": {
-                "size": 12,
-                "weight": "regular"
-              },
-              "color": "muted"
-            }
-          ]
-        },
-        {
-          "type": "zstack",
-          "alignment": "center",
-          "frame": {
-            "maxWidth": "infinity",
-            "height": 104
+          "type": "text",
+          "value": "{{ data.place }}",
+          "font": {
+            "size": 11,
+            "weight": "semibold"
           },
-          "children": [
-            {
-              "type": "shape",
-              "shape": "circle",
-              "frame": {
-                "width": 92,
-                "height": 92
-              },
-              "fill": "accent"
-            }
-          ]
-        },
-        {
-          "type": "path",
-          "commands": [
-            {
-              "move": [
-                0,
-                0.85
-              ]
-            },
-            {
-              "quad": [
-                0.3,
-                0.15,
-                0.62,
-                0.55
-              ]
-            },
-            {
-              "quad": [
-                0.82,
-                0.8,
-                1,
-                0.45
-              ]
-            },
-            {
-              "line": [
-                1,
-                1
-              ]
-            },
-            {
-              "line": [
-                0,
-                1
-              ]
-            },
-            {
-              "close": true
-            }
-          ],
-          "fill": "hill",
-          "frame": {
-            "height": 64,
-            "maxWidth": "infinity"
-          }
+          "color": "accent",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7,
+          "uppercase": true,
+          "tracking": 0.13
         },
         {
           "type": "text",
           "value": "{{ data.time }}",
           "font": {
-            "size": 34,
+            "size": 56,
             "weight": "regular"
           },
-          "color": "hill",
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7,
           "monospacedDigits": true
         },
         {
           "type": "text",
-          "value": "{{ data.note }} · {{ data.temp }}° and falling",
+          "value": "{{ data.note }}",
           "font": {
-            "size": 13,
+            "size": 15,
+            "weight": "medium"
+          },
+          "color": "ink",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
+        },
+        {
+          "type": "text",
+          "value": "{{ data.temp }}° · {{ data.wind }}",
+          "font": {
+            "size": 15,
             "weight": "regular"
           },
-          "color": "hill"
+          "color": "accent",
+          "lineLimit": 1,
+          "minimumScaleFactor": 0.7
         }
       ]
     }
+  },
+  "art": {
+    "small": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 170 170\"><defs>\n<linearGradient id=\"sky\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"118\"><stop offset=\"0\" stop-color=\"#2A2350\"/><stop offset=\"0.4\" stop-color=\"#6B3A66\"/><stop offset=\"0.75\" stop-color=\"#C9604F\"/><stop offset=\"1\" stop-color=\"#F6B06A\"/></linearGradient>\n<radialGradient id=\"glow\" gradientUnits=\"userSpaceOnUse\" cx=\"206\" cy=\"-14\" r=\"150\"><stop offset=\"0\" stop-color=\"#FFE9B0\" stop-opacity=\"0.9\"/><stop offset=\"0.3\" stop-color=\"#FFC27A\" stop-opacity=\"0.45\"/><stop offset=\"1\" stop-color=\"#E8735A\" stop-opacity=\"0\"/></radialGradient>\n<linearGradient id=\"field\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D98A4E\"/><stop offset=\"0.5\" stop-color=\"#8E4A45\"/><stop offset=\"1\" stop-color=\"#452845\"/></linearGradient>\n<linearGradient id=\"near\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A2A46\"/><stop offset=\"1\" stop-color=\"#17122E\"/></linearGradient>\n<linearGradient id=\"leaf\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0.6\"><stop offset=\"0\" stop-color=\"#6E3F4C\"/><stop offset=\"0.35\" stop-color=\"#35213F\"/><stop offset=\"1\" stop-color=\"#17122E\"/></linearGradient></defs>\n<rect width=\"170\" height=\"170\" fill=\"url(#sky)\"/>\n<g transform=\"translate(-58 118) scale(0.62)\">\n<path d=\"M-40 -74C10 -82 60 -76 104 -80C150 -84 190 -78 236 -82C186 -72 150 -72 108 -70C60 -67 10 -66 -40 -74Z\" fill=\"#F0A184\" opacity=\"0.4\"/>\n<path d=\"M150 -48C190 -54 236 -50 276 -54C320 -58 364 -52 420 -56C370 -46 320 -46 280 -44C236 -41 190 -40 150 -48Z\" fill=\"#FFD09A\" opacity=\"0.5\"/>\n<rect x=\"-200\" y=\"-220\" width=\"800\" height=\"230\" fill=\"url(#glow)\"/>\n<circle cx=\"206\" cy=\"-13\" r=\"17\" fill=\"#FFF3D2\"/>\n<path d=\"M-60 6V-8C-20 -14 20 -20 58 -16C96 -12 120 -5 160 -4C210 -3 250 -11 296 -14C340 -17 390 -10 430 -8V8Z\" fill=\"#A95A5E\"/>\n<path d=\"M-60 60V8C-10 0 50 -2 104 2C160 6 210 3 262 -1C320 -5 380 2 430 4V70Z\" fill=\"url(#field)\"/>\n<g fill=\"none\" stroke=\"#FFD393\" stroke-linecap=\"round\"><path d=\"M196 5C170 14 120 26 40 40\" stroke-width=\"1.4\" opacity=\"0.5\"/><path d=\"M206 5C200 16 180 30 150 50\" stroke-width=\"1.6\" opacity=\"0.55\"/><path d=\"M214 5C222 16 236 28 262 44\" stroke-width=\"1.4\" opacity=\"0.45\"/><path d=\"M186 4C140 10 80 16 0 24\" stroke-width=\"1\" opacity=\"0.4\"/></g>\n<path d=\"M-60 400V46C-14 34 40 32 92 38C150 45 196 50 250 42C300 34 350 26 430 28V400Z\" fill=\"url(#near)\"/>\n<path d=\"M-60 46C-14 34 40 32 92 38C150 45 196 50 250 42C300 34 350 26 430 28C350 30 300 38 252 46C196 55 150 49 92 42C40 36 -14 38 -60 50Z\" fill=\"#E08A5E\" opacity=\"0.6\"/>\n<path d=\"M291 40C297 27 296 14 288 2C284 -5 278 -9 271 -13L276 -17C284 -13 290 -8 295 -1C298 -10 304 -17 313 -22L318 -18C309 -11 304 -2 304 9C304 21 308 31 316 38Z\" fill=\"#17122E\"/>\n<path d=\"M291 40C297 27 296 14 288 2C284 -5 278 -9 271 -13L276 -17C281 -13 287 -6 291 2C298 14 299 28 295 40Z\" fill=\"#B5654F\" opacity=\"0.65\"/>\n<path d=\"M246 -20C240 -31 248 -42 260 -42C260 -55 274 -62 286 -57C294 -69 314 -70 323 -59C336 -65 351 -57 351 -44C363 -42 368 -29 360 -20C352 -11 338 -13 330 -14C322 -8 310 -8 302 -13C292 -7 280 -8 273 -14C263 -9 251 -11 246 -20Z\" fill=\"url(#leaf)\"/>\n<path d=\"M246 -20C240 -31 248 -42 260 -42C260 -55 274 -62 286 -57C276 -54 268 -47 268 -38C258 -37 251 -30 252 -21C253 -17 256 -14 260 -12C254 -12 249 -15 246 -20Z\" fill=\"#E9936A\" opacity=\"0.75\"/>\n<path d=\"M294 -46C302 -53 314 -53 322 -46C313 -48 303 -47 294 -46ZM280 -26C289 -33 302 -33 311 -27C301 -29 290 -28 280 -26Z\" fill=\"#C8745C\" opacity=\"0.5\"/>\n<path d=\"M230 52C262 44 300 42 372 46C330 52 280 56 230 52Z\" fill=\"#0D0A20\" opacity=\"0.5\"/>\n<g fill=\"none\" stroke=\"#17122E\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M22 40C21 32 18 26 14 21\"/><path d=\"M27 40C27 30 29 23 33 17\"/><path d=\"M33 40C35 34 38 30 43 27\"/><path d=\"M58 41C58 35 56 31 53 28\"/></g>\n</g></svg>",
+    "medium": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 364 170\"><defs>\n<linearGradient id=\"sky\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"116\"><stop offset=\"0\" stop-color=\"#2A2350\"/><stop offset=\"0.4\" stop-color=\"#6B3A66\"/><stop offset=\"0.75\" stop-color=\"#C9604F\"/><stop offset=\"1\" stop-color=\"#F6B06A\"/></linearGradient>\n<radialGradient id=\"glow\" gradientUnits=\"userSpaceOnUse\" cx=\"206\" cy=\"-14\" r=\"150\"><stop offset=\"0\" stop-color=\"#FFE9B0\" stop-opacity=\"0.9\"/><stop offset=\"0.3\" stop-color=\"#FFC27A\" stop-opacity=\"0.45\"/><stop offset=\"1\" stop-color=\"#E8735A\" stop-opacity=\"0\"/></radialGradient>\n<linearGradient id=\"field\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D98A4E\"/><stop offset=\"0.5\" stop-color=\"#8E4A45\"/><stop offset=\"1\" stop-color=\"#452845\"/></linearGradient>\n<linearGradient id=\"near\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A2A46\"/><stop offset=\"1\" stop-color=\"#17122E\"/></linearGradient>\n<linearGradient id=\"leaf\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0.6\"><stop offset=\"0\" stop-color=\"#6E3F4C\"/><stop offset=\"0.35\" stop-color=\"#35213F\"/><stop offset=\"1\" stop-color=\"#17122E\"/></linearGradient></defs>\n<rect width=\"364\" height=\"170\" fill=\"url(#sky)\"/>\n<g transform=\"translate(0 116) scale(0.92)\">\n<path d=\"M-40 -74C10 -82 60 -76 104 -80C150 -84 190 -78 236 -82C186 -72 150 -72 108 -70C60 -67 10 -66 -40 -74Z\" fill=\"#F0A184\" opacity=\"0.4\"/>\n<path d=\"M150 -48C190 -54 236 -50 276 -54C320 -58 364 -52 420 -56C370 -46 320 -46 280 -44C236 -41 190 -40 150 -48Z\" fill=\"#FFD09A\" opacity=\"0.5\"/>\n<rect x=\"-200\" y=\"-220\" width=\"800\" height=\"230\" fill=\"url(#glow)\"/>\n<circle cx=\"206\" cy=\"-13\" r=\"17\" fill=\"#FFF3D2\"/>\n<path d=\"M-60 6V-8C-20 -14 20 -20 58 -16C96 -12 120 -5 160 -4C210 -3 250 -11 296 -14C340 -17 390 -10 430 -8V8Z\" fill=\"#A95A5E\"/>\n<path d=\"M-60 60V8C-10 0 50 -2 104 2C160 6 210 3 262 -1C320 -5 380 2 430 4V70Z\" fill=\"url(#field)\"/>\n<g fill=\"none\" stroke=\"#FFD393\" stroke-linecap=\"round\"><path d=\"M196 5C170 14 120 26 40 40\" stroke-width=\"1.4\" opacity=\"0.5\"/><path d=\"M206 5C200 16 180 30 150 50\" stroke-width=\"1.6\" opacity=\"0.55\"/><path d=\"M214 5C222 16 236 28 262 44\" stroke-width=\"1.4\" opacity=\"0.45\"/><path d=\"M186 4C140 10 80 16 0 24\" stroke-width=\"1\" opacity=\"0.4\"/></g>\n<path d=\"M-60 400V46C-14 34 40 32 92 38C150 45 196 50 250 42C300 34 350 26 430 28V400Z\" fill=\"url(#near)\"/>\n<path d=\"M-60 46C-14 34 40 32 92 38C150 45 196 50 250 42C300 34 350 26 430 28C350 30 300 38 252 46C196 55 150 49 92 42C40 36 -14 38 -60 50Z\" fill=\"#E08A5E\" opacity=\"0.6\"/>\n<path d=\"M291 40C297 27 296 14 288 2C284 -5 278 -9 271 -13L276 -17C284 -13 290 -8 295 -1C298 -10 304 -17 313 -22L318 -18C309 -11 304 -2 304 9C304 21 308 31 316 38Z\" fill=\"#17122E\"/>\n<path d=\"M291 40C297 27 296 14 288 2C284 -5 278 -9 271 -13L276 -17C281 -13 287 -6 291 2C298 14 299 28 295 40Z\" fill=\"#B5654F\" opacity=\"0.65\"/>\n<path d=\"M246 -20C240 -31 248 -42 260 -42C260 -55 274 -62 286 -57C294 -69 314 -70 323 -59C336 -65 351 -57 351 -44C363 -42 368 -29 360 -20C352 -11 338 -13 330 -14C322 -8 310 -8 302 -13C292 -7 280 -8 273 -14C263 -9 251 -11 246 -20Z\" fill=\"url(#leaf)\"/>\n<path d=\"M246 -20C240 -31 248 -42 260 -42C260 -55 274 -62 286 -57C276 -54 268 -47 268 -38C258 -37 251 -30 252 -21C253 -17 256 -14 260 -12C254 -12 249 -15 246 -20Z\" fill=\"#E9936A\" opacity=\"0.75\"/>\n<path d=\"M294 -46C302 -53 314 -53 322 -46C313 -48 303 -47 294 -46ZM280 -26C289 -33 302 -33 311 -27C301 -29 290 -28 280 -26Z\" fill=\"#C8745C\" opacity=\"0.5\"/>\n<path d=\"M230 52C262 44 300 42 372 46C330 52 280 56 230 52Z\" fill=\"#0D0A20\" opacity=\"0.5\"/>\n<g fill=\"none\" stroke=\"#17122E\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M22 40C21 32 18 26 14 21\"/><path d=\"M27 40C27 30 29 23 33 17\"/><path d=\"M33 40C35 34 38 30 43 27\"/><path d=\"M58 41C58 35 56 31 53 28\"/></g>\n</g></svg>",
+    "large": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 364 382\"><defs>\n<linearGradient id=\"sky\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"262\"><stop offset=\"0\" stop-color=\"#2A2350\"/><stop offset=\"0.4\" stop-color=\"#6B3A66\"/><stop offset=\"0.75\" stop-color=\"#C9604F\"/><stop offset=\"1\" stop-color=\"#F6B06A\"/></linearGradient>\n<radialGradient id=\"glow\" gradientUnits=\"userSpaceOnUse\" cx=\"206\" cy=\"-14\" r=\"150\"><stop offset=\"0\" stop-color=\"#FFE9B0\" stop-opacity=\"0.9\"/><stop offset=\"0.3\" stop-color=\"#FFC27A\" stop-opacity=\"0.45\"/><stop offset=\"1\" stop-color=\"#E8735A\" stop-opacity=\"0\"/></radialGradient>\n<linearGradient id=\"field\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D98A4E\"/><stop offset=\"0.5\" stop-color=\"#8E4A45\"/><stop offset=\"1\" stop-color=\"#452845\"/></linearGradient>\n<linearGradient id=\"near\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A2A46\"/><stop offset=\"1\" stop-color=\"#17122E\"/></linearGradient>\n<linearGradient id=\"leaf\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0.6\"><stop offset=\"0\" stop-color=\"#6E3F4C\"/><stop offset=\"0.35\" stop-color=\"#35213F\"/><stop offset=\"1\" stop-color=\"#17122E\"/></linearGradient></defs>\n<rect width=\"364\" height=\"382\" fill=\"url(#sky)\"/>\n<g transform=\"translate(-24 262) scale(1.12)\">\n<path d=\"M-40 -74C10 -82 60 -76 104 -80C150 -84 190 -78 236 -82C186 -72 150 -72 108 -70C60 -67 10 -66 -40 -74Z\" fill=\"#F0A184\" opacity=\"0.4\"/>\n<path d=\"M150 -48C190 -54 236 -50 276 -54C320 -58 364 -52 420 -56C370 -46 320 -46 280 -44C236 -41 190 -40 150 -48Z\" fill=\"#FFD09A\" opacity=\"0.5\"/>\n<rect x=\"-200\" y=\"-220\" width=\"800\" height=\"230\" fill=\"url(#glow)\"/>\n<circle cx=\"206\" cy=\"-13\" r=\"17\" fill=\"#FFF3D2\"/>\n<path d=\"M-60 6V-8C-20 -14 20 -20 58 -16C96 -12 120 -5 160 -4C210 -3 250 -11 296 -14C340 -17 390 -10 430 -8V8Z\" fill=\"#A95A5E\"/>\n<path d=\"M-60 60V8C-10 0 50 -2 104 2C160 6 210 3 262 -1C320 -5 380 2 430 4V70Z\" fill=\"url(#field)\"/>\n<g fill=\"none\" stroke=\"#FFD393\" stroke-linecap=\"round\"><path d=\"M196 5C170 14 120 26 40 40\" stroke-width=\"1.4\" opacity=\"0.5\"/><path d=\"M206 5C200 16 180 30 150 50\" stroke-width=\"1.6\" opacity=\"0.55\"/><path d=\"M214 5C222 16 236 28 262 44\" stroke-width=\"1.4\" opacity=\"0.45\"/><path d=\"M186 4C140 10 80 16 0 24\" stroke-width=\"1\" opacity=\"0.4\"/></g>\n<path d=\"M-60 400V46C-14 34 40 32 92 38C150 45 196 50 250 42C300 34 350 26 430 28V400Z\" fill=\"url(#near)\"/>\n<path d=\"M-60 46C-14 34 40 32 92 38C150 45 196 50 250 42C300 34 350 26 430 28C350 30 300 38 252 46C196 55 150 49 92 42C40 36 -14 38 -60 50Z\" fill=\"#E08A5E\" opacity=\"0.6\"/>\n<path d=\"M291 40C297 27 296 14 288 2C284 -5 278 -9 271 -13L276 -17C284 -13 290 -8 295 -1C298 -10 304 -17 313 -22L318 -18C309 -11 304 -2 304 9C304 21 308 31 316 38Z\" fill=\"#17122E\"/>\n<path d=\"M291 40C297 27 296 14 288 2C284 -5 278 -9 271 -13L276 -17C281 -13 287 -6 291 2C298 14 299 28 295 40Z\" fill=\"#B5654F\" opacity=\"0.65\"/>\n<path d=\"M246 -20C240 -31 248 -42 260 -42C260 -55 274 -62 286 -57C294 -69 314 -70 323 -59C336 -65 351 -57 351 -44C363 -42 368 -29 360 -20C352 -11 338 -13 330 -14C322 -8 310 -8 302 -13C292 -7 280 -8 273 -14C263 -9 251 -11 246 -20Z\" fill=\"url(#leaf)\"/>\n<path d=\"M246 -20C240 -31 248 -42 260 -42C260 -55 274 -62 286 -57C276 -54 268 -47 268 -38C258 -37 251 -30 252 -21C253 -17 256 -14 260 -12C254 -12 249 -15 246 -20Z\" fill=\"#E9936A\" opacity=\"0.75\"/>\n<path d=\"M294 -46C302 -53 314 -53 322 -46C313 -48 303 -47 294 -46ZM280 -26C289 -33 302 -33 311 -27C301 -29 290 -28 280 -26Z\" fill=\"#C8745C\" opacity=\"0.5\"/>\n<path d=\"M230 52C262 44 300 42 372 46C330 52 280 56 230 52Z\" fill=\"#0D0A20\" opacity=\"0.5\"/>\n<g fill=\"none\" stroke=\"#17122E\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M22 40C21 32 18 26 14 21\"/><path d=\"M27 40C27 30 29 23 33 17\"/><path d=\"M33 40C35 34 38 30 43 27\"/><path d=\"M58 41C58 35 56 31 53 28\"/></g>\n</g></svg>"
   }
 }

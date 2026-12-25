@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 364 170">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16242F"/><stop offset="0.5" stop-color="#33505C"/><stop offset="0.85" stop-color="#7C938F"/><stop offset="1" stop-color="#C9B48E"/></linearGradient>
+<linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A6670"/><stop offset="1" stop-color="#8E9F96"/></linearGradient>
+<linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#263F4B"/><stop offset="1" stop-color="#4C666A"/></linearGradient>
+<linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1C26"/><stop offset="1" stop-color="#1A2E38"/></linearGradient>
+<linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5D6F6C"/><stop offset="0.4" stop-color="#2A414A"/><stop offset="1" stop-color="#101E28"/></linearGradient>
+<radialGradient id="lamp" gradientUnits="userSpaceOnUse" cx="262" cy="86" r="46"><stop offset="0" stop-color="#FFE3A3" stop-opacity="0.9"/><stop offset="0.25" stop-color="#FFC872" stop-opacity="0.4"/><stop offset="1" stop-color="#FFB65E" stop-opacity="0"/></radialGradient>
+<linearGradient id="gleam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD98F" stop-opacity="0.75"/><stop offset="1" stop-color="#FFC066" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="364" height="170" fill="url(#sky)"/>
+<path d="M0 18C40 8 90 22 140 14C200 4 260 20 364 8V34C300 46 240 32 180 42C120 52 60 38 0 48Z" fill="#0F1C26" opacity="0.35"/>
+<path d="M130 134V88H142V74H156V92H166V62L173 54L180 62V96H192V80H208V100H216V68H232V92H246V78H258V134Z" fill="url(#far)" opacity="0.75"/>
+<path d="M176 134V84H190V72H206V98H218V58H222V48H224V58H238V90H250V76H268V134Z" fill="url(#mid)"/>
+<g fill="#F4D89A"><rect x="194" y="79" width="2.6" height="3.6" opacity="0.7"/><rect x="199" y="86" width="2.6" height="3.6" opacity="0.5"/><rect x="223" y="66" width="2.6" height="3.6" opacity="0.8"/><rect x="230" y="66" width="2.6" height="3.6" opacity="0.4"/><rect x="223" y="80" width="2.6" height="3.6" opacity="0.5"/><rect x="254" y="84" width="2.6" height="3.6" opacity="0.65"/><rect x="181" y="96" width="2.6" height="3.6" opacity="0.5"/></g>
+<path d="M286 140V52H296V40H322V26H352V34H364V140Z" fill="url(#near)"/>
+<path d="M286 52H296V40H322V26H326V140H286Z" fill="#35505B" opacity="0.35"/>
+<g fill="#FFD27F"><rect x="330" y="40" width="5" height="7"/><rect x="340" y="40" width="5" height="7" opacity="0.35"/><rect x="330" y="56" width="5" height="7" opacity="0.25"/><rect x="350" y="56" width="5" height="7" opacity="0.85"/><rect x="340" y="72" width="5" height="7" opacity="0.7"/><rect x="304" y="54" width="5" height="7" opacity="0.6"/><rect x="304" y="86" width="5" height="7" opacity="0.8"/><rect x="314" y="70" width="5" height="7" opacity="0.3"/><rect x="350" y="88" width="5" height="7" opacity="0.4"/></g>
+<path d="M0 134H364V170H0Z" fill="url(#road)"/>
+<path d="M286 134H364V170H278C282 158 285 146 286 134Z" fill="#0E1C26" opacity="0.55"/>
+<circle cx="262" cy="86" r="46" fill="url(#lamp)"/>
+<path d="M261 134V90C261 86 263 84 266 84" fill="none" stroke="#0E1A23" stroke-width="1.8" stroke-linecap="round"/>
+<ellipse cx="263" cy="86" rx="3.6" ry="2.2" fill="#FFF3CF"/>
+<path d="M258 136H268L272 168H253Z" fill="url(#gleam)"/>
+<path d="M330 136H336L338 160H329Z" fill="url(#gleam)" opacity="0.5"/>
+<path d="M222 136H227L228 152H221Z" fill="url(#gleam)" opacity="0.4"/>
+<path d="M226 128C226 119 234 114 242 114C250 114 257 119 257 128C252 125.6 247 125.6 242 127C236 125.6 231 125.6 226 128Z" fill="#C4513F"/>
+<path d="M242 114C250 114 257 119 257 128C252 125.6 247 125.6 242 127C243.4 122 243.4 118 242 114Z" fill="#8C3236"/>
+<path d="M241.6 116V132" stroke="#101D27" stroke-width="0.9"/><circle cx="238.6" cy="128.6" r="2.7" fill="#101D27"/><path d="M234.4 135C235 131.6 242 131.4 243 135L245 148H241.6L241.8 157H239.4L238.8 148.6L236.8 157H234.4L235.2 148H232.4Z" fill="#101D27"/>
+<path d="M226 159C232 156.8 246 156.8 252 159C246 161.6 232 161.6 226 159Z" fill="#C4513F" opacity="0.35"/>
+<g stroke="#DCE8E6" stroke-width="0.6" stroke-linecap="round" opacity="0.38"><path d="M150 30L145 46"/><path d="M178 12L172 30"/><path d="M206 36L201 52"/><path d="M236 18L230 37"/><path d="M272 38L267 54"/><path d="M300 10L294 28"/><path d="M168 104L163 120"/><path d="M282 98L277 114"/><path d="M128 66L123 82"/><path d="M214 108L210 121"/><path d="M356 12L351 27"/><path d="M96 24L91 40"/></g>
+</svg>

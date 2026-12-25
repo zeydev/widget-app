@@ -53,7 +53,7 @@ Each family uses `AppIntentConfiguration` with its own `WidgetConfigurationInten
 - Access ended: a lock, "<name> is paused" and "Tap to turn it back on". The entry carries only the name, live values stop loading, and the tap opens `sill://paused/<id>`. Nothing is deleted, so the widget returns as it was. Off for now: `WidgetAccessRule.isEnforced`. To see it, use Settings, Developer, "Show widgets as paused" in a debug or TestFlight build.
 - Gallery and placeholder: the app's preview PNG for the first design that fits the family. This is the only place the PNG is used.
 
-`.containerBackground(for: .widget)` is required on iOS 17. It stays clear when a design is drawn, because the design's root background fills the widget; placeholder states get the system background. Each configuration calls `contentMarginsDisabled()` so a design can paint edge to edge.
+`.containerBackground(for: .widget)` is required on iOS 17. It holds the design's background and picture, which a tinted Home Screen takes away. In full colour the design also paints them itself, because iOS lays a grey sheen on a dark container. A tinted or clear Home Screen drops colour and keeps opacity, so there `Tint.swift` in WidgetCore makes a filled area fainter the closer it is to its ground, and faint under words or under another strong shape. Placeholder states get the system background. Each configuration calls `contentMarginsDisabled()` so a design can paint edge to edge.
 
 ## Deferred
 

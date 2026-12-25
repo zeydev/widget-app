@@ -7,7 +7,7 @@
 // they are never logged.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { generateWidget } from "../../../ai/generate.ts";
+import { generateWithArt, withoutArt } from "../../../ai/art.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.ts";
 import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
@@ -49,7 +49,7 @@ export type HandlerOptions = {
   now?: () => Date;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean } };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean; art: boolean } };
 
 type Validation =
   | { ok: true; body: ParsedBody }
@@ -179,7 +179,7 @@ type StreamInput = {
   earlier?: string[];
   timeZone?: string;
   canAsk: boolean;
-  supports: { fonts: boolean; pictures: boolean };
+  supports: { fonts: boolean; pictures: boolean; art: boolean };
   provider: Provider;
   now: Date;
   store: GenerationStore;
@@ -264,11 +264,12 @@ function streamGeneration(input: StreamInput): Response {
               // The same model again: one retry when a turn hangs or fails.
               model: withFallback(toolModel, toolModel),
               prompt: input.prompt,
-              current: input.current,
+              current: withoutArt(input.current),
               earlier: input.earlier,
               timeZone: input.timeZone,
               canAsk: input.canAsk,
               pictures: input.supports.pictures,
+              drawings: input.supports.art,
               sizes: input.sizes,
               connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
               callConnector: (connectionId, tool, args, signal) => connectors
@@ -296,8 +297,9 @@ function streamGeneration(input: StreamInput): Response {
           return;
         }
 
-        const result = await generateWidget({
+        const result = await generateWithArt({
           provider: input.provider,
+          art: input.supports.art,
           context: live?.context,
           extraCheck: live?.check,
           fonts: input.supports.fonts,

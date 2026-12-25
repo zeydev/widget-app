@@ -23,9 +23,11 @@ const OUT = join(ROOT, "supabase", "functions", "_shared", "vendor");
 // in sync when the generation core gains a module.
 const FILES = [
   "ai/generate.ts",
+  "ai/art.ts",
   "ai/prompts.gen.ts",
   "ai/partial-json.ts",
   "lang/checker.ts",
+  "lang/art.ts",
   "lang/context.ts",
   "lang/expr.ts",
   "lang/limits.ts",

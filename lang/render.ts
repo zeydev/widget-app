@@ -15,6 +15,7 @@
 // The renderer never throws. A node that fails or has an unknown type becomes a
 // small red outline so the studio and the gallery keep rendering.
 
+import { artHtml } from "./art.ts";
 import { chartValue, contrastRatio, parseHex } from "./checker.ts";
 import type { Rgb } from "./checker.ts";
 import { evaluate, interpolate, isTruthy } from "./expr.ts";
@@ -1427,6 +1428,8 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
   } catch {
     content = div(errorBox());
   }
+
+  if (isObj(d["art"])) content = `<div style="position:relative;width:100%;height:100%;isolation:isolate">${artHtml(d["art"][size], canvas.w, canvas.h, `art${state.uid}`)}${content}</div>`;
 
   const outerStyle: Style = {
     position: "relative",

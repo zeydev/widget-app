@@ -13,12 +13,15 @@
 // designs, plus tracking per character, wrapped greedily by words at the width
 // left by frames, padding, and stack siblings on the reference canvas.
 
+import { checkArt } from "./art.ts";
 import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, isTruthy, staticCheckDetailed } from "./expr.ts";
 import type { Ctx, Scope, Value } from "./expr.ts";
 import { FONTS, fontWidth } from "./fonts.ts";
 
 /** Points. The widest estimate runs a little high, so this sits under MIN_TEXT_SIZE. */
+const ART_CANVAS: Record<string, [number, number]> = { small: [170, 170], medium: [364, 170], large: [364, 382] };
+
 const MIN_READABLE = 7.5;
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
@@ -375,7 +378,7 @@ class Checker {
 
   checkTop(): void {
     const d = this.design;
-    const allowed = ["version", "name", "data", "bindings", "palette", "paletteDark", "layouts"];
+    const allowed = ["version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art"];
     for (const key of Object.keys(d)) {
       if (!allowed.includes(key)) this.error(key, "schema-unknown-field", `Unknown top level field "${key}".`);
     }
@@ -397,6 +400,19 @@ class Checker {
     if ("palette" in d && d["palette"] !== undefined) this.checkPalette(d["palette"], "palette");
     if ("paletteDark" in d && d["paletteDark"] !== undefined) this.checkPalette(d["paletteDark"], "paletteDark");
     if ("layouts" in d && d["layouts"] !== undefined) this.checkLayouts(d["layouts"]);
+    if ("art" in d && d["art"] !== undefined) this.checkArt(d["art"]);
+  }
+
+  checkArt(v: unknown): void {
+    if (!isObj(v)) { this.error("art", "schema-wrong-type", "art must be an object with a picture per size."); return; }
+    for (const [size, svg] of Object.entries(v)) {
+      const canvas = ART_CANVAS[size];
+      if (canvas === undefined) this.error(`art.${size}`, "schema-unknown-field", `Unknown art size "${size}".`);
+      else {
+        const faults = checkArt(svg, canvas[0], canvas[1]);
+        if (faults.length > 0) this.error(`art.${size}`, "art-invalid", faults.slice(0, 5).join(" "));
+      }
+    }
   }
 
   checkBindings(v: unknown): void {
@@ -896,7 +912,11 @@ class Checker {
       return;
     }
     if (isObj(v)) {
-      for (const k of Object.keys(v)) this.checkStringLengths(v[k], joinPath(path, k));
+      for (const k of Object.keys(v)) {
+        // A drawing is long. checkArt has its own limits for it.
+        if (path === "" && k === "art") continue;
+        this.checkStringLengths(v[k], joinPath(path, k));
+      }
     }
   }
 

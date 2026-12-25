@@ -188,7 +188,7 @@
     "failureBeforeOutput": [
       {
         "type": "error",
-        "message": "provider failed"
+        "message": "Something went wrong while making this widget. Try again."
       }
     ],
     "error": [

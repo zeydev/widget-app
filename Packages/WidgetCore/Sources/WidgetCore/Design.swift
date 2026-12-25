@@ -2164,6 +2164,8 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
     public var palette: [String: String]?
     public var paletteDark: [String: String]?
     public var layouts: [WidgetSize: Node]
+    /// The picture drawn behind each size, as a strict subset of SVG. See ArtScene.
+    public var art: [WidgetSize: String]?
 
     public init(
         version: Int = 1,
@@ -2172,7 +2174,8 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
         bindings: Bindings? = nil,
         palette: [String: String]? = nil,
         paletteDark: [String: String]? = nil,
-        layouts: [WidgetSize: Node]
+        layouts: [WidgetSize: Node],
+        art: [WidgetSize: String]? = nil
     ) {
         self.version = version
         self.name = name
@@ -2181,6 +2184,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
         self.palette = palette
         self.paletteDark = paletteDark
         self.layouts = layouts
+        self.art = art
     }
 
     public func layout(for size: WidgetSize) -> Node? {
@@ -2215,11 +2219,11 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case version, name, data, bindings, palette, paletteDark, layouts
+        case version, name, data, bindings, palette, paletteDark, layouts, art
     }
 
     static let allowedKeys: Set<String> = [
-        "version", "name", "data", "bindings", "palette", "paletteDark", "layouts",
+        "version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art",
     ]
 
     public init(from decoder: Decoder) throws {
@@ -2248,6 +2252,16 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
             decoded[size] = node
         }
         layouts = decoded
+        art = try container.decodeIfPresent([String: String].self, forKey: .art).map { raw in
+            var pictures: [WidgetSize: String] = [:]
+            for (key, svg) in raw {
+                guard let size = WidgetSize(rawValue: key) else {
+                    throw corruptedError(container, "Unknown art size '\(key)'.")
+                }
+                pictures[size] = svg
+            }
+            return pictures
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -2263,6 +2277,9 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
             raw[size.rawValue] = node
         }
         try container.encode(raw, forKey: .layouts)
+        if let art {
+            try container.encode(Dictionary(uniqueKeysWithValues: art.map { ($0.key.rawValue, $0.value) }), forKey: .art)
+        }
     }
 }
 

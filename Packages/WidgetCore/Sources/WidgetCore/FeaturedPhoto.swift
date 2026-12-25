@@ -234,7 +234,9 @@ fileprivate extension Node {
         case let .scene(fields, _): .scene(fields, mods)
         }
     }
+}
 
+extension Node {
     /// A copy of this node with its background modifier removed. Other
     /// modifiers (and the overlay) are kept.
     var withoutBackground: Node {

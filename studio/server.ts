@@ -15,7 +15,8 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { generateWidget } from "../ai/generate.ts";
+import { generateWithArt, withoutArt } from "../ai/art.ts";
+import { plainFailure } from "../ai/generate.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
@@ -89,6 +90,8 @@ function parseRenderImages(value: unknown): StudioRenderImage[] | null {
 // without Node built-ins.
 const MODULE_FILES = new Set([
   "lang/render.ts",
+  "lang/art.ts",
+  "lang/fonts.ts",
   "lang/expr.ts",
   "lang/context.ts",
   "lang/symbols.ts",
@@ -139,7 +142,7 @@ type ParsedRequest = {
   model: string;
   timeZone?: string;
   canAsk?: boolean;
-  supports: { fonts: boolean; pictures: boolean };
+  supports: { fonts: boolean; pictures: boolean; art: boolean };
 };
 
 function messageOf(error: unknown): string {
@@ -524,7 +527,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     res.write(": sill studio stream\n\n");
     res.socket?.setNoDelay(true);
 
-    let result: Awaited<ReturnType<typeof generateWidget>> | undefined;
+    let result: Awaited<ReturnType<typeof generateWithArt>> | undefined;
     let capturedRunInfo: { variantRequested: string | null; variantObserved: string | null; providerIDObserved: string | null; modelIDObserved: string | null } | undefined;
     try {
       const provider = await providerFor(parsed.model);
@@ -534,11 +537,12 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       const data = connectors !== undefined && connectors.authorized(req)
         ? await connectors.dataStep({
           prompt: parsed.prompt,
-          current: parsed.current,
+          current: withoutArt(parsed.current),
           earlier: parsed.earlier,
           timeZone: parsed.timeZone,
           canAsk: parsed.canAsk,
           pictures: parsed.supports.pictures,
+          drawings: parsed.supports.art,
           sizes: parsed.sizes,
           signal: controller.signal,
           onEvent: (event) => sendRawEvent(res, event),
@@ -547,8 +551,10 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       const vision = bridge !== undefined && bridge.vision !== false;
       asked = data?.ask;
       if (asked) sendEvent(res, { type: "ask", ...asked });
-      result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWidget({
+      result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithArt({
         provider,
+        art: parsed.supports.art,
+        planner: /#\w+$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#low")).catch(() => provider) : provider,
         mode: parsed.mode,
         prompt: parsed.prompt,
         sizes: parsed.sizes,
@@ -593,7 +599,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       }
     } catch (error) {
       const message = messageOf(error);
-      sendEvent(res, { type: "error", message });
+      sendEvent(res, { type: "error", message: plainFailure(message) });
       result = { design: undefined, attempts: 0, ok: false, error: message };
     } finally {
       settled = true;

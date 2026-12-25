@@ -118,6 +118,8 @@ type PrepareInput = {
   canAsk?: boolean;
   /** The app that asked can download a picture and put it where the design says "attached". */
   pictures?: boolean;
+  /** The app can also show drawings, which are planned after this step. */
+  drawings?: boolean;
   /** The widget sizes being made. A picture has to survive their crop. */
   sizes?: string[];
 };
@@ -390,6 +392,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     timeZone: input.timeZone,
     canAsk: input.canAsk,
     editing: input.current !== undefined,
+    drawings: input.drawings,
     signal: input.signal,
     onEvent: input.onEvent,
     call: (tool, args, signal) => tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),

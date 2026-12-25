@@ -174,6 +174,10 @@ struct PaywallScreen: View {
                     .tint(theme.accent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 120)
+            } else if plan == nil {
+                unavailableState
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 70)
             } else {
                 VStack(spacing: 0) {
                     premiumState
@@ -560,7 +564,7 @@ struct PaywallScreen: View {
                             .padding(.top, 10)
                         planSwitchGrid(planSwitch)
                             .padding(.top, 52)
-                        SillPrimaryButton(title: planSwitch.actionTitle) {
+                        SillPrimaryButton(title: working ? "Switching…" : planSwitch.actionTitle) {
                             Task { await purchase(planSwitch.next) }
                         }
                         .disabled(working || loading)
@@ -958,7 +962,13 @@ struct PaywallScreen: View {
             show(PaywallPlan(packages: billing.packages))
             message = nil
         } catch {
-            message = error.localizedDescription
+            if let billingError = error as? BillingError,
+               billingError == .generic || billingError == .noOffering {
+                // The unavailable state already says plans cannot load.
+                message = nil
+            } else {
+                message = error.localizedDescription
+            }
         }
     }
 

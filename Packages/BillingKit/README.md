@@ -14,6 +14,7 @@ billing.isPremium
 Rules:
 
 - `isPremium` comes only from the `premium` entitlement in RevenueCat `CustomerInfo`. Never store it or read it from a preference.
+- `activeProductId` is the store product id of the active `premium` entitlement, and nil unless `isPremium` is true.
 - `entitlementStatus` holds the dates behind `isPremium` for the paused state of placed widgets. Display only: never gate a feature on it.
 - `identify`, `loadOfferings`, `purchase` and `restore` run on one serial queue, so a sign-out cannot interleave with a purchase.
 - Trial eligibility has three states. Show "free trial" copy only for `.eligible`. `.unknown` means RevenueCat could not answer. Show neutral copy then, never "free trial" and never "charged today".
@@ -47,9 +48,10 @@ Public API:
 
 - `init(packages: [BillingPackage], eligibility: [String: TrialEligibility] = [:])`
 - `rows: [PaywallPlan.Row]`, `recommendedRow: PaywallPlan.Row?`, `isEmpty: Bool`
-- `PaywallPlan.Row`: `id`, `packageId`, `title`, `price`, `periodLabel`, `badge: String?`, `trialText: String?`, `trialPeriod: TrialPeriod?`, `eligibilityNote: String?`, `isRecommended: Bool`, `savingsPercent: Int?`, `savingsBasis: SavingsBasis?`, `monthlyEquivalent: String?`, `period: Period`, plus derived `trialDurationText`, `trialBadgeText` and `trialActionText`
+- `PaywallPlan.Row`: `id`, `packageId`, `productId`, `title`, `price`, `periodLabel`, `badge: String?`, `trialText: String?`, `trialPeriod: TrialPeriod?`, `eligibilityNote: String?`, `isRecommended: Bool`, `savingsPercent: Int?`, `savingsBasis: SavingsBasis?`, `monthlyEquivalent: String?`, `period: Period`, plus derived `trialDurationText`, `trialBadgeText` and `trialActionText`
 - `PaywallPlan.Period`: `.annual`, `.monthly`, `.lifetime`, `.other`
 - `PaywallPlan.SavingsBasis`: `.comparedToMonthly`, `.comparedToAnnual`
+- `planSwitch(activeProductId: String?) -> PlanSwitch?`, where `PlanSwitch` carries `current`, `next`, `actionTitle` and `activeDetail`
 - `TrialPeriod` (value, unit, count; `durationText`, `lengthAdjective`, `totalDays`, `endDate(from:calendar:)`, `reminderDate(from:calendar:)`) and `TrialReminder` (`date(before:now:calendar:)`, `isLeadDaysReminder(_:expiry:calendar:)`)
 
 Behaviour:
@@ -60,6 +62,7 @@ Behaviour:
 - `price` is always the package's own `localizedPrice` string. Nothing is reformatted and no currency is hardcoded. `monthlyEquivalent` divides an annual price by 12 and formats it in the same currency marker and locale punctuation as that localized price, rounded to the same fraction digits; it is nil for other periods or unparseable prices.
 - `savingsPercent` is set only when two price strings parse to comparable numbers in the same currency: annual against monthly per month, and lifetime against one year of annual, and only when that is actually cheaper. `savingsBasis` says which comparison it is. Otherwise both are nil, so a view never shows a saving the strings cannot support.
 - An `eligibility` entry overrides `package.trial` for that package id.
+- `planSwitch(activeProductId:)` returns the current and next subscription rows when the active product id matches a loaded subscription row and another subscription plan exists. It returns nil otherwise, including lifetime access.
 - Row titles and period labels are English defaults. Replace them with your own copy if the offering has better names.
 
 ## Build allowance

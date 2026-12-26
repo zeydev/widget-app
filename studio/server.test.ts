@@ -95,7 +95,10 @@ test("serves the page, browser modules, and config with the right content types"
     const app = await fetch(`${running.url}/studio/app.js`);
     assert.equal(app.status, 200);
     assert.match(app.headers.get("content-type") ?? "", /^text\/javascript/);
-    assert.match(await app.text(), /renderWidget/);
+    const appText = await app.text();
+    assert.match(appText, /renderWidget/);
+    assert.match(appText, /findingFor/);
+    assert.match(appText, /validate/);
 
     const css = await fetch(`${running.url}/studio/styles.css`);
     assert.equal(css.status, 200);
@@ -111,6 +114,18 @@ test("serves the page, browser modules, and config with the right content types"
     const checker = await fetch(`${running.url}/lang/checker.ts`);
     assert.equal(checker.status, 200);
     assert.match(await checker.text(), /export function check/);
+
+    for (const [path, pattern] of [
+      ["/lang/policy.ts", /export function findingFor/],
+      ["/lang/validator.ts", /export function validate/],
+      ["/lang/layout.ts", /export function layoutFindings/],
+      ["/lang/glyphs.ts", /GLYPH_WIDTHS/],
+    ] as const) {
+      const module = await fetch(`${running.url}${path}`);
+      assert.equal(module.status, 200, path);
+      assert.match(module.headers.get("content-type") ?? "", /^text\/javascript/, path);
+      assert.match(await module.text(), pattern, path);
+    }
 
     const partial = await fetch(`${running.url}/ai/partial-json.ts`);
     assert.equal(partial.status, 200);
@@ -195,6 +210,15 @@ test("streams delta, partial, checked, and done events, then saves the session",
     const checkedEvent = events.find((event) => event.type === "checked");
     assert.ok(checkedEvent !== undefined && checkedEvent.type === "checked");
     assert.equal(checkedEvent.result.ok, true);
+    const checkedResult = checkedEvent.result as typeof checkedEvent.result & {
+      findings?: { code: string; severity: string; action: string; path: string; message: string; fix: string }[];
+    };
+    assert.ok(Array.isArray(checkedResult.findings), "checked event carries findings");
+    const advisory = checkedResult.findings.find((finding) => finding.code === "appearance-same-both-modes");
+    assert.ok(advisory !== undefined, JSON.stringify(checkedResult.findings));
+    assert.equal(advisory.severity, "warning");
+    assert.equal(advisory.action, "advisory");
+    assert.equal(typeof advisory.fix, "string");
 
     const files = await readdir(running.outDir);
     assert.equal(files.length, 1);
@@ -279,12 +303,15 @@ function bridgeImage(): { size: string; dark: boolean; mediaType: string; data: 
 
 const TEST_TOKEN = "bridge-test" + "-secret";
 
-async function startBridge(provider: Provider): Promise<Running> {
+async function startBridge(
+  provider: Provider,
+  rounds: { visionRounds?: number; judgeRounds?: number } = { visionRounds: 1, judgeRounds: 1 },
+): Promise<Running> {
   const outDir = await mkdtemp(join(tmpdir(), "sill-bridge-test-"));
   const studio = createStudioServer({
     provider,
     outDir,
-    bridge: { token: TEST_TOKEN, host: "127.0.0.1", visionRounds: 1, judgeRounds: 1, renderTimeoutMs: 2000 },
+    bridge: { token: TEST_TOKEN, host: "127.0.0.1", ...rounds, renderTimeoutMs: 2000 },
   });
   const handle = await studio.listen(0);
   return { studio, url: handle.url, port: handle.port, outDir };
@@ -415,6 +442,141 @@ test("an edit request without a current design is a 400", async () => {
     assert.equal(response.status, 400);
     const body = (await response.json()) as { error: string };
     assert.match(body.error, /current design/i);
+  } finally {
+    await stop(running);
+  }
+});
+
+test("the bridge does not ask for a render when the design has repair findings", async () => {
+  const warned = smallDesign() as { layouts: { small: { children: { color?: string }[] } } };
+  warned.layouts.small.children[0].color = "#FFFFFF";
+  const running = await startBridge(textProvider(JSON.stringify(warned)));
+  try {
+    const response = await fetch(`${running.url}/api/generate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
+    });
+    assert.equal(response.status, 200);
+    const events = parseEvents(await response.text());
+    assert.ok(!events.some((event) => (event as { type: string }).type === "render-request"), "repair findings gate the render");
+    assert.ok(events.some((event) => event.type === "repair"));
+    const done = events.find((event) => event.type === "done");
+    assert.ok(done !== undefined && done.type === "done" && done.ok === true);
+  } finally {
+    await stop(running);
+  }
+});
+
+test("the bridge defaults to one judge round", async () => {
+  const first = smallDesign();
+  const revised = structuredClone(first) as { [key: string]: unknown };
+  revised["name"] = "Revised countdown";
+  let judgeCalls = 0;
+  const provider: Provider = {
+    name: "fake",
+    async *stream(request) {
+      if (request.system.includes("# Judging Sill widget")) {
+        judgeCalls++;
+        yield '{"scores": [9, 2]}';
+        return;
+      }
+      if (request.system.includes("# Revising a Sill widget")) {
+        yield JSON.stringify(revised);
+        return;
+      }
+      yield JSON.stringify(first);
+    },
+  };
+  const running = await startBridge(provider, {});
+  try {
+    const response = await fetch(`${running.url}/api/generate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
+    });
+    assert.equal(response.status, 200);
+    const reader = streamReader(response);
+    const seen: string[] = [];
+    let done: { type: string; ok?: boolean } | undefined;
+    for (;;) {
+      const step = await reader.next();
+      if (step.done) break;
+      const event = step.event as { type: string; id?: string; ok?: boolean };
+      seen.push(event.type);
+      if (event.type === "render-request" && typeof event.id === "string") {
+        const posted = await fetch(`${running.url}/api/render-back`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${TEST_TOKEN}`,
+          },
+          body: JSON.stringify({ id: event.id, images: [bridgeImage()] }),
+        });
+        assert.equal(posted.status, 200);
+      }
+      if (event.type === "done") {
+        done = event;
+        break;
+      }
+    }
+    await reader.cancel();
+    assert.equal(judgeCalls, 1);
+    assert.ok(seen.includes("judge"));
+    assert.ok(done !== undefined && done.ok === true);
+  } finally {
+    await stop(running);
+  }
+});
+
+test("the bridge defaults to one vision revision round", async () => {
+  const design = smallDesign();
+  const provider: Provider = {
+    name: "fake",
+    async *stream(request) {
+      if (request.system.includes("# Judging Sill widget")) {
+        yield '{"scores": [9, 2]}';
+        return;
+      }
+      yield JSON.stringify(design);
+    },
+  };
+  const running = await startBridge(provider, {});
+  try {
+    const response = await fetch(`${running.url}/api/generate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
+    });
+    assert.equal(response.status, 200);
+    const reader = streamReader(response);
+    const seen: string[] = [];
+    let done: { type: string; ok?: boolean } | undefined;
+    for (;;) {
+      const step = await reader.next();
+      if (step.done) break;
+      const event = step.event as { type: string; id?: string; ok?: boolean };
+      seen.push(event.type);
+      if (event.type === "render-request" && typeof event.id === "string") {
+        const posted = await fetch(`${running.url}/api/render-back`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${TEST_TOKEN}`,
+          },
+          body: JSON.stringify({ id: event.id, images: [bridgeImage()] }),
+        });
+        assert.equal(posted.status, 200);
+      }
+      if (event.type === "done") {
+        done = event;
+        break;
+      }
+    }
+    await reader.cancel();
+    assert.equal(seen.filter((type) => type === "render-request").length, 1);
+    assert.equal(seen.filter((type) => type === "revise").length, 1);
+    assert.ok(done !== undefined && done.ok === true);
   } finally {
     await stop(running);
   }

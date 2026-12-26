@@ -13,7 +13,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { check } from "./checker.ts";
 import { buildContext } from "./context.ts";
-import { renderWidget } from "./render.ts";
+import { renderHasErrorBox, renderWidget } from "./render.ts";
+import { validate } from "./validator.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const NOW = new Date("2026-12-10T09:30:00Z");
@@ -62,6 +63,11 @@ const REPLACEMENTS: unknown[] = [
   "{{ 1 + }}", "{{ item.nope }}", [], {}, [1, 2], { value: "mutated" },
 ];
 
+function replacement(rnd: () => number): unknown {
+  const picked = REPLACEMENTS[Math.floor(rnd() * REPLACEMENTS.length)];
+  return picked !== null && typeof picked === "object" ? structuredClone(picked) : picked;
+}
+
 function mutate(design: unknown, rnd: () => number): unknown {
   const copy: unknown = JSON.parse(JSON.stringify(design));
   const paths: Path[] = [];
@@ -75,13 +81,13 @@ function mutate(design: unknown, rnd: () => number): unknown {
     const roll = rnd();
     if (Array.isArray(parent)) {
       if (roll < 0.15 && parent.length > 1) parent.splice(key as number, 1);
-      else parent[key as number] = REPLACEMENTS[Math.floor(rnd() * REPLACEMENTS.length)];
+      else parent[key as number] = replacement(rnd);
     } else if (parent !== null && typeof parent === "object") {
       const rec = parent as Record<string, unknown>;
       if (roll < 0.15) delete rec[key as string];
       else if (roll < 0.25 && typeof rec[key as string] === "string") {
         rec[key as string] = (rec[key as string] as string).slice(0, Math.floor(rnd() * 4));
-      } else rec[key as string] = REPLACEMENTS[Math.floor(rnd() * REPLACEMENTS.length)];
+      } else rec[key as string] = replacement(rnd);
     }
   }
   return copy;
@@ -118,6 +124,31 @@ test("checker is total and deterministic under seeded mutation", () => {
   }
 });
 
+test("validator is total and deterministic under seeded mutation", () => {
+  const rnd = mulberry32(SEED + 2);
+  const bases = exampleDesigns();
+  for (let iter = 0; iter < 200; iter++) {
+    const base = bases[Math.floor(rnd() * bases.length)];
+    const mutated = mutate(base.design, rnd);
+    let result: ReturnType<typeof validate>;
+    try {
+      result = validate(mutated, { now: NOW });
+    } catch (err) {
+      assert.fail(`iter ${iter} seed ${SEED + 2} base ${base.file}: validator threw: ${String(err)}`);
+    }
+    const again = validate(mutated, { now: NOW });
+    assert.deepEqual(again, result, `iter ${iter} base ${base.file}: validator not deterministic`);
+    assert.equal(result.ok, result.errors.length === 0, `iter ${iter} base ${base.file}: ok flag disagrees with errors`);
+    assert.equal(result.findings.length, result.errors.length + result.warnings.length, `iter ${iter} base ${base.file}: findings mismatch`);
+    for (const finding of result.findings) {
+      assert.ok(finding.code.length > 0 && finding.path.length > 0 && finding.message.length > 0 && finding.fix.length > 0,
+        `iter ${iter} base ${base.file}: malformed finding ${JSON.stringify(finding)}`);
+      assert.ok(finding.action === "block" || finding.action === "repair" || finding.action === "advisory",
+        `iter ${iter} base ${base.file}: bad action ${finding.action}`);
+    }
+  }
+});
+
 test("renderer never throws on a checker-valid mutated design", () => {
   const rnd = mulberry32(SEED + 1);
   const bases = exampleDesigns();
@@ -135,6 +166,7 @@ test("renderer never throws on a checker-valid mutated design", () => {
           const ctx = buildContext(mutated, { now: NOW });
           const html = renderWidget(mutated, size, { ctx, dark });
           assert.ok(typeof html === "string" && html.length > 0);
+          assert.equal(renderHasErrorBox(html), false, `iter ${iter} seed ${SEED + 1} base ${base.file} size ${size} dark ${dark}: valid design drew an error box`);
         } catch (err) {
           assert.fail(`iter ${iter} seed ${SEED + 1} base ${base.file} size ${size} dark ${dark}: renderer threw: ${String(err)}`);
         }

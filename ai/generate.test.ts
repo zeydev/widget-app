@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { check } from "../lang/checker.ts";
 import type { CheckResult } from "../lang/checker.ts";
-import { alignFrames, buildRequest, buildVisionRevisionRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues, softStrips, wholeDays } from "./generate.ts";
+import { isFitCode } from "../lang/policy.ts";
+import { alignFrames, buildRepairRequest, buildRequest, buildVisionRevisionRequest, extractJsonObject, generateWidget, normalizeSizes, plainDashes, sizeIssues, softStrips, wholeDays } from "./generate.ts";
 import type { GenerateEvent, Provider, StreamRequest } from "./generate.ts";
 
 const EXAMPLES = new URL("../lang/examples/", import.meta.url);
@@ -163,7 +164,7 @@ test("generateWidget spends the repair turn on fit warnings in a valid design", 
   const repair = events.find((event) => event.type === "repair");
   assert.ok(repair !== undefined && repair.type === "repair");
   if (repair?.type === "repair") {
-    assert.ok(repair.errors.some((issue) => issue.code === "text-overflow"));
+    assert.ok(repair.errors.some((issue) => isFitCode(issue.code)), repair.errors.map((issue) => issue.code).join());
   }
   assert.equal(result.check?.warnings.filter((w) => w.code !== "appearance-same-both-modes").length ?? 0, 0);
 });
@@ -645,8 +646,8 @@ test("one repair gets the checker errors and the fit problems together", async (
   await generateWidget({ provider, mode: "create", prompt: "a note", sizes: ["small"], onEvent, extraCheck: () => provider.calls === 1 ? [{ path: "$", code: "x", message: "x" }] : [] });
   const repair = events.find((event) => event.type === "repair");
   const codes = repair?.type === "repair" ? repair.errors.map((e) => e.code) : [];
-  assert.ok(codes.includes("text-overflow"), codes.join());
-  assert.ok(codes.some((code) => code !== "text-overflow"), codes.join());
+  assert.ok(codes.some(isFitCode), codes.join());
+  assert.ok(codes.some((code) => !isFitCode(code)), codes.join());
 });
 
 test("a slipped bracket is mended, not redrawn", async () => {
@@ -751,8 +752,111 @@ test("the edge is soft too with a stand-in under the picture and a strip of fixe
 
 test("a strip colour from the palette fades too, unless dark mode changes it", () => {
   const design = (paletteDark: object) => ({ palette: { strip: "#101820C0" }, paletteDark, layouts: { small: { type: "zstack", alignment: "bottom", children: [{ type: "image", ref: "attached" }, { type: "hstack", background: "strip", frame: { maxWidth: "infinity" }, children: [] }] } } });
-  assert.equal((softStrips(design({})) as any).layouts.small.children[1].children[0].gradient.stops[0].color, "#10182000");
+  const softened = softStrips(design({})) as any;
+  const stops = softened.layouts.small.children[1].children[0].gradient.stops;
+  assert.equal(stops[0].color, "#10182000");
+  assert.equal(stops[1].color, "strip");
   assert.deepEqual(softStrips(design({ strip: "#FFFFFFC0" })), design({ strip: "#FFFFFFC0" }));
+});
+
+test("buildRepairRequest groups issues under one fix and numbers them", () => {
+  const request = buildRepairRequest({
+    sizes: ["small"],
+    current: smallDesign(),
+    now: new Date("2026-12-10T09:30:00Z"),
+    errors: [
+      { path: "layouts.small.children[0]", code: "contrast-low", message: "first" },
+      { path: "layouts.small.children[1]", code: "contrast-low", message: "second" },
+      { path: "layouts.small", code: "schema-unknown-field", message: "third" },
+    ],
+  });
+  const content = request.messages[0].content as string;
+  assert.equal(content.split("Fix: Darken or lighten the flagged text color").length - 1, 1);
+  assert.equal(content.split("Fix: Remove the unknown field at the reported path.").length - 1, 1);
+  const block = content.indexOf("Fix: Remove the unknown field at the reported path.");
+  const repair = content.indexOf("Fix: Darken or lighten the flagged text color");
+  assert.ok(block >= 0 && repair > block, content);
+  assert.match(content, /1\. \[schema-unknown-field\] at layouts\.small: third/);
+  assert.match(content, /2\. \[contrast-low\] at layouts\.small\.children\[0\]: first/);
+  assert.match(content, /3\. \[contrast-low\] at layouts\.small\.children\[1\]: second/);
+});
+
+test("generateWidget repairs palette warnings and keeps findings in checked events", async () => {
+  const clean = smallDesign();
+  const warned = structuredClone(clean) as { layouts: { small: { children: { color?: string }[] } } };
+  warned.layouts.small.children[0].color = "#FFFFFF";
+  const provider = fakeProvider([JSON.stringify(warned), JSON.stringify(clean)]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  const repair = events.find((event) => event.type === "repair");
+  assert.ok(repair !== undefined && repair.type === "repair");
+  if (repair?.type === "repair") {
+    assert.deepEqual(repair.errors.map((issue) => issue.code), ["color-raw-hex"]);
+    assert.deepEqual(Object.keys(repair.errors[0]).sort(), ["code", "message", "path"]);
+  }
+  assert.match(String(provider.requests[1].messages[0].content), /Fix: Move the raw hex color into palette and paletteDark/);
+  assert.equal(result.check?.warnings.some((warning) => warning.code === "color-raw-hex"), false);
+  const checked = events.filter((event) => event.type === "checked") as { type: "checked"; result: CheckResult & { findings?: { code: string; action: string }[] } }[];
+  assert.equal(checked.length, 2);
+  const firstFindings = checked[0].result.findings ?? [];
+  assert.ok(firstFindings.some((finding) => finding.code === "color-raw-hex" && finding.action === "repair"));
+  assert.equal(firstFindings.filter((finding) => finding.code === "color-raw-hex").length, 1);
+  for (const issue of checked[0].result.errors) {
+    assert.deepEqual(Object.keys(issue).sort(), ["code", "message", "path"]);
+  }
+});
+
+test("a geometry warning triggers a fit repair with the grouped fix text", async () => {
+  const broken = smallDesign() as any;
+  broken.layouts.small = {
+    type: "vstack",
+    background: "ground",
+    padding: 16,
+    frame: { maxWidth: "infinity", maxHeight: "infinity" },
+    children: [{
+      type: "text",
+      value: "A very long text that cannot fit",
+      font: { size: 20, weight: "semibold" },
+      color: "ink",
+      lineLimit: 1,
+    }],
+  };
+  const provider = fakeProvider([JSON.stringify(broken), JSON.stringify(smallDesign())]);
+  const { events, onEvent } = collect();
+
+  const result = await generateWidget({
+    provider,
+    mode: "create",
+    prompt: "a countdown",
+    sizes: ["small"],
+    now: new Date("2026-12-10T09:30:00Z"),
+    onEvent,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.attempts, 2);
+  const repair = events.find((event) => event.type === "repair");
+  assert.ok(repair !== undefined && repair.type === "repair");
+  if (repair?.type === "repair") {
+    assert.deepEqual(repair.errors.map((issue) => issue.code), ["text-ellipsis"]);
+    assert.deepEqual(Object.keys(repair.errors[0]).sort(), ["code", "message", "path"]);
+  }
+  const repairPrompt = String(provider.requests[1].messages[0].content);
+  assert.match(repairPrompt, /Fix: Shorten the flagged text/);
+  assert.match(repairPrompt, /1\. \[text-ellipsis\] at layouts\.small\.children\[0\]/);
+  const checked = events.filter((event) => event.type === "checked");
+  assert.equal(checked.length, 2);
 });
 
 test("days alone count calendar days, and stay as they are beside hours", () => {

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { MAX_DEPTH, MAX_NODES, MAX_TEXT_SIZE, MIN_TEXT_SIZE } from "./limits.ts";
+import { validate } from "./validator.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -14,7 +15,6 @@ function loadJson(path: string): any {
 
 const schema = loadJson(join(root, "lang", "schema.json"));
 const index = loadJson(join(here, "examples", "index.json"));
-const LEGACY_WITH_HEX_IN_LAYOUTS = new Set(["countdown.json", "weather.json"]);
 const HEX_RE = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
@@ -180,14 +180,14 @@ test("every node in every example uses only schema-defined types and properties,
   }
 });
 
-test("every color name in layouts resolves in both palettes, hex only in palettes for new examples", () => {
+test("every color name in layouts resolves in both palettes, with no raw hex in layouts", () => {
   for (const { file, doc } of entries) {
     const colors: string[] = [];
     for (const layout of Object.values(doc.layouts)) collectColors(layout, colors);
     for (const c of colors) {
       if (c.startsWith("#")) {
         assert.ok(HEX_RE.test(c), `${file}: ${c} is not a valid hex color`);
-        assert.ok(LEGACY_WITH_HEX_IN_LAYOUTS.has(file), `${file}: raw hex ${c} in layout, use a palette name`);
+        assert.fail(`${file}: raw hex ${c} in layout, use a palette name`);
       } else {
         assert.ok(NAME_RE.test(c), `${file}: ${c} is not a valid color name`);
         assert.ok(c in doc.palette, `${file}: color ${c} not in palette`);
@@ -225,6 +225,25 @@ test("set uses the required variety of node types and conditionals", () => {
     assert.ok(types.has(required), `example set must use ${required}`);
   }
   assert.ok(hasIf, "example set must use if conditionals");
+});
+
+test("every indexed example has no actionable findings under validate()", () => {
+  const now = new Date("2026-12-10T09:30:00Z");
+  for (const { file, doc } of entries) {
+    const actionable = validate(doc, { now }).findings.filter((finding) => finding.action !== "advisory");
+    assert.deepEqual(
+      actionable,
+      [],
+      `${file} has actionable findings:\n${actionable.map((finding) => `${finding.code} at ${finding.path}`).join("\n")}`,
+    );
+  }
+});
+
+test("App/Examples matches the indexed language examples", () => {
+  for (const { file, doc } of entries) {
+    const appDoc = loadJson(join(root, "App", "Examples", file));
+    assert.deepEqual(appDoc, doc, `${file}: App/Examples is stale. Run node scripts/sync-app-examples.mjs.`);
+  }
 });
 
 test("no example string contains an em or en dash", () => {

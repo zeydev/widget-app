@@ -829,6 +829,11 @@ textarea {
   color: var(--graphite);
 }
 
+.issue-fix {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
 .issue.warning .issue-path {
   color: var(--muted);
 }

@@ -16,10 +16,6 @@
       {
         "code": "text-overflow",
         "path": "layouts.medium.children[0].children[1]"
-      },
-      {
-        "code": "content-too-wide",
-        "path": "layouts.medium"
       }
     ]
   },
@@ -105,10 +101,6 @@
         "path": "layouts.small.children[1]"
       },
       {
-        "code": "contrast-low",
-        "path": "layouts.medium.children[0].children[2]"
-      },
-      {
         "code": "text-overflow",
         "path": "layouts.medium.children[0].children[1]"
       }
@@ -131,53 +123,12 @@
   {
     "file": "examples/note.json",
     "errors": [],
-    "warnings": [
-      {
-        "code": "content-too-tall",
-        "path": "layouts.small"
-      }
-    ]
+    "warnings": []
   },
   {
     "file": "examples/now-playing.json",
     "errors": [],
     "warnings": [
-      {
-        "code": "contrast-low",
-        "path": "layouts.small.children[0]"
-      },
-      {
-        "code": "contrast-low",
-        "path": "layouts.small.children[2]"
-      },
-      {
-        "code": "contrast-low",
-        "path": "layouts.small.children[4].children[0]"
-      },
-      {
-        "code": "contrast-low",
-        "path": "layouts.small.children[4].children[2]"
-      },
-      {
-        "code": "contrast-low",
-        "path": "layouts.small.children[0]"
-      },
-      {
-        "code": "contrast-low",
-        "path": "layouts.small.children[1]"
-      },
-      {
-        "code": "contrast-low",
-        "path": "layouts.small.children[2]"
-      },
-      {
-        "code": "contrast-low",
-        "path": "layouts.small.children[4].children[0]"
-      },
-      {
-        "code": "contrast-low",
-        "path": "layouts.small.children[4].children[2]"
-      },
       {
         "code": "text-overflow",
         "path": "layouts.small.children[1]"
@@ -245,12 +196,7 @@
   {
     "file": "examples/week.json",
     "errors": [],
-    "warnings": [
-      {
-        "code": "content-too-tall",
-        "path": "layouts.small"
-      }
-    ]
+    "warnings": []
   },
   {
     "file": "examples/world-clock.json",

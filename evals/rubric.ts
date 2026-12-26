@@ -3,15 +3,17 @@
 // renders: the final design passes the checker with zero errors and the web
 //          renderer draws every requested size without an error box or a
 //          missing-layout placeholder.
-// fits:    the checker reports no text overflow and no contrast warning.
+// fits:    the validator reports no fit finding (contrast, content size, or
+//          layout geometry).
 //
 // The two judgment criteria, follows and designed, are scored by a person
 // from the screenshots. They stay null in results.json.
 
-import { check } from "../lang/checker.ts";
 import type { CheckResult, Issue } from "../lang/checker.ts";
 import { buildContext } from "../lang/context.ts";
-import { renderWidget } from "../lang/render.ts";
+import { isFitCode } from "../lang/policy.ts";
+import { renderHasErrorBox, renderHasMissingLayout, renderWidget } from "../lang/render.ts";
+import { validate } from "../lang/validator.ts";
 import type { Size } from "../ai/generate.ts";
 import type { RenderScore, RenderSizeResult } from "./types.ts";
 
@@ -19,10 +21,8 @@ import type { RenderScore, RenderSizeResult } from "./types.ts";
 // also uses this date for scoring so every design is measured the same way.
 export const EVAL_NOW = new Date("2026-12-10T09:30:00Z");
 
-const ERROR_BOX_MARK = "#FF3B30";
-
 export function isFitWarning(issue: Issue): boolean {
-  return issue.code === "text-overflow" || issue.code.startsWith("contrast");
+  return isFitCode(issue.code);
 }
 
 export function fitWarnings(warnings: Issue[]): Issue[] {
@@ -44,7 +44,7 @@ export function scoreDesign(
     };
   }
 
-  const result = check(design, { now });
+  const result = validate(design, { now });
   let ctx: ReturnType<typeof buildContext>;
   try {
     ctx = buildContext(design, { now });
@@ -61,8 +61,8 @@ export function scoreDesign(
     } catch {
       html = "";
     }
-    const errorBoxes = html.includes(ERROR_BOX_MARK);
-    const missingLayout = html.includes(`No ${size} layout`);
+    const errorBoxes = renderHasErrorBox(html);
+    const missingLayout = renderHasMissingLayout(html);
     const rendered = html.length > 0 && html.includes('class="sill-widget"') && !errorBoxes && !missingLayout;
     bySize[size] = { rendered, errorBoxes, missingLayout };
     if (!rendered) allRendered = false;

@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildContext } from "./context.ts";
-import { renderWidget, widgetCss } from "./render.ts";
+import { renderHasErrorBox, renderHasMissingLayout, renderWidget, widgetCss } from "./render.ts";
 import type { WidgetSize } from "./types.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -69,6 +69,32 @@ test("text is escaped and never rendered as HTML", () => {
   const html = render(design, "small");
   assert.ok(html.includes("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"), html);
   assert.ok(!html.includes("<script>"), "raw script tag leaked into the output");
+});
+
+test("render failures use dedicated markers rather than color or text substrings", () => {
+  const red = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [{ type: "text", value: "Alert", font: { size: 14 }, color: "ink" }],
+  });
+  red.palette = { ground: "#FFFFFF", ink: "#FF3B30" };
+  const redHtml = render(red, "small");
+  assert.ok(redHtml.includes("#FF3B30"), redHtml);
+  assert.equal(renderHasErrorBox(redHtml), false);
+
+  const spoof = minimal({
+    type: "vstack",
+    background: "ground",
+    children: [{ type: "text", value: 'data-sill-error-box="true" No small layout', font: { size: 12 }, color: "ink" }],
+  });
+  const spoofHtml = render(spoof, "small");
+  assert.equal(renderHasErrorBox(spoofHtml), false);
+  assert.equal(renderHasMissingLayout(spoofHtml), false);
+
+  const broken = render(minimal({ type: "vstack", children: [null] }), "small");
+  assert.equal(renderHasErrorBox(broken), true);
+  const missing = render(red, "medium");
+  assert.equal(renderHasMissingLayout(missing), true);
 });
 
 test("a false if removes the node", () => {
@@ -562,4 +588,23 @@ test("a filling frame places its whole stack, as on the phone", () => {
   assert.doesNotMatch(column(html([text])), /(^|;)\s*width:\s*100%/);
   // A part that fills the width still stretches the stack.
   for (const part of [{ type: "divider" }, { type: "hstack", children: [text, { type: "spacer" }, text] }, { ...text, frame: { maxWidth: "infinity" } }]) assert.match(column(html([part])), /(^|;)\s*width:\s*100%/);
+});
+
+test("path tracing tags design nodes and leaves the default output untouched", () => {
+  const design = minimal({
+    type: "vstack",
+    background: "ground",
+    padding: 12,
+    children: [
+      { type: "text", value: "One", font: { size: 16 }, color: "ink" },
+      { type: "hstack", spacing: 4, children: [{ type: "text", value: "Two", font: { size: 12 }, color: "ink" }] },
+    ],
+  });
+  const plain = render(design, "small");
+  const traced = renderWidget(design, "small", { ctx: buildContext(design, { now: NOW }), paths: true });
+  assert.ok(!plain.includes("data-sill-path"));
+  assert.ok(traced.includes('data-sill-path="layouts.small"'));
+  assert.ok(traced.includes('data-sill-path="layouts.small.children[0]"'));
+  assert.ok(traced.includes('data-sill-path="layouts.small.children[1].children[0]"'));
+  assert.equal(traced.replace(/ data-sill-path="[^"]*"/g, ""), plain);
 });

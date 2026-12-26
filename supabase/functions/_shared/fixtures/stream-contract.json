@@ -31,7 +31,8 @@
   "checkedResultShape": [
     "ok",
     "errors",
-    "warnings"
+    "warnings",
+    "findings"
   ],
   "issueShape": [
     "path",
@@ -139,7 +140,8 @@
         "result": {
           "ok": true,
           "errors": [],
-          "warnings": []
+          "warnings": [],
+          "findings": []
         }
       },
       {

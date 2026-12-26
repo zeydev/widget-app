@@ -24,7 +24,7 @@
     "accent": "#1F6F5B",
     "muted": "#6C7079",
     "onAccent": "#FFFFFF",
-    "coverA": "#C9653E",
+    "coverA": "#A94F2B",
     "coverB": "#1F6F5B",
     "line": "#E7E7EA",
     "track": "#E7E7EA"
@@ -35,8 +35,8 @@
     "accent": "#7FC8A9",
     "muted": "#A2A6AF",
     "onAccent": "#FFFFFF",
-    "coverA": "#E07A52",
-    "coverB": "#2E8B6E",
+    "coverA": "#B4532F",
+    "coverB": "#2A7F66",
     "line": "#2A2A2F",
     "track": "#2A2A2F"
   },

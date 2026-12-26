@@ -22,9 +22,9 @@ import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
-import type { CheckResult } from "../lang/checker.ts";
 import type { createConnectorBridge } from "./connectors.ts";
-import { check as checkDesign } from "../lang/checker.ts";
+import { validate as checkDesign } from "../lang/validator.ts";
+import type { ValidationResult } from "../lang/validator.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, "..");
@@ -96,6 +96,10 @@ const MODULE_FILES = new Set([
   "lang/context.ts",
   "lang/symbols.ts",
   "lang/checker.ts",
+  "lang/policy.ts",
+  "lang/validator.ts",
+  "lang/layout.ts",
+  "lang/glyphs.ts",
   "lang/limits.ts",
   "lang/types.ts",
   "ai/partial-json.ts",
@@ -273,7 +277,7 @@ type SessionRecord = {
   attempts: number;
   ok: boolean;
   design: unknown;
-  check: CheckResult | undefined;
+  check: ValidationResult | undefined;
   error: string | undefined;
   timings: { firstDeltaMs: number | null; totalMs: number };
   /** What happened when, so a slow build can be explained. */
@@ -393,7 +397,8 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     web?: Record<string, unknown>,
   ): Promise<StudioRenderImage[]> {
     if (bridge === undefined) return Promise.resolve([]);
-    if (!checkDesign(design, { now }).ok) return Promise.resolve([]);
+    const checked = checkDesign(design, { now, web });
+    if (checked.findings.some((finding) => finding.action !== "advisory")) return Promise.resolve([]);
     const id = `r${++renderCounter}-${Date.now().toString(36)}`;
     return new Promise<StudioRenderImage[]>((resolve) => {
       const timer = setTimeout(() => {
@@ -497,7 +502,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     const startedAt = new Date();
     const startedMs = Date.now();
     let firstDeltaMs: number | null = null;
-    let lastCheck: CheckResult | undefined;
+    let lastCheck: ValidationResult | undefined;
     const log: string[] = [];
     let settled = false;
     let sentValues = "";
@@ -566,9 +571,9 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         signal: controller.signal,
         now: startedAt,
         visionRevise: vision,
-        visionRounds: bridge?.visionRounds ?? 2,
+        visionRounds: bridge?.visionRounds ?? 1,
         judgeSelect: vision,
-        judgeRounds: bridge?.judgeRounds ?? 2,
+        judgeRounds: bridge?.judgeRounds ?? 1,
         renderForReview: vision
           ? (design, sizes) => renderForBridge(res, design, sizes, startedAt, data?.values(design))
           : undefined,
@@ -819,8 +824,8 @@ if (invoked) {
           token,
           host,
           vision: process.env["SILL_BRIDGE_VISION"] !== "0",
-          visionRounds: 2,
-          judgeRounds: 2,
+          visionRounds: 1,
+          judgeRounds: 1,
           connectors,
         }
       : undefined,

@@ -25,9 +25,7 @@
     "far": "#87B5AD",
     "mid": "#55897B",
     "near": "#356854",
-    "fore": "#1C3A34",
-    "line": "#2A443C",
-    "track": "#2A443C"
+    "fore": "#1C3A34"
   },
   "layouts": {
     "small": {

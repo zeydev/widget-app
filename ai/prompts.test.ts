@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { check } from "../lang/checker.ts";
+import { validate } from "../lang/validator.ts";
 import { buildPromptGen } from "../scripts/build-prompts.ts";
 import { EXAMPLES, LANGUAGE_MD, PROMPT_FILES } from "./prompts.gen.ts";
 
@@ -57,6 +58,18 @@ test("every few-shot design passes the checker", () => {
       result.ok,
       true,
       `${example.prompt} failed the checker:\n${result.errors.map((issue) => `${issue.path}: ${issue.message}`).join("\n")}`,
+    );
+  }
+});
+
+test("every few-shot design has no actionable findings under validate()", () => {
+  const now = new Date("2026-12-10T09:30:00Z");
+  for (const example of EXAMPLES) {
+    const actionable = validate(example.design, { now }).findings.filter((finding) => finding.action !== "advisory");
+    assert.deepEqual(
+      actionable,
+      [],
+      `${example.prompt} has actionable findings:\n${actionable.map((finding) => `${finding.code} at ${finding.path}`).join("\n")}`,
     );
   }
 });

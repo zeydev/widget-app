@@ -27,9 +27,7 @@ import XCTest
 ///
 /// Onboarding: `onboarding-welcome`, `onboarding-benefits`,
 /// `onboarding-consent`, `consent-accept-terms`, `onboarding-skip-tour`,
-/// `onboarding-continue`, `onboarding-get-started`. The analytics toggle
-/// also carries an app-side identifier (`consent-analytics`) with no
-/// `SillID` mirror, because no test drives it.
+/// `onboarding-continue`, `onboarding-get-started`.
 ///
 /// What's New: `whats-new`, `whats-new-continue`.
 ///
@@ -103,6 +101,9 @@ enum SillID {
     static let sizeAll = "size-all"
     static let openSettings = "open-settings"
     static let settingsConnectedApps = "settings-connected-apps"
+    static let settingsPrivacy = "settings-privacy"
+    static let privacyPermissions = "privacy-iphone-permissions"
+    static let consentAnalytics = "consent-analytics"
     static let settingsDone = "settings-done"
     static let firstRunGetStarted = "first-run-get-started"
     static let firstRunBuildFirst = "first-run-build-first"

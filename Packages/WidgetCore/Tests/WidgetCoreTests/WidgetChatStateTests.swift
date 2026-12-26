@@ -58,6 +58,20 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertNil(state.design, "A failed build must not leave a half-built design behind.")
     }
 
+    func testStreamAndThrownErrorsCountOncePerBuildAttempt() throws {
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("A blue card"))
+        state.begin(turn)
+        state.note(.error("Offline"))
+        XCTAssertTrue(state.failActiveBuild("Offline"))
+        XCTAssertFalse(state.failActiveBuild("Duplicate error"))
+        XCTAssertEqual(state.errorMessage, "Offline")
+        let retry = try XCTUnwrap(state.retry())
+        state.begin(retry)
+        XCTAssertTrue(state.failActiveBuild("Retry failed"))
+        XCTAssertEqual(state.errorMessage, "Retry failed")
+    }
+
     func testFailRetryAndEditFailedPrompt() throws {
         var state = WidgetChatState()
         let turn = try XCTUnwrap(state.send("A countdown to the weekend"))

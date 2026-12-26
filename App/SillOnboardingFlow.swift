@@ -128,7 +128,6 @@ struct SillOnboardingFlow: View {
             SillOnboardingWelcomeView(
                 onContinue: { go(.sentence) },
                 onRestore: restore,
-                showsAnalytics: simulation == nil && !isReplay,
                 onDeveloper: onDeveloper
             )
 

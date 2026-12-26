@@ -44,6 +44,23 @@ final class SillUITests: XCTestCase {
         sillWaitFor(app, SillID.createWidget)
     }
 
+    func testPrivacyControlsAreNestedInSettings() {
+        let app = sillLaunchApp()
+        sillTap(app, SillID.openSettings)
+        sillWaitFor(app, SillID.settingsPrivacy)
+        XCTAssertFalse(sillIsPresent(app, SillID.privacyPermissions))
+        XCTAssertFalse(sillIsPresent(app, SillID.consentAnalytics))
+
+        sillTap(app, SillID.settingsPrivacy)
+        sillWaitFor(app, SillID.privacyPermissions)
+        let privacy = app.navigationBars["Privacy"]
+        XCTAssertTrue(privacy.waitForExistence(timeout: 10))
+        privacy.buttons.firstMatch.tap()
+        sillWaitFor(app, SillID.settingsPrivacy)
+        sillTap(app, SillID.settingsDone)
+        sillWaitFor(app, SillID.createWidget)
+    }
+
     /// Tapping a size and continuing lands on the chat prompt field.
     func testSizeSelectionLeadsToPrompt() {
         let app = sillLaunchApp()

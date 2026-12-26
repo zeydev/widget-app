@@ -61,7 +61,7 @@ The model chosen in the test build decides which provider receives this. Provide
 
 **Technical data.** When the App contacts our server, Supabase receives your IP address and standard request information.
 
-**Optional usage analytics.** If you turn on Share usage analytics, Sill sends PostHog in the US a random ID, app and device information, and which screens you visit and actions you take, including widget saves, connection attempts and purchases. We also record widget size, whether you are editing, approximate build times and the plan you try to purchase. We use these to understand which features work and where people run into problems. These events exclude your prompts, widget contents and account ID. We keep a private link between your device account and the random ID on our server so we can request deletion. You can stop sharing in Settings. Delete server data also requests deletion of your analytics history.
+**Optional usage analytics.** If you turn on Share usage analytics, Sill sends PostHog in the US a random ID, app and device information, and which screens you visit and actions you take, including widget saves, connection attempts and purchases. We also record widget size, whether you are editing, approximate build times and the plan you try to purchase. We use these to understand which features work and where people run into problems. These events exclude your prompts, widget contents and account ID. We keep a private link between your device account and the random ID on our server so we can request deletion. You can turn sharing on or off in Settings > Privacy. Delete server data also requests deletion of your analytics history.
 
 The App does not use advertising identifiers or track you across other companies' apps and websites.
 
@@ -112,7 +112,7 @@ We may also disclose information if the law requires it, or where needed to prot
 - **Support messages:** as long as we need them to answer you and keep a record of your request.
 - **Server logs:** Supabase lists one day of log access for the plan we use. Vercel and Supabase may keep their own records for longer under their policies.
 
-**Deleting your server data.** If you used Connected apps, open Settings in the App and choose "Delete server data." This deletes your random identifier, your connections, their access tokens and the stored widget data from our database. It does not delete widgets on your iPhone or anything in the services you connected. We keep a record that the deletion happened, containing the old random identifier, for about 30 days. If the App says it could not confirm the deletion, try again or email us.
+**Deleting your server data.** If Sill has created a device account, open Settings > Privacy and choose "Delete server data." This deletes your random identifier, your connections, their access tokens and the stored widget data from our database. It does not delete widgets on your iPhone or anything in the services you connected. We keep a record that the deletion happened, containing the old random identifier, for about 30 days. If the App says it could not confirm the deletion, try again or email us.
 
 Deleting the App does not delete server data by itself. Use "Delete server data" first.
 

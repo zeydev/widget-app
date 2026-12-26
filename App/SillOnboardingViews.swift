@@ -15,7 +15,6 @@ struct SillOnboardingWelcomeView: View {
     /// For someone who already has a plan, for example after a reinstall.
     /// Returns what to say when nothing was found.
     let onRestore: () async -> String?
-    var showsAnalytics = false
     /// Test builds only: a long press on the headline opens Settings, where
     /// the bridge address lives.
     var onDeveloper: (() -> Void)? = nil
@@ -86,9 +85,6 @@ struct SillOnboardingWelcomeView: View {
 
     private var actions: some View {
         VStack(spacing: 0) {
-            if showsAnalytics {
-                SillAnalyticsToggle().padding(.bottom, 12)
-            }
             Button(action: onContinue) {
                 Text("Get started")
                     .font(theme.body(size: 17).weight(.semibold))

@@ -86,9 +86,6 @@ struct OnboardingScreen: View {
                 Text("Before you start")
                     .font(theme.display(size: 28))
                     .foregroundStyle(theme.text)
-                Text("Two choices. Both can be changed later in Settings.")
-                    .font(theme.body(size: 15))
-                    .foregroundStyle(theme.textMuted)
 
                 Toggle(isOn: $accepted) {
                     Text("I agree to the Terms and Privacy Policy.")
@@ -109,10 +106,6 @@ struct OnboardingScreen: View {
                 .font(theme.body(size: 14).weight(.semibold))
                 .foregroundStyle(theme.accent)
                 .frame(minHeight: 32)
-
-                Divider().overlay(theme.rule)
-
-                SillAnalyticsToggle()
             }
             .padding(28)
         }

@@ -315,8 +315,8 @@ final class SillChatSession {
     }
 
     private func fail(_ message: String) {
+        guard state.failActiveBuild(message) else { return }
         if billing != nil { Telemetry.capture(SillEvent.buildFailed) }
-        state.fail(message)
         restoreLive(settledLive)
     }
 
@@ -515,8 +515,8 @@ final class SillChatSession {
                     case .renderRequest(_, _, _, let web?), .values(let web):
                         self.draftWeb = web
                         self.live.web = web
-                    case .error(let message):
-                        self.fail(message)
+                    // The bridge also throws its terminal error after streaming it.
+                    // Let the catch block settle the attempt before offering Retry.
                     default:
                         break
                     }

@@ -58,7 +58,7 @@ public enum SillScreen: String, CaseIterable, TelemetryEvent {
     case preview = "onboarding_preview"
     case place = "onboarding_placement"
     case reminder = "onboarding_reminder"
-    case library, settings, paywall
+    case library, settings, privacy, paywall
     case sizePicker = "size_picker"
     case detail = "widget_detail"
     case create = "widget_creator"

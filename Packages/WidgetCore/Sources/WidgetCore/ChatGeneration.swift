@@ -305,6 +305,14 @@ public struct WidgetChatState {
         errorMessage = nil
     }
 
+    /// A stream error and a thrown error can describe the same attempt.
+    /// Only the first transition out of generation counts as a failure.
+    public mutating func failActiveBuild(_ message: String) -> Bool {
+        guard isGenerating else { return false }
+        fail(message)
+        return true
+    }
+
     public mutating func fail(_ message: String) {
         // `inFlightTurnID` stays set so retry and edit can find the
         // unfinished turn. `complete` and `removeUnfinishedTurn` clear it.

@@ -14,7 +14,7 @@ Sill uses [PostHog US](https://us.posthog.com/project/846427) and the native Swi
 
 All five dashboards cover opted-in users only. The app sends fixed actions from `SillEvent`, explicit `$screen` visits with an allowlisted `$screen_name` from `SillScreen`, and three bounded metrics from `SillMetric`. Build requests include size and edit mode. Applied build times use four ranges in seconds (under 10, 10 to 29, 30 to 59, 60 or more). Checkout records monthly, yearly, lifetime or other. Never send a package ID, connection name, URL, error message or user content.
 
-The welcome funnel counts people who follow every step, so skips and mid-flow opt-ins can drop out. The first-build funnel starts at the first submitted onboarding prompt. Onboarding completion means the first widget was saved. Placement is self-reported. Finishing the guide only acknowledges instructions. Preview paywalls in builds without a store key are separate from real checkout. Developer simulations do not count as purchases.
+New users can opt in only under Settings > Privacy. Events before opt-in are never backfilled. Onboarding funnels can show returning users with prior consent or test replays and cannot measure first-run drop-off for new users. The first-build funnel starts at the first submitted onboarding prompt. Onboarding completion means the first widget was saved. Placement is self-reported. Finishing the guide only acknowledges instructions. Preview paywalls in builds without a store key are separate from real checkout. Developer simulations do not count as purchases.
 
 - [Activation](https://us.posthog.com/project/846427/dashboard/2561026) tracks starting a first build, saving the widget and completing onboarding.
 - [Widget creation](https://us.posthog.com/project/846427/dashboard/2561031) counts build attempts, applied changes and users saving widgets.
@@ -25,7 +25,7 @@ The welcome funnel counts people who follow every step, so skips and mid-flow op
 ## Verify on a test device
 
 1. Start with consent off. Build a widget. Check that PostHog receives nothing.
-2. Turn on Share usage analytics during onboarding or in Settings. Confirm a random sill_ ID in PostHog. Verify that prompts, widget contents, connected app data, account IDs and location are absent.
+2. Open Settings > Privacy and turn on Share usage analytics. Confirm the first screen event is privacy and earlier screens are absent. Confirm a random sill_ ID in PostHog. Verify that prompts, widget contents, connected app data, account IDs and location are absent.
 3. Visit the library, settings, connected apps, editor, previews and install guide. Confirm the corresponding screen names in Activity. Try a retry and a save. Verify that editing, duplication and import only count after success. On a store-enabled build, cancel checkout and confirm there is no purchase_completed event. Check restore with and without access, then open Customer Center.
 4. Relaunch, then turn sharing off. Check that new actions stop appearing. Switch accounts and confirm a new opt-in is required.
 5. Use a disposable test account to verify deletion. Confirm the mapping is removed and check that PostHog finishes its asynchronous person and event deletion.

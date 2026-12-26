@@ -109,7 +109,7 @@ struct SillAnalyticsToggle: View {
 }
 
 /// A fresh visit counts on navigation back. Re-rendering a visible view does not.
-/// Consent can arrive after appearance, including on the welcome screen.
+/// Consent can arrive after appearance, when sharing is enabled on the Privacy screen.
 private struct SillScreenVisit: ViewModifier {
     @Environment(SillAnalytics.self) private var analytics: SillAnalytics?
     @State private var visible = false

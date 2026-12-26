@@ -144,13 +144,13 @@ final class TelemetryConsentGateTests: XCTestCase {
         XCTAssertTrue(spy.capturedEvents.isEmpty)
         Telemetry.identify(userId: "sill_test")
         Telemetry.setConsent(true)
-        Telemetry.capture(SillScreen.settings)
+        Telemetry.capture(SillScreen.privacy)
         Telemetry.capture(SillMetric.build(size: .medium, editing: false))
         Telemetry.setConsent(false)
         Telemetry.capture(SillScreen.library)
         Telemetry.capture(SillEvent.widgetSaved)
         XCTAssertEqual(spy.capturedEvents.map { $0.name }, ["$screen", "widget_build_requested"])
-        XCTAssertEqual(spy.capturedEvents.first?.properties["$screen_name"] as? String, "settings")
+        XCTAssertEqual(spy.capturedEvents.first?.properties["$screen_name"] as? String, "privacy")
     }
 
     private func configureWithConsent() {

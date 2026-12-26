@@ -88,6 +88,8 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 
 ## Accepted changes after the build
 
+- WidgetCore adds `WidgetChatState.failActiveBuild` so the app records one failure per attempt when the bridge both streams and throws an error. An explicit retry starts a new attempt.
+
 - Opt-in analytics on US Cloud: sending an account ID would expose an identifier shared with other services. The authenticated, no-argument `sill_analytics_identity()` RPC creates a private mapping and returns only the caller's random analytics ID. Sill uses this ID for PostHog and clears consent when the account changes. Only the server can write the mapping. Account deletion requests erasure by mapped ID before deleting the account. TelemetryKit adds `AnalyticsGrant` and the property-free `SillEvent` catalog. To measure onboarding drop-off and build and checkout results without sending user content, `SillScreen` permits fixed screen names and `SillMetric` permits only widget size, edit mode, duration bucket and checkout plan.
 
 - Sill's RevenueCat project uses `sill_pro` for monthly, yearly and lifetime access. BillingKit and the webhook read that identifier. The database keeps its internal `premium` tier label. BillingKit exposes a guarded Test Store mode for Debug without Supabase, customer refresh and customer-bound checkout callbacks for RevenueCatUI. App uses the hosted paywall and Customer Center for configured stores and retains the two-tile layout for simulations. Live purchases still require the Supabase identity.

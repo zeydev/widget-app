@@ -231,6 +231,22 @@ export function staleNote(value: unknown, now: Date): string {
   return `\nThe newest date in this result is ${hours < 48 ? `${hours} hours` : `${Math.round(hours / 24)} days`} ago. If the widget needs what comes next or what is new, this does not have it: try another source, or name it by its date and never as next, latest or now.`;
 }
 
+/** Resolve local calendar components before asking for unavailable data.
+ * A bare "date" may refer to an event. Never replace a named event with today. */
+function resolveCalendarSource(fact: Fact, prompt: string): Fact {
+  if (fact.from !== "missing") return fact;
+  const label = fact.need.toLowerCase().trim();
+  const fields = label.replace(/^(?:today['’]s|current|local)\s+/, "");
+  const components = fields.split(/\s*(?:,|&|\band\b)\s*/);
+  if (!components.every(c => /^(?:date|weekday|day of the week|day of week|day|month|year)$/.test(c))) return fact;
+  if (fields === label) {
+    // A list of fields alone doesn't say whose date it is.
+    if (components.length < 2 || !/\bcalendar\b/i.test(prompt) ||
+        !components.every(c => prompt.toLowerCase().includes(c))) return fact;
+  }
+  return { need: fact.need, from: "phone", ref: "date.now" };
+}
+
 /** More is missing than found. The user's own words and today's date do not fill a widget. */
 const nothingToShow = (facts: Fact[]): boolean =>
   facts.filter((fact) => fact.from === "missing").length > facts.filter((fact) => fact.from !== "missing" && fact.from !== "user" && !fact.ref.startsWith("date.")).length;
@@ -356,7 +372,7 @@ export async function gatherData(input: {
         items.push({ type: "function_call", call_id: call.callId, name: call.name, arguments: call.arguments });
         let output = "";
         if (job.output === undefined) {
-          const listed = parseFacts(args);
+          const listed = parseFacts(args)?.map(fact => resolveCalendarSource(fact, input.prompt));
           const problems = listed ? factProblems(listed, gathered, input.prompt, read) : [];
           const barren = input.canAsk && !nudged && listed !== undefined && nothingToShow(listed)
             && !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase()));

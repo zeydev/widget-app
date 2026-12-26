@@ -4,6 +4,7 @@ import Foundation
 import SharedStore
 import ShellKit
 import SwiftUI
+import TelemetryKit
 import WidgetCore
 
 struct SillRootScreen: View {
@@ -193,6 +194,7 @@ struct SillRootScreen: View {
                 unsent = nil
                 path.append(.chat)
             }
+            .sillScreen(.sizePicker)
         }
         .sheet(item: $install, onDismiss: finishInstall) { item in
             SillInstallSheet(
@@ -245,6 +247,7 @@ struct SillRootScreen: View {
                 onImport: { data in withPlan { importWidget(data: data) } },
                 onSettings: { showingSettings = true }
             )
+            .sillScreen(showingSettings ? nil : .library)
             .navigationDestination(for: Route.self) { route in
                 // Chat hides the system bar behind its custom header. Applying
                 // visible here would override that and stack a system back
@@ -331,6 +334,7 @@ struct SillRootScreen: View {
                     onSaveFeed: { saveFeed($0, widget: widget) },
                     onResetState: { library.resetState(id: widget.id) }
                 )
+                .sillScreen(.detail)
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
             }
@@ -342,6 +346,7 @@ struct SillRootScreen: View {
                     onPreview: { path.append(.draftPreview) },
                     onSave: { save(session, size: session.size) }
                 )
+                .sillScreen(session.isEditing ? .editWidget : .create)
             }
         case .draftPreview:
             if let session, let design = session.design {
@@ -369,6 +374,7 @@ struct SillRootScreen: View {
                         )
                     }
                 }
+                .sillScreen(.draftPreview)
             }
         case let .libraryPreview(id, size):
             if let widget = widgets.first(where: { $0.id == id }), let design = decoded(widget) {
@@ -382,6 +388,7 @@ struct SillRootScreen: View {
                 ) { size in
                     withPlan(for: widget) { openGuide(widget, size: size) }
                 }
+                .sillScreen(.libraryPreview)
             }
         }
     }
@@ -427,11 +434,15 @@ struct SillRootScreen: View {
                 )
             }
             session.isSaved = true
+            if existingID != nil { Telemetry.capture(SillEvent.widgetEdited) }
+            Telemetry.capture(SillEvent.widgetSaved)
+            if !OnboardingGate().hasDecision { Telemetry.capture(SillEvent.onboardingCompleted) }
             SillOnboardingDraft.clear()
             OnboardingGate().markCompleted()
             reload()
             return saved
         } catch {
+            Telemetry.capture(SillEvent.saveFailed)
             failure = "Your widget couldn't be saved. Try again."
             return nil
         }
@@ -579,9 +590,11 @@ struct SillRootScreen: View {
                     chat: draft.completedTurns, live: draft.live
                 )
                 draft.isSaved = true
+                Telemetry.capture(SillEvent.widgetSaved)
                 discard(draft)
                 reload()
             } catch {
+                Telemetry.capture(SillEvent.saveFailed)
                 failure = "Your widget couldn't be saved. Open it and tap Save to try again."
             }
         }
@@ -639,6 +652,8 @@ struct SillRootScreen: View {
                 try library.save(design: json, name: design.name, chat: session.completedTurns, live: session.live)
             }
             session.isSaved = true
+            if session.isEditing { Telemetry.capture(SillEvent.widgetEdited) }
+            Telemetry.capture(SillEvent.widgetSaved)
             reload()
             returnToLibrary = true
             install = Install(
@@ -650,6 +665,7 @@ struct SillRootScreen: View {
                 state: session.widgetID.map { snapshotState(id: $0) } ?? nil
             )
         } catch {
+            Telemetry.capture(SillEvent.saveFailed)
             failure = "Your widget couldn't be saved. Your draft is still open."
         }
     }
@@ -892,6 +908,7 @@ struct SillRootScreen: View {
     private func delete(_ widget: SavedWidget) {
         do {
             try library.deletePermanently(id: widget.id)
+            Telemetry.capture(SillEvent.widgetDeleted)
             drafts.filter { $0.widgetID == widget.id }.forEach(discard)
             path.removeAll()
             reload()
@@ -917,6 +934,8 @@ struct SillRootScreen: View {
             let saved = try library.save(
                 design: try encode(design), name: name, chat: widget.chat
             )
+            Telemetry.capture(SillEvent.widgetDuplicated)
+            Telemetry.capture(SillEvent.widgetSaved)
             reload()
             path = [.detail(saved.id)]
         } catch {
@@ -934,6 +953,7 @@ struct SillRootScreen: View {
             try library.update(
                 id: widget.id, design: try encode(design), note: "Renamed", name: name
             )
+            Telemetry.capture(SillEvent.widgetRenamed)
             reload()
         } catch {
             failure = "The widget couldn't be renamed. Try again."
@@ -956,6 +976,7 @@ struct SillRootScreen: View {
         }
         do {
             try library.revert(id: widget.id, to: versionID)
+            Telemetry.capture(SillEvent.widgetReverted)
             if oldBinding != newBinding {
                 WeatherSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
                 library.refreshPublishedPreviews()
@@ -1006,6 +1027,8 @@ struct SillRootScreen: View {
             // Only the person here can ask for weather that shares their location.
             design.bindings?.weather?.followsLocation = nil
             let saved = try library.save(design: try encode(design), name: name)
+            Telemetry.capture(SillEvent.widgetImported)
+            Telemetry.capture(SillEvent.widgetSaved)
             reload()
             path = [.detail(saved.id)]
         } catch {

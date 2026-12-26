@@ -1,12 +1,106 @@
-# RevenueCat setup
+# Sill Pro with RevenueCat
 
-BillingKit reads `REVENUECAT_API_KEY`. The entitlement must be named `premium`. The backend learns about purchases through the `revenuecat-webhook` function.
+## Run the Test Store build
+
+1. On a Mac, use the [Swift package](https://www.revenuecat.com/docs/getting-started/installation/ios#install-via-swift-package-manager) already declared in `Packages/BillingKit/Package.swift` and `project.yml`. BillingKit links RevenueCat. The App target links RevenueCatUI from the same repository. Both start at 5.108.1. Avoid adding a second copy in Xcode.
+2. On a fresh checkout create the ignored `App/Config.xcconfig` below using the public SDK key from Sill's Test Store. This file is already configured on the Windows workstation. Leave the Supabase placeholders in place for anonymous Debug testing or replace them with Sill's public settings to exercise account identity.
+3. Run `xcodegen generate` at the repository root. Open `Sill.xcodeproj`, choose the App scheme and Debug configuration, and leave Run > Options > StoreKit Configuration set to None. Run on iOS 17 or later.
+4. Open Settings > Get a plan or restore one, or complete the first widget. Test success, cancellation and failure. Check the customer in RevenueCat after buying. An anonymous Test Store purchase belongs to that customer. Use the same identity for restore, and a fresh test customer for each plan. Check that access survives relaunch, an expired plan locks again, and Lifetime shows no renewal.
+5. With access, Settings > Your plan opens [Customer Center](https://www.revenuecat.com/docs/tools/customer-center/customer-center-integration-ios). Review its support destinations in the dashboard. Test Apple's subscription management and cross-install restore separately with an App Store sandbox account.
+
+```xcconfig
+#include "Config.example.xcconfig"
+SILL_RC_Debug = test_REPLACE_WITH_PUBLIC_SDK_KEY
+REVENUECAT_API_KEY = $(SILL_RC_$(CONFIGURATION))
+```
+
+### Catalog
+
+The current offering is `default`. Every package below grants `sill_pro`.
+
+| Test Store ID | Type | Package |
+| --- | --- | --- |
+| `monthly` | Auto-renewing, P1M | `$rc_monthly` |
+| `yearly` | Auto-renewing, P1Y | `$rc_annual` |
+| `lifetime` | Non-consumable | `$rc_lifetime` |
+
+[RevenueCatUI's default paywall](https://www.revenuecat.com/docs/tools/paywalls/displaying-paywalls#default-paywall) shows all available packages. For a custom design, attach a paywall to the same offering. Preview all three prices, annual renewal terms, restore, privacy and terms links before publishing. Buying lifetime does not cancel a running Apple subscription.
+
+### SwiftUI implementation
+
+Use the app's single BillingService. It configures Purchases once and consumes customerInfoStream. The complete SwiftUI implementation is in `App/SillStoreScreen.swift`. The following example runs inside Sill with an existing AppEnvironment. The view prepares the Supabase identity before checkout, and handles deferred approvals through observable billing state.
+
+```swift
+import SwiftUI
+import BillingKit
+
+@MainActor
+struct SillPlanExample: View {
+    let environment: AppEnvironment
+    @State private var showingStore = false
+    @State private var managing = false
+
+    var body: some View {
+        let billing = environment.billing
+        Button(billing.isPremium ? "Your plan" : "Get Sill Pro") {
+            managing = billing.isPremium
+            showingStore = true
+        }
+        .disabled(!billing.isConfigured)
+        .sheet(isPresented: $showingStore) {
+            SillStoreScreen(
+                billing: billing,
+                prepare: {
+                    await SillPurchaseIdentity.prepare(account: environment.account, billing: billing)
+                },
+                onClose: { showingStore = false },
+                onPurchased: managing ? nil : { showingStore = false }
+            )
+        }
+    }
+}
+```
+
+For an explicit customer refresh or a separate purchase button, use these actions inside the App target. The hosted paywall already performs its own purchase and restore. Never initiate a second transaction from a completion callback.
+
+```swift
+import BillingKit
+
+@MainActor
+func checkSillPlan(_ environment: AppEnvironment, packageID: String? = nil) async -> String {
+    let billing = environment.billing
+    guard await SillPurchaseIdentity.prepare(account: environment.account, billing: billing) else {
+        return BillingError.identityNotReady.localizedDescription
+    }
+    do {
+        if let packageID {
+            try await billing.loadOfferings()
+            try await billing.purchase(packageId: packageID)
+        } else {
+            try await billing.refreshCustomerInfo()
+        }
+        return billing.isPremium ? "Sill Pro is active" : "No active Sill Pro entitlement"
+    } catch BillingError.cancelled {
+        return "Purchase cancelled"
+    } catch BillingError.pending {
+        return "Waiting for approval"
+    } catch {
+        return "Couldn't check Sill Pro. Please try again."
+    }
+}
+```
+
+BillingKit reads `info.entitlements["sill_pro"]?.isActive == true`. Lifetime has no expiration date. Use the product identifier for display only. Wait for `hasLoadedEntitlement` before treating a customer as unpaid.
+
+## Prepare for TestFlight and the App Store
+
+BillingKit reads `REVENUECAT_API_KEY`. The entitlement must be named `sill_pro`. The backend learns about purchases through the `revenuecat-webhook` function.
 
 ## 1. App Store Connect products
 
 1. Sign the Paid Applications agreement under Business (Agreements, Tax, and Banking). Products do not load until it is active.
 2. Open your app, then Monetization, then Subscriptions. Create a subscription group, for example `Premium`.
-3. Add products, for example `premium_monthly` and `premium_annual`. Set duration, price, and at least one localization.
+3. Add monthly and yearly subscriptions in that group and a separate non-consumable lifetime purchase under In-App Purchases. Set duration, price, and at least one localization.
 4. Optional: add an introductory offer (free trial) on a product. BillingKit shows "free trial" only when RevenueCat confirms the user is eligible.
 5. Add a review screenshot for each product. Status must reach Ready to Submit.
 6. Turn on Billing Grace Period on the Subscriptions page: 16 days, Only Paid to Paid Renewals, first in the sandbox and then in production. When a payment fails, the person keeps the whole app while Apple retries, including the AI with the same limits as any subscriber. The AI gate is not built yet; when it is, gate it on `isPremium`, which stays true during this time.
@@ -19,19 +113,20 @@ BillingKit reads `REVENUECAT_API_KEY`. The entitlement must be named `premium`. 
 
 ## 3. RevenueCat project
 
-1. At https://app.revenuecat.com create a project and add an App Store app with your bundle ID.
+1. In the existing Sill project add an App Store app for `com.zeydev.sill`.
 2. Upload the In-App Purchase key (`.p8`, Key ID, Issuer ID).
 3. Products: import the App Store products.
-4. Entitlements: create one with identifier `premium`. Attach every paid product.
-5. Offerings: create an offering (for example `default`), mark it Current, and add packages (`$rc_monthly`, `$rc_annual`) pointing at the products.
+4. Entitlements: select the existing `sill_pro`. Attach every paid product.
+5. Offerings: attach the Apple products to the matching packages above alongside the Test Store products.
 
 ## 4. Public SDK key
 
 1. Project settings, then API keys. Copy the App Store public key (starts with `appl_`).
-2. In `App/Config.xcconfig`:
+2. Set the GitHub Actions secret `REVENUECAT_API_KEY` to that public Apple key for TestFlight. For local builds add these lines to the Debug configuration file above:
 
 ```
-REVENUECAT_API_KEY = appl_xxxxxxxx
+SILL_RC_Release = appl_xxxxxxxx
+SILL_RC_TestFlight = $(SILL_RC_Release)
 ```
 
 Keys starting with `test_` are Test Store keys. Debug builds accept them. Release builds refuse them and BillingKit stays off.
@@ -55,21 +150,8 @@ Keys starting with `test_` are Test Store keys. Debug builds accept them. Releas
 4. Test Restore on a fresh install.
 5. Sandbox renewals are fast (a month lasts minutes), so you can watch expiry.
 
-## 7. Local StoreKit configuration
+## 7. Production verification
 
-`Store.storekit` at the repo root is a local storefront, so you can test the paywall without App Store Connect or a sandbox account:
+Test Store and Apple sandbox events are ignored by the production webhook. The optional local `Store.storekit` fixture is separate from RevenueCat Test Store. Select it manually only for local StoreKit testing.
 
-- One subscription group, `Premium`, with a monthly product (`com.zeydev.sill.monthly`, `P1M`) and an annual product (`com.zeydev.sill.annual`, `P1Y`). Both carry a one week free trial, so the eligible path has something to show.
-- One non-consumable product, `com.zeydev.sill.lifetime`.
-- The product ids are placeholders. RevenueCat package identifiers (`$rc_monthly`, `$rc_annual`) are not product ids, so point each package at the matching product id. Replace both with the real App Store Connect ids before sandbox testing.
-
-`project.yml` wires the file into the App scheme's run action under `targets.App.scheme.storeKitConfiguration`, so `xcodegen` keeps it selected. Open the generated scheme once to confirm Xcode loaded it. If it did not, select `Store.storekit` by hand under Run, then Options.
-
-Local StoreKit purchases never touch the App Store, so use this file to exercise layout, package ordering and trial copy. Do not use it to prove that the webhook writes `user_entitlements`; check that with a sandbox account as described in section 6.
-
-## Verify
-
-1. RevenueCat Customers shows the sandbox purchase under the Supabase user id (not an anonymous `$RCAnonymousID`).
-2. The entitlement `premium` is active on that customer.
-3. In Supabase, `select * from user_entitlements_active;` shows a row for the user.
-4. RevenueCat webhook log shows 200 responses.
+After deploying the webhook, check a production customer under their Supabase UUID. Confirm `sill_pro` is active, webhook responses are successful, and `user_entitlements_active` contains the internal `premium` row. The Test Store SDK key cannot configure the webhook or replace an Apple SDK key.

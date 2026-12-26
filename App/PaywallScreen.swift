@@ -2,6 +2,7 @@ import BillingKit
 import DesignKit
 import SharedStore
 import SwiftUI
+import TelemetryKit
 import WidgetCore
 
 /// The Developer menu's pretend store. Nothing is bought and nothing unlocks;
@@ -25,9 +26,9 @@ struct PaywallSimulation: Equatable {
     }
 }
 
-/// A real paywall on top of `BillingService`, in the approved two-tile layout.
+/// Hosted checkout for configured stores, with the two-tile preview for simulations.
 ///
-/// It renders `PaywallPlan`, which owns the ordering, trial copy rules,
+/// The preview renders `PaywallPlan`, which owns the ordering, trial copy rules,
 /// savings, and monthly equivalent, so this view never decides that a plan is
 /// cheaper or that a trial exists. Premium still comes only from
 /// `BillingService.isPremium`.
@@ -74,7 +75,7 @@ struct PaywallScreen: View {
     var onContinueFree: (() -> Void)? = nil
     var closeSymbol: String = "xmark"
     /// Optional pre-purchase hook so the store sees the device's Supabase user.
-    var preparePurchase: (() async -> Void)? = nil
+    var preparePurchase: (() async -> Bool)? = nil
     var simulation: PaywallSimulation? = nil
 
     @Environment(\.theme) private var theme
@@ -118,6 +119,18 @@ struct PaywallScreen: View {
     private var showsPlans: Bool { !showsPremium && !showingTimeline }
 
     var body: some View {
+        if simulation == nil, billing.isConfigured {
+            SillStoreScreen(
+                billing: billing, prepare: preparePurchase, onClose: onClose,
+                onPurchased: finish
+            )
+        } else {
+            previewPaywall
+                .sillScreen(simulation == nil ? .previewPaywall : nil)
+        }
+    }
+
+    private var previewPaywall: some View {
         Group {
             if let activeSwitch = planSwitch {
                 planSwitchLayout(activeSwitch)
@@ -1007,13 +1020,16 @@ struct PaywallScreen: View {
         await run { try await billing.restore() }
     }
 
-    /// Moves on only when the `premium` entitlement is really active.
+    /// Moves on only when the `sill_pro` entitlement is really active.
     private func run(_ action: () async throws -> Void) async {
         guard !working else { return }
         working = true
         message = nil
         defer { working = false }
-        await preparePurchase?()
+        guard await preparePurchase?() == true else {
+            message = BillingError.identityNotReady.localizedDescription
+            return
+        }
         do {
             try await action()
             if billing.isPremium {

@@ -63,7 +63,7 @@ public struct AccountConfig { public let supabaseURL: URL; public let anonKey: S
 public enum DeletionOutcome { case deleted, notDeleted(String), unknown }
 ```
 
-BillingKit: `BillingService(apiKey:)`, `func identify(userId: String?) async`, `var isPremium: Bool`, `func purchase(packageId:) async throws`, `func restore() async throws`. RevenueCat app user id = Supabase user id. Entitlement id: `premium`.
+BillingKit: `BillingService(apiKey:)`, `func identify(userId: String?) async`, `var isPremium: Bool`, `func purchase(packageId:) async throws`, `func restore() async throws`. RevenueCat app user id = Supabase user id. Entitlement id: `sill_pro`.
 
 TelemetryKit: `Telemetry.configure(apiKey:host:)`, `Telemetry.setConsent(Bool)`, `Telemetry.identify(userId: String?)`, `Telemetry.capture(_ event: TelemetryEvent)` where `TelemetryEvent` is an app-defined enum (allowlist by construction).
 
@@ -88,10 +88,14 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 
 ## Accepted changes after the build
 
+- Opt-in analytics on US Cloud: sending an account ID would expose an identifier shared with other services. The authenticated, no-argument `sill_analytics_identity()` RPC creates a private mapping and returns only the caller's random analytics ID. Sill uses this ID for PostHog and clears consent when the account changes. Only the server can write the mapping. Account deletion requests erasure by mapped ID before deleting the account. TelemetryKit adds `AnalyticsGrant` and the property-free `SillEvent` catalog. To measure onboarding drop-off and build and checkout results without sending user content, `SillScreen` permits fixed screen names and `SillMetric` permits only widget size, edit mode, duration bucket and checkout plan.
+
+- Sill's RevenueCat project uses `sill_pro` for monthly, yearly and lifetime access. BillingKit and the webhook read that identifier. The database keeps its internal `premium` tier label. BillingKit exposes a guarded Test Store mode for Debug without Supabase, customer refresh and customer-bound checkout callbacks for RevenueCatUI. App uses the hosted paywall and Customer Center for configured stores and retains the two-tile layout for simulations. Live purchases still require the Supabase identity.
+
 - DataKit does not depend on AccountKit. The app calls `SyncEngine.ownerChanged(account.userId)`. `SyncEngine.init` also takes `kinds: [String]`.
 - AccountKit adds `isRecoveringPassword`, `linkError`, and public `AccountError` and `AuthCallbackKind`. supabase-swift is pinned to v2 (`from: "2.5.0"`) in both AccountKit and DataKit. Move both to v3 together.
 - BillingKit adds `loadOfferings()`, `packages`, `isConfigured`, and `restore()` throws `.nothingToRestore`.
-- `TelemetryEvent` is a protocol the app's enum conforms to. TelemetryKit identifies with the Supabase user id, so `delete-account` purges that distinct id. The `posthog_identity_mappings` table is only needed if an app ever uses a different distinct id.
+- `TelemetryEvent` is a protocol the app's enum conforms to. Sill uses the server-generated analytics ID defined above.
 - Backend adds `account_deletion_operations` (idempotency) and two secrets: `REVENUECAT_SECRET_API_KEY` (webhook re-reads the subscriber) and `CRON_SECRET` (purge job). The PostHog host secret for `delete-account` is `POSTHOG_HOST`.
 - `delete-account` does not echo `operationId`. AccountKit accepts a reply without it.
 - AppConfigKit adds optional `privacyPolicyURL`, `termsOfServiceURL` and `appStoreURL`. Empty means off; a non-https value throws `.invalidURL` at launch.

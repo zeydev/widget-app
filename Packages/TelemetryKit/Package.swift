@@ -7,7 +7,7 @@ let package = Package(
     products: [.library(name: "TelemetryKit", targets: ["TelemetryKit"])],
     dependencies: [
         // PostHog 4 renamed PostHogConfig(apiKey:host:) to init(projectToken:host:).
-        .package(url: "https://github.com/PostHog/posthog-ios.git", "4.0.0"..<"5.0.0"),
+        .package(url: "https://github.com/PostHog/posthog-ios.git", "4.5.4"..<"5.0.0"),
     ],
     targets: [
         .target(

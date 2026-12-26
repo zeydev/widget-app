@@ -1,7 +1,6 @@
 import DesignKit
 import ShellKit
 import SwiftUI
-import TelemetryKit
 
 /// The first screen a new user sees. Three pages and a consent gate, then the app.
 ///
@@ -17,7 +16,6 @@ struct OnboardingScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @AppStorage("analyticsConsent") private var analyticsConsent = false
     @State private var step = 0
     @State private var accepted = false
 
@@ -114,18 +112,7 @@ struct OnboardingScreen: View {
 
                 Divider().overlay(theme.rule)
 
-                Toggle(isOn: $analyticsConsent) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Share anonymous usage analytics")
-                            .font(theme.body(size: 15))
-                            .foregroundStyle(theme.text)
-                        Text("Off by default. No content, no email, no advertising identifier.")
-                            .font(theme.body(size: 12))
-                            .foregroundStyle(theme.textMuted)
-                    }
-                }
-                .tint(theme.accent)
-                .accessibilityIdentifier("consent-analytics")
+                SillAnalyticsToggle()
             }
             .padding(28)
         }
@@ -167,9 +154,6 @@ struct OnboardingScreen: View {
                     Spacer()
                     Button("Get started") {
                         gate.accept()
-                        // The analytics choice only takes effect once the legal
-                        // gate is accepted.
-                        Telemetry.setConsent(analyticsConsent)
                         onFinished()
                     }
                     .buttonStyle(PrimaryButtonStyle())

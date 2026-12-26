@@ -32,6 +32,7 @@ struct TemplateApp: App {
 
     @Environment(\.scenePhase) private var scenePhase
 
+    @State private var analytics = SillAnalytics()
     @State private var account: AccountService?
     @State private var billing: BillingService?
     /// Set by a placed-widget tap (`sill://widget/<id>`), consumed by the
@@ -58,6 +59,7 @@ struct TemplateApp: App {
             defaults.removeObject(forKey: "legalConsentVersion")
             defaults.removeObject(forKey: "whatsNewSeenVersion")
             defaults.removeObject(forKey: "analyticsConsent")
+            defaults.removeObject(forKey: "sill.analytics.grant.v1")
             defaults.removeObject(forKey: OnboardingGate.key)
             SillOnboardingDraft.clear()
         }
@@ -198,6 +200,13 @@ struct TemplateApp: App {
 
         let config = testOptions.enabled ? nil : try? AppConfig.load()
         loadedConfig = config
+        #if DEBUG
+        if config == nil, !testOptions.enabled,
+           let key = Bundle.main.object(forInfoDictionaryKey: "REVENUECAT_API_KEY") as? String,
+           key.hasPrefix("test_") {
+            _billing = State(initialValue: BillingService(apiKey: key, standalone: true))
+        }
+        #endif
         if let config {
             _account = State(initialValue: AccountService(config: AccountConfig(
                 supabaseURL: config.supabaseURL,
@@ -207,9 +216,6 @@ struct TemplateApp: App {
             if !config.revenueCatAPIKey.isEmpty {
                 _billing = State(initialValue: BillingService(apiKey: config.revenueCatAPIKey))
             }
-            if !config.postHogAPIKey.isEmpty {
-                Telemetry.configure(apiKey: config.postHogAPIKey, host: config.postHogHost)
-            }
         }
     }
 
@@ -217,6 +223,7 @@ struct TemplateApp: App {
         WindowGroup {
             if let library {
                 libraryRoot(library)
+                    .environment(analytics)
                     .environment(\.theme, SillTheme())
                     .tint(SillTheme().accent)
                     .modifier(AccessibilityOverrides(
@@ -225,9 +232,13 @@ struct TemplateApp: App {
                     ))
                     .task { network.start() }
                     .onOpenURL { url in handleOpenURL(url) }
-                    .onChange(of: scenePhase) { _, phase in
+                    .onChange(of: scenePhase) { previous, phase in
+                        if previous == .background { Telemetry.capture(SillEvent.opened) }
                         if phase == .active {
                             Task {
+                                if let billing, billing.checkoutReady {
+                                    try? await billing.refreshCustomerInfo()
+                                }
                                 // Location first: weather may follow it.
                                 await locationFetcher?.refreshAll()
                                 await weatherFetcher?.refreshAll()
@@ -245,6 +256,7 @@ struct TemplateApp: App {
                         }
                     }
                     .onChange(of: account?.userId, initial: true) { _, userId in
+                        analytics.update(account: account, config: loadedConfig, owner: userId)
                         Task { @MainActor in _ = await billing?.identify(userId: userId) }
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in

@@ -14,7 +14,7 @@ Pure SwiftUI iOS app, iOS 17+, Swift 5.10 tools. Supabase backend, RevenueCat, P
 | `Packages/DesignKit` | `Theme`, `Motion`, button styles, haptics, `LaunchIntro`, `SlidingTabShell` |
 | `Packages/AccountKit` | Supabase client, email and Apple sign in, deep links, account deletion |
 | `Packages/DataKit` | Local GRDB store tagged by owner, last-write-wins sync |
-| `Packages/BillingKit` | RevenueCat, `premium` entitlement |
+| `Packages/BillingKit` | RevenueCat, `sill_pro` entitlement |
 | `Packages/TelemetryKit` | PostHog, consent gate, app event enum |
 | `Packages/NotifyKit` | Local notifications with confirmed cancellation |
 | `supabase/` | Migrations, edge functions, pgTAP tests |

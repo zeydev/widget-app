@@ -1,57 +1,31 @@
-# PostHog setup
+# Sill analytics
 
-TelemetryKit reads `POSTHOG_API_KEY` and `POSTHOG_HOST`. The `delete-account` function uses a personal API key to purge a user's person record.
+Sill uses [PostHog US](https://us.posthog.com/project/846427) and the native Swift package in TelemetryKit. The repository's posthog.json selects the project for the hog CLI. Run `hog auth login --region us` on a new machine and authorize only Sill. Keep each project's credentials separate.
 
-## 1. Pick the region
+## App and server settings
 
-PostHog runs separate US and EU clouds. Data cannot move between them later. Pick EU if most users are in the EU or you want EU data residency.
+- The ignored App/Config.xcconfig and the TestFlight workflow use POSTHOG_API_KEY (public project token) and POSTHOG_HOST (https://us.i.posthog.com). The config writer escapes slashes for Xcode.
+- The server uses POSTHOG_PROJECT_ID=846427, POSTHOG_HOST=https://us.posthog.com and POSTHOG_PERSONAL_API_KEY. Use a Sill-only personal key with person read and write permissions. Keep it in Supabase secrets.
+- Keep IP anonymization on. Keep replay, heatmaps, autocapture, console capture and automatic exception capture off.
+- On opt-in, Sill starts or resumes a device session and requests its random analytics ID via sill_analytics_identity(). The server creates the mapping. Only the random ID goes to PostHog. Sill creates a pseudonymous person profile so account deletion can erase the associated events.
+- SDK setup waits for consent and a valid mapping. Turning off analytics stops new events and resets SDK identity. A change of account invalidates the stored opt-in. Delete server data requests erasure before the auth user and mapping are removed. A PostHog failure is logged and does not block account deletion.
 
-| Region | App ingest host (`POSTHOG_HOST`) | Dashboard and API host |
-|---|---|---|
-| US | `https://us.i.posthog.com` | `https://us.posthog.com` |
-| EU | `https://eu.i.posthog.com` | `https://eu.posthog.com` |
+## Dashboards
 
-## 2. Create the project
+All five dashboards cover opted-in users only. The app sends fixed actions from `SillEvent`, explicit `$screen` visits with an allowlisted `$screen_name` from `SillScreen`, and three bounded metrics from `SillMetric`. Build requests include size and edit mode. Applied build times use four ranges in seconds (under 10, 10 to 29, 30 to 59, 60 or more). Checkout records monthly, yearly, lifetime or other. Never send a package ID, connection name, URL, error message or user content.
 
-1. Sign up at the region you picked and create a project for this app.
-2. Project settings, then General: copy the Project API key (starts with `phc_`) and the Project ID (a number).
-3. In `App/Config.xcconfig`:
+The welcome funnel counts people who follow every step, so skips and mid-flow opt-ins can drop out. The first-build funnel starts at the first submitted onboarding prompt. Onboarding completion means the first widget was saved. Placement is self-reported. Finishing the guide only acknowledges instructions. Preview paywalls in builds without a store key are separate from real checkout. Developer simulations do not count as purchases.
 
-```
-POSTHOG_API_KEY = phc_xxxxxxxx
-POSTHOG_HOST = https:/$()/us.i.posthog.com
-```
+- [Activation](https://us.posthog.com/project/846427/dashboard/2561026) tracks starting a first build, saving the widget and completing onboarding.
+- [Widget creation](https://us.posthog.com/project/846427/dashboard/2561031) counts build attempts, applied changes and users saving widgets.
+- [Retention](https://us.posthog.com/project/846427/dashboard/2561030) uses app opens and weekly returns to widget saving.
+- [Paywall](https://us.posthog.com/project/846427/dashboard/2561029) measures checkout interactions and confirmed access in the app. Use RevenueCat for revenue, renewals and refunds.
+- [Reliability](https://us.posthog.com/project/846427/dashboard/2561032) counts failed builds, purchases and restores without error messages or stack traces.
 
-The project key is public by design. It can only send events.
+## Verify on a test device
 
-## 3. Privacy settings
-
-In Project settings:
-
-1. Turn off Session replay recording (TelemetryKit also keeps it off in code).
-2. Turn off Autocapture and heatmaps for web if shown; they do not apply to native but keep the project clean.
-3. Turn on Discard client IP data. TelemetryKit already disables GeoIP lookup.
-4. Set data retention to the shortest period you need.
-
-## 4. Personal API key for deletion
-
-1. Your avatar, then Settings, then Personal API keys, then Create.
-2. Scope: this project only. Permissions: `person:write` (and `person:read`). Nothing else.
-3. Copy the key (starts with `phx_`).
-4. Set Supabase secrets:
-
-```
-supabase secrets set POSTHOG_PERSONAL_API_KEY=phx_xxxxxxxx
-supabase secrets set POSTHOG_PROJECT_ID=12345
-supabase secrets set POSTHOG_HOST=https://us.posthog.com
-```
-
-Note the function uses the dashboard host, not the `.i.` ingest host. This key can delete data. Never put it in the app.
-
-## Verify
-
-1. Run a debug build, grant analytics consent, trigger one event.
-2. Activity in PostHog shows the event with only allowlisted properties and no `$geoip_*` properties.
-3. Before consent, trigger the same event. Nothing arrives.
-4. Sign in. The person shows the Supabase user id as distinct id. In Supabase, `posthog_identity_mappings` has a row for the user.
-5. Delete a test account in the app. The person disappears from PostHog Persons.
+1. Start with consent off. Build a widget. Check that PostHog receives nothing.
+2. Turn on Share usage analytics during onboarding or in Settings. Confirm a random sill_ ID in PostHog. Verify that prompts, widget contents, connected app data, account IDs and location are absent.
+3. Visit the library, settings, connected apps, editor, previews and install guide. Confirm the corresponding screen names in Activity. Try a retry and a save. Verify that editing, duplication and import only count after success. On a store-enabled build, cancel checkout and confirm there is no purchase_completed event. Check restore with and without access, then open Customer Center.
+4. Relaunch, then turn sharing off. Check that new actions stop appearing. Switch accounts and confirm a new opt-in is required.
+5. Use a disposable test account to verify deletion. Confirm the mapping is removed and check that PostHog finishes its asynchronous person and event deletion.

@@ -25,14 +25,14 @@ Do these in order. Each step links to the detailed guide.
 ## Billing
 
 9. [ ] Subscription group and products in App Store Connect. ([revenuecat.md](revenuecat.md) step 1)
-10. [ ] RevenueCat project, `premium` entitlement, current offering. ([revenuecat.md](revenuecat.md) steps 2 and 3)
+10. [ ] RevenueCat project, `sill_pro` entitlement, current offering. ([revenuecat.md](revenuecat.md) steps 2 and 3)
 11. [ ] `appl_` key in `Config.xcconfig`. No `test_` key in release. ([revenuecat.md](revenuecat.md) step 4)
 12. [ ] Webhook pointing at `revenuecat-webhook`, secret set on both sides. ([revenuecat.md](revenuecat.md) step 5)
 13. [ ] After `xcodegen`, confirm `Store.storekit` appears in the App scheme under Run > Options. `project.yml` wires it, so a fresh checkout starts selected.
 
 ## Analytics
 
-14. [ ] PostHog project in the right region. Key and host in `Config.xcconfig`. ([posthog.md](posthog.md) steps 1 to 3)
+14. [x] PostHog project on US Cloud. Key and host in `Config.xcconfig`. ([posthog.md](posthog.md) steps 1 to 3)
 15. [ ] Personal API key, project ID and host set as Supabase secrets. ([posthog.md](posthog.md) step 4)
 
 ## App surface

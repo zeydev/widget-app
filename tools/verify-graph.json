@@ -228,6 +228,9 @@
       "dependents": [
         "SillUITests"
       ],
+      "externalDependencies": [
+        "https://github.com/RevenueCat/purchases-ios-spm.git"
+      ],
       "sources": [
         "App",
         "App/Examples"

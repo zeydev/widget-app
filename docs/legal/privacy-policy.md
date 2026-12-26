@@ -9,7 +9,7 @@ Where the EU or UK General Data Protection Regulation applies, Zachary Yao is th
 
 Questions or requests: **vicztan@gmail.com**
 
-**In short:** the Website stores your email address if you join the waitlist, and nothing else you type. The App has no sign-up. Your widgets and chats are saved on your iPhone. When you use AI in a test build, your request and the design you are changing go to a computer we operate and to an AI provider. What widgets read from Health, Calendar, Photos and other iPhone apps stays on your iPhone, apart from the coordinates Apple uses to name a place. If you connect another service, such as Notion, our server stores what it needs to read that service for you. We do not sell your information, show ads, or use analytics or tracking cookies.
+**In short:** the Website stores your email address if you join the waitlist, and nothing else you type. The App has no sign-up. Your widgets and chats are saved on your iPhone. When you use AI in a test build, your request and the design you are changing go to a computer we operate and to an AI provider. What widgets read from Health, Calendar, Photos and other iPhone apps stays on your iPhone, apart from the coordinates Apple uses to name a place. If you connect another service, such as Notion, our server stores what it needs to read that service for you. App analytics are optional and off by default. We do not sell your information, show ads, or use tracking cookies.
 
 ---
 
@@ -61,7 +61,9 @@ The model chosen in the test build decides which provider receives this. Provide
 
 **Technical data.** When the App contacts our server, Supabase receives your IP address and standard request information.
 
-**What the App does not use:** advertising identifiers, analytics, or tracking across other companies' apps and websites.
+**Optional usage analytics.** If you turn on Share usage analytics, Sill sends PostHog in the US a random ID, app and device information, and which screens you visit and actions you take, including widget saves, connection attempts and purchases. We also record widget size, whether you are editing, approximate build times and the plan you try to purchase. We use these to understand which features work and where people run into problems. These events exclude your prompts, widget contents and account ID. We keep a private link between your device account and the random ID on our server so we can request deletion. You can stop sharing in Settings. Delete server data also requests deletion of your analytics history.
+
+The App does not use advertising identifiers or track you across other companies' apps and websites.
 
 ---
 
@@ -69,6 +71,7 @@ The model chosen in the test build decides which provider receives this. Provide
 
 - Send waitlist invites and updates about Sill
 - Make, show and refresh the widgets you ask for
+- Understand usage and diagnose failures if you choose to share analytics
 - Answer your questions and requests
 - Keep the Website and server secure and working
 - Meet our legal obligations
@@ -81,7 +84,8 @@ We do not sell or rent personal information, and we do not use it for advertisin
 
 | Recipient | Why | What it receives |
 |---|---|---|
-| **Supabase** | Database and server functions | Waitlist email and sign-up time, connected-app data described in Section 2, IP address and request information |
+| **Supabase** | Database and server functions | Waitlist email and sign-up time, connected-app data described in Section 2, optional analytics ID mapping, IP address and request information |
+| **PostHog (US)** | Optional product analytics | Random analytics ID, feature use, failure events, purchase interactions and app and device information |
 | **Vercel** | Website hosting | IP address and request information; your waitlist email as it passes through to Supabase |
 | **Google (Gmail)** | Our email inbox | Messages you send us, our replies, and your email address when we send a waitlist message |
 | **Apple** | iOS services, TestFlight and place names | Coordinates for place names, your email address if we invite you to TestFlight by email, and information Apple handles under its own privacy policy |
@@ -98,6 +102,8 @@ We may also disclose information if the law requires it, or where needed to prot
 ---
 
 ## 5. How long we keep information
+
+**Optional analytics.** Turning off sharing stops new collection. It does not erase earlier events. We keep the private ID mapping until you delete server data, which also requests erasure of the associated events from PostHog.
 
 - **Waitlist email:** until you ask us to remove it, or until we no longer need the list to send invites and updates about Sill.
 - **Connected apps:** when you disconnect a service, we delete its access tokens and the widget data stored on our server. Information already shown in a widget can remain on your iPhone until you delete that widget. If you do not disconnect, we keep this data until you delete your server data.

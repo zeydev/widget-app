@@ -2,6 +2,7 @@ import AccountKit
 import AuthenticationServices
 import DesignKit
 import SwiftUI
+import TelemetryKit
 import UIKit
 
 /// Services the widget AI can read from. The server holds the OAuth tokens;
@@ -57,6 +58,7 @@ struct ConnectorsScreen: View {
         .scrollContentBackground(.hidden)
         .background(theme.background)
         .navigationTitle("Connected apps")
+        .sillScreen(.connections)
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -163,6 +165,7 @@ struct ConnectorsScreen: View {
             AddServerSheet(isBusy: busyID == Self.customBusyKey) { url in
                 await signIn(.customURL(url), busyKey: Self.customBusyKey)
             }
+            .sillScreen(.addServer)
         }
     }
 
@@ -320,6 +323,7 @@ struct ConnectorsScreen: View {
     @discardableResult
     private func signIn(_ target: ConnectorsClient.StartTarget, busyKey: String) async -> SignInOutcome {
         guard let client, busyID == nil else { return .cancelled }
+        Telemetry.capture(SillEvent.connectionStarted)
         busyID = busyKey
         defer { busyID = nil }
         do {
@@ -336,21 +340,26 @@ struct ConnectorsScreen: View {
                 )
             } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
                 // VERIFY: the SwiftUI session surfaces a user cancel as this error.
+                Telemetry.capture(SillEvent.connectionCancelled)
                 return .cancelled
             }
             switch ConnectorCallback.parse(callback) {
             case .code(let code, let state):
                 try await client.complete(code: code, state: state)
             case .denied:
+                Telemetry.capture(SillEvent.connectionCancelled)
                 return .cancelled
             case nil:
                 throw ConnectorsError.invalidCallback
             }
             await reload()
+            Telemetry.capture(SillEvent.connectionCompleted)
             return .connected
         } catch is CancellationError {
+            Telemetry.capture(SillEvent.connectionCancelled)
             return .cancelled
         } catch {
+            Telemetry.capture(SillEvent.connectionFailed)
             let message = error.localizedDescription
             // The add-server sheet shows its own inline error.
             if busyKey != Self.customBusyKey { failure = message }
@@ -364,9 +373,11 @@ struct ConnectorsScreen: View {
         Task {
             do {
                 try await client.disconnect(connectionId: connectionId)
+                Telemetry.capture(SillEvent.disconnected)
                 await reload()
             } catch is CancellationError {
             } catch {
+                Telemetry.capture(SillEvent.disconnectFailed)
                 failure = error.localizedDescription
             }
         }

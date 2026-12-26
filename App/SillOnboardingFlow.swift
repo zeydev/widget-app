@@ -5,6 +5,7 @@ import Foundation
 import SharedStore
 import ShellKit
 import SwiftUI
+import TelemetryKit
 import WidgetCore
 
 private enum SillOnboardingStep: Int {
@@ -78,6 +79,7 @@ struct SillOnboardingFlow: View {
         }
         .background(theme.background.ignoresSafeArea())
         .onAppear(perform: start)
+        .sillScreen(analyticsScreen)
         .task {
             // So the prices and the trial wording are ready before the paywall.
             if simulation == nil, billing.isConfigured, billing.packages.isEmpty {
@@ -97,6 +99,21 @@ struct SillOnboardingFlow: View {
         .onDisappear { session?.stop() }
     }
 
+    private var analyticsScreen: SillScreen? {
+        guard didStart, simulation == nil else { return nil }
+        switch step {
+        case .welcome: return .welcome
+        case .sentence: return .sentence
+        case .size: return .size
+        case .prompt: return .prompt
+        case .build: return .build
+        case .preview: return .preview
+        case .paywall: return nil // The store reports what actually loaded.
+        case .place: return .place
+        case .reminder: return .reminder
+        }
+    }
+
     private var stepTransition: AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
@@ -111,6 +128,7 @@ struct SillOnboardingFlow: View {
             SillOnboardingWelcomeView(
                 onContinue: { go(.sentence) },
                 onRestore: restore,
+                showsAnalytics: simulation == nil && !isReplay,
                 onDeveloper: onDeveloper
             )
 
@@ -310,6 +328,7 @@ struct SillOnboardingFlow: View {
     private func startBuild() {
         let trimmed = promptText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        if simulation == nil, !isReplay { Telemetry.capture(SillEvent.onboardingStarted) }
         // A simulation spends no real builds and ignores a real plan.
         let created = SillChatSession(
             choice: sizeChoice,
@@ -378,17 +397,24 @@ struct SillOnboardingFlow: View {
 
     private func restore() async -> String? {
         guard simulation == nil else { return BillingError.nothingToRestore.localizedDescription }
-        await SillPurchaseIdentity.prepare(account: account, billing: billing)
+        Telemetry.capture(SillEvent.restoreStarted)
+        guard await SillPurchaseIdentity.prepare(account: account, billing: billing) else {
+            Telemetry.capture(SillEvent.restoreFailed)
+            return BillingError.identityNotReady.localizedDescription
+        }
         do {
             try await billing.restore()
+            Telemetry.capture(SillEvent.restored)
             onComplete()
             return nil
         } catch {
+            Telemetry.capture(error as? BillingError == .nothingToRestore ? SillEvent.restoreEmpty : SillEvent.restoreFailed)
             return error.localizedDescription
         }
     }
 
     private func placed() {
+        if simulation == nil { Telemetry.capture(SillEvent.placementReported) }
         guard let expiry = trialExpiry,
               let remindAt = TrialReminder.date(before: expiry, now: .now, calendar: .current)
         else {

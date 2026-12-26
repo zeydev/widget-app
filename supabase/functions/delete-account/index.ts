@@ -20,6 +20,7 @@
 // fresh `exp` plus an operation id already recorded for that account.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { analyticsDeletionID } from './analytics.ts';
 import { json, UUID_PATTERN } from '../_shared/http.ts';
 
 type Outcome = 'deleted' | 'not_deleted' | 'unknown';
@@ -87,7 +88,7 @@ Deno.serve(async (request) => {
     const user = userData.user;
 
     // Analytics must never block a deletion the user is entitled to. Log and continue.
-    const posthogFailure = await purgePostHogPerson(user.id);
+    const posthogFailure = await purgePostHogPerson(admin, user.id);
     if (posthogFailure) console.error('[delete-account] analytics purge skipped:', posthogFailure);
 
     // Best effort. Apple allows deletion when revocation cannot run.
@@ -147,27 +148,30 @@ async function authenticatedCaller(
 // ---------- PostHog ----------
 
 /** Returns null on success or when PostHog is not configured, else a failure message. */
-async function purgePostHogPerson(userId: string): Promise<string | null> {
+async function purgePostHogPerson(admin: SupabaseClient, userId: string): Promise<string | null> {
   const apiKey = env('POSTHOG_PERSONAL_API_KEY');
   const projectId = env('POSTHOG_PROJECT_ID');
   if (!apiKey) return null;
   if (!projectId || !/^\d+$/.test(projectId)) return 'analytics not configured';
-  // Private API host, not the ingestion host: https://us.posthog.com or https://eu.posthog.com.
+  // Restrict the server credential to Sill?s US API host.
   const host = (env('POSTHOG_HOST') ?? 'https://us.posthog.com').replace(/\/+$/, '');
 
-  // Only the account's own id. A client-written mapping would let any signed-in
-  // user aim this service-role purge at another person's distinct id.
-  const distinctIds = [userId];
-
+  if (host !== 'https://us.posthog.com') return 'unexpected analytics host';
   try {
+    const { data, error } = await admin.from('posthog_identity_mappings')
+      .select('distinct_id').eq('user_id', userId).maybeSingle();
+    if (error) return 'analytics mapping unavailable';
+    if (!data) return null;
+    const distinctId = analyticsDeletionID(data.distinct_id);
+    if (!distinctId) return 'invalid analytics mapping';
     const response = await fetch(`${host}/api/projects/${projectId}/persons/bulk_delete/`, {
-      method: 'POST',
+      method: 'POST', redirect: 'error',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
-      body: JSON.stringify({ distinct_ids: distinctIds, delete_events: true, delete_recordings: true }),
+      body: JSON.stringify({ distinct_ids: [distinctId], delete_events: true, delete_recordings: true }),
     });
     if (!response.ok) return 'analytics deletion failed';
-    // VERIFY: bulk_delete reports per-person failures in deletion_errors.
+    // Accepted requests may queue erasure asynchronously.
     const result = await response.json().catch(() => null) as { deletion_errors?: unknown } | null;
     if (!result || (Array.isArray(result.deletion_errors) && result.deletion_errors.length > 0)) {
       return 'analytics deletion failed';

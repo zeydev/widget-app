@@ -5,6 +5,7 @@ import Observation
 import SharedStore
 import ShellKit
 import SwiftUI
+import TelemetryKit
 import UIKit
 import WidgetCore
 
@@ -247,12 +248,14 @@ final class SillChatSession {
         // An answer to a question still belongs to a change that was allowed.
         if let onNeedsPlan, state.question == nil,
            FirstRunRules.changeNeedsPlan(changes: state.changes, isPremium: billing?.isPremium ?? false) {
+            if billing != nil { Telemetry.capture(SillEvent.buildBlocked) }
             onNeedsPlan()
             return
         }
         let reservation: BuildAllowanceReservation?
         switch reserveAllowance(for: isEditing ? .change : .create) {
         case .blocked:
+            if billing != nil { Telemetry.capture(SillEvent.buildBlocked) }
             return
         case .allowed(let value):
             reservation = value
@@ -274,6 +277,7 @@ final class SillChatSession {
         let reservation: BuildAllowanceReservation?
         switch reserveAllowance(for: isEditing ? .change : .create) {
         case .blocked:
+            if billing != nil { Telemetry.capture(SillEvent.buildBlocked) }
             return
         case .allowed(let value):
             reservation = value
@@ -285,6 +289,7 @@ final class SillChatSession {
         if let reservation {
             pendingReservation = PendingReservation(turnID: turn.id, reservation: reservation)
         }
+        if billing != nil { Telemetry.capture(SillEvent.buildRetried) }
         generate(turn)
     }
 
@@ -300,6 +305,7 @@ final class SillChatSession {
         featuredAssetID = nil
         attachedUnreadable = false
         guard state.isGenerating else { return }
+        if billing != nil { Telemetry.capture(SillEvent.buildStopped) }
         generation?.cancel()
         generation = nil
         settleAnyRefund()
@@ -309,6 +315,7 @@ final class SillChatSession {
     }
 
     private func fail(_ message: String) {
+        if billing != nil { Telemetry.capture(SillEvent.buildFailed) }
         state.fail(message)
         restoreLive(settledLive)
     }
@@ -396,6 +403,12 @@ final class SillChatSession {
     }
 
     private func settleCommit(for turnID: UUID) {
+        if billing != nil {
+            Telemetry.capture(SillEvent.buildApplied)
+            if let buildStarted {
+                Telemetry.capture(SillMetric.applied(seconds: Int(Date.now.timeIntervalSince(buildStarted))))
+            }
+        }
         guard let pending = pendingReservation, pending.turnID == turnID else { return }
         pendingReservation = nil
         guard let allowance, let billing else { return }
@@ -430,6 +443,11 @@ final class SillChatSession {
         attachedThumbnail = nil
         if turnBaseline?.turnID != turn.id {
             turnBaseline = TurnBaseline(turnID: turn.id, design: state.design)
+        }
+        if billing != nil {
+            Telemetry.capture(SillEvent.buildStarted)
+            let choice: SillMetric.Size = sizes.count == WidgetSize.allCases.count ? .all : SillMetric.Size(rawValue: size.rawValue) ?? .medium
+            Telemetry.capture(SillMetric.build(size: choice, editing: isEditing))
         }
         state.begin(turn)
         buildStarted = .now
@@ -521,6 +539,7 @@ final class SillChatSession {
             if applied {
                 settleCommit(for: turn.id)
             } else {
+                if billing != nil { Telemetry.capture(SillEvent.buildUnchanged) }
                 settleRefund(for: turn.id)
             }
             turnBaseline = nil
@@ -529,6 +548,7 @@ final class SillChatSession {
             settleRefund(for: turn.id)
             turnBaseline = nil
             state.ask(turn.id, question)
+            if billing != nil { Telemetry.capture(SillEvent.buildQuestion) }
             restoreLive(settledLive)
             generation = nil
         } catch is CancellationError {
@@ -689,6 +709,7 @@ final class SillChatSession {
         if applied {
             settleCommit(for: turn.id)
         } else {
+            if billing != nil { Telemetry.capture(SillEvent.buildUnchanged) }
             settleRefund(for: turn.id)
         }
         turnBaseline = nil

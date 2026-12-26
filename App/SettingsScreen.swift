@@ -27,7 +27,7 @@ struct SettingsScreen: View {
 
     /// One sheet slot: two `.sheet` modifiers on the same view can drop one another.
     private enum SettingsSheet: String, Identifiable {
-        case developer, paywall
+        case developer, paywall, customerCenter
         var id: String { rawValue }
     }
 
@@ -69,6 +69,7 @@ struct SettingsScreen: View {
             .scrollContentBackground(.hidden)
             .background(theme.background)
             .navigationTitle("Settings")
+            .sillScreen(.settings)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -94,6 +95,14 @@ struct SettingsScreen: View {
                     #else
                     EmptyView()
                     #endif
+                case .customerCenter:
+                    SillStoreScreen(
+                        billing: environment.billing,
+                        prepare: {
+                            await SillPurchaseIdentity.prepare(account: environment.account, billing: environment.billing)
+                        },
+                        onClose: { sheet = nil }, onPurchased: nil
+                    )
                 case .paywall:
                     paywallSheet(environment)
                 }
@@ -128,7 +137,7 @@ struct SettingsScreen: View {
     @ViewBuilder private var planSection: some View {
         if let environment, environment.billing.isConfigured {
             Section {
-                Button { sheet = .paywall } label: {
+                Button { sheet = environment.billing.isPremium ? .customerCenter : .paywall } label: {
                     row(environment.billing.isPremium ? "Your plan" : "Get a plan or restore one", symbol: "creditcard")
                 }
                 .accessibilityIdentifier("settings-plan")
@@ -178,13 +187,14 @@ struct SettingsScreen: View {
 
     private var privacySection: some View {
         Section {
+            SillAnalyticsToggle()
             if let url = Self.link("PRIVACY_POLICY_URL") {
                 Link(destination: url) { row("Privacy policy", symbol: "lock") }
             }
             if let url = Self.link("TERMS_OF_SERVICE_URL") {
                 Link(destination: url) { row("Terms of service", symbol: "doc.text") }
             }
-            // The device session exists only after Connected apps was used.
+            // Analytics, billing and connected apps can establish a device session.
             if account?.userId != nil {
                 Button(role: .destructive) {
                     confirmingDelete = true

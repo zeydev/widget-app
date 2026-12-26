@@ -11,27 +11,43 @@ final class SillOnboardingUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testMissingStoreBlocksNewAndReturningUsers() {
-        for flags in [["-sill-ui-onboarding", "-sill-ui-reset-gates"], []] {
-            let app = sillLaunchApp(extraArguments: flags + ["-sill-ui-require-subscription"])
-            let retry = app.buttons["Try again"]
-            XCTAssertTrue(retry.waitForExistence(timeout: 10))
-            retry.tap()
-            XCTAssertTrue(app.staticTexts["Purchases are unavailable right now."].waitForExistence(timeout: 5))
-            for id in [SillID.firstRunGetStarted, SillID.openSettings, SillID.createWidgetTopEmpty, SillID.paywallContinueFree] {
-                XCTAssertFalse(app.descendants(matching: .any)[id].exists)
-            }
-            app.terminate()
+    func testMissingStoreAllowsPreviewButBlocksPlacementAndLibrary() {
+        let app = reachFirstWidgetPaywall(requireSubscription: true)
+        assertLocked(app)
+        app.terminate()
+
+        let reopened = sillLaunchApp(keepLibrary: true, extraArguments: [
+            "-sill-ui-onboarding", "-sill-ui-require-subscription"
+        ])
+        assertLocked(reopened)
+        XCTAssertFalse(reopened.buttons["paywall-close"].exists)
+        XCTAssertFalse(sillElement(reopened, SillID.firstRunGetStarted).exists)
+    }
+
+    func testReturningUserCannotEnterLibraryWithMissingStore() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-require-subscription"])
+        assertLocked(app)
+    }
+
+    private func assertLocked(_ app: XCUIApplication) {
+        sillWaitFor(app, SillID.paywall)
+        let retry = app.buttons["Try again"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 10))
+        retry.tap()
+        XCTAssertTrue(app.staticTexts["Plans are unavailable right now."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["paywall-restore"].exists)
+        for id in [SillID.openSettings, SillID.createWidgetTopEmpty, SillID.firstRunPlaced, SillID.paywallContinueFree] {
+            XCTAssertFalse(sillElement(app, id).exists)
         }
     }
 
-    func testFirstRunOnboardingBuildsSavesAndFinishesFree() {
-        let app = sillLaunchApp(extraArguments: [
-            "-sill-ui-onboarding",
-            "-sill-ui-reset-gates",
-        ])
+    private func reachFirstWidgetPaywall(requireSubscription: Bool) -> XCUIApplication {
+        var flags = ["-sill-ui-onboarding", "-sill-ui-reset-gates"]
+        if requireSubscription { flags.append("-sill-ui-require-subscription") }
+        let app = sillLaunchApp(extraArguments: flags)
 
         sillWaitFor(app, SillID.firstRunGetStarted)
+        XCTAssertFalse(sillElement(app, SillID.paywall).exists)
         sillAttachScreenshot("onboarding-welcome")
         sillTap(app, SillID.firstRunGetStarted)
 
@@ -63,6 +79,11 @@ final class SillOnboardingUITests: XCTestCase {
         sillTap(app, SillID.firstRunPutOnHomeScreen)
 
         sillWaitFor(app, SillID.paywall)
+        return app
+    }
+
+    func testFirstRunOnboardingBuildsSavesAndFinishesFree() {
+        let app = reachFirstWidgetPaywall(requireSubscription: false)
         sillWaitFor(app, SillID.paywallContinueFree)
         sillAttachScreenshot("onboarding-paywall")
         sillTap(app, SillID.paywallContinueFree)

@@ -5,8 +5,8 @@
 1. On a Mac, use the [Swift package](https://www.revenuecat.com/docs/getting-started/installation/ios#install-via-swift-package-manager) already declared in `Packages/BillingKit/Package.swift` and `project.yml`. BillingKit links RevenueCat. The App target links RevenueCatUI from the same repository. Both start at 5.108.1. Avoid adding a second copy in Xcode.
 2. On a fresh checkout create the ignored `App/Config.xcconfig` below using the public SDK key from Sill's Test Store. This file is already configured on the Windows workstation. Leave the Supabase placeholders in place for anonymous Debug testing or replace them with Sill's public settings to exercise account identity.
 3. Run `xcodegen generate` at the repository root. Open `Sill.xcodeproj`, choose the App scheme and Debug configuration, and leave Run > Options > StoreKit Configuration set to None. Run on iOS 17 or later.
-4. Launch without an entitlement. Confirm the paywall appears before onboarding or the library. Test success, cancellation and failure. Check the customer in RevenueCat after buying. Use the same identity for restore and a fresh test customer for each plan. Check that access survives relaunch, an expired plan locks again, and Test Store Lifetime shows no renewal.
-5. With access, Settings > Your plan opens [Customer Center](https://www.revenuecat.com/docs/tools/customer-center/customer-center-integration-ios). Review its support destinations in the dashboard. Test Apple's subscription management and cross-install restore separately with an App Store sandbox account.
+4. Launch without an entitlement. Build a widget in onboarding and preview it. Attempt placement or a fourth change to open the two-plan paywall. Test success, cancellation and failure. Reopen an unpaid draft and confirm it is still waiting outside the library. Use the same identity for restore and a fresh test customer for each plan. Verify access survives relaunch and an expired plan locks again.
+5. Settings > Your plan shows the current plan and the option to switch. Manage subscription opens [Customer Center](https://www.revenuecat.com/docs/tools/customer-center/customer-center-integration-ios). Test Apple's subscription management and cross-install restore separately with an App Store sandbox account.
 
 ```xcconfig
 #include "Config.example.xcconfig"
@@ -24,11 +24,11 @@ The current offering is `default`. Every package below grants `sill_pro`.
 | `yearly` | Apple and Test Store | $29.99 per year upfront | `$rc_annual` |
 | `lifetime` | Test Store only | $99.99 once | `$rc_lifetime` |
 
-[RevenueCatUI's default paywall](https://www.revenuecat.com/docs/tools/paywalls/displaying-paywalls#default-paywall) shows the packages available for the configured store. On TestFlight, verify that only monthly and yearly appear. Check localized prices, renewal terms, trial eligibility, restore, privacy and terms links. The two-tile developer preview uses simulated packages.
+Sill's `PaywallScreen` displays only yearly and monthly. Lifetime remains available for separate Test Store entitlement tests. On TestFlight, verify the widget preview, localized prices, renewal terms, trial timeline for eligible customers, restore, privacy and terms links. Developer simulations supply example packages to the same layout.
 
 ### SwiftUI implementation
 
-Use the app's single BillingService. It configures Purchases once and consumes customerInfoStream. The complete SwiftUI implementation is in `App/SillStoreScreen.swift`. The following example runs inside Sill with an existing AppEnvironment. The view prepares the Supabase identity before checkout, and handles deferred approvals through observable billing state.
+Use the app's single BillingService. It configures Purchases once and consumes customerInfoStream. The complete SwiftUI implementation is in `App/PaywallScreen.swift`. The following example runs inside Sill with an existing AppEnvironment. The view prepares the Supabase identity before checkout and handles deferred approvals through observable billing state.
 
 ```swift
 import SwiftUI
@@ -48,20 +48,22 @@ struct SillPlanExample: View {
         }
         .disabled(!billing.isConfigured)
         .sheet(isPresented: $showingStore) {
-            SillStoreScreen(
+            PaywallScreen(
                 billing: billing,
-                prepare: {
-                    await SillPurchaseIdentity.prepare(account: environment.account, billing: billing)
-                },
+                privacyURL: environment.config.privacyPolicyURL,
+                termsURL: environment.config.termsOfServiceURL,
                 onClose: { showingStore = false },
-                onPurchased: managing ? nil : { showingStore = false }
+                managesPlan: managing,
+                preparePurchase: {
+                    await SillPurchaseIdentity.prepare(account: environment.account, billing: billing)
+                }
             )
         }
     }
 }
 ```
 
-For an explicit customer refresh or a separate purchase button, use these actions inside the App target. The hosted paywall already performs its own purchase and restore. Never initiate a second transaction from a completion callback.
+For an explicit customer refresh or a separate purchase button, use these actions inside the App target. PaywallScreen already performs purchase and restore. Never initiate a second transaction from a completion callback.
 
 ```swift
 import BillingKit

@@ -54,7 +54,7 @@ Do these in order. Each step links to the detailed guide.
 
 ## End-to-end checks
 
-19. [ ] Fresh install shows onboarding. "Get started" stays disabled until the terms toggle is on. The choice survives a relaunch.
+19. [ ] Fresh install shows onboarding. Preview the first widget and make three changes. A fourth change or placement opens the personalized paywall. Relaunching an unpaid draft shows the waiting screen.
 20. [ ] SKIP (no accounts by decision).
 21. [ ] SKIP (no accounts by decision).
 22. [ ] Camera, Photos and Face ID prompts show the usage strings, and the Settings rows update after a change in iOS Settings.
@@ -75,4 +75,4 @@ Do these in order. Each step links to the detailed guide.
 32. [ ] Subscription products attached to the first app version submission.
 33. [ ] Privacy policy URL and terms (EULA) linked in App Store Connect and on the paywall.
     - [x] Saved the privacy URL and draft listing with Apple's standard EULA. Verify the links in the release build.
-34. [ ] Verify on a real iPhone that Sill locks before onboarding, on expiry and after account changes. Check that a placed widget pauses without opening Sill, a renewed one keeps running, and restore brings back the saved library. ([revenuecat.md](revenuecat.md) step 1)
+34. [ ] Verify on a real iPhone that Sill requires a plan before saving, placement and library access. Check expiry, account changes, a paused widget without opening Sill, a renewed widget and restoring the saved library. ([revenuecat.md](revenuecat.md) step 1)

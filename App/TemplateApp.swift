@@ -35,6 +35,7 @@ struct TemplateApp: App {
     @State private var analytics = SillAnalytics()
     @State private var account: AccountService?
     @State private var billing: BillingService?
+    @State private var ownerGeneration = 0
     /// Set by a placed-widget tap (`sill://widget/<id>`), consumed by the
     /// root screen once the library has loaded.
     @State private var pendingWidgetID: String?
@@ -222,8 +223,8 @@ struct TemplateApp: App {
     var body: some Scene {
         WindowGroup {
             if let library {
-                accessRoot(library)
-                    .id(account?.userId)
+                libraryRoot(library)
+                    .id(ownerGeneration)
                     .environment(analytics)
                     .environment(\.theme, SillTheme())
                     .tint(SillTheme().accent)
@@ -259,17 +260,18 @@ struct TemplateApp: App {
                     }
                     .onChange(of: account?.userId, initial: true) { previous, userId in
                         analytics.update(account: account, config: loadedConfig, owner: userId)
-                        // Checkout prepares the device session and identifies its
-                        // owner. Invalidate the previous widget grant immediately.
+                        // Creating the first anonymous session must not remount
+                        // the preview, its chat or the checkout in progress.
                         if previous != userId {
                             if previous != nil {
+                                ownerGeneration += 1
                                 pendingWidgetID = nil
                                 router.pausedWidgetID = nil
                             }
                             shareAccess(canUseApp ? billing?.entitlementStatus : nil)
-                            if userId == nil {
-                                Task { @MainActor in _ = await billing?.identify(userId: nil) }
-                            }
+                        }
+                        if userId != nil || previous != nil || billing?.standaloneTestStore == true {
+                            Task { @MainActor in _ = await billing?.identify(userId: userId) }
                         }
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
@@ -370,24 +372,6 @@ struct TemplateApp: App {
     private var canUseApp: Bool {
         // SillUITestOptions.enabled is compiled out in Release and TestFlight.
         testOptions.bypassSubscriptionForUITests || billing?.allowsAccess(for: account?.userId) == true
-    }
-
-    /// Mount the entire navigation and presentation tree only after RevenueCat
-    /// grants access. A sheet, saved onboarding flag or URL cannot bypass this.
-    @ViewBuilder
-    private func accessRoot(_ library: WidgetLibrary) -> some View {
-        if canUseApp {
-            libraryRoot(library)
-        } else {
-            let service = billing ?? fallbackBilling
-            SillStoreScreen(
-                billing: service,
-                prepare: { await SillPurchaseIdentity.prepare(account: account, billing: service) },
-                onClose: nil,
-                // Only the observed entitlement above opens the app.
-                onPurchased: {}
-            )
-        }
     }
 
     @ViewBuilder

@@ -6,7 +6,8 @@ final class FirstRunRulesTests: XCTestCase {
         XCTAssertEqual(FirstRunRules.start(hasDraft: false, isPremium: false), .intro)
         XCTAssertEqual(FirstRunRules.start(hasDraft: true, isPremium: false), .waiting)
         XCTAssertEqual(FirstRunRules.start(hasDraft: true, isPremium: true), .place)
-        XCTAssertEqual(FirstRunRules.start(hasDraft: false, isPremium: true), .intro)
+        XCTAssertEqual(FirstRunRules.start(hasDraft: false, isPremium: true), .library)
+        XCTAssertEqual(FirstRunRules.start(hasDraft: false, isPremium: true, isReplay: true), .intro)
     }
 
     func testBackInChatNeverOpensTheLibraryBeforeTheWidgetIsPaidFor() {
@@ -15,10 +16,11 @@ final class FirstRunRulesTests: XCTestCase {
         XCTAssertEqual(FirstRunRules.chatExit(hasWidget: true, isSaved: true), .library)
     }
 
-    func testSimulatedOnboardingShowsItsPaywallAfterThreeChanges() {
-        XCTAssertFalse(FirstRunRules.changeNeedsPlan(changes: 2, isPremium: false))
-        XCTAssertTrue(FirstRunRules.changeNeedsPlan(changes: 3, isPremium: false))
-        XCTAssertFalse(FirstRunRules.changeNeedsPlan(changes: 30, isPremium: true))
+    func testFirstWidgetAndThreeChangesAreFreeThenRequireAPlan() {
+        for changes in 0...30 {
+            XCTAssertEqual(FirstRunRules.changeNeedsPlan(changes: changes, isPremium: false), changes >= 3)
+            XCTAssertFalse(FirstRunRules.changeNeedsPlan(changes: changes, isPremium: true))
+        }
     }
 
     func testLibraryRequiresLoadedActivePlanAndValidConfiguration() {

@@ -27,7 +27,7 @@ struct SettingsScreen: View {
 
     /// One sheet slot: two `.sheet` modifiers on the same view can drop one another.
     private enum SettingsSheet: String, Identifiable {
-        case developer, paywall, customerCenter
+        case developer, paywall
         var id: String { rawValue }
     }
 
@@ -92,14 +92,6 @@ struct SettingsScreen: View {
                     #else
                     EmptyView()
                     #endif
-                case .customerCenter:
-                    SillStoreScreen(
-                        billing: environment.billing,
-                        prepare: {
-                            await SillPurchaseIdentity.prepare(account: environment.account, billing: environment.billing)
-                        },
-                        onClose: { sheet = nil }, onPurchased: nil
-                    )
                 case .paywall:
                     paywallSheet(environment)
                 }
@@ -134,7 +126,7 @@ struct SettingsScreen: View {
     @ViewBuilder private var planSection: some View {
         if let environment, environment.billing.isConfigured {
             Section {
-                Button { sheet = environment.billing.isPremium ? .customerCenter : .paywall } label: {
+                Button { sheet = .paywall } label: {
                     row(environment.billing.isPremium ? "Your plan" : "Get a plan or restore one", symbol: "creditcard")
                 }
                 .accessibilityIdentifier("settings-plan")

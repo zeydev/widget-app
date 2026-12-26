@@ -17,8 +17,8 @@ private enum SillOnboardingStep: Int {
 /// then an optional trial reminder. It reuses the real chat session, billing
 /// and add-to-Home-Screen guide.
 ///
-/// The app checks access before mounting this flow. The in-flow paywall
-/// remains available for developer previews and isolated UI tests.
+/// The paywall is hard: the first widget and three changes are free, and the
+/// library opens only once a plan is active. `FirstRunRules` decides that.
 struct SillOnboardingFlow: View {
     let testOptions: SillUITestOptions
     let billing: BillingService
@@ -55,7 +55,7 @@ struct SillOnboardingFlow: View {
     @State private var reminderDate: Date?
 
     /// In a simulation the real plan must not matter.
-    private var isPremium: Bool { simulation == nil && billing.isPremium }
+    private var isPremium: Bool { simulation == nil && billing.allowsAccess(for: account?.userId) }
 
     private var offersTrial: Bool {
         (simulation?.packages ?? billing.packages).contains { $0.trial == .eligible }
@@ -65,7 +65,7 @@ struct SillOnboardingFlow: View {
         if let simulation {
             return simulation.trialUsed ? nil : TrialPeriod(value: 1, unit: .week).endDate(from: .now)
         }
-        guard billing.isPremium, billing.premiumPhase == .trial,
+        guard isPremium, billing.premiumPhase == .trial,
               let expiry = billing.entitlementStatus?.expiresAt,
               expiry > .now else { return nil }
         return expiry
@@ -90,6 +90,11 @@ struct SillOnboardingFlow: View {
             guard draft != nil, simulation == nil, let session else { return }
             // Paid for already: a finished change goes straight to the library.
             if savedWidgetID != nil { _ = save(session) } else { onDraft(session) }
+        }
+        .onChange(of: isPremium) { _, isPremium in
+            // A plan that turns up late: a slow answer at launch, or a restore.
+            // Once there is a widget, the paywall moves on by itself.
+            if isPremium, simulation == nil, !isReplay, session == nil { onComplete() }
         }
         .onDisappear { session?.stop() }
     }
@@ -122,7 +127,7 @@ struct SillOnboardingFlow: View {
         case .welcome:
             SillOnboardingWelcomeView(
                 onContinue: { go(.sentence) },
-                onSkip: isPremium ? onComplete : nil,
+                onRestore: restore,
                 onDeveloper: onDeveloper
             )
 
@@ -146,6 +151,7 @@ struct SillOnboardingFlow: View {
                 prompt: $promptText,
                 sizeTitle: sizeChoice.title,
                 privacyURL: privacyURL,
+                offersTrial: offersTrial,
                 onBack: { go(.size) },
                 onSend: startBuild
             )
@@ -226,7 +232,7 @@ struct SillOnboardingFlow: View {
             ),
             moment: moment,
             onPurchased: planStarted,
-            onContinueFree: testOptions.enabled ? planStarted : nil,
+            onContinueFree: testOptions.bypassSubscriptionForUITests ? planStarted : nil,
             closeSymbol: "chevron.left",
             preparePurchase: {
                 await SillPurchaseIdentity.prepare(account: account, billing: billing)
@@ -287,9 +293,11 @@ struct SillOnboardingFlow: View {
             return
         }
         let draft = simulation == nil ? SillOnboardingDraft.load() : nil
-        switch FirstRunRules.start(hasDraft: draft != nil, isPremium: isPremium) {
+        switch FirstRunRules.start(hasDraft: draft != nil, isPremium: isPremium, isReplay: isReplay || simulation != nil) {
         case .intro:
             break
+        case .library:
+            onComplete()
         case .waiting, .place:
             guard let draft else { return }
             adopt(SillChatSession(draft: draft, testOptions: testOptions, billing: billing, allowance: allowance))
@@ -300,6 +308,7 @@ struct SillOnboardingFlow: View {
     }
 
     private func adopt(_ next: SillChatSession) {
+        next.isOnboardingSimulation = simulation != nil
         next.onNeedsPlan = {
             moment = .keepChanging
             go(.paywall)
@@ -308,7 +317,6 @@ struct SillOnboardingFlow: View {
     }
 
     private func startBuild() {
-        guard isPremium || simulation != nil || testOptions.enabled else { return }
         let trimmed = promptText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         if simulation == nil, !isReplay { Telemetry.capture(SillEvent.onboardingStarted) }
@@ -345,7 +353,8 @@ struct SillOnboardingFlow: View {
 
     private func putOnHomeScreen() {
         guard let session, session.canSave else { return }
-        if savedWidgetID != nil || (isPremium && save(session)) {
+        let savedAndAccessible = savedWidgetID != nil && (isPremium || testOptions.bypassSubscriptionForUITests || simulation != nil)
+        if savedAndAccessible || (isPremium && save(session)) {
             go(.place)
         } else if !isPremium {
             moment = .ready
@@ -360,7 +369,7 @@ struct SillOnboardingFlow: View {
             savedWidgetID = "simulated"
             return true
         }
-        guard isPremium || testOptions.enabled,
+        guard isPremium || testOptions.bypassSubscriptionForUITests,
               let saved = commitWidget(session, savedWidgetID) else { return false }
         savedWidgetID = saved.id
         savedWidgetName = saved.name
@@ -376,6 +385,25 @@ struct SillOnboardingFlow: View {
             session.send()
         } else {
             go(.place)
+        }
+    }
+
+    private func restore() async -> String? {
+        guard simulation == nil else { return BillingError.nothingToRestore.localizedDescription }
+        Telemetry.capture(SillEvent.restoreStarted)
+        guard await SillPurchaseIdentity.prepare(account: account, billing: billing) else {
+            Telemetry.capture(SillEvent.restoreFailed)
+            return BillingError.identityNotReady.localizedDescription
+        }
+        do {
+            try await billing.restore()
+            guard isPremium else { throw BillingError.identityNotReady }
+            Telemetry.capture(SillEvent.restored)
+            onComplete()
+            return nil
+        } catch {
+            Telemetry.capture(error as? BillingError == .nothingToRestore ? SillEvent.restoreEmpty : SillEvent.restoreFailed)
+            return error.localizedDescription
         }
     }
 

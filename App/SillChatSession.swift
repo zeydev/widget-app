@@ -55,6 +55,8 @@ final class SillChatSession {
     /// Set in first-run onboarding, where only a few changes are free. Called
     /// instead of starting another one; the sentence stays in `prompt`.
     @ObservationIgnored var onNeedsPlan: (() -> Void)?
+    /// A Developer menu walkthrough keeps its own chat after a pretend purchase.
+    @ObservationIgnored var isOnboardingSimulation = false
     private var state: WidgetChatState
     /// Real values for the design on screen. See `DraftLiveValues`.
     private(set) var live = DraftLiveValues()
@@ -357,8 +359,15 @@ final class SillChatSession {
         adoptAllowanceStatus()
     }
 
+    /// Only an unsaved onboarding preview may generate without a plan.
+    /// send() checks the change limit before admitting a new turn.
+    private var canGenerate: Bool {
+        if onNeedsPlan != nil && !isSaved { return true }
+        return testOptions.bypassSubscriptionForUITests || isOnboardingSimulation || billing?.isPremium == true
+    }
+
     private func reserveAllowance(for action: BuildAllowanceAction) -> AllowanceStart {
-        if let billing, !testOptions.enabled, !billing.isPremium { return .blocked }
+        guard canGenerate else { return .blocked }
         guard let allowance, let billing else { return .allowed(nil) }
         guard let decision = allowance.reserve(action: action, billing: billing) else {
             adoptAllowanceStatus()
@@ -462,7 +471,7 @@ final class SillChatSession {
             do {
                 try await Task.sleep(for: delay)
                 try Task.checkCancellation()
-                if let billing, !testOptions.enabled, !billing.isPremium {
+                if !canGenerate {
                     stop()
                     return
                 }
